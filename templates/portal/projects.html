@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Proyectos Realizados — p8 Construcción & Remodelación{% endblock %}
+{% block meta_description %}Portafolio de proyectos: conjuntos residenciales, SENA, Universidad Autónoma, batallones militares y Comfacauca en Popayán, Bogotá, Medellín y más.{% endblock %}
+
+{% block content %}
+
+<div class="page-hero">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <nav class="mb-3 text-sm text-gray-400 flex items-center gap-2" aria-label="Breadcrumb">
+      <a href="{% url 'home' %}" class="hover:text-white">Inicio</a>
+      <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      <span class="text-white">Proyectos</span>
+    </nav>
+    <h1 class="font-heading font-900 text-white text-4xl md:text-5xl">Proyectos Realizados</h1>
+    <p class="text-gray-300 mt-3 max-w-xl">Experiencia comprobada en proyectos residenciales, educativos, militares e institucionales en toda Colombia.</p>
+  </div>
+</div>
+
+<section class="py-16 bg-gray-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- Filters -->
+    <div class="flex flex-wrap gap-3 mb-10 justify-center" role="group" aria-label="Filtrar por categoría" id="filter-bar">
+      <button onclick="filterProjects('todos')"
+              class="filter-btn active px-5 py-2.5 rounded-full text-sm font-600 font-heading transition-all"
+              data-category="todos"
+              aria-pressed="true">
+        Todos ({{ all_projects|length }})
+      </button>
+      {% for value, label in categories %}
+      <button onclick="filterProjects('{{ value }}')"
+              class="filter-btn px-5 py-2.5 rounded-full text-sm font-600 font-heading transition-all"
+              data-category="{{ value }}"
+              aria-pressed="false">
+        {{ label }}
+      </button>
+      {% endfor %}
+    </div>
+
+    <!-- Projects grid -->
+    <div id="projects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {% for project in all_projects %}
+      <article class="project-card bg-white fade-up project-item" data-category="{{ project.category }}">
+
+        <!-- Placeholder SVG -->
+        <div class="project-placeholder" style="background: {{ project.get_category_color }}10;">
+          <svg viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg" class="w-full h-48" aria-hidden="true">
+            <rect width="400" height="240" fill="{{ project.get_category_color }}15"/>
+            <!-- Building pattern -->
+            <rect x="120" y="60" width="160" height="150" rx="4" fill="{{ project.get_category_color }}25" stroke="{{ project.get_category_color }}" stroke-width="1.5"/>
+            <rect x="140" y="80" width="40" height="35" rx="2" fill="{{ project.get_category_color }}40"/>
+            <rect x="200" y="80" width="40" height="35" rx="2" fill="{{ project.get_category_color }}40"/>
+            <rect x="140" y="130" width="40" height="35" rx="2" fill="{{ project.get_category_color }}40"/>
+            <rect x="200" y="130" width="40" height="35" rx="2" fill="{{ project.get_category_color }}40"/>
+            <rect x="162" y="180" width="76" height="30" rx="2" fill="{{ project.get_category_color }}50"/>
+            <!-- Category icon area -->
+            <circle cx="200" cy="30" r="18" fill="{{ project.get_category_color }}" opacity="0.85"/>
+          </svg>
+
+          <div class="overlay">
+            <span class="text-white text-xs font-700 px-3 py-1 rounded-full"
+                  style="background: {{ project.get_category_color }}DD;">
+              {{ project.get_category_display }}
+            </span>
+          </div>
+        </div>
+
+        <div class="p-5">
+          <h2 class="font-heading font-700 text-dark text-base leading-snug mb-1.5">{{ project.name }}</h2>
+          <p class="text-gray-400 text-xs flex items-center gap-1.5 mb-3">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-primary"></i>
+            {{ project.city }}, {{ project.department }}
+          </p>
+          <p class="text-gray-500 text-sm leading-relaxed">{{ project.description|truncatewords:22 }}</p>
+        </div>
+
+      </article>
+      {% empty %}
+      <div class="col-span-3 text-center py-16 text-gray-400">
+        <i data-lucide="folder-open" class="w-12 h-12 mx-auto mb-3 opacity-40"></i>
+        <p>Ejecuta <code class="bg-gray-100 px-2 py-0.5 rounded text-sm">python manage.py load_projects</code> para cargar los proyectos.</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- No results message (hidden by default) -->
+    <div id="no-results" class="hidden text-center py-16 text-gray-400">
+      <i data-lucide="search-x" class="w-10 h-10 mx-auto mb-3 opacity-40"></i>
+      <p>No hay proyectos en esta categoría.</p>
+    </div>
+
+    <!-- CTA -->
+    <div class="mt-16 text-center p-10 rounded-2xl bg-white border border-gray-100 shadow-sm">
+      <h3 class="font-heading font-800 text-dark text-xl mb-2">¿Tu proyecto es el siguiente?</h3>
+      <p class="text-gray-500 text-sm mb-5">Cuéntanos qué necesitas y te preparamos una cotización sin costo.</p>
+      <button onclick="openChatWidget()" class="btn-primary">
+        <i data-lucide="message-circle" class="w-4 h-4"></i>
+        Iniciar Consulta
+      </button>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterProjects(category) {
+  const items = document.querySelectorAll('.project-item');
+  const btns = document.querySelectorAll('.filter-btn');
+  let visible = 0;
+
+  items.forEach(item => {
+    const match = category === 'todos' || item.dataset.category === category;
+    item.style.display = match ? '' : 'none';
+    if (match) visible++;
+  });
+
+  btns.forEach(btn => {
+    const isActive = btn.dataset.category === category;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  });
+
+  document.getElementById('no-results').classList.toggle('hidden', visible > 0);
+}
+
+// CSS for filter buttons
+const style = document.createElement('style');
+style.textContent = `
+  .filter-btn {
+    background: white;
+    border: 1.5px solid #E5E7EB;
+    color: #4B5563;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    background: #D42200;
+    border-color: #D42200;
+    color: white;
+    box-shadow: 0 4px 12px rgba(212,34,0,0.25);
+  }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

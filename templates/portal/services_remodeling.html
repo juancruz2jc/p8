@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Servicios de Remodelación — p8 Construcción{% endblock %}
+{% block meta_description %}Remodelación de pisos, paredes, cielos rasos y pintura en Popayán y Colombia. Precios por metro cuadrado, visita gratis, garantía 3 meses.{% endblock %}
+
+{% block content %}
+
+<div class="page-hero">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <nav class="mb-3 text-sm text-gray-400 flex items-center gap-2" aria-label="Breadcrumb">
+      <a href="{% url 'home' %}" class="hover:text-white transition-colors">Inicio</a>
+      <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      <a href="{% url 'services' %}" class="hover:text-white transition-colors">Servicios</a>
+      <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      <span class="text-white">Remodelación</span>
+    </nav>
+    <h1 class="font-heading font-900 text-white text-4xl md:text-5xl">Servicios de Remodelación</h1>
+    <p class="text-gray-300 mt-3 max-w-2xl">Renovamos pisos, paredes, cielos rasos y más. Desde el levantamiento de cerámica hasta el acabado final listo para pintar.</p>
+  </div>
+</div>
+
+<section class="py-16 bg-white">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- Note about prices -->
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-12 flex gap-3">
+      <i data-lucide="info" class="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5"></i>
+      <p class="text-amber-800 text-sm leading-relaxed">
+        <strong>Precios de referencia 2026.</strong> El precio final y exacto se determina tras la <strong>visita de inspección gratuita</strong>, donde evaluamos las condiciones reales de su espacio. Contáctenos para agendar.
+      </p>
+    </div>
+
+    <!-- Tab 1: Pisos -->
+    <div class="mb-10">
+      <div class="flex items-center gap-3 mb-5 pb-4 border-b-2 border-primary">
+        <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+          <i data-lucide="layers" class="w-5 h-5 text-primary"></i>
+        </div>
+        <h2 class="font-heading font-800 text-dark text-2xl">Pisos — Enchape y Cerámica</h2>
+      </div>
+
+      <p class="text-gray-600 mb-6 leading-relaxed">
+        El enchape consiste en la instalación o reemplazo de cerámica en pisos. El proceso varía según el estado del sustrato (la base bajo la cerámica). Hay cuatro niveles de servicio:
+      </p>
+
+      <div class="space-y-4">
+
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50 hover:border-primary/30 transition-colors">
+          <div class="flex items-start justify-between gap-4 flex-wrap">
+            <h3 class="font-heading font-700 text-dark">Servicio 01 — Levantamiento de cerámica</h3>
+            <span class="price-badge">$12.000 – $20.000 /m²</span>
+          </div>
+          <p class="text-gray-500 text-sm mt-2 leading-relaxed">Retiro controlado de la cerámica existente, limpieza y disposición de escombros. Primer paso obligatorio antes de cualquier cambio de piso.</p>
+        </div>
+
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50 hover:border-primary/30 transition-colors">
+          <div class="flex items-start justify-between gap-4 flex-wrap">
+            <h3 class="font-heading font-700 text-dark">Servicio 02 — Cerámica sobre repello existente <span class="text-green-600 text-xs">(opción más económica)</span></h3>
+            <span class="price-badge">$35.000 – $65.000 /m²</span>
+          </div>
+          <p class="text-gray-500 text-sm mt-2 leading-relaxed">Cuando el repello está en buen estado, se instala la nueva cerámica directamente sobre él. Incluye levantamiento de la vieja cerámica, preparación, instalación y fraguado.</p>
+        </div>
+
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50 hover:border-primary/30 transition-colors">
+          <div class="flex items-start justify-between gap-4 flex-wrap">
+            <h3 class="font-heading font-700 text-dark">Servicio 03 — Reposición de repello + cerámica</h3>
+            <span class="price-badge">$55.000 – $90.000 /m²</span>
+          </div>
+          <p class="text-gray-500 text-sm mt-2 leading-relaxed">Cuando el repello está afectado por humedad o deteriorado. Se retira el repello dañado, se aplica uno nuevo y se instala la cerámica.</p>
+        </div>
+
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50 hover:border-primary/30 transition-colors">
+          <div class="flex items-start justify-between gap-4 flex-wrap">
+            <h3 class="font-heading font-700 text-dark">Servicio 04 — Construcción desde cero <span class="text-accent text-xs">(mayor durabilidad)</span></h3>
+            <span class="price-badge">$80.000 – $130.000 /m²</span>
+          </div>
+          <p class="text-gray-500 text-sm mt-2 leading-relaxed">Para piso en obra negra o completamente deteriorado. Incluye primario (base de arena, cemento y triturado), repello fino e instalación de cerámica.</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Tab 2: Paredes -->
+    <div class="mb-10">
+      <div class="flex items-center gap-3 mb-5 pb-4 border-b-2 border-accent">
+        <div class="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center">
+          <i data-lucide="square" class="w-5 h-5 text-accent"></i>
+        </div>
+        <h2 class="font-heading font-800 text-dark text-2xl">Paredes — Repello y Estuco</h2>
+      </div>
+
+      <div class="space-y-4">
+
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50 hover:border-accent/30 transition-colors">
+          <div class="flex items-start justify-between gap-4 flex-wrap">
+            <h3 class="font-heading font-700 text-dark">Servicio 05 — Demolición de paredes</h3>
+            <span class="price-badge">$25.000 – $50.000 /m²</span>
+          </div>
+          <p class="text-gray-500 text-sm mt-2 leading-relaxed">Retiro de paredes para modificar distribución del espacio. Incluye evaluación estructural previa, demolición y disposición de escombros.</p>
+        </div>
+
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50">
+          <h3 class="font-heading font-700 text-dark mb-3">Repello de paredes (3 tipos)</h3>
+          <div class="grid sm:grid-cols-3 gap-3">
+            <div class="text-center p-3 bg-white rounded-lg border border-gray-100">
+              <p class="text-xs font-600 text-gray-700 mb-1">Repello de relleno</p>
+              <span class="price-badge text-xs">$14k – $22k/m²</span>
+              <p class="text-xs text-gray-400 mt-1">Irregularidades grandes</p>
+            </div>
+            <div class="text-center p-3 bg-white rounded-lg border border-gray-100">
+              <p class="text-xs font-600 text-gray-700 mb-1">Repello fino (enrepello)</p>
+              <span class="price-badge text-xs">$12k – $18k/m²</span>
+              <p class="text-xs text-gray-400 mt-1">El más usado</p>
+            </div>
+            <div class="text-center p-3 bg-white rounded-lg border border-gray-100">
+              <p class="text-xs font-600 text-gray-700 mb-1">Mortero impermeabilizado</p>
+              <span class="price-badge text-xs">$16k – $22k/m²</span>
+              <p class="text-xs text-gray-400 mt-1">Baños, cocinas, exteriores</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50">
+          <h3 class="font-heading font-700 text-dark mb-3">Estuco de paredes</h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div class="p-3 bg-white rounded-lg border border-gray-100">
+              <div class="flex justify-between items-start mb-1">
+                <p class="text-sm font-600 text-gray-700">Estuco sencillo (1 mano)</p>
+                <span class="price-badge text-xs">$8k – $12k/m²</span>
+              </div>
+              <p class="text-xs text-gray-400">Acabado mínimo para pintar</p>
+            </div>
+            <div class="p-3 bg-white rounded-lg border border-gray-100">
+              <div class="flex justify-between items-start mb-1">
+                <p class="text-sm font-600 text-gray-700">Estuco doble mano <span class="text-accent text-xs">Premium</span></p>
+                <span class="price-badge text-xs">$12k – $20k/m²</span>
+              </div>
+              <p class="text-xs text-gray-400">Con lijado, superficie uniforme</p>
+            </div>
+            <div class="p-3 bg-white rounded-lg border border-gray-100 sm:col-span-2">
+              <div class="flex justify-between items-start mb-1">
+                <p class="text-sm font-600 text-gray-700">Estuco veneciano / periciano / bocallana</p>
+                <span class="price-badge text-xs">$18k – $28k/m²</span>
+              </div>
+              <p class="text-xs text-gray-400">Acabados especializados y artesanales. No requieren pintura posterior.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Tab 3: Pintura -->
+    <div class="mb-10">
+      <div class="flex items-center gap-3 mb-5 pb-4 border-b-2 border-green-500">
+        <div class="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center">
+          <i data-lucide="paint-bucket" class="w-5 h-5 text-green-600"></i>
+        </div>
+        <h2 class="font-heading font-800 text-dark text-2xl">Pintura de Paredes</h2>
+      </div>
+
+      <p class="text-gray-600 mb-5 text-sm leading-relaxed">La pintura se aplica sobre estuco terminado y lijado. Precio solo de <strong>mano de obra</strong> (el material lo aporta el cliente o la empresa según la modalidad elegida).</p>
+
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50">
+          <div class="flex justify-between items-start mb-2">
+            <h3 class="font-heading font-700 text-dark text-sm">Primera mano (fondeo)</h3>
+            <span class="price-badge">$6k – $9k/m²</span>
+          </div>
+          <p class="text-xs text-gray-400">Base y sellado. Resultado con algo de transparencia.</p>
+        </div>
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50">
+          <div class="flex justify-between items-start mb-2">
+            <h3 class="font-heading font-700 text-dark text-sm">Dos manos en vinilo</h3>
+            <span class="price-badge">$8k – $13k/m²</span>
+          </div>
+          <p class="text-xs text-gray-400">Recomendación mínima para buen resultado.</p>
+        </div>
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50">
+          <div class="flex justify-between items-start mb-2">
+            <h3 class="font-heading font-700 text-dark text-sm">Tres manos en vinilo</h3>
+            <span class="price-badge">$10k – $16k/m²</span>
+          </div>
+          <p class="text-xs text-gray-400">Mayor profundidad de color y durabilidad.</p>
+        </div>
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50">
+          <div class="flex justify-between items-start mb-2">
+            <h3 class="font-heading font-700 text-dark text-sm">Estuco + pintura 2 manos</h3>
+            <span class="price-badge">$12k – $18k/m²</span>
+          </div>
+          <p class="text-xs text-gray-400">Combo completo. Incluye estuco y dos manos de pintura.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Cielos rasos -->
+    <div class="mb-10">
+      <div class="flex items-center gap-3 mb-5 pb-4 border-b-2 border-purple-500">
+        <div class="w-10 h-10 bg-purple-50 rounded-xl flex items-center justify-center">
+          <i data-lucide="layout-panel-top" class="w-5 h-5 text-purple-600"></i>
+        </div>
+        <h2 class="font-heading font-800 text-dark text-2xl">Cielos Rasos</h2>
+      </div>
+
+      <div class="space-y-4">
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50">
+          <div class="flex justify-between items-start mb-2">
+            <h3 class="font-heading font-700 text-dark">Desmonte de cielo raso</h3>
+            <span class="price-badge">$10.000 – $18.000 /m²</span>
+          </div>
+          <p class="text-xs text-gray-400">Retiro del cielo existente, limpieza y evaluación de la estructura de soporte.</p>
+        </div>
+
+        <div class="p-5 rounded-xl border border-gray-100 bg-gray-50">
+          <h3 class="font-heading font-700 text-dark mb-3">Instalación según material (incluye suministro + instalación)</h3>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div class="p-3 bg-white rounded-lg border">
+              <p class="text-sm font-600 mb-1">PVC</p>
+              <span class="price-badge text-xs">$45k – $75k/m²</span>
+              <p class="text-xs text-gray-400 mt-1">El más económico. Ideal para baños y cocinas.</p>
+            </div>
+            <div class="p-3 bg-white rounded-lg border">
+              <p class="text-sm font-600 mb-1">Drywall / Pañete</p>
+              <span class="price-badge text-xs">$70k – $110k/m²</span>
+              <p class="text-xs text-gray-400 mt-1">Placa de yeso. Se estuca y pinta igual que una pared.</p>
+            </div>
+            <div class="p-3 bg-white rounded-lg border">
+              <p class="text-sm font-600 mb-1">Superboard (fibrocemento)</p>
+              <span class="price-badge text-xs">$80k – $130k/m²</span>
+              <p class="text-xs text-gray-400 mt-1">Resistente a humedad y fuego.</p>
+            </div>
+            <div class="p-3 bg-white rounded-lg border">
+              <p class="text-sm font-600 mb-1">Policarbonato</p>
+              <span class="price-badge text-xs">$95k – $160k/m²</span>
+              <p class="text-xs text-gray-400 mt-1">Panel traslúcido. Ideal para patios y terrazas.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="mt-12 text-center p-10 rounded-2xl" style="background: linear-gradient(135deg, #1A1A1A, #2D1A1A);">
+      <h3 class="font-heading font-800 text-white text-xl mb-3">¿Listo para comenzar tu remodelación?</h3>
+      <p class="text-gray-300 text-sm mb-6">Agenda una visita gratis o pregunta a nuestro asistente virtual.</p>
+      <div class="flex gap-4 justify-center flex-wrap">
+        <button onclick="openChatWidget()" class="btn-primary">
+          <i data-lucide="message-circle" class="w-4 h-4"></i>
+          Solicitar Cotización
+        </button>
+        <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-2 px-5 py-2.5 bg-green-600 hover:bg-green-500 text-white font-600 text-sm rounded-lg transition-colors">
+          WhatsApp
+        </a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}

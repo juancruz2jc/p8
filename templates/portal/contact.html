@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Contacto — p8 Construcción & Remodelación{% endblock %}
+{% block meta_description %}Contacta a p8 Construcción en Popayán: WhatsApp directo, cobertura nacional. Visita de inspección gratuita. Sin formularios, sin esperas.{% endblock %}
+
+{% block content %}
+
+<div class="page-hero">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <nav class="mb-3 text-sm text-gray-400 flex items-center gap-2" aria-label="Breadcrumb">
+      <a href="{% url 'home' %}" class="hover:text-white">Inicio</a>
+      <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      <span class="text-white">Contacto</span>
+    </nav>
+    <h1 class="font-heading font-900 text-white text-4xl md:text-5xl">Contacto</h1>
+    <p class="text-gray-300 mt-3 max-w-xl">La vía más rápida siempre es WhatsApp. También puedes chatear con nuestro asistente virtual.</p>
+  </div>
+</div>
+
+<section class="py-20 bg-white">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <div class="grid md:grid-cols-2 gap-10 mb-16">
+
+      <!-- Contact info -->
+      <div>
+        <h2 class="font-heading font-800 text-dark text-2xl mb-6">Información de contacto</h2>
+
+        <div class="space-y-5">
+          <div class="flex items-start gap-4 p-5 bg-gray-50 rounded-xl">
+            <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0">
+              <svg viewBox="0 0 24 24" class="w-5 h-5 fill-current text-green-700">
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+              </svg>
+            </div>
+            <div>
+              <p class="font-heading font-700 text-dark text-sm mb-0.5">WhatsApp (canal principal)</p>
+              <p class="text-gray-500 text-sm mb-2">La respuesta más rápida. Escríbenos en cualquier momento.</p>
+              <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center gap-2 bg-green-600 hover:bg-green-500 text-white text-sm font-600 px-4 py-2 rounded-lg transition-colors">
+                Abrir WhatsApp
+              </a>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-4 p-5 bg-gray-50 rounded-xl">
+            <div class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center flex-shrink-0">
+              <i data-lucide="map-pin" class="w-5 h-5 text-primary"></i>
+            </div>
+            <div>
+              <p class="font-heading font-700 text-dark text-sm mb-0.5">Sede principal</p>
+              <p class="text-gray-600 text-sm">Popayán, Cauca, Colombia</p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-4 p-5 bg-gray-50 rounded-xl">
+            <div class="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center flex-shrink-0">
+              <i data-lucide="globe" class="w-5 h-5 text-accent"></i>
+            </div>
+            <div>
+              <p class="font-heading font-700 text-dark text-sm mb-0.5">Cobertura</p>
+              <p class="text-gray-600 text-sm">Nacional — Colombia</p>
+              <a href="{% url 'coverage' %}" class="text-primary text-xs hover:underline">Ver detalles de cobertura →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chatbot CTA -->
+      <div>
+        <h2 class="font-heading font-800 text-dark text-2xl mb-6">¿Prefieres chatear?</h2>
+        <div class="p-7 rounded-2xl border border-gray-100 bg-gray-50 text-center">
+          <div class="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center"
+               style="background: linear-gradient(135deg, #D42200, #F06000);">
+            <i data-lucide="bot" class="w-8 h-8 text-white"></i>
+          </div>
+          <h3 class="font-heading font-700 text-dark mb-2">Asistente Virtual p8</h3>
+          <p class="text-gray-500 text-sm mb-5 leading-relaxed">Disponible 24/7. Responde preguntas sobre servicios, precios de referencia, cobertura y el proceso de cotización.</p>
+          <button onclick="openChatWidget()" class="btn-primary w-full justify-center">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            Chatear con el Asistente
+          </button>
+        </div>
+
+        <!-- FAQ rápido -->
+        <div class="mt-6 space-y-3">
+          <p class="font-heading font-600 text-dark text-sm">Preguntas rápidas:</p>
+          <button onclick="openChatWithMessage('¿Cuánto cuesta cambiar un piso?')"
+                  class="w-full text-left text-sm text-gray-600 bg-white border border-gray-100 hover:border-primary/30 hover:text-primary px-4 py-2.5 rounded-lg transition-colors">
+            → ¿Cuánto cuesta cambiar un piso?
+          </button>
+          <button onclick="openChatWithMessage('¿Hacen visitas gratis?')"
+                  class="w-full text-left text-sm text-gray-600 bg-white border border-gray-100 hover:border-primary/30 hover:text-primary px-4 py-2.5 rounded-lg transition-colors">
+            → ¿Hacen visitas de inspección gratis?
+          </button>
+          <button onclick="openChatWithMessage('¿Trabajan en Bogotá?')"
+                  class="w-full text-left text-sm text-gray-600 bg-white border border-gray-100 hover:border-primary/30 hover:text-primary px-4 py-2.5 rounded-lg transition-colors">
+            → ¿Trabajan fuera de Popayán?
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openChatWithMessage(msg) {
+  openChatWidget();
+  setTimeout(() => {
+    const input = document.getElementById('chat-input');
+    if (input) { input.value = msg; input.focus(); }
+  }, 400);
+}
+</script>
+{% endblock %}

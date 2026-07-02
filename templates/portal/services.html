@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Servicios — p8 Construcción & Remodelación{% endblock %}
+{% block meta_description %}Servicios de construcción y remodelación: pisos, paredes, cielos rasos, pintura, construcción nueva e instalaciones hidrosanitarias en Popayán y Colombia.{% endblock %}
+
+{% block content %}
+
+<div class="page-hero">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <nav class="mb-3 text-sm text-gray-400 flex items-center gap-2" aria-label="Breadcrumb">
+      <a href="{% url 'home' %}" class="hover:text-white transition-colors">Inicio</a>
+      <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      <span class="text-white">Servicios</span>
+    </nav>
+    <h1 class="font-heading font-900 text-white text-4xl md:text-5xl">Nuestros Servicios</h1>
+    <p class="text-gray-300 mt-3 max-w-xl">Soluciones completas de construcción y remodelación para hogares, comercios e instituciones.</p>
+  </div>
+</div>
+
+<section class="py-20 bg-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <div class="grid md:grid-cols-2 gap-10">
+
+      <!-- Remodelación card -->
+      <a href="{% url 'services_remodeling' %}" class="group block relative overflow-hidden rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+        <div class="relative h-64 overflow-hidden" style="background: linear-gradient(135deg, #1A1A1A, #2D1A1A);">
+          <svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover" aria-hidden="true">
+            <rect width="600" height="300" fill="#1A1A1A"/>
+            <!-- Floor tiles pattern -->
+            <g opacity="0.5">
+              {% for row in "012345" %}<rect x="{{ forloop.counter0 }}00" y="200" width="98" height="98" fill="none" stroke="#D42200" stroke-width="1"/>{% endfor %}
+              {% for row in "012345" %}<rect x="{{ forloop.counter0 }}00" y="100" width="98" height="98" fill="none" stroke="#F06000" stroke-width="0.7" opacity="0.5"/>{% endfor %}
+            </g>
+            <!-- Roller icon -->
+            <rect x="230" y="80" width="140" height="30" rx="8" fill="#D42200" opacity="0.9"/>
+            <rect x="295" y="110" width="12" height="60" fill="#C8C8C8"/>
+            <circle cx="301" cy="175" r="8" fill="#C8C8C8"/>
+            <!-- Paint drips -->
+            <ellipse cx="260" cy="110" rx="30" ry="8" fill="#F06000" opacity="0.6"/>
+          </svg>
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+          <div class="absolute bottom-4 left-6">
+            <span class="bg-primary text-white text-xs font-700 font-heading uppercase tracking-wide px-3 py-1 rounded-full">Remodelación</span>
+          </div>
+        </div>
+        <div class="bg-white p-6">
+          <h2 class="font-heading font-800 text-dark text-2xl mb-2 group-hover:text-primary transition-colors">Remodelación</h2>
+          <p class="text-gray-500 text-sm leading-relaxed mb-4">
+            Renovamos pisos, paredes, cielos rasos y pintura en casas, apartamentos y locales comerciales. 10 servicios especializados con múltiples opciones de materiales y acabados.
+          </p>
+          <ul class="text-sm text-gray-600 space-y-1 mb-5">
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Enchape y cerámica (4 niveles)</li>
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Repello, estuco y pintura</li>
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Cielos rasos (PVC, Drywall, Superboard)</li>
+          </ul>
+          <span class="text-primary font-600 text-sm flex items-center gap-1">
+            Ver servicios de remodelación <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </span>
+        </div>
+      </a>
+
+      <!-- Construcción card -->
+      <a href="{% url 'services_construction' %}" class="group block relative overflow-hidden rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+        <div class="relative h-64 overflow-hidden" style="background: linear-gradient(135deg, #1A1A1A, #3D1500);">
+          <svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover" aria-hidden="true">
+            <rect width="600" height="300" fill="#1A1A1A"/>
+            <!-- Building outline -->
+            <rect x="150" y="100" width="300" height="180" rx="4" fill="none" stroke="#D42200" stroke-width="2"/>
+            <rect x="190" y="130" width="60" height="50" rx="2" fill="#D42200" opacity="0.3"/>
+            <rect x="270" y="130" width="60" height="50" rx="2" fill="#F06000" opacity="0.3"/>
+            <rect x="350" y="130" width="60" height="50" rx="2" fill="#D42200" opacity="0.3"/>
+            <rect x="230" y="230" width="80" height="50" rx="2" fill="#F06000" opacity="0.4"/>
+            <!-- Crane arm -->
+            <line x1="500" y1="40" x2="500" y2="130" stroke="#C8C8C8" stroke-width="5"/>
+            <line x1="350" y1="50" x2="560" y2="50" stroke="#C8C8C8" stroke-width="5"/>
+            <line x1="350" y1="50" x2="500" y2="90" stroke="#C8C8C8" stroke-width="2"/>
+            <line x1="350" y1="50" x2="350" y2="110" stroke="#D42200" stroke-width="2.5" stroke-dasharray="5,4"/>
+          </svg>
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+          <div class="absolute bottom-4 left-6">
+            <span class="bg-accent text-white text-xs font-700 font-heading uppercase tracking-wide px-3 py-1 rounded-full">Construcción Nueva</span>
+          </div>
+        </div>
+        <div class="bg-white p-6">
+          <h2 class="font-heading font-800 text-dark text-2xl mb-2 group-hover:text-primary transition-colors">Construcción Nueva</h2>
+          <p class="text-gray-500 text-sm leading-relaxed mb-4">
+            Proceso constructivo completo: desde adecuación del terreno y cimentación hasta estructura completa. Trabajamos con mampostería tradicional y Steel Framing.
+          </p>
+          <ul class="text-sm text-gray-600 space-y-1 mb-5">
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Preparación y nivelación de terreno</li>
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Cimentación (zapatas o losa)</li>
+            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-green-500"></i> Estructura, mampostería e instalaciones</li>
+          </ul>
+          <span class="text-primary font-600 text-sm flex items-center gap-1">
+            Ver servicios de construcción <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </span>
+        </div>
+      </a>
+
+    </div>
+
+    <!-- Bottom CTA -->
+    <div class="mt-16 text-center p-10 rounded-2xl" style="background: linear-gradient(135deg, #1A1A1A, #2D1A1A);">
+      <h3 class="font-heading font-800 text-white text-2xl mb-3">¿No sabes qué servicio necesitas?</h3>
+      <p class="text-gray-300 mb-6">Cuéntanos tu proyecto y nuestro asistente virtual te orientará.</p>
+      <button onclick="openChatWidget()" class="btn-primary">
+        <i data-lucide="message-circle" class="w-5 h-5"></i>
+        Preguntar al Asistente
+      </button>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}

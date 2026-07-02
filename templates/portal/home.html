@@ -1,0 +1,585 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}p8 Construcción & Remodelación — Popayán, Colombia{% endblock %}
+{% block meta_description %}Empresa de construcción y remodelación en Popayán, Cauca. Pisos, paredes, cielos rasos, pintura, construcción nueva e instalaciones. Visita de inspección GRATIS. Garantía 3 meses.{% endblock %}
+
+{% block content %}
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 1 — HERO
+═══════════════════════════════════════════════ -->
+<section class="hero min-h-[90vh] flex items-center relative" aria-labelledby="hero-heading">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28 relative z-10 w-full">
+    <div class="grid lg:grid-cols-2 gap-12 items-center">
+
+      <!-- Text -->
+      <div class="text-center lg:text-left">
+        <span class="inline-block bg-primary/20 text-red-200 text-xs font-700 font-heading uppercase tracking-widest px-4 py-1.5 rounded-full mb-6">
+          Popayán · Cauca · Colombia
+        </span>
+
+        <h1 id="hero-heading" class="text-white font-heading font-900 mb-6 leading-[1.05]">
+          Construimos y<br>
+          Remodelamos<br>
+          <span class="text-gradient">Con Calidad Real</span>
+        </h1>
+
+        <p class="text-gray-300 text-lg md:text-xl mb-8 leading-relaxed max-w-xl mx-auto lg:mx-0">
+          Más de 10 años ejecutando proyectos residenciales, educativos y militares en toda Colombia.
+          Precio fijo cotizado, visita de inspección <strong class="text-white">gratuita</strong> y garantía de 3 meses.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+          <button onclick="openChatWidget()"
+                  class="btn-primary text-base px-7 py-3.5"
+                  aria-label="Solicitar cotización gratis">
+            <i data-lucide="message-circle" class="w-5 h-5"></i>
+            Solicitar Cotización Gratis
+          </button>
+          <a href="{% url 'projects' %}"
+             class="btn-secondary text-base px-7 py-3.5 border-white/30 text-white hover:bg-white hover:text-primary">
+            <i data-lucide="folder-open" class="w-5 h-5"></i>
+            Ver Proyectos
+          </a>
+        </div>
+
+        <!-- Trust indicators -->
+        <div class="mt-10 flex flex-wrap gap-5 justify-center lg:justify-start">
+          <div class="flex items-center gap-2 text-gray-300 text-sm">
+            <i data-lucide="shield-check" class="w-4 h-4 text-green-400"></i>
+            Garantía 3 meses
+          </div>
+          <div class="flex items-center gap-2 text-gray-300 text-sm">
+            <i data-lucide="eye" class="w-4 h-4 text-accent-light"></i>
+            Visita gratis en Popayán
+          </div>
+          <div class="flex items-center gap-2 text-gray-300 text-sm">
+            <i data-lucide="tag" class="w-4 h-4 text-accent-light"></i>
+            Precio fijo sin sorpresas
+          </div>
+        </div>
+      </div>
+
+      <!-- SVG illustration -->
+      <div class="hidden lg:flex justify-center items-center">
+        <div class="relative w-full max-w-lg">
+          <!-- Hero SVG: Building/construction illustration -->
+          <svg viewBox="0 0 480 480" xmlns="http://www.w3.org/2000/svg"
+               class="w-full drop-shadow-2xl" aria-hidden="true">
+            <!-- Background circle -->
+            <circle cx="240" cy="240" r="220" fill="rgba(255,255,255,0.04)"/>
+            <circle cx="240" cy="240" r="180" fill="rgba(212,34,0,0.06)"/>
+
+            <!-- Building base -->
+            <rect x="100" y="260" width="280" height="180" rx="4" fill="#2D1A1A"/>
+            <rect x="100" y="260" width="280" height="10" fill="#D42200"/>
+
+            <!-- Windows row 1 -->
+            <rect x="130" y="290" width="45" height="40" rx="3" fill="rgba(240,96,0,0.3)" stroke="#F06000" stroke-width="1.5"/>
+            <rect x="215" y="290" width="45" height="40" rx="3" fill="rgba(240,96,0,0.4)" stroke="#F06000" stroke-width="1.5"/>
+            <rect x="300" y="290" width="45" height="40" rx="3" fill="rgba(240,96,0,0.3)" stroke="#F06000" stroke-width="1.5"/>
+
+            <!-- Windows row 2 -->
+            <rect x="130" y="350" width="45" height="40" rx="3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+            <rect x="215" y="350" width="45" height="40" rx="3" fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+            <rect x="300" y="350" width="45" height="40" rx="3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+
+            <!-- Door -->
+            <rect x="207" y="390" width="66" height="50" rx="4" fill="#1A1A1A" stroke="rgba(255,255,255,0.1)" stroke-width="1.5"/>
+
+            <!-- Roof / tower -->
+            <rect x="170" y="160" width="140" height="100" rx="4" fill="#3D1500"/>
+            <rect x="170" y="160" width="140" height="8" fill="#D42200"/>
+            <rect x="185" y="180" width="35" height="30" rx="2" fill="rgba(240,96,0,0.35)" stroke="#F06000" stroke-width="1.5"/>
+            <rect x="260" y="180" width="35" height="30" rx="2" fill="rgba(240,96,0,0.35)" stroke="#F06000" stroke-width="1.5"/>
+
+            <!-- Crane -->
+            <line x1="330" y1="50" x2="330" y2="200" stroke="#C8C8C8" stroke-width="4" stroke-linecap="round"/>
+            <line x1="200" y1="60" x2="380" y2="60" stroke="#C8C8C8" stroke-width="4" stroke-linecap="round"/>
+            <line x1="330" y1="60" x2="200" y2="120" stroke="#C8C8C8" stroke-width="2.5"/>
+            <!-- Hook -->
+            <line x1="200" y1="60" x2="200" y2="130" stroke="#D42200" stroke-width="2.5" stroke-dasharray="4,3"/>
+            <circle cx="200" cy="138" r="6" fill="none" stroke="#D42200" stroke-width="2"/>
+
+            <!-- Ground -->
+            <rect x="60" y="440" width="360" height="4" rx="2" fill="rgba(255,255,255,0.08)"/>
+
+            <!-- Stars / particles -->
+            <circle cx="60" cy="80" r="2" fill="#F06000" opacity="0.6"/>
+            <circle cx="420" cy="150" r="1.5" fill="#D42200" opacity="0.5"/>
+            <circle cx="90" cy="300" r="1.5" fill="#F06000" opacity="0.4"/>
+            <circle cx="440" cy="350" r="2" fill="white" opacity="0.2"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scroll indicator -->
+  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/40 animate-bounce">
+    <i data-lucide="chevron-down" class="w-6 h-6"></i>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 2 — STATS BAR
+═══════════════════════════════════════════════ -->
+<section class="stats-bar py-10" aria-label="Estadísticas de la empresa">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 text-white text-center">
+
+      <div class="flex flex-col items-center gap-2">
+        <i data-lucide="calendar-check" class="w-8 h-8 text-white/80"></i>
+        <span class="font-heading font-900 text-3xl lg:text-4xl counter" data-target="10">10</span>
+        <span class="text-white/80 text-sm font-500">Años de Experiencia</span>
+      </div>
+
+      <div class="flex flex-col items-center gap-2">
+        <i data-lucide="hard-hat" class="w-8 h-8 text-white/80"></i>
+        <span class="font-heading font-900 text-3xl lg:text-4xl counter" data-target="100">100</span>
+        <span class="text-white/80 text-sm font-500">Proyectos Completados</span>
+      </div>
+
+      <div class="flex flex-col items-center gap-2">
+        <i data-lucide="map-pin" class="w-8 h-8 text-white/80"></i>
+        <span class="font-heading font-900 text-3xl lg:text-4xl">5+</span>
+        <span class="text-white/80 text-sm font-500">Ciudades Atendidas</span>
+      </div>
+
+      <div class="flex flex-col items-center gap-2">
+        <i data-lucide="shield-check" class="w-8 h-8 text-white/80"></i>
+        <span class="font-heading font-900 text-3xl lg:text-4xl">3</span>
+        <span class="text-white/80 text-sm font-500">Meses de Garantía</span>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 3 — SERVICIOS PREVIEW
+═══════════════════════════════════════════════ -->
+<section class="py-20 bg-white" id="servicios" aria-labelledby="services-heading">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <div class="text-center mb-14">
+      <span class="section-tag">Lo que hacemos</span>
+      <h2 id="services-heading" class="font-heading font-800 text-dark mt-2">Nuestros Servicios</h2>
+      <div class="section-divider"></div>
+      <p class="text-gray-500 mt-5 max-w-2xl mx-auto">
+        Cubrimos todo el proceso: desde la remodelación de un baño hasta la construcción completa de una edificación.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+
+      <!-- Remodelación -->
+      <div class="service-card fade-up">
+        <div class="service-icon">
+          <i data-lucide="home" class="w-6 h-6"></i>
+        </div>
+        <h3 class="font-heading font-700 text-dark mb-2">Remodelación</h3>
+        <p class="text-gray-500 text-sm leading-relaxed mb-4">
+          Pisos, paredes, cielos rasos, pintura y acabados interiores para casas, apartamentos y locales.
+        </p>
+        <a href="{% url 'services_remodeling' %}" class="text-primary font-600 text-sm flex items-center gap-1 hover:gap-2 transition-all">
+          Ver más <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+      </div>
+
+      <!-- Construcción nueva -->
+      <div class="service-card fade-up">
+        <div class="service-icon">
+          <i data-lucide="building-2" class="w-6 h-6"></i>
+        </div>
+        <h3 class="font-heading font-700 text-dark mb-2">Construcción Nueva</h3>
+        <p class="text-gray-500 text-sm leading-relaxed mb-4">
+          Desde la preparación del terreno y cimentación hasta la estructura completa en mampostería o Steel Framing.
+        </p>
+        <a href="{% url 'services_construction' %}" class="text-primary font-600 text-sm flex items-center gap-1 hover:gap-2 transition-all">
+          Ver más <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+      </div>
+
+      <!-- Acabados -->
+      <div class="service-card fade-up">
+        <div class="service-icon">
+          <i data-lucide="paint-bucket" class="w-6 h-6"></i>
+        </div>
+        <h3 class="font-heading font-700 text-dark mb-2">Acabados Premium</h3>
+        <p class="text-gray-500 text-sm leading-relaxed mb-4">
+          Estuco periciano, veneciano, bocallana, pintura multicapa y cielos rasos en PVC, drywall y Superboard.
+        </p>
+        <a href="{% url 'services_remodeling' %}" class="text-primary font-600 text-sm flex items-center gap-1 hover:gap-2 transition-all">
+          Ver más <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+      </div>
+
+      <!-- Instalaciones -->
+      <div class="service-card fade-up">
+        <div class="service-icon">
+          <i data-lucide="droplets" class="w-6 h-6"></i>
+        </div>
+        <h3 class="font-heading font-700 text-dark mb-2">Instalaciones</h3>
+        <p class="text-gray-500 text-sm leading-relaxed mb-4">
+          Redes hidráulicas (agua potable) y sanitarias (aguas residuales) en PVC y CPVC, con prueba hidráulica.
+        </p>
+        <a href="{% url 'services_construction' %}" class="text-primary font-600 text-sm flex items-center gap-1 hover:gap-2 transition-all">
+          Ver más <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+      </div>
+
+    </div>
+
+    <div class="text-center mt-10">
+      <a href="{% url 'services' %}" class="btn-primary">
+        <i data-lucide="grid" class="w-4 h-4"></i>
+        Ver todos los servicios
+      </a>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 4 — PROYECTOS PREVIEW
+═══════════════════════════════════════════════ -->
+<section class="py-20 bg-gray-50" id="proyectos" aria-labelledby="projects-heading">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <div class="text-center mb-14">
+      <span class="section-tag">Portafolio</span>
+      <h2 id="projects-heading" class="font-heading font-800 text-dark mt-2">Proyectos Realizados</h2>
+      <div class="section-divider"></div>
+      <p class="text-gray-500 mt-5 max-w-2xl mx-auto">
+        Hemos trabajado en conjuntos residenciales, sedes educativas, batallones militares e instituciones en toda Colombia.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+      {% for project in featured_projects %}
+      <article class="project-card fade-up">
+        <!-- Placeholder SVG con color por categoría -->
+        <div class="project-placeholder" style="background: {{ project.get_category_color }}18;">
+          <svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"
+               class="w-full h-44 object-cover" aria-hidden="true">
+            <rect width="400" height="250" fill="{{ project.get_category_color }}15"/>
+            <!-- Simple building icon -->
+            <rect x="150" y="80" width="100" height="120" rx="3" fill="{{ project.get_category_color }}30" stroke="{{ project.get_category_color }}" stroke-width="2"/>
+            <rect x="165" y="95" width="25" height="25" rx="2" fill="{{ project.get_category_color }}50"/>
+            <rect x="210" y="95" width="25" height="25" rx="2" fill="{{ project.get_category_color }}50"/>
+            <rect x="165" y="135" width="25" height="25" rx="2" fill="{{ project.get_category_color }}50"/>
+            <rect x="210" y="135" width="25" height="25" rx="2" fill="{{ project.get_category_color }}50"/>
+            <rect x="182" y="170" width="36" height="30" rx="2" fill="{{ project.get_category_color }}40"/>
+          </svg>
+
+          <div class="overlay">
+            <span class="inline-block text-white text-xs font-700 font-heading uppercase tracking-wide px-2.5 py-1 rounded-full"
+                  style="background: {{ project.get_category_color }}CC;">
+              {{ project.get_category_display }}
+            </span>
+          </div>
+        </div>
+
+        <div class="p-4">
+          <h3 class="font-heading font-700 text-dark text-base leading-snug mb-1">{{ project.name }}</h3>
+          <p class="text-gray-400 text-xs flex items-center gap-1 mb-2">
+            <i data-lucide="map-pin" class="w-3 h-3"></i>
+            {{ project.city }}, {{ project.department }}
+          </p>
+          <p class="text-gray-500 text-sm leading-relaxed">{{ project.description|truncatewords:18 }}</p>
+        </div>
+      </article>
+      {% empty %}
+      <div class="col-span-3 text-center py-12 text-gray-400">
+        <p>Ejecuta <code class="bg-gray-100 px-2 py-0.5 rounded text-sm">python manage.py load_projects</code> para cargar los proyectos.</p>
+      </div>
+      {% endfor %}
+
+    </div>
+
+    <div class="text-center mt-10">
+      <a href="{% url 'projects' %}" class="btn-primary">
+        <i data-lucide="folder-open" class="w-4 h-4"></i>
+        Ver todos los proyectos
+      </a>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 5 — PROCESO DE TRABAJO
+═══════════════════════════════════════════════ -->
+<section class="py-20 bg-white" aria-labelledby="process-heading">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <div class="text-center mb-14">
+      <span class="section-tag">Transparencia total</span>
+      <h2 id="process-heading" class="font-heading font-800 text-dark mt-2">¿Cómo Trabajamos?</h2>
+      <div class="section-divider"></div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+
+      <div class="process-step flex gap-5 fade-up">
+        <div class="step-number flex-shrink-0">1</div>
+        <div>
+          <h3 class="font-heading font-700 text-dark mb-1.5">Primer Contacto</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Nos escribes por WhatsApp, llamada o en persona. Escuchamos tu proyecto y determinamos si podemos atenderte.</p>
+        </div>
+      </div>
+
+      <div class="process-step flex gap-5 fade-up">
+        <div class="step-number flex-shrink-0">2</div>
+        <div>
+          <h3 class="font-heading font-700 text-dark mb-1.5">Agendamos la Visita</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Acordamos fecha y hora para visitar el lugar. La visita en Popayán es completamente <strong>gratuita</strong>.</p>
+        </div>
+      </div>
+
+      <div class="process-step flex gap-5 fade-up">
+        <div class="step-number flex-shrink-0">3</div>
+        <div>
+          <h3 class="font-heading font-700 text-dark mb-1.5">Inspección Técnica</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Medimos el espacio, evaluamos las condiciones, identificamos el trabajo exacto y hablamos sobre materiales y preferencias.</p>
+        </div>
+      </div>
+
+      <div class="process-step flex gap-5 fade-up">
+        <div class="step-number flex-shrink-0">4</div>
+        <div>
+          <h3 class="font-heading font-700 text-dark mb-1.5">Elaboramos la Cotización</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Calculamos costos reales por m², materiales y condiciones especiales. La cotización llega al día siguiente o en pocos días.</p>
+        </div>
+      </div>
+
+      <div class="process-step flex gap-5 fade-up">
+        <div class="step-number flex-shrink-0">5</div>
+        <div>
+          <h3 class="font-heading font-700 text-dark mb-1.5">Enviamos el Presupuesto</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Recibe por WhatsApp el presupuesto completo con desglose de trabajos, costos y condiciones. Precio fijo, sin sorpresas.</p>
+        </div>
+      </div>
+
+      <div class="process-step flex gap-5 fade-up">
+        <div class="step-number flex-shrink-0">6</div>
+        <div>
+          <h3 class="font-heading font-700 text-dark mb-1.5">¡Iniciamos la Obra!</h3>
+          <p class="text-gray-500 text-sm leading-relaxed">Si aceptas, acordamos la fecha de inicio. Si no, no hay ningún costo. Así de transparente trabajamos.</p>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="text-center mt-12">
+      <a href="{% url 'process' %}" class="btn-secondary">
+        <i data-lucide="info" class="w-4 h-4"></i>
+        Ver proceso completo
+      </a>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 6 — CTA CHATBOT
+═══════════════════════════════════════════════ -->
+<section class="relative overflow-hidden py-20" style="background: linear-gradient(135deg, #1A1A1A 0%, #2D1A1A 50%, #3D1500 100%);"
+         aria-labelledby="cta-heading">
+  <div class="absolute inset-0" style="background: radial-gradient(ellipse at 60% 50%, rgba(212,34,0,0.2) 0%, transparent 65%);" aria-hidden="true"></div>
+
+  <div class="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+    <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/20 mb-6">
+      <i data-lucide="bot" class="w-8 h-8 text-accent-light"></i>
+    </div>
+
+    <h2 id="cta-heading" class="font-heading font-900 text-white mb-4">
+      ¿Tienes un Proyecto en Mente?
+    </h2>
+    <p class="text-gray-300 text-lg mb-8 max-w-xl mx-auto leading-relaxed">
+      Nuestro asistente virtual está disponible <strong class="text-white">24/7</strong> para responder tus preguntas sobre servicios, precios y el proceso de cotización.
+    </p>
+
+    <button onclick="openChatWidget()"
+            class="btn-primary text-base px-8 py-4 mx-auto"
+            aria-label="Abrir asistente virtual">
+      <i data-lucide="message-circle" class="w-5 h-5"></i>
+      Hablar con el Asistente
+    </button>
+
+    <p class="text-gray-500 text-sm mt-4">Gratis · Sin registrarse · Respuesta inmediata</p>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 7 — COBERTURA GEOGRÁFICA
+═══════════════════════════════════════════════ -->
+<section class="py-20 bg-gray-50" aria-labelledby="coverage-heading">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="grid lg:grid-cols-2 gap-14 items-center">
+
+      <!-- Text -->
+      <div>
+        <span class="section-tag">Alcance nacional</span>
+        <h2 id="coverage-heading" class="font-heading font-800 text-dark mt-2 mb-5">¿Dónde Trabajamos?</h2>
+
+        <p class="text-gray-600 mb-4 leading-relaxed">
+          Nuestra sede principal está en <strong>Popayán, Cauca</strong>, donde atendemos cualquier proyecto con visita gratuita y sin costos de desplazamiento.
+        </p>
+        <p class="text-gray-600 mb-6 leading-relaxed">
+          También ejecutamos obras en cualquier ciudad de Colombia cuando el proyecto es viable. Hemos trabajado en:
+        </p>
+
+        <div class="grid grid-cols-2 gap-3 mb-8">
+          {% for city in cities_list %}
+          <div class="flex items-center gap-2 text-gray-600 text-sm">
+            <span class="w-2 h-2 rounded-full bg-primary flex-shrink-0"></span>
+            {{ city }}
+          </div>
+          {% endfor %}
+        </div>
+
+        <a href="{% url 'coverage' %}" class="btn-secondary">
+          <i data-lucide="map" class="w-4 h-4"></i>
+          Ver cobertura completa
+        </a>
+      </div>
+
+      <!-- Colombia SVG Map -->
+      <div class="flex justify-center">
+        <svg viewBox="0 0 300 380" xmlns="http://www.w3.org/2000/svg"
+             class="w-full max-w-xs" aria-label="Mapa de Colombia con ciudades atendidas">
+          <!-- Colombia silhouette (simplified) -->
+          <path d="M120,20 L160,15 L200,30 L220,60 L230,100 L240,130 L235,160
+                   L250,190 L260,220 L255,260 L240,290 L220,320 L200,345 L180,360
+                   L160,355 L140,340 L120,310 L100,280 L85,250 L80,220
+                   L70,190 L60,160 L55,130 L60,100 L70,70 L85,45 Z"
+                fill="#E5E7EB" stroke="#D1D5DB" stroke-width="1.5"/>
+
+          <!-- Pacific coast (simplified) -->
+          <path d="M85,45 L70,70 L60,100 L55,130 L60,160 L70,190 L80,220 L85,250 L100,280 L120,310"
+                fill="none" stroke="#C8C8C8" stroke-width="1"/>
+
+          <!-- City dots -->
+          <!-- Popayán (approx) -->
+          <circle cx="115" cy="230" r="8" fill="#D42200" opacity="0.9" class="city-dot"/>
+          <circle cx="115" cy="230" r="14" fill="#D42200" opacity="0.2"/>
+          <text x="128" y="234" font-size="9" fill="#1A1A1A" font-family="Inter,sans-serif" font-weight="600">Popayán ★</text>
+
+          <!-- Bogotá -->
+          <circle cx="175" cy="200" r="6" fill="#F06000" opacity="0.85"/>
+          <text x="185" y="204" font-size="8" fill="#4B5563" font-family="Inter,sans-serif">Bogotá</text>
+
+          <!-- Medellín -->
+          <circle cx="130" cy="155" r="5" fill="#F06000" opacity="0.8"/>
+          <text x="138" y="159" font-size="8" fill="#4B5563" font-family="Inter,sans-serif">Medellín</text>
+
+          <!-- Cali -->
+          <circle cx="108" cy="210" r="5" fill="#F06000" opacity="0.8"/>
+          <text x="68" y="214" font-size="8" fill="#4B5563" font-family="Inter,sans-serif">Cali</text>
+
+          <!-- Pereira -->
+          <circle cx="118" cy="185" r="4" fill="#C8C8C8" opacity="0.9"/>
+          <text x="125" y="189" font-size="7" fill="#6B7280" font-family="Inter,sans-serif">Pereira</text>
+
+          <!-- Legend -->
+          <circle cx="55" cy="355" r="5" fill="#D42200"/>
+          <text x="65" y="359" font-size="8" fill="#374151" font-family="Inter,sans-serif">Sede principal</text>
+          <circle cx="55" cy="370" r="4" fill="#F06000"/>
+          <text x="65" y="374" font-size="8" fill="#374151" font-family="Inter,sans-serif">Ciudades atendidas</text>
+        </svg>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════
+     SECCIÓN 8 — GARANTÍAS Y POLÍTICAS
+═══════════════════════════════════════════════ -->
+<section class="py-16 bg-white" aria-labelledby="trust-heading">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <div class="text-center mb-12">
+      <span class="section-tag">Nuestra promesa</span>
+      <h2 id="trust-heading" class="font-heading font-800 text-dark mt-2">Trabajamos con Seriedad</h2>
+      <div class="section-divider"></div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+
+      <div class="text-center p-6 rounded-2xl bg-gray-50 fade-up">
+        <div class="w-14 h-14 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <i data-lucide="shield-check" class="w-7 h-7 text-green-600"></i>
+        </div>
+        <h3 class="font-heading font-700 text-dark mb-2">Garantía de 3 Meses</h3>
+        <p class="text-gray-500 text-sm leading-relaxed">
+          Todos nuestros trabajos tienen garantía de mano de obra por 3 meses desde la entrega. Si algo falla por nuestra ejecución, lo corregimos.
+        </p>
+      </div>
+
+      <div class="text-center p-6 rounded-2xl bg-gray-50 fade-up">
+        <div class="w-14 h-14 bg-primary/08 rounded-2xl flex items-center justify-center mx-auto mb-4" style="background: rgba(212,34,0,0.08);">
+          <i data-lucide="tag" class="w-7 h-7 text-primary"></i>
+        </div>
+        <h3 class="font-heading font-700 text-dark mb-2">Precio Fijo, Sin Sorpresas</h3>
+        <p class="text-gray-500 text-sm leading-relaxed">
+          El precio cotizado es definitivo. No hacemos rebajas, pero tampoco cobramos más de lo pactado. Transparencia total en cada proyecto.
+        </p>
+      </div>
+
+      <div class="text-center p-6 rounded-2xl bg-gray-50 fade-up">
+        <div class="w-14 h-14 bg-accent/10 rounded-2xl flex items-center justify-center mx-auto mb-4" style="background: rgba(240,96,0,0.10);">
+          <i data-lucide="eye" class="w-7 h-7 text-accent"></i>
+        </div>
+        <h3 class="font-heading font-700 text-dark mb-2">Visita de Inspección Gratis</h3>
+        <p class="text-gray-500 text-sm leading-relaxed">
+          En Popayán, la visita técnica es gratuita, sin importar si finalmente contratas o no. Solo vamos, medimos y te cotizamos con precisión.
+        </p>
+      </div>
+
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// CountUp animation for stats
+document.addEventListener('DOMContentLoaded', () => {
+  const counters = document.querySelectorAll('.counter');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const target = parseInt(entry.target.dataset.target);
+        let current = 0;
+        const step = target / 40;
+        const timer = setInterval(() => {
+          current += step;
+          if (current >= target) {
+            entry.target.textContent = target + '+';
+            clearInterval(timer);
+          } else {
+            entry.target.textContent = Math.floor(current);
+          }
+        }, 40);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.5 });
+  counters.forEach(c => observer.observe(c));
+});
+</script>
+{% endblock %}

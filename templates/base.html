@@ -1,0 +1,110 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="{% block meta_description %}p8 Construcción & Remodelación — Empresa especializada en construcción y remodelación en Popayán, Cauca, Colombia. Pisos, paredes, cielos rasos, construcción nueva y más.{% endblock %}">
+  <meta name="theme-color" content="#D42200">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_CO">
+  <meta property="og:site_name" content="p8 Construcción & Remodelación">
+  <meta property="og:title" content="{% block og_title %}p8 Construcción & Remodelación{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}Servicios profesionales de construcción y remodelación en Popayán y Colombia.{% endblock %}">
+  <meta property="og:image" content="{% block og_image %}{% static 'images/logo/logo-p8.jpeg' %}{% endblock %}">
+
+  <title>{% block title %}p8 Construcción & Remodelación{% endblock %}</title>
+
+  <!-- Preconnect -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary:       '#D42200',
+            'primary-dark':'#A81800',
+            'primary-light':'#FF4422',
+            accent:        '#F06000',
+            'accent-light':'#FF8833',
+            silver:        '#C8C8C8',
+            dark:          '#1A1A1A',
+          },
+          fontFamily: {
+            heading: ['Montserrat', 'sans-serif'],
+            body:    ['Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            'brand-sm': '0 4px 14px rgba(212,34,0,0.20)',
+            'brand-md': '0 6px 24px rgba(212,34,0,0.35)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+
+  <!-- HTMX -->
+  <script src="https://unpkg.com/htmx.org@2.0.3/dist/htmx.min.js" defer></script>
+
+  <!-- Favicon inline (SVG) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23D42200'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='18' font-family='Arial' font-weight='900'>p8</text></svg>">
+
+  <!-- Structured Data: LocalBusiness -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "p8 Construcción & Remodelación",
+    "description": "Empresa especializada en servicios de construcción y remodelación en Popayán, Cauca, Colombia.",
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "Popayán",
+      "addressRegion": "Cauca",
+      "addressCountry": "CO"
+    },
+    "areaServed": "Colombia",
+    "serviceType": ["Construcción", "Remodelación", "Acabados", "Instalaciones"]
+  }
+  </script>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="font-body bg-white text-gray-800">
+
+  {% include "components/navbar.html" %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include "components/footer.html" %}
+
+  {% include "components/chat_widget.html" %}
+  {% include "components/whatsapp_button.html" %}
+
+  <!-- Lucide init -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); });
+  </script>
+
+  <script src="{% static 'js/main.js' %}" defer></script>
+  <script src="{% static 'js/chat.js' %}" defer></script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

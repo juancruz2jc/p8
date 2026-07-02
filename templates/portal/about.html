@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Sobre Nosotros — p8 Construcción & Remodelación{% endblock %}
+{% block meta_description %}Conozca p8 Construcción & Remodelación: empresa colombiana de Popayán con más de 10 años de experiencia en proyectos residenciales, educativos y militares.{% endblock %}
+
+{% block content %}
+
+<div class="page-hero">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <nav class="mb-3 text-sm text-gray-400 flex items-center gap-2" aria-label="Breadcrumb">
+      <a href="{% url 'home' %}" class="hover:text-white">Inicio</a>
+      <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      <span class="text-white">Sobre Nosotros</span>
+    </nav>
+    <h1 class="font-heading font-900 text-white text-4xl md:text-5xl">Sobre Nosotros</h1>
+    <p class="text-gray-300 mt-3 max-w-xl">La historia, los valores y el equipo detrás de p8 Construcción & Remodelación.</p>
+  </div>
+</div>
+
+<section class="py-20 bg-white">
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- Historia -->
+    <div class="grid lg:grid-cols-2 gap-14 items-center mb-20">
+      <div>
+        <span class="section-tag">Nuestra historia</span>
+        <h2 class="font-heading font-800 text-dark mt-2 mb-5 text-3xl">Una empresa construida sobre la confianza</h2>
+        <p class="text-gray-600 leading-relaxed mb-4">
+          p8 Construcción & Remodelación nació en <strong>Popayán, Cauca</strong>, como un proyecto de servicio serio y de calidad en el sector de la construcción. A lo largo de más de 10 años, la empresa ha crecido principalmente gracias al <em>voz a voz</em>: cada trabajo bien hecho genera la siguiente recomendación.
+        </p>
+        <p class="text-gray-600 leading-relaxed mb-4">
+          Hemos trabajado en proyectos de diversa envergadura: desde la remodelación de un baño en un apartamento hasta obras en batallones militares en Medellín, cárceles en Bogotá y sedes del SENA en el Cauca.
+        </p>
+        <p class="text-gray-600 leading-relaxed">
+          Nuestra filosofía es simple: <strong>precio fijo, trabajo de calidad, garantía honesta</strong>. Nunca hacemos descuentos porque nunca inflamos los precios.
+        </p>
+      </div>
+      <div class="flex justify-center">
+        <svg viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg" class="w-full max-w-sm" aria-hidden="true">
+          <circle cx="180" cy="180" r="170" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1"/>
+          <!-- Building -->
+          <rect x="80" y="120" width="200" height="200" rx="6" fill="#2D1A1A"/>
+          <rect x="80" y="120" width="200" height="10" fill="#D42200"/>
+          <!-- Windows -->
+          <rect x="105" y="148" width="50" height="40" rx="3" fill="rgba(240,96,0,0.4)"/>
+          <rect x="175" y="148" width="50" height="40" rx="3" fill="rgba(240,96,0,0.5)"/>
+          <rect x="105" y="208" width="50" height="40" rx="3" fill="rgba(255,255,255,0.1)"/>
+          <rect x="175" y="208" width="50" height="40" rx="3" fill="rgba(255,255,255,0.15)"/>
+          <!-- Door -->
+          <rect x="150" y="278" width="60" height="42" rx="3" fill="#1A1A1A"/>
+          <!-- Roof detail -->
+          <rect x="100" y="80" width="160" height="40" rx="3" fill="#3D1500"/>
+          <rect x="100" y="80" width="160" height="8" fill="#F06000"/>
+          <!-- Star badge -->
+          <circle cx="280" cy="100" r="40" fill="white" stroke="#E5E7EB" stroke-width="2"/>
+          <text x="280" y="95" text-anchor="middle" font-size="22" fill="#D42200" font-family="Arial" font-weight="900">10+</text>
+          <text x="280" y="112" text-anchor="middle" font-size="9" fill="#6B7280" font-family="Arial">años</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Misión, Visión, Valores -->
+    <div class="grid md:grid-cols-3 gap-6 mb-20">
+      <div class="p-6 bg-primary/5 rounded-2xl border border-primary/10">
+        <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center mb-4">
+          <i data-lucide="target" class="w-5 h-5 text-white"></i>
+        </div>
+        <h3 class="font-heading font-700 text-dark mb-2">Misión</h3>
+        <p class="text-gray-600 text-sm leading-relaxed">Brindar servicios de construcción y remodelación de alta calidad en Colombia, con precios justos, transparencia total y garantía real en cada proyecto.</p>
+      </div>
+      <div class="p-6 bg-accent/5 rounded-2xl border border-accent/10">
+        <div class="w-10 h-10 bg-accent rounded-xl flex items-center justify-center mb-4">
+          <i data-lucide="eye" class="w-5 h-5 text-white"></i>
+        </div>
+        <h3 class="font-heading font-700 text-dark mb-2">Visión</h3>
+        <p class="text-gray-600 text-sm leading-relaxed">Ser el referente más confiable en construcción y remodelación en el departamento del Cauca y consolidar nuestra presencia a nivel nacional.</p>
+      </div>
+      <div class="p-6 bg-gray-50 rounded-2xl border border-gray-100">
+        <div class="w-10 h-10 bg-dark rounded-xl flex items-center justify-center mb-4">
+          <i data-lucide="heart" class="w-5 h-5 text-white"></i>
+        </div>
+        <h3 class="font-heading font-700 text-dark mb-2">Valores</h3>
+        <ul class="text-gray-600 text-sm space-y-1.5">
+          <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-3.5 h-3.5 text-green-500"></i> Calidad sin excepción</li>
+          <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-3.5 h-3.5 text-green-500"></i> Transparencia y precio fijo</li>
+          <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-3.5 h-3.5 text-green-500"></i> Compromiso con el cliente</li>
+          <li class="flex items-center gap-2"><i data-lucide="check-circle" class="w-3.5 h-3.5 text-green-500"></i> Garantía honesta</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Sectores -->
+    <div class="mb-16">
+      <h2 class="font-heading font-800 text-dark text-2xl mb-8 text-center">Sectores en los que trabajamos</h2>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-5">
+        <div class="text-center p-5 rounded-xl bg-blue-50 border border-blue-100">
+          <i data-lucide="home" class="w-8 h-8 text-blue-600 mx-auto mb-2"></i>
+          <p class="font-heading font-700 text-dark text-sm">Residencial</p>
+          <p class="text-blue-600 text-xs mt-1">Conjuntos y condominios</p>
+        </div>
+        <div class="text-center p-5 rounded-xl bg-green-50 border border-green-100">
+          <i data-lucide="graduation-cap" class="w-8 h-8 text-green-600 mx-auto mb-2"></i>
+          <p class="font-heading font-700 text-dark text-sm">Educativo</p>
+          <p class="text-green-600 text-xs mt-1">SENA, Universidades</p>
+        </div>
+        <div class="text-center p-5 rounded-xl bg-purple-50 border border-purple-100">
+          <i data-lucide="shield" class="w-8 h-8 text-purple-600 mx-auto mb-2"></i>
+          <p class="font-heading font-700 text-dark text-sm">Militar</p>
+          <p class="text-purple-600 text-xs mt-1">Batallones, INPEC</p>
+        </div>
+        <div class="text-center p-5 rounded-xl bg-amber-50 border border-amber-100">
+          <i data-lucide="building-2" class="w-8 h-8 text-amber-600 mx-auto mb-2"></i>
+          <p class="font-heading font-700 text-dark text-sm">Empresarial</p>
+          <p class="text-amber-600 text-xs mt-1">Cajas de compensación</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="text-center">
+      <button onclick="openChatWidget()" class="btn-primary text-base px-8 py-3.5">
+        <i data-lucide="message-circle" class="w-5 h-5"></i>
+        Iniciar mi Proyecto
+      </button>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}

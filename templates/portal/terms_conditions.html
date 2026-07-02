@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Términos y Condiciones — p8 Construcción{% endblock %}
+
+{% block content %}
+<div class="page-hero">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <h1 class="font-heading font-900 text-white text-3xl md:text-4xl">Términos y Condiciones</h1>
+    <p class="text-gray-300 mt-2 text-sm">Última actualización: Julio 2026</p>
+  </div>
+</div>
+
+<section class="py-16 bg-white">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <h2 class="font-heading font-700 text-dark text-xl mt-6 mb-3">1. Política de Precios</h2>
+    <p class="text-gray-600 text-sm leading-relaxed mb-3">
+      El precio indicado en la cotización es <strong>definitivo y final</strong>. La empresa no realiza rebajas, descuentos ni modificaciones de precio una vez entregado el presupuesto. Esta política aplica sin excepción a todos los proyectos.
+    </p>
+    <p class="text-gray-600 text-sm leading-relaxed">
+      La empresa ofrece dos modalidades: cotización de <strong>solo mano de obra</strong> (materiales a cargo del cliente) y cotización de <strong>mano de obra más materiales</strong> (la empresa gestiona y suministra todo).
+    </p>
+
+    <h2 class="font-heading font-700 text-dark text-xl mt-8 mb-3">2. Garantía de los Trabajos</h2>
+    <p class="text-gray-600 text-sm leading-relaxed mb-3">
+      Todos los trabajos ejecutados tienen <strong>garantía de 3 meses</strong> sobre la mano de obra, contados desde la entrega del trabajo terminado.
+    </p>
+    <p class="text-gray-600 text-sm leading-relaxed">La garantía <strong>NO cubre</strong>: daños por mal uso del espacio, modificaciones por terceros después de la entrega, ni factores externos ajenos a la ejecución del trabajo de la empresa.</p>
+
+    <h2 class="font-heading font-700 text-dark text-xl mt-8 mb-3">3. Trabajo en Alturas</h2>
+    <p class="text-gray-600 text-sm leading-relaxed">
+      Los trabajos a partir de 1,80 metros de altura requieren personal con <strong>certificación vigente en trabajo seguro en alturas</strong>, equipos de protección personal (arneses, líneas de vida) y pólizas correspondientes. Estos costos se incluyen en la cotización y no son negociables, conforme a la normativa colombiana vigente.
+    </p>
+
+    <h2 class="font-heading font-700 text-dark text-xl mt-8 mb-3">4. Subida de Materiales</h2>
+    <p class="text-gray-600 text-sm leading-relaxed">
+      Si el equipo de la empresa sube los materiales a pisos superiores, se genera un costo adicional. Si el cliente sube los materiales por sus propios medios, no hay costo adicional por este concepto.
+    </p>
+
+    <h2 class="font-heading font-700 text-dark text-xl mt-8 mb-3">5. Cambios en el Alcance</h2>
+    <p class="text-gray-600 text-sm leading-relaxed">
+      Si durante la ejecución el cliente solicita trabajos adicionales no contemplados en la cotización original, estos se cotizan por separado. El precio inicial no cubre modificaciones no contempladas desde el principio.
+    </p>
+
+    <h2 class="font-heading font-700 text-dark text-xl mt-8 mb-3">6. Materiales del Cliente</h2>
+    <p class="text-gray-600 text-sm leading-relaxed">
+      Cuando el cliente suministra sus propios materiales, la empresa no se responsabiliza por defectos, fallas o incompatibilidades de dichos materiales. La garantía de mano de obra aplica únicamente sobre la ejecución del trabajo.
+    </p>
+
+    <h2 class="font-heading font-700 text-dark text-xl mt-8 mb-3">7. Limpieza</h2>
+    <p class="text-gray-600 text-sm leading-relaxed">
+      El equipo mantendrá el área organizada durante la obra y realizará limpieza básica al finalizar cada jornada. La limpieza profunda posterior a la finalización es responsabilidad del cliente, salvo que se incluya expresamente en el contrato.
+    </p>
+
+    <h2 class="font-heading font-700 text-dark text-xl mt-8 mb-3">8. Visita de Inspección</h2>
+    <p class="text-gray-600 text-sm leading-relaxed">
+      La visita de inspección en Popayán es gratuita. No genera ningún costo independientemente de si el cliente acepta o rechaza la cotización posterior.
+    </p>
+
+    <div class="mt-10 pt-6 border-t border-gray-100">
+      <a href="{% url 'privacy_policy' %}" class="text-primary hover:underline text-sm">→ Ver Política de Privacidad</a>
+    </div>
+
+  </div>
+</section>
+{% endblock %}

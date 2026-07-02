@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Cobertura Geográfica — p8 Construcción{% endblock %}
+{% block meta_description %}p8 trabaja en Popayán y en todo Colombia. Visita gratis en Popayán. Proyectos en Bogotá, Medellín, Cali, Pereira y más ciudades con viáticos acordados.{% endblock %}
+
+{% block content %}
+
+<div class="page-hero">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <nav class="mb-3 text-sm text-gray-400 flex items-center gap-2" aria-label="Breadcrumb">
+      <a href="{% url 'home' %}" class="hover:text-white">Inicio</a>
+      <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      <span class="text-white">Cobertura</span>
+    </nav>
+    <h1 class="font-heading font-900 text-white text-4xl md:text-5xl">¿Dónde Trabajamos?</h1>
+  </div>
+</div>
+
+<section class="py-20 bg-white">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <div class="grid lg:grid-cols-2 gap-14 items-start">
+
+      <div>
+        <!-- Popayán -->
+        <div class="mb-10 p-7 bg-primary/5 border border-primary/15 rounded-2xl">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center">
+              <i data-lucide="map-pin" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+              <h2 class="font-heading font-800 text-dark text-xl">Sede Principal — Popayán</h2>
+              <p class="text-primary text-xs font-600">Cobertura total · Visita GRATIS</p>
+            </div>
+          </div>
+          <p class="text-gray-600 text-sm leading-relaxed">
+            En Popayán atendemos cualquier proyecto de construcción o remodelación. La visita de inspección es completamente <strong>gratuita</strong> y sin costo de desplazamiento en toda el área urbana y zonas aledañas.
+          </p>
+        </div>
+
+        <!-- Nacional -->
+        <div class="mb-10 p-7 bg-gray-50 border border-gray-100 rounded-2xl">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 bg-dark rounded-xl flex items-center justify-center">
+              <i data-lucide="globe" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+              <h2 class="font-heading font-800 text-dark text-xl">Cobertura Nacional</h2>
+              <p class="text-gray-500 text-xs font-600">Evaluado caso a caso</p>
+            </div>
+          </div>
+          <p class="text-gray-600 text-sm leading-relaxed mb-4">
+            Ejecutamos obras en cualquier ciudad de Colombia cuando el proyecto es viable. Evaluamos dos factores: <strong>rentabilidad</strong> del contrato y <strong>accesibilidad</strong> del lugar.
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex items-center gap-2 text-sm text-gray-600 bg-white rounded-lg px-3 py-2 border border-gray-100"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-primary"></i> Bogotá D.C.</div>
+            <div class="flex items-center gap-2 text-sm text-gray-600 bg-white rounded-lg px-3 py-2 border border-gray-100"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-primary"></i> Medellín</div>
+            <div class="flex items-center gap-2 text-sm text-gray-600 bg-white rounded-lg px-3 py-2 border border-gray-100"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-primary"></i> Cali</div>
+            <div class="flex items-center gap-2 text-sm text-gray-600 bg-white rounded-lg px-3 py-2 border border-gray-100"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-primary"></i> Pereira</div>
+            <div class="flex items-center gap-2 text-sm text-gray-600 bg-white rounded-lg px-3 py-2 border border-gray-100"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-primary"></i> Santander de Quilichao</div>
+            <div class="flex items-center gap-2 text-sm text-gray-600 bg-white rounded-lg px-3 py-2 border border-gray-100"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-primary"></i> Otras ciudades</div>
+          </div>
+        </div>
+
+        <!-- Viáticos -->
+        <div class="p-7 bg-amber-50 border border-amber-100 rounded-2xl">
+          <h3 class="font-heading font-700 text-dark mb-3 flex items-center gap-2">
+            <i data-lucide="banknote" class="w-5 h-5 text-amber-600"></i>
+            Viáticos para proyectos fuera de Popayán
+          </h3>
+          <p class="text-gray-600 text-sm leading-relaxed mb-3">
+            Los costos de desplazamiento (pasajes + hospedaje + logística) se acuerdan con el cliente antes de confirmar cualquier visita. No hay tarifa fija: depende del destino, duración y medio de transporte.
+          </p>
+          <ul class="text-sm text-gray-600 space-y-1.5">
+            <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-amber-600 mt-0.5"></i> Pasajes terrestres o aéreos</li>
+            <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-amber-600 mt-0.5"></i> Hospedaje cuando se requiere pernoctar</li>
+            <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-amber-600 mt-0.5"></i> Logística adicional de desplazamiento</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Map SVG -->
+      <div class="flex justify-center sticky top-24">
+        <svg viewBox="0 0 320 420" xmlns="http://www.w3.org/2000/svg"
+             class="w-full max-w-sm drop-shadow-lg" aria-label="Mapa de Colombia">
+          <rect width="320" height="420" fill="#F9FAFB" rx="16"/>
+
+          <!-- Colombia shape (simplified) -->
+          <path d="M130,25 L175,18 L215,38 L235,72 L248,105 L252,140 L248,175
+                   L265,210 L272,245 L265,280 L248,315 L228,345 L205,368
+                   L180,378 L155,370 L132,350 L108,318 L90,288 L78,255
+                   L72,222 L68,190 L60,158 L62,125 L72,95 L88,66 Z"
+                fill="#E9ECF1" stroke="#D1D5DB" stroke-width="1.5"/>
+
+          <!-- Pacific region shading -->
+          <path d="M78,255 L68,222 L62,190 L60,158 L62,125 L72,95 L88,66 L108,42 L130,25"
+                fill="rgba(212,34,0,0.04)" stroke="none"/>
+
+          <!-- Bogotá -->
+          <circle cx="190" cy="220" r="7" fill="#F06000" opacity="0.9"/>
+          <circle cx="190" cy="220" r="14" fill="#F06000" opacity="0.15"/>
+          <text x="202" y="224" font-size="10" fill="#374151" font-family="Inter" font-weight="600">Bogotá</text>
+
+          <!-- Medellín -->
+          <circle cx="140" cy="165" r="6" fill="#F06000" opacity="0.85"/>
+          <circle cx="140" cy="165" r="12" fill="#F06000" opacity="0.15"/>
+          <text x="152" y="169" font-size="9" fill="#374151" font-family="Inter">Medellín</text>
+
+          <!-- Cali -->
+          <circle cx="112" cy="230" r="5.5" fill="#F06000" opacity="0.8"/>
+          <text x="70" y="234" font-size="9" fill="#374151" font-family="Inter">Cali</text>
+
+          <!-- Pereira -->
+          <circle cx="125" cy="198" r="4.5" fill="#C8C8C8" opacity="0.9"/>
+          <text x="133" y="202" font-size="8" fill="#6B7280" font-family="Inter">Pereira</text>
+
+          <!-- Popayán — highlighted -->
+          <circle cx="120" cy="258" r="10" fill="#D42200" opacity="0.95"/>
+          <circle cx="120" cy="258" r="20" fill="#D42200" opacity="0.15"/>
+          <circle cx="120" cy="258" r="28" fill="#D42200" opacity="0.06"/>
+          <text x="135" y="262" font-size="11" fill="#A81800" font-family="Inter" font-weight="700">Popayán ★</text>
+          <text x="135" y="275" font-size="8" fill="#D42200" font-family="Inter">Sede principal</text>
+
+          <!-- Santander de Q -->
+          <circle cx="118" cy="238" r="4" fill="#C8C8C8"/>
+
+          <!-- Label Cauca dept -->
+          <text x="85" y="275" font-size="8" fill="#9CA3AF" font-family="Inter" font-style="italic">Cauca</text>
+
+          <!-- Legend -->
+          <rect x="15" y="385" width="290" height="25" rx="6" fill="white" stroke="#E5E7EB" stroke-width="1"/>
+          <circle cx="32" cy="397" r="5" fill="#D42200"/>
+          <text x="42" y="401" font-size="8.5" fill="#374151" font-family="Inter" font-weight="600">Sede principal</text>
+          <circle cx="130" cy="397" r="4" fill="#F06000"/>
+          <text x="140" y="401" font-size="8.5" fill="#374151" font-family="Inter">Ciudades atendidas</text>
+          <circle cx="230" cy="397" r="3.5" fill="#C8C8C8"/>
+          <text x="239" y="401" font-size="8.5" fill="#374151" font-family="Inter">Otras</text>
+        </svg>
+      </div>
+
+    </div>
+
+    <div class="mt-14 text-center">
+      <p class="text-gray-500 mb-5">¿Tu proyecto está fuera de Popayán? Cuéntanos dónde y lo evaluamos.</p>
+      <button onclick="openChatWidget()" class="btn-primary">
+        <i data-lucide="message-circle" class="w-4 h-4"></i>
+        Consultar Disponibilidad
+      </button>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}

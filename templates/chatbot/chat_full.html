@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Asistente Virtual — p8 Construcción{% endblock %}
+
+{% block content %}
+<div class="page-hero py-10">
+  <div class="max-w-3xl mx-auto px-4 text-center relative z-10">
+    <h1 class="font-heading font-900 text-white text-3xl">Asistente Virtual p8</h1>
+    <p class="text-gray-300 mt-2 text-sm">Disponible 24/7 · Servicios, precios y cotizaciones</p>
+  </div>
+</div>
+
+<section class="py-10 bg-gray-50 min-h-screen">
+  <div class="max-w-2xl mx-auto px-4">
+    <div class="bg-white rounded-2xl shadow-lg overflow-hidden" style="min-height: 600px; display: flex; flex-direction: column;">
+
+      <div class="chat-header">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center font-heading font-900">p8</div>
+          <div>
+            <p class="font-heading font-700">Asistente p8</p>
+            <p class="text-xs text-white/70 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 bg-green-400 rounded-full inline-block"></span>
+              En línea
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-messages flex-1" id="chat-messages" style="max-height: none;" role="log" aria-live="polite"></div>
+
+      <div class="chat-input-area">
+        <textarea id="chat-input" class="chat-input" placeholder="Escribe tu pregunta…" rows="1" maxlength="1000"></textarea>
+        <button id="chat-send-btn" class="chat-send-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
