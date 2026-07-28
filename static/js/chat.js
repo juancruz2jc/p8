@@ -2,10 +2,12 @@
 
 const CHAT_API_URL = '/chatbot/api/mensaje/';
 const WELCOME_MESSAGE = '¡Hola! Soy el asistente virtual de p8 Construcción & Remodelación. Puedo ayudarte con información sobre nuestros servicios, precios de referencia, cobertura geográfica y el proceso para solicitar una cotización. ¿En qué puedo ayudarte hoy?';
+const AI_HANDOFF_MESSAGE = 'Te voy a conectar con nuestro asistente de IA para ayudarte mejor con eso 🤖';
 
 let chatState = {
   isOpen: false,
   sessionId: null,
+  mode: 'intake',       // 'intake' (reglas) | 'ai' (RAG) — para detectar el escalamiento
   messages: [],        // [{role, content}]
   initialized: false,
 };
@@ -17,6 +19,7 @@ function restoreSession() {
     if (saved) {
       const parsed = JSON.parse(saved);
       chatState.sessionId = parsed.sessionId || null;
+      chatState.mode      = parsed.mode      || 'intake';
       chatState.messages  = parsed.messages  || [];
     }
   } catch (_) { /* ignore */ }
@@ -26,6 +29,7 @@ function saveSession() {
   try {
     sessionStorage.setItem('p8_chat_state', JSON.stringify({
       sessionId: chatState.sessionId,
+      mode:      chatState.mode,
       messages:  chatState.messages,
     }));
   } catch (_) { /* ignore */ }
@@ -40,8 +44,9 @@ function addBubble(role, content) {
   const container = getMessagesContainer();
   if (!container) return;
 
+  const bubbleClass = role === 'user' ? 'user' : (role === 'system' ? 'system' : 'bot');
   const bubble = document.createElement('div');
-  bubble.className = `chat-bubble ${role === 'user' ? 'user' : 'bot'}`;
+  bubble.className = `chat-bubble ${bubbleClass}`;
   bubble.textContent = content;
   container.appendChild(bubble);
   container.scrollTop = container.scrollHeight;
@@ -150,6 +155,14 @@ async function sendMessage() {
     const data = await resp.json();
 
     chatState.sessionId = data.session_id;
+
+    const justEscalated = data.mode === 'ai' && chatState.mode !== 'ai';
+    if (justEscalated) {
+      addBubble('system', AI_HANDOFF_MESSAGE);
+      chatState.messages.push({ role: 'system', content: AI_HANDOFF_MESSAGE });
+    }
+    chatState.mode = data.mode || chatState.mode;
+
     addBubble('bot', data.reply);
     chatState.messages.push({ role: 'assistant', content: data.reply });
     saveSession();

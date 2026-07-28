@@ -1,0 +1,414 @@
+# -*- coding: utf-8 -*-
+"""
+regex_validators.py
+====================
+Capa de validación/extracción de datos por expresiones regulares, usada
+por la entrevista guiada del motor de reglas (`conversation_manager.py`)
+para levantar el perfil de un proyecto y los datos de contacto del
+cliente antes de, si hace falta, escalar a la IA (ver `router.py`).
+
+Cada validador expone:
+    - Un patrón compilado (re.Pattern) reutilizable.
+    - Una función `validar_x(texto) -> bool`
+    - Cuando aplica, una función `extraer_x(texto) -> dict | None`
+      que además NORMALIZA el valor (ej. celular sin espacios,
+      presupuesto como entero, área como float).
+"""
+
+import re
+from dataclasses import dataclass
+from typing import Optional
+
+
+# ---------------------------------------------------------------------------
+# 1. DATOS DE CONTACTO
+# ---------------------------------------------------------------------------
+
+# Nombre completo: al menos dos palabras, letras (incl. tildes/ñ), guiones
+# y apóstrofes permitidos (ej. "María José Peña", "Juan D'León").
+NOMBRE_COMPLETO_REGEX = re.compile(
+    r"^[A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+"
+    r"(?:\s+[A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+){1,4}$"
+)
+
+# Celular colombiano: 10 dígitos que empiezan por 3, con o sin +57,
+# admite espacios, puntos o guiones como separadores visuales.
+CELULAR_CO_REGEX = re.compile(
+    r"^(?:\+?57\s?)?3\d{2}[\s.\-]?\d{3}[\s.\-]?\d{4}$"
+)
+
+# Correo electrónico: validación práctica RFC-5322-lite.
+EMAIL_REGEX = re.compile(
+    r"^[A-Za-z0-9](?:[A-Za-z0-9._%+\-]*[A-Za-z0-9])?"
+    r"@[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?)+$"
+)
+
+
+def validar_nombre(texto: str) -> bool:
+    """Exige nombre y apellido como mínimo."""
+    return bool(NOMBRE_COMPLETO_REGEX.match(texto.strip()))
+
+
+def validar_celular(texto: str) -> bool:
+    """Valida formato de celular colombiano (líneas 3xx)."""
+    return bool(CELULAR_CO_REGEX.match(texto.strip()))
+
+
+def extraer_celular(texto: str) -> Optional[str]:
+    """Normaliza a formato +57XXXXXXXXXX si es válido, si no None."""
+    limpio = texto.strip()
+    if not validar_celular(limpio):
+        return None
+    solo_digitos = re.sub(r"\D", "", limpio)
+    if solo_digitos.startswith("57") and len(solo_digitos) == 12:
+        numero = solo_digitos[2:]
+    else:
+        numero = solo_digitos
+    return f"+57{numero}"
+
+
+def validar_email(texto: str) -> bool:
+    """Valida formato de correo electrónico (incluye límite de 254
+    caracteres de RFC 5321)."""
+    texto = texto.strip()
+    if len(texto) > 254:
+        return False
+    return bool(EMAIL_REGEX.match(texto))
+
+
+# ---------------------------------------------------------------------------
+# 2. TIPO DE PROYECTO
+# ---------------------------------------------------------------------------
+
+OBRA_NUEVA_REGEX = re.compile(
+    r"\b(obra\s*nueva|construcci[oó]n\s*(nueva|desde\s*cero)|"
+    r"constru\w*\s*(una\s*)?(casa\s*)?desde\s*cero|"
+    r"construir\s*(una\s*)?casa|edificar|levantar\s*(una\s*)?(casa|edificio))\b",
+    re.IGNORECASE,
+)
+
+REMODELACION_REGEX = re.compile(
+    r"\b(remodelaci[oó]n|remodelar|renovar|renovaci[oó]n|"
+    r"arreglar|adecuaci[oó]n|reforma|reformar|mejorar\s*(mi\s*)?(casa|apto|apartamento))\b",
+    re.IGNORECASE,
+)
+
+
+def extraer_tipo_proyecto(texto: str) -> Optional[str]:
+    """
+    Devuelve 'obra_nueva', 'remodelacion' u 'otro' según coincidencias.
+    Si hay ambigüedad (coinciden ambos patrones) se retorna 'otro' para
+    que el chatbot pida aclaración explícita.
+    """
+    tiene_nueva = bool(OBRA_NUEVA_REGEX.search(texto))
+    tiene_remod = bool(REMODELACION_REGEX.search(texto))
+    if tiene_nueva and not tiene_remod:
+        return "obra_nueva"
+    if tiene_remod and not tiene_nueva:
+        return "remodelacion"
+    if tiene_nueva and tiene_remod:
+        return "otro"
+    return None
+
+
+# ---------------------------------------------------------------------------
+# 3. ÁREA EN METROS CUADRADOS
+# ---------------------------------------------------------------------------
+
+AREA_M2_REGEX = re.compile(
+    r"(\d{1,5}(?:[.,]\d{1,2})?)\s*"
+    r"(?:m2|m²|mts2|mts²|metros?\s*cuadrados?)",
+    re.IGNORECASE,
+)
+
+
+def extraer_area_m2(texto: str) -> Optional[float]:
+    """Extrae y normaliza el área en m² como float (usa '.' decimal)."""
+    match = AREA_M2_REGEX.search(texto)
+    if not match:
+        return None
+    valor = match.group(1).replace(".", "").replace(",", ".") \
+        if "," in match.group(1) and "." in match.group(1) \
+        else match.group(1).replace(",", ".")
+    try:
+        return float(valor)
+    except ValueError:
+        return None
+
+
+# ---------------------------------------------------------------------------
+# 4. PRESUPUESTO / MONTOS EN PESOS COLOMBIANOS
+# ---------------------------------------------------------------------------
+
+# Soporta: "$50.000.000", "50000000", "50 millones", "3.5 millones",
+# "800 mil", "medio millón" (aproximado por "millon" con qualifier "medio").
+MONTO_REGEX = re.compile(
+    r"\$?\s*(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,](\d+))?\s*"
+    r"(mill(?:o|ó)n(?:es)?|mill|mil|k)?",
+    re.IGNORECASE,
+)
+
+
+def extraer_presupuesto(texto: str) -> Optional[int]:
+    """
+    Busca la primera mención de un monto en pesos colombianos dentro del
+    texto y lo normaliza a un entero (COP). Retorna None si no encuentra
+    nada que luzca como un monto (evita falsos positivos con números
+    sueltos como "3 habitaciones").
+    """
+    texto_norm = texto.lower()
+
+    # Requiere contexto de dinero o símbolo $ para evitar falsos positivos.
+    tiene_contexto = bool(
+        re.search(r"\$|presupuesto|precio|costo|cuesta|vale|pagar|millon|mill\b|mil\b", texto_norm)
+    )
+    if not tiene_contexto:
+        return None
+
+    match = MONTO_REGEX.search(texto_norm)
+    if not match:
+        return None
+
+    numero_str = match.group(1)
+    unidad = (match.group(3) or "").lower()
+
+    # Limpia separadores de miles; asume '.' o ',' como separador de miles
+    # cuando hay grupos de 3 dígitos repetidos.
+    numero_limpio = re.sub(r"[.,]", "", numero_str)
+    try:
+        base = int(numero_limpio)
+    except ValueError:
+        return None
+
+    if unidad.startswith("mill"):
+        return base * 1_000_000
+    if unidad in ("mil",):
+        return base * 1_000
+    if unidad == "k":
+        return base * 1_000
+    return base
+
+
+def formatear_cop(valor: int, con_simbolo: bool = True) -> str:
+    """Formatea un entero de pesos colombianos con puntos como separador
+    de miles (ej. 15000000 -> "$15.000.000")."""
+    formateado = f"{int(valor):,}".replace(",", ".")
+    return f"${formateado}" if con_simbolo else formateado
+
+
+# ---------------------------------------------------------------------------
+# 5. UBICACIÓN: MUNICIPIO Y ZONA
+# ---------------------------------------------------------------------------
+
+ZONA_URBANA_REGEX = re.compile(r"\b(urbano|urbana|ciudad|casco\s*urbano)\b", re.IGNORECASE)
+ZONA_RURAL_REGEX = re.compile(r"\b(rural|vereda|campo|finca|zona\s*rural)\b", re.IGNORECASE)
+
+# Lista de referencia de municipios/ciudades mencionados en la cobertura
+# geográfica de la empresa (no exclusiva).
+MUNICIPIOS_CONOCIDOS = [
+    "popayán", "popayan", "cali", "medellín", "medellin", "pereira",
+    "bogotá", "bogota", "santander de quilichao",
+]
+
+MUNICIPIO_REGEX = re.compile(
+    r"\b(" + "|".join(re.escape(m) for m in MUNICIPIOS_CONOCIDOS) + r")\b",
+    re.IGNORECASE,
+)
+
+
+def extraer_zona(texto: str) -> Optional[str]:
+    if ZONA_RURAL_REGEX.search(texto):
+        return "rural"
+    if ZONA_URBANA_REGEX.search(texto):
+        return "urbana"
+    return None
+
+
+def extraer_municipio(texto: str) -> Optional[str]:
+    match = MUNICIPIO_REGEX.search(texto)
+    if match:
+        return match.group(1).title()
+    return None
+
+
+# ---------------------------------------------------------------------------
+# 6. PLAZO ESPERADO
+# ---------------------------------------------------------------------------
+
+PLAZO_REGEX = re.compile(
+    r"(\d{1,3})\s*(d[ií]as?|semanas?|mes(?:es)?|a[ñn]os?)",
+    re.IGNORECASE,
+)
+
+_FACTOR_A_DIAS = {
+    "dia": 1, "días": 1, "dias": 1, "día": 1,
+    "semana": 7, "semanas": 7,
+    "mes": 30, "meses": 30,
+    "año": 365, "años": 365, "ano": 365, "anos": 365,
+}
+
+
+def extraer_plazo_dias(texto: str) -> Optional[int]:
+    """Normaliza cualquier expresión de plazo a un número de días."""
+    match = PLAZO_REGEX.search(texto.lower())
+    if not match:
+        return None
+    cantidad = int(match.group(1))
+    unidad = match.group(2)
+    for clave, factor in _FACTOR_A_DIAS.items():
+        if unidad.startswith(clave[:3]):
+            return cantidad * factor
+    return None
+
+
+# ---------------------------------------------------------------------------
+# 7. UTILIDADES DE DETECCIÓN GENERAL (apoyo al NLP engine)
+# ---------------------------------------------------------------------------
+
+SALUDO_REGEX = re.compile(
+    r"^\s*(hola|buenas|buenos\s*d[ií]as|buenas\s*tardes|buenas\s*noches|"
+    r"qu[eé]\s*tal|hey|saludos)\b",
+    re.IGNORECASE,
+)
+
+DESPEDIDA_REGEX = re.compile(
+    r"\b(gracias|chao|chau|adi[oó]s|hasta\s*luego|nos\s*vemos|bye)\b",
+    re.IGNORECASE,
+)
+
+AFIRMACION_REGEX = re.compile(r"^\s*(s[ií]|claro|correcto|exacto|de\s*una|dale|ok|vale)\b", re.IGNORECASE)
+NEGACION_REGEX = re.compile(r"^\s*(no|nel|para\s*nada|negativo)\b", re.IGNORECASE)
+
+
+def es_saludo(texto: str) -> bool:
+    return bool(SALUDO_REGEX.search(texto))
+
+
+def es_despedida(texto: str) -> bool:
+    return bool(DESPEDIDA_REGEX.search(texto))
+
+
+def es_afirmacion(texto: str) -> bool:
+    return bool(AFIRMACION_REGEX.match(texto.strip()))
+
+
+def es_negacion(texto: str) -> bool:
+    return bool(NEGACION_REGEX.match(texto.strip()))
+
+
+# ---------------------------------------------------------------------------
+# 8. Contenedor de resultado de validación (usado por conversation_manager)
+# ---------------------------------------------------------------------------
+
+@dataclass
+class ResultadoValidacion:
+    valido: bool
+    valor_normalizado: Optional[object] = None
+    mensaje_error: Optional[str] = None
+
+
+def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
+    """
+    Punto de entrada único usado por el motor de conversación para
+    validar cualquier campo de la entrevista sin que éste conozca los
+    detalles de cada regex.
+    """
+    texto = (texto or "").strip()
+
+    if campo == "nombre":
+        if validar_nombre(texto):
+            return ResultadoValidacion(True, texto)
+        return ResultadoValidacion(
+            False,
+            mensaje_error="Por favor escribe tu nombre completo (nombre y apellido), "
+                          "solo letras. Ej: Juan Pérez",
+        )
+
+    if campo == "celular":
+        valor = extraer_celular(texto)
+        if valor:
+            return ResultadoValidacion(True, valor)
+        return ResultadoValidacion(
+            False,
+            mensaje_error="Ese número no parece un celular colombiano válido. "
+                          "Ej: 3001234567 o +57 300 123 4567",
+        )
+
+    if campo == "email":
+        if validar_email(texto):
+            return ResultadoValidacion(True, texto.lower())
+        return ResultadoValidacion(
+            False,
+            mensaje_error="Ese correo no tiene un formato válido. Ej: nombre@correo.com",
+        )
+
+    if campo == "tipo_proyecto":
+        valor = extraer_tipo_proyecto(texto)
+        if valor and valor != "otro":
+            return ResultadoValidacion(True, valor)
+        return ResultadoValidacion(
+            False,
+            mensaje_error="¿Tu proyecto es una obra nueva (construcción desde cero) "
+                          "o una remodelación de algo existente?",
+        )
+
+    if campo == "area_m2":
+        valor = extraer_area_m2(texto)
+        if valor is not None:
+            return ResultadoValidacion(True, valor)
+        return ResultadoValidacion(
+            False,
+            mensaje_error="¿Cuál es el área aproximada en metros cuadrados? "
+                          "Ej: 45 m2",
+        )
+
+    if campo == "presupuesto":
+        valor = extraer_presupuesto(texto)
+        if valor is not None:
+            return ResultadoValidacion(True, valor)
+        return ResultadoValidacion(
+            False,
+            mensaje_error="¿Cuál es tu presupuesto estimado? Puedes responder "
+                          "por ejemplo '15 millones' o '$15.000.000'.",
+        )
+
+    if campo == "plazo_dias":
+        valor = extraer_plazo_dias(texto)
+        if valor is not None:
+            return ResultadoValidacion(True, valor)
+        return ResultadoValidacion(
+            False,
+            mensaje_error="¿En cuánto tiempo esperas tener listo el proyecto? "
+                          "Ej: '2 meses', '15 días'.",
+        )
+
+    # Campos de texto libre (descripción, observaciones) no requieren
+    # regex estricta, solo longitud mínima.
+    if campo in ("descripcion", "observaciones"):
+        if len(texto) >= 5:
+            return ResultadoValidacion(True, texto)
+        return ResultadoValidacion(
+            False,
+            mensaje_error="Cuéntame un poco más, con más detalle por favor.",
+        )
+
+    if campo == "ubicacion_municipio":
+        municipio = extraer_municipio(texto) or (texto.title() if len(texto) >= 3 else None)
+        if municipio:
+            return ResultadoValidacion(True, municipio)
+        return ResultadoValidacion(
+            False,
+            mensaje_error="¿En qué ciudad o municipio se realizaría el proyecto?",
+        )
+
+    if campo == "ubicacion_zona":
+        valor = extraer_zona(texto)
+        if valor:
+            return ResultadoValidacion(True, valor)
+        return ResultadoValidacion(
+            False,
+            mensaje_error="¿La zona es urbana o rural?",
+        )
+
+    return ResultadoValidacion(False, mensaje_error="Campo desconocido.")

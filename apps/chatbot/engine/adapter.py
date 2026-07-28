@@ -5,6 +5,13 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
+# chatbot_p8's pipeline prints Unicode symbols (✓, ✗) to stdout/stderr.
+# On Windows, a redirected/non-UTF8 console defaults to cp1252 and raises
+# UnicodeEncodeError on those prints, crashing initialization. Force UTF-8.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, 'reconfigure'):
+        _stream.reconfigure(encoding='utf-8', errors='replace')
+
 _chatbot_instance = None
 
 

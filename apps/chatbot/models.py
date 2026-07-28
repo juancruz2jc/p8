@@ -3,11 +3,15 @@ from django.db import models
 
 
 class ChatSession(models.Model):
+    MODE_CHOICES = [('intake', 'Reglas (intake)'), ('ai', 'IA (RAG)')]
+
     session_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     client_ip = models.GenericIPAddressField(null=True, blank=True)
     user_agent = models.TextField(blank=True)
+    mode = models.CharField(max_length=10, choices=MODE_CHOICES, default='intake')
+    intake_state = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ['-created_at']

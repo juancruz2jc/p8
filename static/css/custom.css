@@ -456,6 +456,18 @@ img { max-width: 100%; display: block; }
   align-self: flex-end;
 }
 
+.chat-bubble.system {
+  align-self: center;
+  max-width: 95%;
+  background: var(--color-gray-100);
+  color: var(--color-gray-600);
+  font-size: 0.8rem;
+  font-style: italic;
+  text-align: center;
+  border-radius: 1rem;
+  box-shadow: none;
+}
+
 .chat-typing {
   display: flex;
   gap: 4px;

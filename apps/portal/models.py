@@ -1,6 +1,59 @@
 from django.db import models
 
 
+class ProjectInquiry(models.Model):
+    """Ficha de proyecto levantada por el chatbot (motor de reglas) al
+    completar la entrevista de perfil + datos de contacto."""
+
+    class TipoProyecto(models.TextChoices):
+        OBRA_NUEVA = 'obra_nueva', 'Obra nueva'
+        REMODELACION = 'remodelacion', 'Remodelación'
+        OTRO = 'otro', 'Otro'
+
+    class ZonaUbicacion(models.TextChoices):
+        URBANA = 'urbana', 'Urbana'
+        RURAL = 'rural', 'Rural'
+
+    class EstadoSolicitud(models.TextChoices):
+        PENDIENTE = 'pendiente', 'Pendiente de revisión'
+        CONTACTADO = 'contactado', 'Contactado'
+        DESCARTADO = 'descartado', 'Descartado'
+
+    session = models.ForeignKey(
+        'chatbot.ChatSession', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='inquiries', verbose_name='Sesión de chat',
+    )
+
+    cliente_nombre = models.CharField(max_length=150, blank=True, default='')
+    cliente_email = models.EmailField(blank=True, default='')
+    cliente_telefono = models.CharField(max_length=20, blank=True, default='')
+
+    tipo_proyecto = models.CharField(max_length=20, choices=TipoProyecto.choices, default=TipoProyecto.OTRO)
+    descripcion = models.TextField(blank=True, default='')
+    area_m2 = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    presupuesto_cliente = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+
+    ubicacion_municipio = models.CharField(max_length=100, blank=True, default='')
+    ubicacion_zona = models.CharField(max_length=10, choices=ZonaUbicacion.choices, null=True, blank=True)
+    plazo_dias = models.PositiveIntegerField(null=True, blank=True)
+    observaciones = models.TextField(blank=True, default='')
+
+    estado = models.CharField(max_length=20, choices=EstadoSolicitud.choices, default=EstadoSolicitud.PENDIENTE)
+
+    conversacion_chatbot = models.JSONField(default=list, blank=True)
+    creado_por_ip = models.GenericIPAddressField(null=True, blank=True)
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+    fecha_actualizacion = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-fecha_creacion']
+        verbose_name = 'Solicitud de proyecto'
+        verbose_name_plural = 'Solicitudes de proyecto'
+
+    def __str__(self):
+        return f"{self.cliente_nombre or 'Sin nombre'} — {self.get_tipo_proyecto_display()} ({self.estado})"
+
+
 class GalleryProject(models.Model):
     CATEGORY_CHOICES = [
         ('residencial', 'Residencial'),

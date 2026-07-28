@@ -6,7 +6,8 @@ from django.views.generic import TemplateView
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from .models import ChatSession, ChatMessage
-from .engine.adapter import get_response
+from .engine import router
+from apps.portal.models import ProjectInquiry
 
 
 def _get_client_ip(request) -> str:
@@ -39,13 +40,35 @@ class ChatMessageView(View):
 
         ChatMessage.objects.create(session=session, role='user', content=message)
 
-        reply = get_response(message)
+        resultado = router.handle_message(session, message)
+        reply = resultado['reply']
 
         ChatMessage.objects.create(session=session, role='assistant', content=reply)
+        session.save(update_fields=['mode', 'intake_state', 'updated_at'])
+
+        ficha = resultado.get('ficha_proyecto')
+        if ficha:
+            ProjectInquiry.objects.create(
+                session=session,
+                cliente_nombre=ficha.get('cliente_nombre') or '',
+                cliente_email=ficha.get('cliente_email') or '',
+                cliente_telefono=ficha.get('cliente_telefono') or '',
+                tipo_proyecto=ficha.get('tipo_proyecto') or 'otro',
+                descripcion=ficha.get('descripcion') or '',
+                area_m2=ficha.get('area_m2'),
+                presupuesto_cliente=ficha.get('presupuesto_cliente'),
+                ubicacion_municipio=ficha.get('ubicacion_municipio') or '',
+                ubicacion_zona=ficha.get('ubicacion_zona'),
+                plazo_dias=ficha.get('plazo_dias'),
+                observaciones=ficha.get('observaciones') or '',
+                conversacion_chatbot=session.get_history(),
+                creado_por_ip=_get_client_ip(request),
+            )
 
         return JsonResponse({
             'reply': reply,
             'session_id': str(session.session_id),
+            'mode': resultado['mode'],
         })
 
     def _get_or_create_session(self, request, session_id: str | None) -> ChatSession:

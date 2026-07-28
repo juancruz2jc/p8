@@ -10,6 +10,13 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'dev-key-p8-construccion-change-in-p
 
 ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
+# Necesario para exponer el sitio detrás de un túnel (ej. cloudflared quick
+# tunnel): el navegador envía Origin/Host del dominio del túnel, distinto
+# al host donde corre Django, y Django 4+ lo rechaza si no está aquí.
+CSRF_TRUSTED_ORIGINS = [
+    o for o in os.getenv('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o
+]
+
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
