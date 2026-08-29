@@ -16,8 +16,22 @@ Cada validador expone:
 """
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Optional
+
+
+def normalizar(texto: str) -> str:
+    """minusculas + sin tildes + sin espacios extra, para comparar de forma
+    robusta. Única fuente de verdad de la normalización de texto de usuario:
+    toda comparación de intención (saludo, despedida, cancelar, iniciar
+    entrevista, handoff a IA) debe pasar por aquí antes de matchear contra
+    literales, en vez de duplicar el manejo de tildes con character classes
+    en cada regex por separado."""
+    texto = (texto or "").strip().lower()
+    texto = unicodedata.normalize("NFKD", texto)
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    return texto
 
 
 # ---------------------------------------------------------------------------
@@ -266,35 +280,38 @@ def extraer_plazo_dias(texto: str) -> Optional[int]:
 # 7. UTILIDADES DE DETECCIÓN GENERAL (apoyo al NLP engine)
 # ---------------------------------------------------------------------------
 
+# Literales SIEMPRE sin tilde: se matchean contra `normalizar(texto)`, que ya
+# le quitó los diacríticos al texto del usuario. No dupliques el manejo de
+# tildes aquí con character classes tipo [ií] — esa fue justamente la
+# inconsistencia (una regla de acentos en normalizar(), otra distinta en la
+# regex) que causaba que el router escalara a IA mensajes bien escritos.
 SALUDO_REGEX = re.compile(
-    r"^\s*(hola|buenas|buenos\s*d[ií]as|buenas\s*tardes|buenas\s*noches|"
-    r"qu[eé]\s*tal|hey|saludos)\b",
-    re.IGNORECASE,
+    r"^\s*(hola|buenas|buenos\s*dias|buenas\s*tardes|buenas\s*noches|"
+    r"que\s*tal|hey|saludos)\b"
 )
 
 DESPEDIDA_REGEX = re.compile(
-    r"\b(gracias|chao|chau|adi[oó]s|hasta\s*luego|nos\s*vemos|bye)\b",
-    re.IGNORECASE,
+    r"\b(gracias|chao|chau|adios|hasta\s*luego|nos\s*vemos|bye)\b"
 )
 
-AFIRMACION_REGEX = re.compile(r"^\s*(s[ií]|claro|correcto|exacto|de\s*una|dale|ok|vale)\b", re.IGNORECASE)
-NEGACION_REGEX = re.compile(r"^\s*(no|nel|para\s*nada|negativo)\b", re.IGNORECASE)
+AFIRMACION_REGEX = re.compile(r"^\s*(si|claro|correcto|exacto|asi\s*es|de\s*una|dale|ok|vale)\b")
+NEGACION_REGEX = re.compile(r"^\s*(no|nel|para\s*nada|negativo)\b")
 
 
 def es_saludo(texto: str) -> bool:
-    return bool(SALUDO_REGEX.search(texto))
+    return bool(SALUDO_REGEX.search(normalizar(texto)))
 
 
 def es_despedida(texto: str) -> bool:
-    return bool(DESPEDIDA_REGEX.search(texto))
+    return bool(DESPEDIDA_REGEX.search(normalizar(texto)))
 
 
 def es_afirmacion(texto: str) -> bool:
-    return bool(AFIRMACION_REGEX.match(texto.strip()))
+    return bool(AFIRMACION_REGEX.match(normalizar(texto)))
 
 
 def es_negacion(texto: str) -> bool:
-    return bool(NEGACION_REGEX.match(texto.strip()))
+    return bool(NEGACION_REGEX.match(normalizar(texto)))
 
 
 # ---------------------------------------------------------------------------
@@ -321,8 +338,8 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
             return ResultadoValidacion(True, texto)
         return ResultadoValidacion(
             False,
-            mensaje_error="Por favor escribe tu nombre completo (nombre y apellido), "
-                          "solo letras. Ej: Juan Pérez",
+            mensaje_error="¿Me regalas tu nombre completo? Con nombre y apellido me "
+                          "sirve, por ejemplo: Juan Pérez.",
         )
 
     if campo == "celular":
@@ -331,8 +348,8 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
             return ResultadoValidacion(True, valor)
         return ResultadoValidacion(
             False,
-            mensaje_error="Ese número no parece un celular colombiano válido. "
-                          "Ej: 3001234567 o +57 300 123 4567",
+            mensaje_error="Creo que ese número no me cuadra como celular. ¿Me lo "
+                          "confirmas? Por ejemplo: 3001234567 o +57 300 123 4567.",
         )
 
     if campo == "email":
@@ -340,7 +357,8 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
             return ResultadoValidacion(True, texto.lower())
         return ResultadoValidacion(
             False,
-            mensaje_error="Ese correo no tiene un formato válido. Ej: nombre@correo.com",
+            mensaje_error="Ese correo no me está cargando bien, ¿me confirmas cómo "
+                          "se escribe? Por ejemplo: nombre@correo.com.",
         )
 
     if campo == "tipo_proyecto":
@@ -359,8 +377,8 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
             return ResultadoValidacion(True, valor)
         return ResultadoValidacion(
             False,
-            mensaje_error="¿Cuál es el área aproximada en metros cuadrados? "
-                          "Ej: 45 m2",
+            mensaje_error="¿Me confirmas las medidas aproximadas del espacio? "
+                          "Puede ser algo como '45 m²' o un estimado.",
         )
 
     if campo == "presupuesto":
@@ -390,7 +408,8 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
             return ResultadoValidacion(True, texto)
         return ResultadoValidacion(
             False,
-            mensaje_error="Cuéntame un poco más, con más detalle por favor.",
+            mensaje_error="Cuéntame un poco más — con un par de frases me hago una "
+                          "idea mejor.",
         )
 
     if campo == "ubicacion_municipio":
@@ -408,7 +427,7 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
             return ResultadoValidacion(True, valor)
         return ResultadoValidacion(
             False,
-            mensaje_error="¿La zona es urbana o rural?",
+            mensaje_error="¿Me confirmas si esa zona es urbana o rural?",
         )
 
     return ResultadoValidacion(False, mensaje_error="Campo desconocido.")

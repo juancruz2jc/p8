@@ -38,6 +38,30 @@ CAMPOS_CONTACTO = [
     ("email", "Por último, ¿cuál es tu correo electrónico?"),
 ]
 
+# Única fuente de verdad del mensaje de bienvenida: el backend lo expone al
+# frontend vía `apps.chatbot.context_processors.chatbot_context` (inyectado
+# como data-attribute en el widget), en vez de que static/js/chat.js tenga
+# su propia copia hardcodeada que se desincroniza en cuanto cambia el copy.
+MENSAJE_BIENVENIDA = (
+    "¡Hola! Soy el asistente virtual de p8, Construcción & Remodelación. "
+    "Puedo resolver tus dudas sobre nuestros servicios, precios de "
+    "referencia, cobertura y garantías, o ayudarte a iniciar una "
+    "solicitud de cotización. ¿En qué te puedo ayudar hoy?"
+)
+
+# Se antepone a la siguiente pregunta justo cuando se captura un municipio
+# distinto a Popayán (ver `_avanzar_entrevista`): en ese punto ya sabemos
+# con certeza la ciudad (viene del campo `ubicacion_municipio` recién
+# validado), así que es el lugar más confiable para avisar la política real
+# de cobertura nacional, en vez de adivinar la ciudad a partir del mensaje
+# libre con el que arrancó la entrevista.
+NOTA_COBERTURA_FUERA_POPAYAN = (
+    "Como el proyecto no es en Popayán: igual trabajamos en toda Colombia, "
+    "evaluando cada solicitud según la rentabilidad y accesibilidad del "
+    "lugar, y los viáticos de desplazamiento se acuerdan directamente "
+    "contigo antes de confirmar la visita. Sigamos con el resto de datos. "
+)
+
 
 @dataclass
 class SesionChat:
@@ -53,7 +77,7 @@ class SesionChat:
     reintentos_campo_actual: int = 0
 
 
-MAX_REINTENTOS = 3  # tras 3 intentos fallidos en un campo, se salta con gracia.
+MAX_REINTENTOS = 2  # tras 2 intentos fallidos en un campo, se salta con gracia.
 
 
 class ConversationManager:
@@ -63,12 +87,7 @@ class ConversationManager:
     persistir como `ProjectInquiry`).
     """
 
-    MENSAJE_BIENVENIDA = (
-        "¡Hola! Soy el asistente virtual de p8, Construcción & Remodelación. "
-        "Puedo resolver tus dudas sobre nuestros servicios, precios de "
-        "referencia, cobertura y garantías, o ayudarte a iniciar una "
-        "solicitud de cotización. ¿En qué te puedo ayudar hoy?"
-    )
+    MENSAJE_BIENVENIDA = MENSAJE_BIENVENIDA
 
     # ------------------------------------------------------------------
     # Punto de entrada principal
@@ -176,8 +195,8 @@ class ConversationManager:
             if sesion.reintentos_campo_actual >= MAX_REINTENTOS:
                 # No romper la sesión: saltar el campo con gracia.
                 respuesta = (
-                    "No logré entender ese dato después de varios intentos. "
-                    "Continuemos, luego lo puede precisar nuestro equipo. " +
+                    "No hay problema, seguimos con el resto y lo confirmamos "
+                    "contigo más adelante. " +
                     self._siguiente_pregunta_entrevista(sesion, saltar=True)
                 )
             else:
@@ -188,18 +207,22 @@ class ConversationManager:
         sesion.reintentos_campo_actual = 0
         sesion.indice_campo += 1
 
+        nota_cobertura = ""
+        if campo_actual == "ubicacion_municipio" and rv.normalizar(resultado.valor_normalizado) != "popayan":
+            nota_cobertura = NOTA_COBERTURA_FUERA_POPAYAN
+
         if sesion.indice_campo >= len(CAMPOS_ENTREVISTA):
             # Suficiente información: cerrar entrevista y pedir contacto.
             sesion.en_entrevista = False
             sesion.en_contacto = True
             sesion.indice_contacto = 0
-            respuesta = (
+            respuesta = nota_cobertura + (
                 "¡Gracias! Ya tengo el panorama de tu proyecto. Ahora necesito "
                 "tus datos de contacto para que nuestro equipo revise la "
                 "solicitud. " + CAMPOS_CONTACTO[0][1]
             )
         else:
-            respuesta = self._siguiente_pregunta_entrevista(sesion)
+            respuesta = nota_cobertura + self._siguiente_pregunta_entrevista(sesion)
 
         return {"respuesta": respuesta, "estado": "entrevista", "ficha_proyecto": None}
 
@@ -220,12 +243,17 @@ class ConversationManager:
         campo_actual, _ = CAMPOS_CONTACTO[sesion.indice_contacto]
         resultado = rv.validar_y_normalizar(campo_actual, mensaje_usuario)
 
+        nota_salto = ""
         if not resultado.valido:
             sesion.reintentos_campo_actual += 1
             if sesion.reintentos_campo_actual >= MAX_REINTENTOS:
-                respuesta = (
-                    "Tuvimos problemas para validar ese dato. Un asesor lo "
-                    "confirmará contigo directamente. Continuemos."
+                # Nota: se antepone a la siguiente pregunta más abajo (en vez
+                # de retornarse aquí directamente) para que el usuario sí la
+                # vea — antes quedaba en una variable que el `return` final
+                # de esta función nunca llegaba a usar.
+                nota_salto = (
+                    "No hay problema, seguimos con el resto y ese dato te lo "
+                    "confirmamos directamente más adelante. "
                 )
                 sesion.datos.setdefault(campo_actual, None)
                 sesion.indice_contacto += 1
@@ -246,7 +274,7 @@ class ConversationManager:
                 resumen_presupuesto = (
                     f" (presupuesto estimado: {rv.formatear_cop(ficha['presupuesto_cliente'])})"
                 )
-            respuesta = (
+            respuesta = nota_salto + (
                 "¡Listo! Registré tu solicitud correctamente" + resumen_presupuesto +
                 ". Nuestro equipo la revisará y, si es aprobada, te contactaremos "
                 "por correo para agendar la visita técnica. ¡Gracias por confiar en p8!"
@@ -254,7 +282,7 @@ class ConversationManager:
             return {"respuesta": respuesta, "estado": "finalizado", "ficha_proyecto": ficha}
 
         _, siguiente_pregunta = CAMPOS_CONTACTO[sesion.indice_contacto]
-        return {"respuesta": siguiente_pregunta, "estado": "contacto", "ficha_proyecto": None}
+        return {"respuesta": nota_salto + siguiente_pregunta, "estado": "contacto", "ficha_proyecto": None}
 
     # ------------------------------------------------------------------
     def _generar_ficha_proyecto(self, sesion: SesionChat) -> dict:

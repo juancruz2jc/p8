@@ -1,8 +1,11 @@
 /* p8 Construcción — Chat Widget JS */
 
 const CHAT_API_URL = '/chatbot/api/mensaje/';
-const WELCOME_MESSAGE = '¡Hola! Soy el asistente virtual de p8 Construcción & Remodelación. Puedo ayudarte con información sobre nuestros servicios, precios de referencia, cobertura geográfica y el proceso para solicitar una cotización. ¿En qué puedo ayudarte hoy?';
 const AI_HANDOFF_MESSAGE = 'Te voy a conectar con nuestro asistente de IA para ayudarte mejor con eso 🤖';
+// Solo se usa si, por algún motivo, el backend no pudo inyectar el
+// data-welcome-message en el DOM (ver conversation_manager.MENSAJE_BIENVENIDA,
+// la única fuente de verdad real del copy de bienvenida).
+const FALLBACK_WELCOME_MESSAGE = 'Hola, soy el asistente virtual de p8. ¿En qué te puedo ayudar hoy?';
 
 let chatState = {
   isOpen: false,
@@ -47,7 +50,20 @@ function addBubble(role, content) {
   const bubbleClass = role === 'user' ? 'user' : (role === 'system' ? 'system' : 'bot');
   const bubble = document.createElement('div');
   bubble.className = `chat-bubble ${bubbleClass}`;
-  bubble.textContent = content;
+
+  // Solo las burbujas del bot (motor de reglas + IA/RAG) se interpretan como
+  // Markdown: la IA sí devuelve Markdown real (negrita, listas) y el motor
+  // de reglas es texto plano sin sintaxis, así que renderizarlo no cambia
+  // nada visualmente. El mensaje del propio usuario y los avisos de sistema
+  // se muestran siempre como texto literal — no hay razón para interpretar
+  // HTML/Markdown ahí.
+  if (bubbleClass === 'bot' && window.marked && window.DOMPurify) {
+    const html = window.marked.parse(content, { breaks: true });
+    bubble.innerHTML = window.DOMPurify.sanitize(html);
+  } else {
+    bubble.textContent = content;
+  }
+
   container.appendChild(bubble);
   container.scrollTop = container.scrollHeight;
 }
@@ -75,7 +91,8 @@ function renderHistory() {
   container.innerHTML = '';
 
   if (chatState.messages.length === 0) {
-    addBubble('bot', WELCOME_MESSAGE);
+    const welcomeMessage = container.dataset.welcomeMessage || FALLBACK_WELCOME_MESSAGE;
+    addBubble('bot', welcomeMessage);
   } else {
     chatState.messages.forEach(m => addBubble(m.role, m.content));
   }

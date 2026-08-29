@@ -15,20 +15,16 @@ si escala el mensaje al chatbot de IA (RAG).
 """
 
 import re
-import unicodedata
 from dataclasses import dataclass, field
 from typing import Optional
 
 from .knowledge_base import FAQ_BASE
 from . import regex_validators as rv
 
-
-def normalizar(texto: str) -> str:
-    """minusculas + sin tildes, para comparar de forma robusta."""
-    texto = texto.strip().lower()
-    texto = unicodedata.normalize("NFKD", texto)
-    texto = "".join(c for c in texto if not unicodedata.combining(c))
-    return texto
+# Única fuente de verdad de la normalización de texto (ver regex_validators.py).
+# Se re-exporta aquí para no romper a quien ya importaba `normalizar` desde
+# este módulo.
+normalizar = rv.normalizar
 
 
 @dataclass
@@ -40,20 +36,37 @@ class Intencion:
     metadata: dict = field(default_factory=dict)
 
 
-# Intenciones "de control" de la conversación (no son FAQ)
+# Intenciones "de control" de la conversación (no son FAQ).
+# Literales SIEMPRE sin tilde: se evalúan contra `normalizar(texto)` (ver
+# `clasificar_intencion`), nunca contra el texto crudo del usuario. Antes se
+# comparaban contra el texto tal cual llegaba, así que "cotización" (con
+# tilde) no matcheaba "cotizacion" y el mensaje caía en "desconocido",
+# escalando a la IA en vez de arrancar la entrevista.
 INICIAR_INTERVIEW_REGEX = re.compile(
     r"\b(cotizacion|cotizar|presupuesto|quiero (un|una) (remodelacion|construccion|proyecto)|"
-    r"necesito (remodelar|construir)|hacer un proyecto|quiero remodelar|quiero construir)\b",
-    re.IGNORECASE,
+    r"necesito (remodelar|construir)|hacer un proyecto|quiero remodelar|quiero construir)\b"
 )
 
-CANCELAR_REGEX = re.compile(r"\b(cancelar|salir|detener|ya no quiero|olvidalo)\b", re.IGNORECASE)
+# Patrón hermano de INICIAR_INTERVIEW_REGEX: agendar/programar una visita
+# técnica también debe arrancar la entrevista de captura de datos. Agendar
+# de forma automática (Google Calendar) es de Fase 2; por ahora lo correcto
+# es capturar la solicitud igual que con una cotización, para que el equipo
+# la evalúe después — sin esto, "quiero agendar una visita en Cali" caía en
+# "desconocido" y se escalaba a la IA, que respondía de forma defensiva.
+AGENDAR_VISITA_REGEX = re.compile(
+    r"\b(agendar|programar|coordinar|quiero)\s+(una\s+|la\s+)?"
+    r"(visita|inspeccion|diagnostico)\b"
+)
+
+CANCELAR_REGEX = re.compile(r"\b(cancelar|salir|detener|ya no quiero|olvidalo)\b")
 
 # Palabras que indican que el mensaje probablemente no tiene relación
-# con construcción/remodelación.
+# con construcción/remodelación. Se comparan contra texto normalizado, así
+# que basta la forma sin tilde de cada una (las variantes con tilde nunca
+# podían matchear: quedaban comparadas contra un texto ya sin diacríticos).
 OFFTOPIC_HINTS = [
-    "clima", "futbol", "fútbol", "receta", "pelicula", "película",
-    "musica", "música", "chiste", "politica", "política", "deportes",
+    "clima", "futbol", "receta", "pelicula",
+    "musica", "chiste", "politica", "deportes",
 ]
 
 UMBRAL_CONFIANZA_FAQ = 1  # al menos 1 palabra clave debe coincidir (modo libre)
@@ -112,7 +125,9 @@ def clasificar_intencion(texto: str, modo_estructurado: bool = False) -> Intenci
     if not texto or not texto.strip():
         return Intencion(nombre="vacio")
 
-    if CANCELAR_REGEX.search(texto):
+    texto_norm = normalizar(texto)
+
+    if CANCELAR_REGEX.search(texto_norm):
         return Intencion(nombre="cancelar", confianza=1.0)
 
     if modo_estructurado:
@@ -126,14 +141,20 @@ def clasificar_intencion(texto: str, modo_estructurado: bool = False) -> Intenci
             )
         return Intencion(nombre="respuesta_campo", confianza=0.0)
 
+    # iniciar_entrevista se evalúa ANTES que saludo/despedida a propósito:
+    # SALUDO_REGEX matchea con `search()` en cualquier posición inicial del
+    # mensaje, así que "Hola, quisiera una cotización..." coincide con
+    # "hola" y, si saludo se revisara primero, la intención real (arrancar
+    # la entrevista) nunca se llegaría a evaluar. Un saludo + petición
+    # explícita en el mismo mensaje debe tratarse como la petición.
+    if INICIAR_INTERVIEW_REGEX.search(texto_norm) or AGENDAR_VISITA_REGEX.search(texto_norm):
+        return Intencion(nombre="iniciar_entrevista", confianza=0.9)
+
     if rv.es_saludo(texto):
         return Intencion(nombre="saludo", confianza=1.0)
 
     if rv.es_despedida(texto):
         return Intencion(nombre="despedida", confianza=1.0)
-
-    if INICIAR_INTERVIEW_REGEX.search(texto):
-        return Intencion(nombre="iniciar_entrevista", confianza=0.9)
 
     faq = buscar_mejor_faq(texto)
     if faq:
@@ -144,7 +165,6 @@ def clasificar_intencion(texto: str, modo_estructurado: bool = False) -> Intenci
             respuesta_faq=faq["respuesta"],
         )
 
-    texto_norm = normalizar(texto)
     if any(pista in texto_norm for pista in OFFTOPIC_HINTS):
         return Intencion(nombre="off_topic", confianza=0.6)
 

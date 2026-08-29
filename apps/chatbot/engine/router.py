@@ -22,18 +22,23 @@ Estrategia:
        en cualquier momento con una frase como "quiero cotizar".
 """
 
+import logging
 import re
 
 from . import adapter
 from .rules.conversation_manager import ConversationManager, SesionChat
-from .rules.nlp_engine import clasificar_intencion
+from .rules.nlp_engine import clasificar_intencion, normalizar
+
+logger = logging.getLogger(__name__)
 
 _manager = ConversationManager()
 
+# Literal sin tilde: se evalúa contra `normalizar(message)`, igual que las
+# demás intenciones de control en nlp_engine.py (ver ese módulo para el
+# porqué: comparar contra texto crudo dejaba pasar variantes con tilde).
 HANDOFF_IA_REGEX = re.compile(
     r"\b(hablar con (el )?asistente( de)? ia|hablar con la ia|"
-    r"ayuda (mas|más) avanzada|algo (mas|más) complejo|pregunta (mas|más) compleja)\b",
-    re.IGNORECASE,
+    r"ayuda mas avanzada|algo mas complejo|pregunta mas compleja)\b"
 )
 
 _ESTADO_FIELDS = (
@@ -66,28 +71,35 @@ def handle_message(session, message: str) -> dict:
 
     Devuelve {"reply": str, "mode": "intake"|"ai", "ficha_proyecto": dict|None}
     """
+    modo_previo = session.mode
     sesion = _cargar_sesion_fsm(session)
 
-    # 1) Entrevista o captura de contacto en curso: siempre reglas.
+    # 1) Entrevista o captura de contacto en curso: siempre reglas. No hay
+    #    clasificación de intención aquí a propósito: cualquier mensaje se
+    #    trata como respuesta al campo actual (ver conversation_manager.py).
     if sesion.en_entrevista or sesion.en_contacto:
+        intencion_nombre = "entrevista_en_curso"
         resultado = _manager.procesar_mensaje(sesion, message)
         _guardar_sesion_fsm(session, sesion)
         session.mode = "intake"
-        return {
+        resultado_router = {
             "reply": resultado["respuesta"],
             "mode": "intake",
             "ficha_proyecto": resultado.get("ficha_proyecto"),
         }
+        _log_turno(intencion_nombre, modo_previo, resultado_router["mode"])
+        return resultado_router
 
     intencion = clasificar_intencion(message)
-    pide_ia_explicito = bool(HANDOFF_IA_REGEX.search(message))
+    intencion_nombre = intencion.nombre
+    pide_ia_explicito = bool(HANDOFF_IA_REGEX.search(normalizar(message)))
 
     # 2) Intenciones de control / entrevista: siempre reglas.
     if intencion.nombre in ("vacio", "saludo", "despedida", "cancelar", "iniciar_entrevista"):
         resultado = _manager.procesar_mensaje(sesion, message)
         _guardar_sesion_fsm(session, sesion)
         session.mode = "intake"
-        return {
+        resultado_router = {
             "reply": resultado["respuesta"],
             "mode": "intake",
             "ficha_proyecto": resultado.get("ficha_proyecto"),
@@ -95,10 +107,10 @@ def handle_message(session, message: str) -> dict:
 
     # 3) FAQ / off-topic: reglas, pero solo si la sesión no está ya en
     #    modo IA y el usuario no pidió explícitamente hablar con la IA.
-    if not pide_ia_explicito and session.mode != "ai" and intencion.nombre in ("faq", "off_topic"):
+    elif not pide_ia_explicito and session.mode != "ai" and intencion.nombre in ("faq", "off_topic"):
         resultado = _manager.procesar_mensaje(sesion, message)
         _guardar_sesion_fsm(session, sesion)
-        return {
+        resultado_router = {
             "reply": resultado["respuesta"],
             "mode": "intake",
             "ficha_proyecto": None,
@@ -106,7 +118,18 @@ def handle_message(session, message: str) -> dict:
 
     # 4) Escalamiento a IA: mensaje no reconocido por las reglas
     #    ("desconocido"), petición explícita, o la sesión ya venía en IA.
-    session.mode = "ai"
-    _guardar_sesion_fsm(session, sesion)
-    reply = adapter.get_response(message)
-    return {"reply": reply, "mode": "ai", "ficha_proyecto": None}
+    else:
+        session.mode = "ai"
+        _guardar_sesion_fsm(session, sesion)
+        reply = adapter.get_response(message)
+        resultado_router = {"reply": reply, "mode": "ai", "ficha_proyecto": None}
+
+    _log_turno(intencion_nombre, modo_previo, resultado_router["mode"])
+    return resultado_router
+
+
+def _log_turno(intencion_nombre: str, modo_previo: str, modo_resultante: str) -> None:
+    logger.info(
+        "chatbot turn: intencion=%s modo_previo=%s modo_resultante=%s transicion=%s",
+        intencion_nombre, modo_previo, modo_resultante, modo_previo != modo_resultante,
+    )

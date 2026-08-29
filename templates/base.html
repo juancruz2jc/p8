@@ -61,6 +61,11 @@
   <!-- HTMX -->
   <script src="https://unpkg.com/htmx.org@2.0.3/dist/htmx.min.js" defer></script>
 
+  <!-- Markdown rendering + sanitización para las respuestas del chatbot
+       (el motor de IA/RAG devuelve Markdown real: negrita, listas, etc.) -->
+  <script src="https://unpkg.com/marked@12/marked.min.js" defer></script>
+  <script src="https://unpkg.com/dompurify@3/dist/purify.min.js" defer></script>
+
   <!-- Favicon inline (SVG) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23D42200'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='18' font-family='Arial' font-weight='900'>p8</text></svg>">
 
