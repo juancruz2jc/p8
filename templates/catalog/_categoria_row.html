@@ -1,0 +1,16 @@
+<tr id="categoria-row-{{ obj.pk }}"{% if oob_target %} hx-swap-oob="beforeend:#{{ oob_target }}"{% endif %} class="border-b border-gray-50 last:border-0">
+  <td class="px-4 py-3 text-dark">{{ obj.nombre }}</td>
+  <td class="px-4 py-3">
+    {% if obj.activo %}
+    <span class="inline-block text-xs font-600 text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Activo</span>
+    {% else %}
+    <span class="inline-block text-xs font-600 text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">Inactivo</span>
+    {% endif %}
+  </td>
+  {% if can_write %}
+  <td class="px-4 py-3 text-right whitespace-nowrap">
+    <button type="button" hx-get="{% url 'admin_panel:categoria_editar' obj.pk %}" hx-target="closest tr" hx-swap="outerHTML" class="text-primary text-xs font-600 hover:underline mr-3">Editar</button>
+    <button type="button" hx-post="{% url 'admin_panel:categoria_toggle' obj.pk %}" hx-target="closest tr" hx-swap="outerHTML" class="text-gray-500 text-xs font-600 hover:underline">{% if obj.activo %}Desactivar{% else %}Activar{% endif %}</button>
+  </td>
+  {% endif %}
+</tr>

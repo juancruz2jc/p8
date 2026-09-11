@@ -1,0 +1,70 @@
+{% extends "admin_panel/_panel_base.html" %}
+
+{% block title %}{{ item.nombre }} — Panel p8{% endblock %}
+
+{% block panel_content %}
+<a href="{% url 'admin_panel:catalogo' %}" class="inline-flex items-center gap-1.5 text-gray-500 text-sm hover:text-primary transition mb-4">
+  <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al catálogo
+</a>
+
+<div class="mb-8">
+  <span class="section-tag">{{ item.get_tipo_display }}</span>
+  <h1 class="font-heading font-800 text-2xl text-dark mt-2">{{ item.nombre }}</h1>
+  <p class="text-gray-500 text-sm mt-1">{{ item.categoria.nombre }} · {{ item.get_unidad_medida_display }}</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <!-- Datos del ítem -->
+  <div class="lg:col-span-1 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+    <h2 class="font-heading font-700 text-dark mb-4">Datos actuales</h2>
+    <dl class="space-y-3 text-sm">
+      <div>
+        <dt class="text-gray-400">Precio base</dt>
+        <dd class="text-dark font-700 text-lg">${{ item.precio_base }}</dd>
+      </div>
+      <div>
+        <dt class="text-gray-400">Estado</dt>
+        <dd>
+          {% if item.activo %}
+          <span class="inline-block text-xs font-600 text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Activo</span>
+          {% else %}
+          <span class="inline-block text-xs font-600 text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">Inactivo</span>
+          {% endif %}
+        </dd>
+      </div>
+    </dl>
+
+    {% if can_write %}
+    <form method="post" action="{% url 'admin_panel:catalogo_item_registrar_precio' item.pk %}" class="mt-6 pt-6 border-t border-gray-100">
+      {% csrf_token %}
+      <p class="text-xs text-gray-500 mb-3">
+        Guarda el precio base de hoy ({{ item.precio_base }}) como una entrada nueva del historial. No pasa automáticamente al editar el precio — es una acción aparte y deliberada.
+      </p>
+      <button type="submit" class="btn-primary text-sm w-full justify-center">
+        <i data-lucide="save" class="w-4 h-4"></i>
+        Registrar precio actual en historial
+      </button>
+    </form>
+    {% endif %}
+  </div>
+
+  <!-- Historial de precios -->
+  <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+    <h2 class="font-heading font-700 text-dark mb-4">Historial de precios</h2>
+    {% if historial %}
+    <ul class="divide-y divide-gray-50">
+      {% for entrada in historial %}
+      <li class="flex items-center justify-between py-3 text-sm">
+        <span class="text-gray-500">{{ entrada.fecha|date:"d/m/Y" }}</span>
+        <span class="text-dark font-600">${{ entrada.precio }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-gray-400 text-sm">Todavía no se registró ningún precio en el historial.</p>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

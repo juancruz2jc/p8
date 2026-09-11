@@ -1,0 +1,25 @@
+<form hx-post="{% url 'admin_panel:item_nuevo' %}" hx-target="#item-new-slot" hx-swap="innerHTML"
+      class="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-start">
+  {% csrf_token %}
+  <div class="lg:col-span-2">
+    {{ form.nombre }}
+    {% if form.nombre.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.nombre.errors.0 }}</p>{% endif %}
+  </div>
+  <div>
+    {{ form.categoria }}
+    {% if form.categoria.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.categoria.errors.0 }}</p>{% endif %}
+  </div>
+  <div>{{ form.tipo }}</div>
+  <div>{{ form.unidad_medida }}</div>
+  <div>
+    {{ form.precio_base }}
+    {% if form.precio_base.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.precio_base.errors.0 }}</p>{% endif %}
+  </div>
+  <label class="inline-flex items-center gap-2 text-sm text-gray-600 lg:col-span-1">
+    {{ form.activo }} Activo
+  </label>
+  <div class="flex gap-2 lg:col-span-6">
+    <button type="submit" class="btn-primary text-xs px-4 py-2 justify-center">Guardar</button>
+    <button type="button" hx-get="{% url 'admin_panel:item_nuevo_cancelar' %}" hx-target="#item-new-slot" hx-swap="innerHTML" class="btn-secondary text-xs px-4 py-2 justify-center">Cancelar</button>
+  </div>
+</form>

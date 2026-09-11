@@ -1,0 +1,30 @@
+<tr id="item-row-{{ obj.pk }}" class="border-b border-gray-50 last:border-0 bg-primary/5">
+  {% csrf_token %}
+  <td class="px-4 py-3 min-w-[10rem]">
+    {{ form.nombre }}
+    {% if form.nombre.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.nombre.errors.0 }}</p>{% endif %}
+  </td>
+  <td class="px-4 py-3 min-w-[9rem]">
+    {{ form.categoria }}
+    {% if form.categoria.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.categoria.errors.0 }}</p>{% endif %}
+  </td>
+  <td class="px-4 py-3 min-w-[8rem]">
+    {{ form.tipo }}
+  </td>
+  <td class="px-4 py-3 min-w-[7rem]">
+    {{ form.unidad_medida }}
+  </td>
+  <td class="px-4 py-3 min-w-[7rem]">
+    {{ form.precio_base }}
+    {% if form.precio_base.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.precio_base.errors.0 }}</p>{% endif %}
+  </td>
+  <td class="px-4 py-3">
+    <label class="inline-flex items-center gap-2 text-sm text-gray-600">
+      {{ form.activo }} Activo
+    </label>
+  </td>
+  <td class="px-4 py-3 text-right whitespace-nowrap">
+    <button type="button" hx-post="{% url 'admin_panel:item_editar' obj.pk %}" hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML" class="text-primary text-xs font-600 hover:underline mr-3">Guardar</button>
+    <button type="button" hx-get="{% url 'admin_panel:item_row' obj.pk %}" hx-target="closest tr" hx-swap="outerHTML" class="text-gray-500 text-xs font-600 hover:underline">Cancelar</button>
+  </td>
+</tr>
