@@ -1,0 +1,57 @@
+{% extends "base_admin.html" %}
+{% load static %}
+
+{% block title %}Iniciar sesión — Panel p8{% endblock %}
+
+{% block panel_body %}
+<div class="min-h-screen flex items-center justify-center px-4" style="background: linear-gradient(135deg, var(--color-dark) 0%, #2D1A1A 60%, #3D1500 100%);">
+  <div class="w-full max-w-sm">
+
+    <div class="text-center mb-8">
+      <img src="{% static 'images/logo/logo-p8-cropped.png' %}" alt="Logo p8" width="56" height="56" class="w-14 h-14 mx-auto mb-4 object-contain rounded-lg">
+      <h1 class="font-heading font-800 text-white text-2xl">Panel p<span class="text-primary-light">8</span></h1>
+      <p class="text-gray-400 text-sm mt-1">Acceso interno — solo personal autorizado</p>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-8">
+      {% if form.errors %}
+      <div class="mb-5 px-4 py-3 rounded-lg text-sm" style="background: rgba(220,38,38,0.08); color: var(--color-error); border: 1px solid rgba(220,38,38,0.2);" role="alert">
+        Usuario o contraseña incorrectos. Intentá de nuevo.
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'admin_panel:login' %}" novalidate>
+        {% csrf_token %}
+        <div class="mb-4">
+          <label for="{{ form.username.id_for_label }}" class="block text-sm font-600 text-gray-700 mb-1.5">Usuario</label>
+          <input type="text"
+                 name="{{ form.username.html_name }}"
+                 id="{{ form.username.id_for_label }}"
+                 class="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary transition"
+                 autocomplete="username"
+                 required
+                 autofocus>
+        </div>
+        <div class="mb-6">
+          <label for="{{ form.password.id_for_label }}" class="block text-sm font-600 text-gray-700 mb-1.5">Contraseña</label>
+          <input type="password"
+                 name="{{ form.password.html_name }}"
+                 id="{{ form.password.id_for_label }}"
+                 class="w-full border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary transition"
+                 autocomplete="current-password"
+                 required>
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit" class="btn-primary w-full justify-center">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          Iniciar sesión
+        </button>
+      </form>
+    </div>
+
+    <p class="text-center text-gray-500 text-xs mt-6">
+      ¿Necesitás una cuenta? Pedile a un Administrador Principal que te cree un usuario y te asigne un rol desde <code class="bg-white/10 text-gray-400 px-1.5 py-0.5 rounded">/admin/</code>.
+    </p>
+  </div>
+</div>
+{% endblock %}

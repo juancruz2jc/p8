@@ -1,0 +1,3 @@
+{% for item in nav_items %}
+<a href="{{ item.url }}" class="panel-nav-link {% if item.active %}active{% endif %}">{{ item.label }}</a>
+{% endfor %}

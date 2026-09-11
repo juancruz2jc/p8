@@ -1,0 +1,105 @@
+{% extends "base_admin.html" %}
+
+{% block panel_body %}
+{% csrf_token %}<!-- garantiza la cookie csrftoken antes de la primera petición HTMX (ver base_admin.html) -->
+<div class="lg:flex lg:min-h-screen">
+
+  <!-- Sidebar — siempre visible en desktop (lg+). Construido para este panel,
+       no comparte markup con templates/components/navbar.html del portal
+       público (solo la paleta/tipografía vía custom.css). -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:flex-shrink-0 bg-dark text-white lg:sticky lg:top-0 lg:h-screen">
+    <a href="{% url 'admin_panel:dashboard' %}" class="flex items-center gap-2.5 px-6 py-5 font-heading font-800 text-lg text-white">
+      <span class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-sm flex-shrink-0">p8</span>
+      Panel
+    </a>
+    <nav class="flex-1 px-4 space-y-1 overflow-y-auto" aria-label="Navegación del panel">
+      {% include "admin_panel/_nav_links.html" %}
+    </nav>
+    <div class="px-6 py-4 border-t border-white/10">
+      <p class="text-sm text-white font-600 truncate">{{ request.user.get_full_name|default:request.user.username }}</p>
+      <p class="text-xs text-gray-400 mb-3">{{ user_role|default:"Sin rol asignado" }}</p>
+      <form method="post" action="{% url 'admin_panel:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="text-xs text-gray-400 hover:text-white transition inline-flex items-center gap-1.5" aria-label="Cerrar sesión">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Cerrar sesión
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Mobile top bar + menú colapsable. Patrón de referencia: el hamburger
+       de templates/components/navbar.html, reimplementado acá como
+       componente propio del panel (JS separado, no comparte static/js/main.js). -->
+  <header class="lg:hidden bg-dark text-white sticky top-0 z-30">
+    <div class="flex items-center justify-between px-4 h-14">
+      <a href="{% url 'admin_panel:dashboard' %}" class="flex items-center gap-2 font-heading font-800 text-white">
+        <span class="w-7 h-7 rounded-lg bg-primary flex items-center justify-center text-xs flex-shrink-0">p8</span>
+        Panel
+      </a>
+      <button id="panel-menu-btn"
+              class="p-2 rounded-lg hover:bg-white/10 transition"
+              aria-expanded="false"
+              aria-controls="panel-mobile-nav"
+              aria-label="Abrir menú del panel">
+        <span class="block w-5 h-0.5 bg-white mb-1"></span>
+        <span class="block w-5 h-0.5 bg-white mb-1"></span>
+        <span class="block w-5 h-0.5 bg-white"></span>
+      </button>
+    </div>
+    <div id="panel-mobile-nav" class="overflow-hidden transition-all duration-300 max-h-0" aria-hidden="true">
+      <nav class="px-4 pb-3 space-y-1" aria-label="Navegación del panel (mobile)">
+        {% include "admin_panel/_nav_links.html" %}
+      </nav>
+      <div class="px-4 pb-4 pt-3 border-t border-white/10">
+        <p class="text-sm text-white font-600 truncate">{{ request.user.get_full_name|default:request.user.username }}</p>
+        <p class="text-xs text-gray-400 mb-3">{{ user_role|default:"Sin rol asignado" }}</p>
+        <form method="post" action="{% url 'admin_panel:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="text-xs text-gray-400 hover:text-white transition inline-flex items-center gap-1.5" aria-label="Cerrar sesión">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Cerrar sesión
+          </button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 min-w-0 p-5 sm:p-8 lg:p-10">
+    {% if messages %}
+    <div class="mb-6 space-y-2">
+      {% for message in messages %}
+      <div class="px-4 py-3 rounded-lg text-sm flex items-start gap-2
+                  {% if message.tags == 'error' %}bg-red-50{% elif message.tags == 'warning' %}bg-orange-50{% else %}bg-green-50{% endif %}"
+           style="{% if message.tags == 'error' %}color:var(--color-error);border:1px solid rgba(220,38,38,0.2);{% elif message.tags == 'warning' %}color:var(--color-primary-dark);border:1px solid rgba(240,96,0,0.25);{% else %}color:#15803D;border:1px solid rgba(22,163,74,0.2);{% endif %}">
+        <i data-lucide="{% if message.tags == 'error' %}alert-circle{% elif message.tags == 'warning' %}alert-triangle{% else %}check-circle{% endif %}" class="w-4 h-4 flex-shrink-0 mt-0.5"></i>
+        <span>{{ message }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% block panel_content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const menuBtn = document.getElementById('panel-menu-btn');
+    const mobileNav = document.getElementById('panel-mobile-nav');
+    if (!menuBtn || !mobileNav) return;
+
+    menuBtn.addEventListener('click', () => {
+      const isOpen = mobileNav.style.maxHeight && mobileNav.style.maxHeight !== '0px';
+      if (isOpen) {
+        mobileNav.style.maxHeight = '0px';
+        mobileNav.setAttribute('aria-hidden', 'true');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      } else {
+        mobileNav.style.maxHeight = mobileNav.scrollHeight + 'px';
+        mobileNav.setAttribute('aria-hidden', 'false');
+        menuBtn.setAttribute('aria-expanded', 'true');
+      }
+    });
+  });
+</script>
+{% endblock %}

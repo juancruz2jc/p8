@@ -1,0 +1,86 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Panel p8{% endblock %}</title>
+
+  <!-- Documento propio del panel administrativo — deliberadamente NO extiende
+       templates/base.html del portal público (audiencia distinta: no lleva
+       navbar/footer/chat_widget/whatsapp_button del sitio público). Reutiliza
+       la misma paleta/tipografías vía custom.css + el mismo bloque de
+       tailwind.config que templates/base.html, para no reinventar estilos. -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary:       '#D42200',
+            'primary-dark':'#A81800',
+            'primary-light':'#FF4422',
+            accent:        '#F06000',
+            'accent-light':'#FF8833',
+            silver:        '#C8C8C8',
+            dark:          '#1A1A1A',
+          },
+          fontFamily: {
+            heading: ['Montserrat', 'sans-serif'],
+            body:    ['Inter', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+
+  <!-- HTMX — primer uso real en el proyecto (Fase 2b, Catálogo/Parámetros de
+       Costo: edición inline de filas). Misma versión ya pineada en
+       templates/base.html del portal. NO usa `defer` a propósito: los
+       fragmentos que llegan por HTMX ejecutan hx-* al insertarse, y algunas
+       páginas del panel disparan interacciones muy pronto tras cargar. -->
+  <script src="https://unpkg.com/htmx.org@2.0.3/dist/htmx.min.js"></script>
+  <script>
+    // Django no agrega CSRF a las peticiones HTMX solo. Lee la cookie
+    // `csrftoken` (Django la setea en cualquier respuesta que renderice
+    // {% csrf_token %} en algún lado — templates/admin_panel/_panel_base.html
+    // tiene uno oculto para garantizar que exista antes de la primera
+    // petición htmx) y la manda como header en CADA request que htmx dispare,
+    // sin tener que repetir hx-include con un token por cada botón.
+    function getCookie(name) {
+      const match = document.cookie.match('(^|;\\s*)' + name + '=([^;]*)');
+      return match ? decodeURIComponent(match[2]) : null;
+    }
+    document.addEventListener('htmx:configRequest', (event) => {
+      event.detail.headers['X-CSRFToken'] = getCookie('csrftoken');
+    });
+  </script>
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23D42200'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='18' font-family='Arial' font-weight='900'>p8</text></svg>">
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="font-body bg-gray-50 text-gray-800">
+
+  {% block panel_body %}{% endblock %}
+
+  <script>
+    // Los íconos que llegan dentro de un fragmento HTMX (ej. el botón
+    // "+ Agregar" que vuelve tras cancelar una fila) no existían en el DOM
+    // cuando corrió DOMContentLoaded — sin este segundo listener quedan sin
+    // renderizar (el <i data-lucide="..."> se ve vacío).
+    document.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); });
+    document.addEventListener('htmx:afterSwap', () => { if (window.lucide) lucide.createIcons(); });
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

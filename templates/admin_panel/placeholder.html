@@ -1,0 +1,29 @@
+{% extends "admin_panel/_panel_base.html" %}
+
+{% block title %}{{ module_name }} — Panel p8{% endblock %}
+
+{% block panel_content %}
+<div class="max-w-xl">
+  <span class="section-tag">Módulo</span>
+  <h1 class="font-heading font-800 text-2xl text-dark mt-2 mb-4">{{ module_name }}</h1>
+
+  <div class="p-6 rounded-2xl bg-white border border-gray-100 shadow-sm flex items-start gap-4">
+    <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background: rgba(212,34,0,0.10);">
+      <i data-lucide="hammer" class="w-5 h-5 text-primary"></i>
+    </div>
+    <div>
+      <p class="font-600 text-dark mb-1">Esta sección está en construcción</p>
+      <p class="text-gray-500 text-sm leading-relaxed">
+        El módulo de {{ module_name }} se implementa en una fase posterior del proyecto
+        (ver docs/ANEXO1_SRS_MODULO_ADMINISTRATIVO.md en la raíz del repo para el
+        roadmap completo). Por ahora, el control de acceso por rol ya está resuelto
+        para cuando se construya.
+      </p>
+    </div>
+  </div>
+
+  <a href="{% url 'admin_panel:dashboard' %}" class="inline-flex items-center gap-1.5 text-primary text-sm font-600 mt-6 hover:gap-2 transition-all">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al inicio
+  </a>
+</div>
+{% endblock %}

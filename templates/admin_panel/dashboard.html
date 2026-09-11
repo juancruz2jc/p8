@@ -1,0 +1,24 @@
+{% extends "admin_panel/_panel_base.html" %}
+
+{% block title %}Inicio — Panel p8{% endblock %}
+
+{% block panel_content %}
+<div class="mb-8">
+  <h1 class="font-heading font-800 text-2xl text-dark break-words">Hola, {{ request.user.get_full_name|default:request.user.username }}</h1>
+  <p class="text-gray-500 mt-1">Rol: <span class="font-600">{{ user_role|default:"Sin rol asignado" }}</span></p>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+  {% for item in nav_items %}
+    {% if item.key != 'dashboard' %}
+    <a href="{{ item.url }}" class="service-card block">
+      <div class="service-icon">
+        <i data-lucide="hammer" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-heading font-700 text-dark mb-1">{{ item.label }}</h3>
+      <p class="text-gray-500 text-sm">En construcción</p>
+    </a>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}
