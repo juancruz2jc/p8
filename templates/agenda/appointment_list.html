@@ -1,0 +1,75 @@
+{% extends "admin_panel/_panel_base.html" %}
+
+{% block title %}Agenda — Panel p8{% endblock %}
+
+{% block panel_content %}
+<div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <span class="section-tag">Agenda</span>
+    <h1 class="font-heading font-800 text-2xl text-dark mt-2">
+      {% if viendo_pasadas %}Citas pasadas y canceladas{% else %}Próximas citas{% endif %}
+    </h1>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    {% if viendo_pasadas %}
+    <a href="{% url 'admin_panel:agenda' %}" class="btn-secondary text-sm">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i> Ver próximas
+    </a>
+    {% else %}
+    <a href="{% url 'admin_panel:agenda' %}?ver=pasadas" class="btn-secondary text-sm">
+      <i data-lucide="history" class="w-4 h-4"></i> Ver pasadas/canceladas
+    </a>
+    {% endif %}
+    <a href="{% url 'admin_panel:cita_nueva' %}" class="btn-primary text-sm">
+      <i data-lucide="plus" class="w-4 h-4"></i> Nueva cita
+    </a>
+  </div>
+</div>
+
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="text-left text-gray-500 border-b border-gray-100">
+        <th class="px-4 py-3 font-600">Fecha y hora</th>
+        <th class="px-4 py-3 font-600">Título</th>
+        <th class="px-4 py-3 font-600">Cliente</th>
+        <th class="px-4 py-3 font-600">Ubicación</th>
+        <th class="px-4 py-3 font-600">Estado</th>
+        <th class="px-4 py-3 font-600 text-right">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for cita in citas %}
+      <tr class="border-b border-gray-50 last:border-0">
+        <td class="px-4 py-3 text-dark">{{ cita.fecha_hora|date:"d/m/Y H:i" }}</td>
+        <td class="px-4 py-3 text-dark">{{ cita.titulo }}</td>
+        <td class="px-4 py-3 text-gray-500">{{ cita.cliente_nombre }}</td>
+        <td class="px-4 py-3 text-gray-500">{{ cita.ubicacion }}</td>
+        <td class="px-4 py-3">
+          {% if cita.estado == 'cancelada' %}
+          <span class="inline-block text-xs font-600" style="color:var(--color-error); background: rgba(220,38,38,0.08); padding: 0.125rem 0.5rem; border-radius: 9999px;">Cancelada</span>
+          {% elif cita.es_pasada %}
+          <span class="inline-block text-xs font-600 text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">Pasada</span>
+          {% else %}
+          <span class="inline-block text-xs font-600 text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Programada</span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3 text-right whitespace-nowrap">
+          <a href="{% url 'admin_panel:cita_editar' cita.pk %}" class="text-primary text-xs font-600 hover:underline mr-3">Editar</a>
+          {% if cita.estado == 'programada' %}
+          <form method="post" action="{% url 'admin_panel:cita_cancelar' cita.pk %}" class="inline" onsubmit="return confirm('¿Cancelar esta cita?');">
+            {% csrf_token %}
+            <button type="submit" class="text-xs font-600 hover:underline" style="color:var(--color-error);">Cancelar</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="px-4 py-6 text-center text-gray-400">
+        {% if viendo_pasadas %}No hay citas pasadas ni canceladas.{% else %}No hay próximas citas programadas.{% endif %}
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
