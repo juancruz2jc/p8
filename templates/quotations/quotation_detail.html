@@ -1,0 +1,120 @@
+{% extends "admin_panel/_panel_base.html" %}
+
+{% block title %}{{ quotation.numero_cotizacion }} — Panel p8{% endblock %}
+
+{% block panel_content %}
+<a href="{% url 'admin_panel:cotizaciones' %}" class="inline-flex items-center gap-1.5 text-gray-500 text-sm hover:text-primary transition mb-4">
+  <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver a Cotizaciones
+</a>
+
+<div class="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+  <div>
+    <span class="section-tag">{{ quotation.get_estado_display }}</span>
+    <h1 class="font-heading font-800 text-2xl text-dark mt-2">{{ quotation.numero_cotizacion }}</h1>
+    <p class="text-gray-500 text-sm mt-1">{{ quotation.apu.nombre_proyecto }} — {{ quotation.cliente_nombre }}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="{{ quotation.pdf_file.url }}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-sm">
+      <i data-lucide="download" class="w-4 h-4"></i> Ver PDF
+    </a>
+    {% if whatsapp_url %}
+    <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="text-sm inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-white font-heading font-700" style="background:#25D366;">
+      <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+{% if quotation.ultimo_error_envio %}
+<div class="mb-6 px-4 py-3 rounded-lg text-sm" style="background: rgba(220,38,38,0.08); color: var(--color-error); border: 1px solid rgba(220,38,38,0.2);">
+  <strong>El último intento de envío falló:</strong> {{ quotation.ultimo_error_envio }}
+</div>
+{% endif %}
+
+{% if quotation.comentarios_admin and quotation.estado == 'rechazada' %}
+<div class="mb-6 px-4 py-3 rounded-lg text-sm" style="background: rgba(220,38,38,0.06); color:#374151; border: 1px solid rgba(220,38,38,0.15);">
+  <strong>Motivo del rechazo:</strong> {{ quotation.comentarios_admin }}
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2 space-y-6">
+
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+      <h2 class="font-heading font-700 text-dark mb-4">Datos de la cotización</h2>
+      <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+        <div><dt class="text-gray-400">Cliente</dt><dd class="text-dark">{{ quotation.cliente_nombre }}</dd></div>
+        <div><dt class="text-gray-400">Correo</dt><dd class="text-dark">{{ quotation.cliente_email }}</dd></div>
+        {% if quotation.cliente_telefono %}<div><dt class="text-gray-400">Teléfono</dt><dd class="text-dark">{{ quotation.cliente_telefono }}</dd></div>{% endif %}
+        <div><dt class="text-gray-400">Proyecto</dt><dd class="text-dark">{{ quotation.apu.nombre_proyecto }}</dd></div>
+        <div><dt class="text-gray-400">Creada</dt><dd class="text-dark">{{ quotation.fecha_creacion|date:"d/m/Y H:i" }}</dd></div>
+        {% if quotation.fecha_aprobacion %}<div><dt class="text-gray-400">Aprobada</dt><dd class="text-dark">{{ quotation.fecha_aprobacion|date:"d/m/Y H:i" }} — {{ quotation.aprobada_por.get_full_name|default:quotation.aprobada_por.username }}</dd></div>{% endif %}
+        {% if quotation.fecha_envio_cliente %}<div><dt class="text-gray-400">Enviada</dt><dd class="text-dark">{{ quotation.fecha_envio_cliente|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+      </dl>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+      <h2 class="font-heading font-700 text-dark mb-4">Totales</h2>
+      <dl class="space-y-1.5 text-sm">
+        <div class="flex justify-between"><dt class="text-gray-500">Materiales</dt><dd class="text-dark">${{ totales.materiales.con_recargo }}</dd></div>
+        <div class="flex justify-between"><dt class="text-gray-500">Mano de obra</dt><dd class="text-dark">${{ totales.mano_obra.con_recargo }}</dd></div>
+        <div class="flex justify-between"><dt class="text-gray-500">Servicios</dt><dd class="text-dark">${{ totales.servicios.con_recargo }}</dd></div>
+      </dl>
+      <div class="flex justify-between items-center mt-4 pt-4 border-t-2 border-primary/20">
+        <span class="font-heading font-700 text-dark">Total</span>
+        <span class="font-heading font-800 text-xl text-primary">${{ totales.total_final }}</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="lg:col-span-1">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 lg:sticky lg:top-4">
+      <h2 class="font-heading font-700 text-dark mb-4">Acciones</h2>
+
+      {% if not can_write %}
+      <p class="text-gray-400 text-sm">Solo un Administrador Principal puede aprobar, rechazar o reenviar esta cotización.</p>
+      {% else %}
+        {% if quotation.estado == 'pendiente_aprobacion' %}
+        <form method="post" action="{% url 'admin_panel:cotizacion_aprobar' quotation.pk %}" class="mb-5">
+          {% csrf_token %}
+          <button type="submit" class="btn-primary w-full justify-center text-sm">
+            <i data-lucide="check-circle" class="w-4 h-4"></i> Aprobar y enviar
+          </button>
+        </form>
+
+        <form method="post" action="{% url 'admin_panel:cotizacion_rechazar' quotation.pk %}" class="space-y-2 pt-5 border-t border-gray-100">
+          {% csrf_token %}
+          <label class="block text-xs font-600 text-gray-700">{{ reject_form.comentario.label }}</label>
+          {{ reject_form.comentario }}
+          {% if reject_form.comentario.errors %}<p class="text-xs" style="color:var(--color-error);">{{ reject_form.comentario.errors.0 }}</p>{% endif %}
+          <button type="submit" class="w-full justify-center text-sm inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-heading font-700 transition" style="background:white; color:var(--color-error); border:2px solid var(--color-error);">
+            <i data-lucide="x-circle" class="w-4 h-4"></i> Rechazar
+          </button>
+        </form>
+
+        {% elif quotation.estado == 'aprobada' %}
+        <form method="post" action="{% url 'admin_panel:cotizacion_reenviar' quotation.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn-primary w-full justify-center text-sm">
+            <i data-lucide="send" class="w-4 h-4"></i> Reenviar correo
+          </button>
+        </form>
+
+        {% elif quotation.estado == 'enviada' %}
+        <p class="text-sm flex items-center gap-2 mb-3" style="color:#15803D;"><i data-lucide="check-circle" class="w-4 h-4"></i> Enviada al cliente.</p>
+        <form method="post" action="{% url 'admin_panel:cotizacion_reenviar' quotation.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn-secondary w-full justify-center text-sm">
+            <i data-lucide="send" class="w-4 h-4"></i> Reenviar correo
+          </button>
+        </form>
+
+        {% elif quotation.estado == 'rechazada' %}
+        <p class="text-gray-500 text-sm">Cotización rechazada — el APU volvió a borrador. Corregilo y generá la cotización de nuevo desde <a href="{% url 'admin_panel:cotizaciones_nueva' %}" class="text-primary hover:underline">Nueva cotización</a>.</p>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

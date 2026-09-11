@@ -1,0 +1,56 @@
+{% extends "admin_panel/_panel_base.html" %}
+
+{% block title %}Nueva cotización — Panel p8{% endblock %}
+
+{% block panel_content %}
+<a href="{% url 'admin_panel:cotizaciones' %}" class="inline-flex items-center gap-1.5 text-gray-500 text-sm hover:text-primary transition mb-4">
+  <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver a Cotizaciones
+</a>
+
+<div class="mb-8">
+  <span class="section-tag">Cotizaciones</span>
+  <h1 class="font-heading font-800 text-2xl text-dark mt-2">Nueva cotización</h1>
+  <p class="text-gray-500 text-sm mt-1">Elegí un APU en estado "Completo" para generar su cotización.</p>
+</div>
+
+{% if elegibles %}
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="text-left text-gray-500 border-b border-gray-100">
+        <th class="px-4 py-3 font-600">Proyecto</th>
+        <th class="px-4 py-3 font-600">Cliente</th>
+        <th class="px-4 py-3 font-600">Estado</th>
+        <th class="px-4 py-3 font-600 text-right">Acción</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in elegibles %}
+      <tr class="border-b border-gray-50 last:border-0">
+        <td class="px-4 py-3 text-dark">{{ entry.apu.nombre_proyecto }}</td>
+        <td class="px-4 py-3 text-gray-500">{{ entry.apu.cliente_nombre }}</td>
+        <td class="px-4 py-3">
+          {% if entry.es_regeneracion %}
+          <span class="inline-block text-xs font-600" style="color:var(--color-error); background: rgba(220,38,38,0.08); padding: 0.125rem 0.5rem; border-radius: 9999px;">Cotización rechazada — regenerar</span>
+          {% else %}
+          <span class="inline-block text-xs font-600 text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">Sin cotización</span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3 text-right">
+          <a href="{% url 'admin_panel:cotizacion_generar' entry.apu.pk %}" class="btn-primary text-xs px-4 py-2">
+            {% if entry.es_regeneracion %}Regenerar{% else %}Generar cotización{% endif %}
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center text-gray-400">
+  <i data-lucide="folder-x" class="w-8 h-8 mx-auto mb-3 opacity-50"></i>
+  No hay ningún APU en estado "Completo" listo para cotizar todavía.
+  <a href="{% url 'admin_panel:apu' %}" class="text-primary hover:underline">Ir a APU</a>
+</div>
+{% endif %}
+{% endblock %}

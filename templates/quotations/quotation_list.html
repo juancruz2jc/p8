@@ -1,0 +1,52 @@
+{% extends "admin_panel/_panel_base.html" %}
+
+{% block title %}Cotizaciones — Panel p8{% endblock %}
+
+{% block panel_content %}
+<div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <span class="section-tag">Cotizaciones</span>
+    <h1 class="font-heading font-800 text-2xl text-dark mt-2">Cotizaciones</h1>
+  </div>
+  <a href="{% url 'admin_panel:cotizaciones_nueva' %}" class="btn-primary text-sm">
+    <i data-lucide="plus" class="w-4 h-4"></i> Nueva cotización
+  </a>
+</div>
+
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="text-left text-gray-500 border-b border-gray-100">
+        <th class="px-4 py-3 font-600">Número</th>
+        <th class="px-4 py-3 font-600">Proyecto</th>
+        <th class="px-4 py-3 font-600">Cliente</th>
+        <th class="px-4 py-3 font-600">Estado</th>
+        <th class="px-4 py-3 font-600">Creada</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for cotizacion in cotizaciones %}
+      <tr class="border-b border-gray-50 last:border-0 hover:bg-gray-50 cursor-pointer" onclick="window.location.href='{% url 'admin_panel:cotizacion_detalle' cotizacion.pk %}'">
+        <td class="px-4 py-3 text-dark font-600">{{ cotizacion.numero_cotizacion }}</td>
+        <td class="px-4 py-3 text-gray-500">{{ cotizacion.apu.nombre_proyecto }}</td>
+        <td class="px-4 py-3 text-gray-500">{{ cotizacion.cliente_nombre }}</td>
+        <td class="px-4 py-3">
+          {% if cotizacion.estado == 'enviada' %}
+          <span class="inline-block text-xs font-600 text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Enviada</span>
+          {% elif cotizacion.estado == 'aprobada' %}
+          <span class="inline-block text-xs font-600" style="color:#15803D; background: rgba(22,163,74,0.08); padding: 0.125rem 0.5rem; border-radius: 9999px;">Aprobada</span>
+          {% elif cotizacion.estado == 'rechazada' %}
+          <span class="inline-block text-xs font-600" style="color:var(--color-error); background: rgba(220,38,38,0.08); padding: 0.125rem 0.5rem; border-radius: 9999px;">Rechazada</span>
+          {% else %}
+          <span class="inline-block text-xs font-600 text-accent" style="background: rgba(240,96,0,0.10); padding: 0.125rem 0.5rem; border-radius: 9999px;">Pendiente de aprobación</span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3 text-gray-500">{{ cotizacion.fecha_creacion|date:"d/m/Y" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="px-4 py-6 text-center text-gray-400">No hay cotizaciones todavía.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

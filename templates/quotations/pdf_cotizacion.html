@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<title>Cotización {{ quotation.numero_cotizacion }}</title>
+<style>
+  /*
+    WeasyPrint no pasa por el navegador/Django static — no se puede enlazar
+    static/css/custom.css acá. Se repiten a mano los mismos hex de la
+    paleta de marca (custom.css:6-12) para no reinventar colores nuevos.
+  */
+  @page { size: A4; margin: 2cm 1.8cm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Helvetica', 'Arial', sans-serif; color: #1A1A1A; font-size: 11px; line-height: 1.5; margin: 0; }
+
+  .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #D42200; padding-bottom: 12px; margin-bottom: 20px; }
+  .header img { height: 46px; }
+  .header .empresa { text-align: right; font-size: 9px; color: #6B7280; line-height: 1.6; }
+
+  h1 { font-size: 18px; color: #1A1A1A; margin: 0 0 6px; }
+  .badge { display: inline-block; background: #D42200; color: white; padding: 3px 10px; border-radius: 3px; font-weight: bold; font-size: 10px; }
+
+  .meta { display: flex; justify-content: space-between; margin: 16px 0 22px; font-size: 10px; color: #374151; }
+  .meta strong { color: #1A1A1A; }
+
+  table.items { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+  table.items th { background: #1A1A1A; color: white; text-align: left; padding: 6px 8px; font-size: 9.5px; }
+  table.items td { padding: 6px 8px; border-bottom: 1px solid #E5E7EB; font-size: 9.5px; }
+
+  table.totales { width: 55%; margin-left: auto; border-collapse: collapse; }
+  table.totales td { padding: 4px 8px; font-size: 10px; }
+  table.totales td:last-child { text-align: right; }
+  table.totales .recargo td { color: #6B7280; font-size: 9px; padding-left: 16px; }
+  table.totales .subtotal td { font-weight: bold; border-bottom: 1px solid #E5E7EB; padding-bottom: 8px; }
+  table.totales .total-final td { font-size: 15px; font-weight: bold; color: #D42200; border-top: 2px solid #D42200; padding-top: 10px; }
+
+  .parametros { margin-top: 14px; font-size: 9.5px; color: #4B5563; }
+
+  .condiciones { margin-top: 34px; font-size: 8.5px; color: #6B7280; border-top: 1px solid #E5E7EB; padding-top: 12px; }
+  .condiciones strong { color: #374151; }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <img src="{{ logo_data_uri }}" alt="p8">
+    <div class="empresa">
+      <strong style="color:#1A1A1A; font-size:11px;">p8 Construcción &amp; Remodelación</strong><br>
+      Popayán, Cauca, Colombia<br>
+      Cobertura nacional
+    </div>
+  </div>
+
+  <h1>Cotización {{ quotation.numero_cotizacion }}</h1>
+  <span class="badge">{{ quotation.get_estado_display }}</span>
+
+  <div class="meta">
+    <div>
+      <strong>Cliente:</strong> {{ apu.cliente_nombre }}<br>
+      {% if apu.cliente_telefono %}<strong>Teléfono:</strong> {{ apu.cliente_telefono }}<br>{% endif %}
+      <strong>Correo:</strong> {{ quotation.cliente_email }}
+    </div>
+    <div style="text-align:right;">
+      <strong>Proyecto:</strong> {{ apu.nombre_proyecto }}<br>
+      <strong>Fecha de emisión:</strong> {{ quotation.fecha_creacion|date:"d/m/Y" }}
+    </div>
+  </div>
+
+  <table class="items">
+    <thead>
+      <tr><th>Descripción</th><th>Tipo</th><th>Cantidad</th><th>Precio unit.</th><th>Subtotal</th></tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.descripcion }}</td>
+        <td>{{ item.get_tipo_snapshot_display }}</td>
+        <td>{{ item.cantidad }}</td>
+        <td>${{ item.precio_unitario_snapshot }}</td>
+        <td>${{ item.subtotal }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="totales">
+    <tr class="subtotal"><td>Materiales</td><td>${{ totales.materiales.con_recargo }}</td></tr>
+    <tr class="subtotal"><td>Mano de obra</td><td>${{ totales.mano_obra.con_recargo }}</td></tr>
+    <tr class="subtotal"><td>Servicios</td><td>${{ totales.servicios.con_recargo }}</td></tr>
+    <tr><td style="padding-top:8px;"><strong>Base total general</strong></td><td style="padding-top:8px;"><strong>${{ totales.base_total_general }}</strong></td></tr>
+    {% for r in totales.recargos_total_general %}
+    <tr class="recargo"><td>{{ r.nombre }}{% if r.tipo == 'porcentaje' %} ({{ r.valor }}%){% endif %}</td><td>+${{ r.monto }}</td></tr>
+    {% endfor %}
+    <tr class="total-final"><td>Total</td><td>${{ totales.total_final }}</td></tr>
+  </table>
+
+  {% if parametros_aplicados %}
+  <p class="parametros">
+    <strong>Parámetros aplicados:</strong>
+    {% for p in parametros_aplicados %}{{ p.nombre_snapshot }}{% if not forloop.last %}, {% endif %}{% endfor %}
+  </p>
+  {% endif %}
+
+  <div class="condiciones">
+    <strong>Condiciones de pago:</strong> 50% de anticipo para iniciar la obra, 50% restante contra entrega.
+    Precio fijo cotizado — sin recargos adicionales no pactados previamente.<br>
+    <strong>Vigencia de la oferta:</strong> Esta cotización es válida por 30 días calendario a partir de la fecha
+    de emisión. Pasado ese plazo, los precios pueden variar según condiciones del mercado.
+  </div>
+
+</body>
+</html>

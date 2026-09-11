@@ -1,0 +1,226 @@
+from urllib.parse import quote
+
+from django.contrib import messages
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views import View
+from django.views.generic import FormView, ListView, TemplateView
+
+from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
+from apps.admin_panel.roles import ADMIN_GROUP
+from apps.apu.calculo import calcular_totales
+from apps.apu.models import APU
+from apps.quotations.email import enviar_correo_cotizacion
+from apps.quotations.forms import QuotationEmailForm, QuotationRejectForm
+from apps.quotations.models import Quotation
+from apps.quotations.services import crear_o_regenerar_cotizacion
+from apps.quotations.telefono import formatear_telefono_whatsapp
+
+# Generar la cotización inicial: ambos roles (Anexo 1). Aprobar/rechazar/
+# reenviar: solo Administrador Principal — ver cada vista.
+ADMIN_ONLY = (ADMIN_GROUP,)
+
+
+class QuotationListView(PanelViewMixin, ListView):
+    model = Quotation
+    template_name = 'quotations/quotation_list.html'
+    context_object_name = 'cotizaciones'
+    active_nav_key = 'cotizaciones'
+
+    def get_queryset(self):
+        return Quotation.objects.select_related('apu').all()
+
+
+class QuotationApuSelectView(PanelViewMixin, TemplateView):
+    """"Nueva cotización" — lista los APU completo elegibles (sin
+    Quotation, o con una Quotation rechazada que se puede regenerar).
+    No vive nada de esto en apps/apu/ a propósito (restricción de esta
+    fase) — se llega acá desde el nav "Cotizaciones", no desde el APU."""
+    template_name = 'quotations/quotation_select_apu.html'
+    active_nav_key = 'cotizaciones'
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        elegibles = []
+        for apu in APU.objects.filter(estado=APU.Estado.COMPLETO).select_related('creado_por'):
+            existente = getattr(apu, 'quotation', None)
+            if existente is None or existente.estado == Quotation.Estado.RECHAZADA:
+                elegibles.append({'apu': apu, 'es_regeneracion': existente is not None})
+        ctx['elegibles'] = elegibles
+        return ctx
+
+
+class QuotationCreateView(PanelViewMixin, FormView):
+    """GET: pide cliente_email (o lo prellena si ya había uno, en caso de
+    regeneración). POST: crea o regenera la Quotation y redirige al
+    detalle."""
+    template_name = 'quotations/quotation_create.html'
+    form_class = QuotationEmailForm
+    active_nav_key = 'cotizaciones'
+
+    def dispatch(self, request, *args, **kwargs):
+        self.apu = get_object_or_404(APU, pk=kwargs['apu_pk'])
+        return super().dispatch(request, *args, **kwargs)
+
+    def _bloqueo_no_elegible(self, request):
+        """None si el APU es elegible para generar/regenerar; si no, la
+        respuesta de redirect que corresponde (usado igual en GET y POST,
+        por si alguien fuerza un POST directo sin pasar por el form)."""
+        if self.apu.estado != APU.Estado.COMPLETO:
+            messages.error(request, 'El APU debe estar en estado "Completo" para generar una cotización.')
+            return redirect('admin_panel:cotizaciones_nueva')
+        existente = getattr(self.apu, 'quotation', None)
+        if existente is not None and existente.estado != Quotation.Estado.RECHAZADA:
+            return redirect('admin_panel:cotizacion_detalle', pk=existente.pk)
+        return None
+
+    def get(self, request, *args, **kwargs):
+        bloqueo = self._bloqueo_no_elegible(request)
+        if bloqueo:
+            return bloqueo
+        return super().get(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        bloqueo = self._bloqueo_no_elegible(request)
+        if bloqueo:
+            return bloqueo
+        return super().post(request, *args, **kwargs)
+
+    def get_initial(self):
+        existente = getattr(self.apu, 'quotation', None)
+        return {'cliente_email': existente.cliente_email} if existente else {}
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['apu'] = self.apu
+        ctx['es_regeneracion'] = getattr(self.apu, 'quotation', None) is not None
+        return ctx
+
+    def form_valid(self, form):
+        quotation = crear_o_regenerar_cotizacion(self.apu, form.cleaned_data['cliente_email'])
+        messages.success(self.request, f'Cotización {quotation.numero_cotizacion} generada.')
+        return redirect('admin_panel:cotizacion_detalle', pk=quotation.pk)
+
+
+class QuotationDetailView(PanelViewMixin, TemplateView):
+    template_name = 'quotations/quotation_detail.html'
+    active_nav_key = 'cotizaciones'
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        quotation = get_object_or_404(Quotation, pk=kwargs['pk'])
+        ctx['quotation'] = quotation
+        ctx['totales'] = calcular_totales(quotation.apu)
+        ctx['reject_form'] = QuotationRejectForm()
+
+        whatsapp_url = None
+        telefono = formatear_telefono_whatsapp(quotation.apu.cliente_telefono)
+        if telefono and quotation.estado in (Quotation.Estado.APROBADA, Quotation.Estado.ENVIADA):
+            url_publica = self.request.build_absolute_uri(
+                reverse('quotation_public_download', args=[quotation.public_token])
+            )
+            mensaje = (
+                f"Hola {quotation.apu.cliente_nombre}, te compartimos la cotización "
+                f"{quotation.numero_cotizacion} de p8 Construcción: {url_publica}"
+            )
+            whatsapp_url = f"https://wa.me/{telefono}?text={quote(mensaje)}"
+        ctx['whatsapp_url'] = whatsapp_url
+        return ctx
+
+
+class QuotationApproveView(RoleRequiredMixin, View):
+    allowed_groups = ADMIN_ONLY
+
+    def post(self, request, pk):
+        quotation = get_object_or_404(Quotation, pk=pk)
+        if quotation.estado != Quotation.Estado.PENDIENTE_APROBACION:
+            messages.error(request, 'Esta cotización no está pendiente de aprobación.')
+            return redirect('admin_panel:cotizacion_detalle', pk=pk)
+
+        quotation.estado = Quotation.Estado.APROBADA
+        quotation.aprobada_por = request.user
+        quotation.fecha_aprobacion = timezone.now()
+        quotation.ultimo_error_envio = None
+        quotation.save(update_fields=['estado', 'aprobada_por', 'fecha_aprobacion', 'ultimo_error_envio'])
+
+        _intentar_enviar(request, quotation, mensaje_exito='Cotización aprobada y enviada al cliente.')
+        return redirect('admin_panel:cotizacion_detalle', pk=pk)
+
+
+class QuotationResendView(RoleRequiredMixin, View):
+    """Reintenta el envío sin volver a pasar por "aprobar" — para
+    recuperarse de un fallo de correo (Quotation.ultimo_error_envio)."""
+    allowed_groups = ADMIN_ONLY
+
+    def post(self, request, pk):
+        quotation = get_object_or_404(Quotation, pk=pk)
+        if quotation.estado not in (Quotation.Estado.APROBADA, Quotation.Estado.ENVIADA):
+            messages.error(request, 'Esta cotización todavía no está aprobada.')
+            return redirect('admin_panel:cotizacion_detalle', pk=pk)
+
+        _intentar_enviar(request, quotation, mensaje_exito='Correo reenviado correctamente.')
+        return redirect('admin_panel:cotizacion_detalle', pk=pk)
+
+
+class QuotationRejectView(RoleRequiredMixin, View):
+    allowed_groups = ADMIN_ONLY
+
+    def post(self, request, pk):
+        quotation = get_object_or_404(Quotation, pk=pk)
+        if quotation.estado != Quotation.Estado.PENDIENTE_APROBACION:
+            messages.error(request, 'Esta cotización no está pendiente de aprobación.')
+            return redirect('admin_panel:cotizacion_detalle', pk=pk)
+
+        form = QuotationRejectForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, 'El comentario de rechazo es obligatorio.')
+            return redirect('admin_panel:cotizacion_detalle', pk=pk)
+
+        quotation.estado = Quotation.Estado.RECHAZADA
+        quotation.comentarios_admin = form.cleaned_data['comentario']
+        quotation.save(update_fields=['estado', 'comentarios_admin'])
+
+        # Revierte el APU a borrador para que se pueda corregir — Fase 2d,
+        # Paso 4. Es una escritura vía el modelo público de APU (un campo +
+        # save()), no una modificación de apps/apu/.
+        apu = quotation.apu
+        apu.estado = APU.Estado.BORRADOR
+        apu.save(update_fields=['estado', 'fecha_actualizacion'])
+
+        messages.success(request, 'Cotización rechazada. El APU volvió a borrador para que se corrija.')
+        return redirect('admin_panel:cotizacion_detalle', pk=pk)
+
+
+def _intentar_enviar(request, quotation: Quotation, *, mensaje_exito: str) -> None:
+    try:
+        enviar_correo_cotizacion(quotation)
+    except Exception as exc:
+        quotation.ultimo_error_envio = str(exc)
+        quotation.save(update_fields=['ultimo_error_envio'])
+        messages.warning(request, f'La cotización quedó aprobada, pero el envío del correo falló: {exc}')
+    else:
+        quotation.estado = Quotation.Estado.ENVIADA
+        quotation.fecha_envio_cliente = timezone.now()
+        quotation.ultimo_error_envio = None
+        quotation.save(update_fields=['estado', 'fecha_envio_cliente', 'ultimo_error_envio'])
+        messages.success(request, mensaje_exito)
+
+
+class QuotationPublicDownloadView(View):
+    """Vista PÚBLICA — sin login. Montada fuera de /admin-p8/ directo en
+    config/urls.py (ver ahí el comentario). El public_token (UUID) es la
+    única credencial: no expone el id numérico ni permite enumerar otras
+    cotizaciones. Solo descarga si ya está aprobada/enviada — una
+    pendiente o rechazada no se comparte con el cliente por este link."""
+
+    def get(self, request, public_token):
+        quotation = get_object_or_404(Quotation, public_token=public_token)
+        if quotation.estado not in (Quotation.Estado.APROBADA, Quotation.Estado.ENVIADA):
+            raise Http404()
+        return FileResponse(
+            quotation.pdf_file.open('rb'),
+            content_type='application/pdf',
+            filename=f"{quotation.numero_cotizacion}.pdf",
+        )
