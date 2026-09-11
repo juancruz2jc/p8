@@ -23,7 +23,7 @@ class ChatSession(models.Model):
 
     def get_history(self) -> list:
         return [
-            {'role': msg.role, 'content': msg.content}
+            {'role': msg.role, 'content': msg.display_content or msg.content}
             for msg in self.messages.all()
         ]
 
@@ -33,6 +33,16 @@ class ChatMessage(models.Model):
 
     session = models.ForeignKey(ChatSession, on_delete=models.CASCADE, related_name='messages')
     role = models.CharField(max_length=10, choices=ROLE_CHOICES)
+    # `content` es lo que de verdad procesa el motor de reglas/IA (para un
+    # click de botón del árbol, el `value` interno — ej. "plomeria_electricidad",
+    # "__ir_a_rag__"). `display_content` es el texto legible que el usuario
+    # vio en su propia burbuja (el `label` del botón); vacío para mensajes
+    # escritos a mano, donde ambos coinciden. Sin esto, reconstruir el
+    # historial desde el backend (ver ChatStateView / `get_history`) solo
+    # tenía el value crudo para mostrar — bug reportado: el historial
+    # reconstruido mostraba "plomeria_electricidad" o "__ir_a_rag__"
+    # literalmente en vez de la etiqueta legible.
+    display_content = models.TextField(blank=True, default='')
     content = models.TextField()
     timestamp = models.DateTimeField(auto_now_add=True)
 

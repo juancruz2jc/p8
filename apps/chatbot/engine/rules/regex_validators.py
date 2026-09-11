@@ -40,9 +40,13 @@ def normalizar(texto: str) -> str:
 
 # Nombre completo: al menos dos palabras, letras (incl. tildes/ñ), guiones
 # y apóstrofes permitidos (ej. "María José Peña", "Juan D'León").
+# Mayúscula/minúscula inicial son indistintas a propósito (bug reportado por
+# el dueño de p8: un nombre válido en minúscula como "juan perez" se
+# rechazaba) — la capitalización para guardar la ocurre en
+# `normalizar_nombre`, no aquí.
 NOMBRE_COMPLETO_REGEX = re.compile(
-    r"^[A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+"
-    r"(?:\s+[A-ZÁÉÍÓÚÑ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+){1,4}$"
+    r"^[A-Za-zÁÉÍÓÚÑáéíóúñ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+"
+    r"(?:\s+[A-Za-zÁÉÍÓÚÑáéíóúñ][a-zA-ZÁÉÍÓÚÑáéíóúñ'\-]+){1,4}$"
 )
 
 # Celular colombiano: 10 dígitos que empiezan por 3, con o sin +57,
@@ -60,8 +64,27 @@ EMAIL_REGEX = re.compile(
 
 
 def validar_nombre(texto: str) -> bool:
-    """Exige nombre y apellido como mínimo."""
+    """Exige nombre y apellido como mínimo (mayúsculas/minúsculas indistintas)."""
     return bool(NOMBRE_COMPLETO_REGEX.match(texto.strip()))
+
+
+_PARTICULAS_NOMBRE = {"de", "del", "la", "las", "los", "y"}
+
+
+def normalizar_nombre(texto: str) -> str:
+    """Capitaliza cada palabra del nombre para guardarlo de forma
+    consistente sin importar cómo lo haya escrito el usuario (todo
+    minúsculas, todo mayúsculas, mixto). Partículas comunes (de, del, la...)
+    se guardan en minúscula salvo que abran el nombre."""
+    palabras = texto.strip().split()
+    resultado = []
+    for i, palabra in enumerate(palabras):
+        minuscula = palabra.lower()
+        if i > 0 and minuscula in _PARTICULAS_NOMBRE:
+            resultado.append(minuscula)
+        else:
+            resultado.append(minuscula[:1].upper() + minuscula[1:])
+    return " ".join(resultado)
 
 
 def validar_celular(texto: str) -> bool:
@@ -147,6 +170,33 @@ def extraer_area_m2(texto: str) -> Optional[float]:
         else match.group(1).replace(",", ".")
     try:
         return float(valor)
+    except ValueError:
+        return None
+
+
+# Cualquier primer número en el texto, sin exigir sufijo de unidad — usado
+# como fallback de `extraer_cantidad` cuando la respuesta no trae "m2"/"ml"
+# explícito (ej. el usuario responde solo "30" a una pregunta que ya deja
+# claro la unidad esperada).
+_PRIMER_NUMERO_REGEX = re.compile(r"(\d{1,6}(?:[.,]\d{1,2})?)")
+
+
+def extraer_cantidad(texto: str) -> Optional[float]:
+    """Extrae una cantidad numérica (área en m² o longitud en ml, según el
+    contexto de la pregunta que la pidió — ver
+    `conversation_manager._avanzar_arbol_area`) de una respuesta corta como
+    '30', '30 m2', '30 metros cuadrados' o '15 ml'. Reutiliza
+    `extraer_area_m2` cuando el texto trae el sufijo explícito de m²; si no
+    lo trae (ej. la unidad esperada es ml, o el usuario solo tipeó el
+    número), cae a la primera cifra del texto."""
+    valor = extraer_area_m2(texto)
+    if valor is not None:
+        return valor
+    match = _PRIMER_NUMERO_REGEX.search(texto)
+    if not match:
+        return None
+    try:
+        return float(match.group(1).replace(",", "."))
     except ValueError:
         return None
 
@@ -246,6 +296,20 @@ def extraer_municipio(texto: str) -> Optional[str]:
     return None
 
 
+_POPAYAN_REGEX = re.compile(r"\bpopayan\b", re.IGNORECASE)
+
+
+def es_popayan(municipio: Optional[str]) -> bool:
+    """True si el municipio informado corresponde a Popayán, admitiendo
+    variantes razonables de escritura/mayúsculas/tildes (vía `normalizar`).
+    Usado por la política de viáticos (ver `conversation_manager.
+    _requiere_aviso_viaticos`): fuera de Popayán no hay tarifa fija de
+    visita."""
+    if not municipio:
+        return False
+    return bool(_POPAYAN_REGEX.search(normalizar(municipio)))
+
+
 # ---------------------------------------------------------------------------
 # 6. PLAZO ESPERADO
 # ---------------------------------------------------------------------------
@@ -315,7 +379,50 @@ def es_negacion(texto: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# 8. Contenedor de resultado de validación (usado por conversation_manager)
+# 8. DETECCIÓN DE URGENCIA (bandera interna, no cambia el flujo del cliente)
+# ---------------------------------------------------------------------------
+
+URGENCIA_CRITICA = "CRÍTICA"
+URGENCIA_NORMAL = "NORMAL"
+
+# Comparados contra `normalizar(texto)` (sin tildes/mayúsculas), por eso las
+# entradas van sin tilde ("dano" en vez de "daño"). Lista determinística
+# (ni LLM ni RAG): solo sirve para que el equipo de p8 priorice al revisar
+# `ProjectInquiry` (ver `conversation_manager._avanzar_contacto`, campo
+# "observaciones"). Se dejaron fuera términos demasiado genéricos que
+# generarían falsos positivos obvios en un chat de remodelación normal
+# (ej. "riesgo" o "humedad" solos aparecen en descripciones rutinarias, no
+# solo en emergencias) — si aparecen nuevos falsos positivos en producción,
+# ajustar aquí.
+URGENCIA_PALABRAS_CLAVE = [
+    "gotea", "goteando", "gotera",
+    "fuga", "fuga de agua",
+    "grieta", "rajadura", "fisura",
+    "roto", "rota", "quebrado", "quebrada",
+    "mojado", "mojada",
+    "peligro", "peligroso",
+    "no funciona", "no sirve",
+    "dano", "danado", "danada",
+    "accidente", "emergencia", "urgente", "urgencia",
+]
+
+URGENCIA_REGEX = re.compile(
+    r"\b(" + "|".join(re.escape(p) for p in URGENCIA_PALABRAS_CLAVE) + r")\b"
+)
+
+
+def detectar_urgencia(texto: str) -> str:
+    """Escanea `texto` (típicamente el campo "observaciones") en busca de
+    palabras clave de urgencia crítica. Devuelve únicamente `URGENCIA_CRITICA`
+    o `URGENCIA_NORMAL` — sin niveles intermedios, no hace falta más
+    granularidad para que el equipo priorice al revisar solicitudes."""
+    if URGENCIA_REGEX.search(normalizar(texto)):
+        return URGENCIA_CRITICA
+    return URGENCIA_NORMAL
+
+
+# ---------------------------------------------------------------------------
+# 9. Contenedor de resultado de validación (usado por conversation_manager)
 # ---------------------------------------------------------------------------
 
 @dataclass
@@ -335,7 +442,7 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
 
     if campo == "nombre":
         if validar_nombre(texto):
-            return ResultadoValidacion(True, texto)
+            return ResultadoValidacion(True, normalizar_nombre(texto))
         return ResultadoValidacion(
             False,
             mensaje_error="¿Me regalas tu nombre completo? Con nombre y apellido me "
@@ -401,14 +508,17 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
                           "Ej: '2 meses', '15 días'.",
         )
 
-    # Campos de texto libre (descripción, observaciones) no requieren
-    # regex estricta, solo longitud mínima.
-    if campo in ("descripcion", "observaciones"):
-        if len(texto) >= 5:
+    # "observaciones" es la última pregunta de cierre del árbol ("¿algo más
+    # que debamos saber?"): un "no"/"ninguna" es una respuesta completa y
+    # válida, no debe rechazarse pidiendo que "cuente más".
+    if campo == "observaciones":
+        if not texto or es_negacion(texto):
+            return ResultadoValidacion(True, "")
+        if len(texto) >= 3:
             return ResultadoValidacion(True, texto)
         return ResultadoValidacion(
             False,
-            mensaje_error="Cuéntame un poco más — con un par de frases me hago una "
+            mensaje_error="Cuéntame un poco más — con un par de palabras me hago una "
                           "idea mejor.",
         )
 

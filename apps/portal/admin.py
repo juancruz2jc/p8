@@ -13,9 +13,22 @@ class GalleryProjectAdmin(admin.ModelAdmin):
 
 @admin.register(ProjectInquiry)
 class ProjectInquiryAdmin(admin.ModelAdmin):
-    list_display = ['cliente_nombre', 'tipo_proyecto', 'ubicacion_municipio', 'estado', 'fecha_creacion']
-    list_filter = ['estado', 'tipo_proyecto', 'ubicacion_zona']
+    list_display = [
+        'cliente_nombre', 'servicio_ids', 'categoria_servicio',
+        'ubicacion_municipio', 'ubicacion_zona', 'aplica_viaticos',
+        'cotizacion_tras_visita', 'urgencia_detectada', 'estado', 'fecha_creacion',
+    ]
+    list_filter = [
+        'estado', 'categoria_servicio', 'cotizacion_tras_visita', 'tipo_proyecto',
+        'ubicacion_zona', 'aplica_viaticos', 'urgencia_detectada',
+    ]
     search_fields = ['cliente_nombre', 'cliente_email', 'cliente_telefono', 'ubicacion_municipio']
     list_editable = ['estado']
-    readonly_fields = ['session', 'conversacion_chatbot', 'creado_por_ip', 'fecha_creacion', 'fecha_actualizacion']
+    readonly_fields = [
+        'session', 'conversacion_chatbot', 'creado_por_ip', 'fecha_creacion', 'fecha_actualizacion',
+        'servicio_ids', 'categoria_servicio', 'roles_identificados',
+        'precio_solo_mano_obra', 'precio_con_materiales',
+        'area_o_longitud', 'precio_total_solo_mano_obra', 'precio_total_con_materiales',
+        'cotizacion_tras_visita', 'aplica_viaticos', 'urgencia_detectada',
+    ]
     ordering = ['-fecha_creacion']

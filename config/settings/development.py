@@ -2,6 +2,9 @@ from .base import *
 
 DEBUG = True
 
+# Menú de prueba del protocolo de opciones/botones (Paso 2) — ver base.py.
+CHATBOT_TEST_MENU_ENABLED = True
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',

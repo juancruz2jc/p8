@@ -23,7 +23,6 @@ import pytest
 
 from apps.chatbot.engine import router as chatbot_router
 from apps.chatbot.engine.router import HANDOFF_IA_REGEX
-from apps.chatbot.engine.rules.conversation_manager import CAMPOS_ENTREVISTA
 from apps.chatbot.engine.rules.nlp_engine import clasificar_intencion, normalizar
 
 
@@ -114,7 +113,7 @@ def test_handoff_ia_regex_matchea_con_y_sin_tilde(mensaje):
 
 class TestRouterHandleMessage:
 
-    def test_primer_turno_con_tildes_entra_en_fsm_sin_ia(self):
+    def test_primer_turno_con_tildes_entra_en_arbol_sin_ia(self):
         session = FakeSession()
         resultado = chatbot_router.handle_message(
             session, "Hola, quisiera una cotización para mi proyecto"
@@ -122,57 +121,42 @@ class TestRouterHandleMessage:
 
         assert resultado["mode"] == "intake"
         assert session.mode == "intake"
-        # Debe arrancar exactamente con la primera pregunta ya redactada en
-        # CAMPOS_ENTREVISTA, no con una improvisación de la IA con varias
-        # preguntas en un solo mensaje.
-        assert CAMPOS_ENTREVISTA[0][1] in resultado["reply"]
-        assert session.intake_state["en_entrevista"] is True
-        assert session.intake_state["indice_campo"] == 0
+        # Debe arrancar mostrando el menú de categorías del árbol (por
+        # botones), no una improvisación de la IA con varias preguntas en
+        # un solo mensaje.
+        assert resultado["options"] is not None
+        assert len(resultado["options"]) >= 6
+        assert session.intake_state["en_arbol"] is True
+        assert session.intake_state["arbol_paso"] == "categoria"
 
-    def test_una_pregunta_por_turno_sin_repetir(self):
+    def test_navegacion_del_arbol_no_pasa_a_ia_y_no_repite_menu(self):
         session = FakeSession()
-        chatbot_router.handle_message(session, "quiero una cotización")  # arranca la FSM
+        chatbot_router.handle_message(session, "quiero una cotización")  # arranca el árbol
 
-        turnos = [
-            "es una remodelación de mi apartamento",
-            "quiero cambiar pisos y pintar toda la sala",
-            "35 m2",
-            "Popayán",
-            "urbana",
-            "10 millones",
-            "1 mes",
-            "sin observaciones",
-        ]
+        turnos = ["carpinteria", "27"]  # categoría -> servicio (sin submenú)
         respuestas = []
         for mensaje in turnos:
             resultado = chatbot_router.handle_message(session, mensaje)
-            assert resultado["mode"] == "intake", "no debe escalar a IA durante la entrevista"
-            # Disciplina de "una pregunta por turno": a lo sumo un signo de
-            # interrogación de cierre por mensaje del bot.
-            assert resultado["reply"].count("?") <= 1, (
-                f"el bot hizo más de una pregunta en un turno: {resultado['reply']!r}"
-            )
+            assert resultado["mode"] == "intake", "no debe escalar a IA durante el árbol"
             respuestas.append(resultado["reply"])
 
-        # Ninguna pregunta de CAMPOS_ENTREVISTA debe aparecer dos veces en
-        # las respuestas del bot durante la entrevista.
-        for _, pregunta in CAMPOS_ENTREVISTA:
-            apariciones = sum(1 for r in respuestas if pregunta in r)
-            assert apariciones <= 1, f"la pregunta se repitió: {pregunta!r}"
+        # El menú de categorías (primer turno) no debe repetirse en los
+        # turnos siguientes de la misma navegación.
+        menu_categorias = respuestas[0]
+        assert menu_categorias not in respuestas[1:]
 
     def test_flujo_completo_una_sola_ficha_sin_pasar_a_ia(self):
         session = FakeSession()
         pasos = [
             "hola",
             "quiero una cotización",
-            "es una remodelación de mi apartamento",
-            "quiero cambiar pisos y pintar toda la sala",
-            "35 m2",
-            "Popayán",
-            "urbana",
-            "10 millones",
-            "1 mes",
-            "sin observaciones",
+            "carpinteria",
+            "27",  # Closets y muebles a medida (se cobra por m² -> pide área)
+            "5 m2",
+            "solo_mano_obra",  # tiene ambos niveles de precio -> pregunta preferencia
+            "Popayán",  # ubicacion_municipio
+            "urbana",  # ubicacion_zona
+            "no",  # observaciones
             "Ana Torres",
             "3109876543",
             "ana@correo.com",
@@ -188,5 +172,5 @@ class TestRouterHandleMessage:
         ficha = resultado["ficha_proyecto"]
         assert ficha["cliente_nombre"] == "Ana Torres"
         assert ficha["cliente_email"] == "ana@correo.com"
-        assert ficha["tipo_proyecto"] == "remodelacion"
-        assert ficha["area_m2"] == 35.0
+        assert ficha["servicio_ids"] == ["27"]
+        assert ficha["categoria_servicio"] == "carpinteria"

@@ -31,6 +31,11 @@ INSTALLED_APPS = [
     'apps.portal',
     'apps.chatbot',
     'apps.core',
+    'apps.admin_panel',
+    'apps.catalog',
+    'apps.apu',
+    'apps.quotations',
+    'apps.agenda',
 ]
 
 MIDDLEWARE = [
@@ -92,6 +97,14 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CHATBOT_PATH = os.getenv('CHATBOT_PATH', str(BASE_DIR.parent / 'chatbot_p8'))
 CHATBOT_MODEL = os.getenv('CHATBOT_MODEL', 'qwen2.5:7b')
 OLLAMA_BASE_URL = os.getenv('OLLAMA_BASE_URL', 'http://localhost:11434')
+
+# Flag de debug TEMPORAL para el Paso 2 del rediseño (protocolo de
+# opciones/botones backend->frontend). Habilita un menú hardcodeado de
+# prueba disparado por el mensaje "test menu" (ver router.py). False por
+# defecto — se enciende explícitamente en development.py. Quitar junto con
+# el menú de prueba una vez el árbol de servicios real (Paso 3) esté
+# conectado.
+CHATBOT_TEST_MENU_ENABLED = os.getenv('CHATBOT_TEST_MENU_ENABLED', 'False') == 'True'
 
 # WhatsApp
 WHATSAPP_NUMBER = os.getenv('WHATSAPP_NUMBER', '+573000000000')

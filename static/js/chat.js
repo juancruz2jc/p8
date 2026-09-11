@@ -1,6 +1,9 @@
 /* p8 Construcción — Chat Widget JS */
 
 const CHAT_API_URL = '/chatbot/api/mensaje/';
+const CHAT_STATE_URL = '/chatbot/api/estado/';
+const NEW_SESSION_URL = '/chatbot/api/sesion/nueva/';
+const STILL_PROCESSING_MESSAGE = 'Tu último mensaje puede seguir en proceso — si no ves la respuesta, dale unos segundos y vuelve a abrir el chat.';
 const AI_HANDOFF_MESSAGE = 'Te voy a conectar con nuestro asistente de IA para ayudarte mejor con eso 🤖';
 // Solo se usa si, por algún motivo, el backend no pudo inyectar el
 // data-welcome-message en el DOM (ver conversation_manager.MENSAJE_BIENVENIDA,
@@ -85,6 +88,49 @@ function removeTyping() {
   document.getElementById('chat-typing-indicator')?.remove();
 }
 
+// ─── Option buttons (Paso 2 del rediseño) ─────────────────────────────
+// El backend puede acompañar una respuesta con `options`: una lista de
+// {label, value} que el frontend renderiza como botones. Tocar un botón
+// reusa el mismo POST que un mensaje escrito, mandando `value`; en el
+// historial visual se muestra el `label` (texto legible), nunca el valor
+// interno. El campo de texto libre sigue activo en paralelo siempre.
+function clearOptionButtons() {
+  document.getElementById('chat-options-container')?.remove();
+}
+
+function renderOptions(options) {
+  clearOptionButtons();
+  if (!Array.isArray(options) || options.length === 0) return;
+
+  const container = getMessagesContainer();
+  if (!container) return;
+
+  const wrap = document.createElement('div');
+  wrap.id = 'chat-options-container';
+  wrap.className = 'chat-options';
+  wrap.setAttribute('role', 'group');
+  wrap.setAttribute('aria-label', 'Opciones sugeridas');
+
+  options.forEach(opt => {
+    if (!opt || typeof opt.value === 'undefined' || typeof opt.label === 'undefined') return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chat-option-btn';
+    btn.textContent = opt.label;
+    btn.addEventListener('click', () => handleOptionClick(opt));
+    wrap.appendChild(btn);
+  });
+
+  container.appendChild(wrap);
+  container.scrollTop = container.scrollHeight;
+}
+
+function handleOptionClick(opt) {
+  // El value interno viaja al backend como si fuera texto escrito; el
+  // label es lo único que el usuario ve en su propia burbuja.
+  sendChatMessage(opt.value, opt.label);
+}
+
 function renderHistory() {
   const container = getMessagesContainer();
   if (!container) return;
@@ -98,6 +144,89 @@ function renderHistory() {
   }
 }
 
+// ─── Reconstrucción de estado desde el backend (Paso 3 del rediseño) ──
+// Cierra el hueco que quedó del Paso 2 (los menús no sobrevivían a
+// cerrar/reabrir el widget) y es, de paso, la mitigación real del bug de
+// "el chatbot deja de pensar" reportado por el dueño: la causa confirmada
+// es que este es un sitio multipágina (sin SPA) — navegar a otra página
+// del sitio mientras el bot está respondiendo destruye el `fetch()` en
+// curso junto con todo el contexto de JS. Reproducido con logs reales del
+// servidor (ver resumen del addendum): el backend SÍ termina de procesar
+// y SÍ guarda la respuesta en `ChatMessage` pese al "broken pipe" del
+// cliente — el turno solo tarda lo que tarde en generarse (puede ser
+// varios segundos si escala a IA). Esta función pide el historial real
+// al backend cada vez que se abre el widget, en vez de confiar solo en
+// `sessionStorage`, así que la respuesta que "se perdió" aparece la
+// próxima vez que el usuario revisa.
+//
+// Si el último mensaje del historial reconstruido es del usuario (sin
+// respuesta del bot todavía), se muestra un aviso corto en vez de dejarlo
+// en silencio — evita que el turno todavía en proceso se vea como "no
+// contestó nada".
+//
+async function syncStateFromServer() {
+  if (!chatState.sessionId) {
+    renderHistory();
+    return;
+  }
+
+  try {
+    const resp = await fetch(`${CHAT_STATE_URL}?session_id=${encodeURIComponent(chatState.sessionId)}`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+
+    if (!data.session_id) {
+      // El backend no reconoce esta sesión (expiró, se borró, etc.):
+      // arrancar de cero en vez de quedar atado a un sessionId muerto.
+      chatState.sessionId = null;
+      chatState.mode = 'intake';
+      chatState.messages = [];
+      renderHistory();
+      saveSession();
+      return;
+    }
+
+    chatState.mode = data.mode || 'intake';
+    chatState.messages = data.history || [];
+    renderHistory();
+
+    const ultimoMensaje = chatState.messages[chatState.messages.length - 1];
+    if (ultimoMensaje && ultimoMensaje.role === 'user') {
+      addBubble('system', STILL_PROCESSING_MESSAGE);
+    } else {
+      renderOptions(data.options);
+    }
+
+    saveSession();
+  } catch (_) {
+    // Sin conexión o backend caído: se degrada a lo último que ya
+    // teníamos localmente en vez de dejar el widget vacío.
+    renderHistory();
+  }
+}
+
+// Crea la sesión en el backend ANTES de que el usuario escriba nada. Sin
+// esto, `chatState.sessionId` solo se establecía al recibir la respuesta
+// del primer mensaje — si esa primera respuesta se interrumpía navegando
+// a otra página (ver `syncStateFromServer`), no había ningún `session_id`
+// guardado en `sessionStorage` con el cual reconstruir nada al volver: el
+// intercambio completo (mensaje del usuario incluido) quedaba
+// irrecuperable para el frontend, aunque el backend sí lo hubiera
+// guardado. Falla en silencio (`catch` vacío): si esto no funciona, el
+// primer mensaje simplemente sigue creando la sesión como antes.
+async function asegurarSesion() {
+  if (chatState.sessionId) return;
+  try {
+    const resp = await fetch(NEW_SESSION_URL, { method: 'POST' });
+    if (!resp.ok) return;
+    const data = await resp.json();
+    if (data.session_id) {
+      chatState.sessionId = data.session_id;
+      saveSession();
+    }
+  } catch (_) { /* sin conexión: el primer mensaje creará la sesión igual */ }
+}
+
 // ─── Widget open/close ────────────────────────────────────────────────
 function openChatWidget() {
   const panel = document.getElementById('chat-panel');
@@ -109,8 +238,13 @@ function openChatWidget() {
 
   if (!chatState.initialized) {
     restoreSession();
-    renderHistory();
     chatState.initialized = true;
+    if (chatState.sessionId) {
+      syncStateFromServer();
+    } else {
+      renderHistory();
+      asegurarSesion();
+    }
   }
 
   const input = document.getElementById('chat-input');
@@ -130,25 +264,31 @@ function toggleChatWidget() {
 }
 
 // ─── Send message ─────────────────────────────────────────────────────
-async function sendMessage() {
+// `message` es lo que viaja al backend (texto escrito, o el `value` interno
+// de una opción tocada). `displayText` es lo que se muestra en la burbuja
+// del usuario — por defecto el mismo `message`, salvo cuando viene de un
+// botón, donde se muestra el `label` legible en su lugar.
+async function sendChatMessage(message, displayText) {
   const input = document.getElementById('chat-input');
   const sendBtn = document.getElementById('chat-send-btn');
   if (!input || !sendBtn) return;
 
-  const message = input.value.trim();
-  if (!message) return;
+  const shown = (displayText !== undefined && displayText !== null) ? displayText : message;
 
-  // Add user bubble
-  addBubble('user', message);
-  chatState.messages.push({ role: 'user', content: message });
-  input.value = '';
-  input.style.height = 'auto';
+  // Cualquier menú visible queda obsoleto en cuanto el usuario responde,
+  // sea con un botón o escribiendo texto libre por encima.
+  clearOptionButtons();
 
-  // Disable input while waiting
+  addBubble('user', shown);
+  chatState.messages.push({ role: 'user', content: shown });
+
+  // El campo de texto NUNCA se bloquea por haber botones visibles; solo se
+  // deshabilita brevemente mientras espera la respuesta del turno actual,
+  // igual que ya pasaba antes de este cambio.
   input.disabled = true;
   sendBtn.disabled = true;
 
-  const typingEl = showTyping();
+  showTyping();
 
   try {
     const controller = new AbortController();
@@ -160,6 +300,12 @@ async function sendMessage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         message,
+        // Se manda siempre; el backend lo descarta si es igual a `message`
+        // (texto escrito a mano). Cuando difiere (click de botón), queda
+        // guardado como `display_content` — así el historial reconstruido
+        // desde el backend (ver syncStateFromServer) también puede mostrar
+        // el label legible, no el value interno.
+        display: shown,
         session_id: chatState.sessionId,
       }),
       signal: controller.signal,
@@ -184,6 +330,12 @@ async function sendMessage() {
     chatState.messages.push({ role: 'assistant', content: data.reply });
     saveSession();
 
+    // Paso 2 del rediseño: si el backend acompañó la respuesta con
+    // `options`, se renderizan como botones debajo del último mensaje.
+    // No se persisten en sessionStorage: son un affordance del turno
+    // actual, no parte del historial de la conversación.
+    renderOptions(data.options);
+
   } catch (err) {
     removeTyping();
     const msg = err.name === 'AbortError'
@@ -195,6 +347,19 @@ async function sendMessage() {
     sendBtn.disabled = false;
     input.focus();
   }
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  if (!input) return;
+
+  const message = input.value.trim();
+  if (!message) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+
+  await sendChatMessage(message);
 }
 
 // ─── Event listeners ──────────────────────────────────────────────────

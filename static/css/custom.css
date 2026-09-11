@@ -171,6 +171,10 @@ img { max-width: 100%; display: block; }
    Hero
    ============================================================ */
 .hero {
+  /* Fallback si hero-bg-photo no encuentra imagen (ver más abajo): el propio
+     background del section siempre pinta detrás de TODOS sus hijos
+     posicionados, sin importar su z-index, así que esto no necesita
+     duplicarse en ningún otro lado. */
   background: linear-gradient(135deg, var(--color-dark) 0%, #2D1A1A 60%, #3D1500 100%);
   position: relative;
   overflow: hidden;
@@ -180,9 +184,64 @@ img { max-width: 100%; display: block; }
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 1; /* encima de .hero-bg-photo (z-index:0), debajo de .hero-overlay (z-index:2) */
   background:
     radial-gradient(ellipse at 80% 50%, rgba(212,34,0,0.18) 0%, transparent 60%),
     radial-gradient(ellipse at 20% 80%, rgba(240,96,0,0.12) 0%, transparent 50%);
+}
+
+/* Capa de fondo — foto real del hero.
+   TODO: reemplazar con foto real del cliente en
+   static/images/hero/hero-bg.jpg (recomendado: horizontal, mínimo 1920×1080,
+   sujeto/composición hacia el centro-derecha para no chocar con el overlay de
+   texto a la izquierda — aunque background-position se dejó en "center" por
+   ahora, ver nota en .hero-overlay más abajo).
+   Mientras ese archivo no exista, el background-image simplemente no carga y
+   se ve el gradiente de .hero (arriba) sin ningún error ni layout roto. */
+.hero-bg-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url('../images/hero/hero-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Capa de overlay — oscurece hacia la izquierda (donde vive el texto) y se
+   aclara hacia la derecha (donde se ve la ilustración/foto sin obstrucción).
+   Mismos tonos que .hero (#1A1A1A/#2D1A1A/#3D1500) en vez de negro plano.
+   Opacidades verificadas contra WCAG AA (4.5:1) para el texto blanco/gris-300
+   del hero, incluido el punto donde el glow de abajo (::before) aclara más
+   el fondo — si se baja la opacidad de estos stops, hay que re-verificar. */
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2; /* encima de la foto y el glow, debajo de .hero > .relative.z-10 (contenido) */
+  background: linear-gradient(90deg,
+    rgba(26,26,26,0.92) 0%,
+    rgba(26,26,26,0.85) 20%,
+    rgba(45,26,26,0.60) 40%,
+    rgba(61,21,0,0.30) 60%,
+    rgba(61,21,0,0.10) 80%,
+    rgba(61,21,0,0) 100%
+  );
+}
+
+@media (max-width: 1023.98px) {
+  /* Por debajo de lg (1024px) la ilustración se oculta (home.html, "hidden
+     lg:flex") y el texto pasa a ocupar todo el ancho — un gradiente
+     izquierda→derecha ya no tiene sentido porque "izquierda" y "derecha" ya
+     no separan texto de imagen. Overlay uniforme/vertical y siempre alto en
+     vez de tapear hacia transparente, para que la foto de fondo (a todo el
+     ancho, detrás del texto) nunca comprometa la legibilidad. */
+  .hero-overlay {
+    background: linear-gradient(180deg,
+      rgba(26,26,26,0.88) 0%,
+      rgba(45,26,26,0.85) 50%,
+      rgba(61,21,0,0.82) 100%
+    );
+  }
 }
 
 /* ============================================================
@@ -402,7 +461,12 @@ img { max-width: 100%; display: block; }
     width: 100%;
     max-width: 100%;
     border-radius: var(--border-radius-xl) var(--border-radius-xl) 0 0;
+    /* 90vh mide el viewport "grande" (como si la barra de direcciones
+       estuviera oculta) y puede quedar más alto que el área visible real
+       en Safari/Chrome móvil. 90dvh se ajusta dinámicamente; se declara
+       después para que los navegadores sin soporte se queden con 90vh. */
     max-height: 90vh;
+    max-height: 90dvh;
   }
 }
 
@@ -425,6 +489,19 @@ img { max-width: 100%; display: block; }
   flex-direction: column;
   gap: 0.75rem;
   background: var(--color-gray-50);
+}
+
+@media (max-width: 640px) {
+  /* min-height:300px (arriba) es un piso pensado para el panel de escritorio
+     de 380px; en un móvil chico puede empujar el alto total del panel
+     (header + mensajes + input) más allá de lo que cabe en su max-height,
+     y como #chat-panel tiene overflow:hidden, el excedente se recorta en
+     vez de quedar accesible por scroll. min-height:0 es el fix estándar
+     para que un hijo flex con overflow-y:auto se comprima al espacio que
+     el padre realmente tiene, en vez de forzarlo a crecer. */
+  .chat-messages {
+    min-height: 0;
+  }
 }
 
 .chat-bubble {
@@ -548,6 +625,44 @@ img { max-width: 100%; display: block; }
   box-shadow: none;
 }
 
+/* Botones de opciones (Paso 2/3 del rediseño) — renderizados por chat.js
+   cuando la respuesta del backend trae `options`. Apilados en columna (no
+   en chips con wrap): con 5-7 opciones de longitud variable, un layout de
+   chips en flex-wrap producía alturas y saltos de línea inconsistentes
+   entre botones (reportado como "desordenado" en un panel angosto de
+   chat). Cada botón ocupa su propia fila -> alto/padding consistentes sin
+   importar cuánto texto tenga, y se lee mejor en el ancho típico (~380px)
+   del widget. No bloquean el input de texto libre. */
+.chat-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 100%;
+  align-self: stretch;
+}
+
+.chat-option-btn {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.65rem 1rem;
+  border-radius: var(--border-radius);
+  border: 1.5px solid var(--color-primary);
+  background: white;
+  color: var(--color-primary-dark);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition);
+  min-height: 44px;
+}
+
+.chat-option-btn:hover {
+  background: var(--color-primary);
+  color: white;
+}
+
 .chat-typing {
   display: flex;
   gap: 4px;
@@ -582,6 +697,16 @@ img { max-width: 100%; display: block; }
   display: flex;
   gap: 0.5rem;
   background: white;
+}
+
+@media (max-width: 640px) {
+  /* En mobile #chat-panel queda pegado a bottom:0 a todo lo ancho; sin
+     esto, el input puede quedar parcialmente bajo el home indicator /
+     gesture bar en iPhones con notch. env() cae a 0 en dispositivos sin
+     safe-area, así que no afecta a los demás. */
+  .chat-input-area {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
 }
 
 .chat-input {
@@ -743,6 +868,33 @@ img { max-width: 100%; display: block; }
   border-radius: 0.35rem;
   padding: 0.25rem 0.6rem;
   font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* ============================================================
+   Panel Administrativo (apps/admin_panel) — nav lateral/mobile
+   Reutiliza las mismas variables --color-* que el resto del sitio; no
+   comparte markup con .navbar/.nav-link del portal público (audiencia y
+   layout distintos, ver templates/base_admin.html).
+   ============================================================ */
+.panel-nav-link {
+  display: block;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: rgba(255,255,255,0.75);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.panel-nav-link:hover {
+  background: rgba(255,255,255,0.07);
+  color: white;
+}
+
+.panel-nav-link.active {
+  background: var(--color-primary);
+  color: white;
   font-weight: 600;
 }
 

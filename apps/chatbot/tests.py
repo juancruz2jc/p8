@@ -9,7 +9,9 @@ import unittest
 
 from apps.chatbot.engine.rules import regex_validators as rv
 from apps.chatbot.engine.rules.nlp_engine import clasificar_intencion
-from apps.chatbot.engine.rules.conversation_manager import ConversationManager, SesionChat
+from apps.chatbot.engine.rules.conversation_manager import (
+    CAMPOS_CONTACTO, ConversationManager, SesionChat,
+)
 
 
 class TestRegexValidators(unittest.TestCase):
@@ -35,8 +37,21 @@ class TestRegexValidators(unittest.TestCase):
     def test_nombre_completo(self):
         self.assertTrue(rv.validar_nombre("Juan Pérez"))
         self.assertTrue(rv.validar_nombre("María José Gómez López"))
-        self.assertFalse(rv.validar_nombre("juan"))  # falta mayúscula/apellido
+        self.assertFalse(rv.validar_nombre("juan"))  # falta apellido
         self.assertFalse(rv.validar_nombre("Juan123"))
+
+    def test_nombre_en_minuscula_es_valido_y_se_normaliza(self):
+        # Bug reportado por el dueño de p8: un nombre válido en minúscula
+        # se rechazaba solo por no empezar en mayúscula.
+        self.assertTrue(rv.validar_nombre("juan perez"))
+        self.assertEqual(rv.normalizar_nombre("juan perez"), "Juan Perez")
+        self.assertEqual(rv.normalizar_nombre("MARIA JOSE GOMEZ"), "Maria Jose Gomez")
+        self.assertEqual(rv.normalizar_nombre("juan de la torre"), "Juan de la Torre")
+
+    def test_observaciones_acepta_negacion_corta(self):
+        resultado = rv.validar_y_normalizar("observaciones", "no")
+        self.assertTrue(resultado.valido)
+        self.assertEqual(resultado.valor_normalizado, "")
 
     def test_area_m2(self):
         self.assertEqual(rv.extraer_area_m2("tengo 45 m2"), 45.0)
@@ -73,6 +88,21 @@ class TestRegexValidators(unittest.TestCase):
         self.assertEqual(rv.formatear_cop(15000000), "$15.000.000")
         self.assertEqual(rv.formatear_cop(800000, con_simbolo=False), "800.000")
 
+    def test_detectar_urgencia_critica(self):
+        self.assertEqual(rv.detectar_urgencia("el techo gotea desde ayer"), rv.URGENCIA_CRITICA)
+        self.assertEqual(rv.detectar_urgencia("hay una fuga de agua en la cocina"), rv.URGENCIA_CRITICA)
+        self.assertEqual(rv.detectar_urgencia("se ve una grieta grande en la pared"), rv.URGENCIA_CRITICA)
+        self.assertEqual(rv.detectar_urgencia("el tomacorriente no funciona y da miedo"), rv.URGENCIA_CRITICA)
+        self.assertEqual(rv.detectar_urgencia("Tengo un DAÑO en el techo, es peligroso"), rv.URGENCIA_CRITICA)
+
+    def test_detectar_urgencia_normal(self):
+        self.assertEqual(
+            rv.detectar_urgencia("quisiera cambiar el color de la sala, sin afán"),
+            rv.URGENCIA_NORMAL,
+        )
+        self.assertEqual(rv.detectar_urgencia(""), rv.URGENCIA_NORMAL)
+        self.assertEqual(rv.detectar_urgencia("no"), rv.URGENCIA_NORMAL)
+
 
 class TestNlpEngine(unittest.TestCase):
 
@@ -106,46 +136,359 @@ class TestNlpEngine(unittest.TestCase):
         self.assertEqual(intent.nombre, "respuesta_campo")
 
 
-class TestConversationFlow(unittest.TestCase):
+class TestArbolServicios(unittest.TestCase):
+    """Árbol de servicios (Fase 1/2/3) — sucesor de la vieja entrevista de
+    8 preguntas en texto libre (retirada en el Paso 3 del rediseño)."""
 
-    def test_flujo_completo_genera_ficha(self):
+    def test_flujo_completo_con_precio_genera_ficha(self):
+        # Categoría "plomería o electricidad" -> sin submenú (6 servicios)
+        # -> servicio con dos niveles de precio (13a, instalación de
+        # sanitario) -> Fase 3 (ubicación/observaciones/nombre/celular/correo).
         cm = ConversationManager()
         sesion = SesionChat()
 
-        pasos = [
-            "hola",
-            "quiero cotizar",
-            "remodelacion de mi apartamento",
-            "quiero cambiar pisos y pintar toda la sala",
-            "35 m2",
-            "Popayan",
-            "urbana",
-            "10 millones",
-            "1 mes",
-            "sin observaciones",
-            "Ana Torres",
-            "3109876543",
-            "ana@correo.com",
-        ]
+        r = cm.procesar_mensaje(sesion, "quiero cotizar")
+        self.assertEqual(r["estado"], "arbol")
+        categoria_valores = {o["value"] for o in r["options"]}
+        self.assertIn("plomeria_electricidad", categoria_valores)
+
+        r = cm.procesar_mensaje(sesion, "plomeria_electricidad")
+        self.assertEqual(r["estado"], "arbol")
+        servicio_valores = {o["value"] for o in r["options"]}
+        self.assertIn("13a", servicio_valores)
+
+        r = cm.procesar_mensaje(sesion, "13a")
+        self.assertEqual(r["estado"], "contacto")
+        self.assertIn("150.000", r["respuesta"])  # precio_solo_mano_obra de 13a
+
+        # Popayán + urbana: caso "sin aviso" de la política de viáticos.
+        pasos = ["Popayán", "urbana", "no", "Ana Torres", "3109876543", "ana@correo.com"]
+        resultado = None
+        for paso in pasos:
+            resultado = cm.procesar_mensaje(sesion, paso)
+            self.assertNotIn("tarifa fija de visita", resultado["respuesta"])
+
+        self.assertTrue(sesion.finalizada)
+        ficha = resultado["ficha_proyecto"]
+        self.assertEqual(ficha["cliente_nombre"], "Ana Torres")
+        self.assertEqual(ficha["cliente_email"], "ana@correo.com")
+        self.assertEqual(ficha["servicio_ids"], ["13a"])
+        self.assertEqual(ficha["categoria_servicio"], "plomeria_electricidad")
+        self.assertTrue(ficha["roles_identificados"])  # Fase 2: interno, no se le pregunta al cliente
+        self.assertFalse(ficha["cotizacion_tras_visita"])
+        self.assertEqual(ficha["ubicacion_municipio"], "Popayán")
+        self.assertEqual(ficha["ubicacion_zona"], "urbana")
+        self.assertFalse(ficha["aplica_viaticos"])
+
+    def test_aviso_viaticos_otra_ciudad(self):
+        # Cali + urbana: municipio distinto de Popayán -> aplica el aviso
+        # de viáticos aunque la zona sea urbana.
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "plomeria_electricidad")
+        cm.procesar_mensaje(sesion, "13a")
+
+        r = cm.procesar_mensaje(sesion, "Cali")  # ubicacion_municipio
+        r = cm.procesar_mensaje(sesion, "urbana")  # ubicacion_zona -> dispara el aviso
+        self.assertIn("no cobramos una tarifa fija de visita", r["respuesta"])
+        self.assertIn("caso a caso", r["respuesta"])
+
+        pasos = ["no", "Carlos Ruiz", "3201234567", "carlos@correo.com"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
 
-        self.assertTrue(sesion.finalizada)
-        self.assertIsNotNone(resultado["ficha_proyecto"])
         ficha = resultado["ficha_proyecto"]
-        self.assertEqual(ficha["cliente_nombre"], "Ana Torres")
-        self.assertEqual(ficha["cliente_email"], "ana@correo.com")
-        self.assertEqual(ficha["tipo_proyecto"], "remodelacion")
-        self.assertEqual(ficha["area_m2"], 35.0)
+        self.assertEqual(ficha["ubicacion_municipio"], "Cali")
+        self.assertEqual(ficha["ubicacion_zona"], "urbana")
+        self.assertTrue(ficha["aplica_viaticos"])
 
-    def test_cancelar_entrevista(self):
+    def test_aviso_viaticos_popayan_zona_rural(self):
+        # Popayán + rural: la regla es "otra ciudad O zona rural", no solo
+        # "otra ciudad" -> también debe aparecer el aviso.
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "plomeria_electricidad")
+        cm.procesar_mensaje(sesion, "13a")
+
+        cm.procesar_mensaje(sesion, "Popayán")  # ubicacion_municipio
+        r = cm.procesar_mensaje(sesion, "rural")  # ubicacion_zona -> dispara el aviso
+        self.assertIn("no cobramos una tarifa fija de visita", r["respuesta"])
+
+        pasos = ["no", "Laura Gil", "3157654321", "laura@correo.com"]
+        resultado = None
+        for paso in pasos:
+            resultado = cm.procesar_mensaje(sesion, paso)
+
+        ficha = resultado["ficha_proyecto"]
+        self.assertEqual(ficha["ubicacion_municipio"], "Popayán")
+        self.assertEqual(ficha["ubicacion_zona"], "rural")
+        self.assertTrue(ficha["aplica_viaticos"])
+
+    def test_servicio_sin_precio_cae_en_fallback_visita_tecnica(self):
+        # construccion_nueva -> grupo "estructura" -> servicio 9
+        # (construcción mixta): precio null en el dato -> fallback honesto,
+        # nunca un rango inventado.
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "construccion_nueva")
+        cm.procesar_mensaje(sesion, "estructura")
+        r = cm.procesar_mensaje(sesion, "9")
+        self.assertEqual(r["estado"], "contacto")
+        self.assertIn("visita técnica", r["respuesta"])
+        self.assertNotIn("$", r["respuesta"])
+
+    def test_incluido_sin_costo_no_se_confunde_con_sin_dato(self):
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "construccion_nueva")
+        cm.procesar_mensaje(sesion, "cierre")
+        r = cm.procesar_mensaje(sesion, "20")
+        self.assertIn("no tiene costo adicional", r["respuesta"])
+
+    def test_desambiguacion_fase2_por_texto_libre_ambiguo(self):
+        # Dentro de "Pisos" (categoría pisos_paredes_pintura, grupo "1"),
+        # escribir "repello" en vez de tocar un botón calza con dos
+        # servicios reales (id 2 y 3) -> excepción de desambiguación.
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "pisos_paredes_pintura")
+        r = cm.procesar_mensaje(sesion, "1")  # grupo "Pisos"
+        self.assertEqual(r["estado"], "arbol")
+
+        r = cm.procesar_mensaje(sesion, "repello")
+        self.assertEqual(sesion.arbol_paso, "desambiguacion")
+        candidatos = {o["value"] for o in r["options"]}
+        self.assertEqual({"2", "3"}, candidatos & {"2", "3"})
+
+        r = cm.procesar_mensaje(sesion, "3")
+        # Servicio 3 se cobra por m² -> pide área antes de dar precio
+        # (addendum del Paso 3: cotización TOTAL, no solo tarifa unitaria).
+        self.assertEqual(r["estado"], "arbol")
+        self.assertEqual(sesion.arbol_paso, "area")
+
+        r = cm.procesar_mensaje(sesion, "30")
+        # Servicio 3 tiene ambos niveles de precio -> pregunta preferencia
+        # antes de cerrar (addendum de preferencia de precio).
+        self.assertEqual(r["estado"], "arbol")
+        self.assertEqual(sesion.arbol_paso, "preferencia_precio")
+
+        r = cm.procesar_mensaje(sesion, "con_materiales")
+        self.assertEqual(r["estado"], "contacto")
+
+    def test_boton_ir_a_rag_preserva_punto_del_arbol_para_reanudar(self):
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "carpinteria")
+
+        r = cm.procesar_mensaje(sesion, "__ir_a_rag__")
+        self.assertEqual(r["estado"], "ai_handoff")
+        self.assertFalse(sesion.en_arbol)
+        self.assertEqual(sesion.arbol_categoria, "carpinteria")  # no se perdió
+
+        r = cm.procesar_mensaje(sesion, "quiero cotizar")
+        self.assertEqual(r["estado"], "arbol")
+        self.assertTrue(sesion.en_arbol)
+        servicio_valores = {o["value"] for o in r["options"]}
+        self.assertIn("27", servicio_valores)  # sigue en el menú de servicios de carpintería
+
+    def test_cotizacion_total_por_area_servicio_m2_con_dos_niveles(self):
+        # Addendum del Paso 3: servicios por m²/ml con precio real piden el
+        # área antes de cerrar, y el total = tarifa unitaria × área.
+        # Servicio 3 (Reposición de repello + cerámica): MO 45.000-60.000,
+        # con materiales 80.000-110.000, por m². Área de prueba: 30 m².
+        # Como tiene ambos niveles, pregunta preferencia de precio antes de
+        # mostrar el total (addendum de preferencia de precio) — ver
+        # `test_preferencia_precio_solo_mano_obra_muestra_solo_ese_total` y
+        # `test_preferencia_precio_con_materiales_muestra_solo_ese_total`
+        # para la verificación matemática de cada elección.
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "pisos_paredes_pintura")
+        cm.procesar_mensaje(sesion, "1")  # grupo "Pisos"
+        r = cm.procesar_mensaje(sesion, "3")
+        self.assertEqual(sesion.arbol_paso, "area")
+        self.assertIn("m²", r["respuesta"])
+
+        r = cm.procesar_mensaje(sesion, "30 m2")
+        self.assertEqual(r["estado"], "arbol")
+        self.assertEqual(sesion.arbol_paso, "preferencia_precio")
+        opciones = {o["value"] for o in r["options"]}
+        self.assertEqual(opciones, {"solo_mano_obra", "con_materiales"})
+
+        # Ambos totales quedan calculados internamente (uso interno del
+        # equipo vía la ficha), independientemente de cuál elija el cliente.
+        resultado = sesion.arbol_resultado
+        self.assertEqual(resultado["area_o_longitud"], 30.0)
+        self.assertEqual(resultado["precio_total_solo_mano_obra"], {"min": 1350000, "max": 1800000})
+        self.assertEqual(resultado["precio_total_con_materiales"], {"min": 2400000, "max": 3300000})
+
+    def test_preferencia_precio_solo_mano_obra_muestra_solo_ese_total(self):
+        # Addendum de preferencia de precio: si el cliente elige "solo mano
+        # de obra", el mensaje final solo debe traer ESE total, no el de
+        # "con materiales" (aunque ya esté calculado internamente).
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "pisos_paredes_pintura")
+        cm.procesar_mensaje(sesion, "1")
+        cm.procesar_mensaje(sesion, "3")
+        cm.procesar_mensaje(sesion, "30 m2")
+
+        r = cm.procesar_mensaje(sesion, "solo_mano_obra")
+        self.assertEqual(r["estado"], "contacto")
+        # 45.000 x 30 = 1.350.000 | 60.000 x 30 = 1.800.000
+        self.assertIn("1.350.000", r["respuesta"])
+        self.assertIn("1.800.000", r["respuesta"])
+        self.assertNotIn("2.400.000", r["respuesta"])
+        self.assertNotIn("3.300.000", r["respuesta"])
+
+    def test_preferencia_precio_con_materiales_muestra_solo_ese_total(self):
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "pisos_paredes_pintura")
+        cm.procesar_mensaje(sesion, "1")
+        cm.procesar_mensaje(sesion, "3")
+        cm.procesar_mensaje(sesion, "30 m2")
+
+        r = cm.procesar_mensaje(sesion, "con_materiales")
+        self.assertEqual(r["estado"], "contacto")
+        # 80.000 x 30 = 2.400.000 | 110.000 x 30 = 3.300.000
+        self.assertIn("2.400.000", r["respuesta"])
+        self.assertIn("3.300.000", r["respuesta"])
+        self.assertNotIn("1.350.000", r["respuesta"])
+        self.assertNotIn("1.800.000", r["respuesta"])
+
+    def test_preferencia_precio_opcion_invalida_repregunta(self):
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "pisos_paredes_pintura")
+        cm.procesar_mensaje(sesion, "1")
+        cm.procesar_mensaje(sesion, "3")
+        cm.procesar_mensaje(sesion, "30 m2")
+
+        r = cm.procesar_mensaje(sesion, "no se")
+        self.assertEqual(sesion.arbol_paso, "preferencia_precio")
+        self.assertIn("No reconocí", r["respuesta"])
+
+    def test_servicio_un_solo_nivel_de_precio_no_pregunta_preferencia(self):
+        # 13a (instalación de sanitario) solo tiene "solo mano de obra" ->
+        # nunca debe preguntar preferencia, da el único total directo, tal
+        # como funcionaba antes de este addendum.
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "plomeria_electricidad")
+        r = cm.procesar_mensaje(sesion, "13a")
+        self.assertEqual(r["estado"], "contacto")
+        self.assertNotEqual(sesion.arbol_paso, "preferencia_precio")
+        self.assertIn("150.000", r["respuesta"])
+
+    def test_cotizacion_total_por_longitud_servicio_ml(self):
+        # Servicio 11 (Cambio de tubería de agua potable): MO 18.000-28.000,
+        # con materiales 35.000-55.000, por ml. Longitud de prueba: 20 ml.
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "plomeria_electricidad")
+        r = cm.procesar_mensaje(sesion, "11")
+        self.assertEqual(sesion.arbol_paso, "area")
+        self.assertIn("ml", r["respuesta"])
+
+        r = cm.procesar_mensaje(sesion, "20")
+        # Servicio 11 también tiene ambos niveles -> pregunta preferencia.
+        self.assertEqual(r["estado"], "arbol")
+        self.assertEqual(sesion.arbol_paso, "preferencia_precio")
+
+        r = cm.procesar_mensaje(sesion, "solo_mano_obra")
+        self.assertEqual(r["estado"], "contacto")
+        # 18.000 x 20 = 360.000 | 28.000 x 20 = 560.000
+        self.assertIn("360.000", r["respuesta"])
+        self.assertIn("560.000", r["respuesta"])
+        # 35.000 x 20 = 700.000 | 55.000 x 20 = 1.100.000 -> NO se muestran,
+        # el cliente eligió solo mano de obra.
+        self.assertNotIn("700.000", r["respuesta"])
+        self.assertNotIn("1.100.000", r["respuesta"])
+
+    def test_area_no_aplica_a_servicios_por_unidad_o_paquete(self):
+        # 13a se cobra "por unidad" -> no debe pedir área, precio directo.
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "plomeria_electricidad")
+        r = cm.procesar_mensaje(sesion, "13a")
+        self.assertEqual(r["estado"], "contacto")
+        self.assertNotEqual(sesion.arbol_paso, "area")
+
+    def test_cancelar_arbol(self):
         cm = ConversationManager()
         sesion = SesionChat()
         cm.procesar_mensaje(sesion, "quiero cotizar")
         resultado = cm.procesar_mensaje(sesion, "cancelar")
-        self.assertFalse(sesion.en_entrevista)
+        self.assertFalse(sesion.en_arbol)
         self.assertIn("cancel", resultado["respuesta"].lower())
+
+    def test_observaciones_urgentes_marca_ficha_como_critica(self):
+        # Addendum: "observaciones" con una palabra clave de urgencia deja
+        # `urgencia_detectada = "CRÍTICA"` en la ficha final, y el bot da un
+        # reconocimiento breve de tono sin cambiar el flujo del árbol.
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "plomeria_electricidad")
+        cm.procesar_mensaje(sesion, "13a")
+        cm.procesar_mensaje(sesion, "Popayán")
+        cm.procesar_mensaje(sesion, "urbana")
+
+        r = cm.procesar_mensaje(sesion, "se rompió un tubo y hay una fuga de agua")
+        self.assertIn("urgente", r["respuesta"].lower())
+
+        pasos = ["Ana Torres", "3109876543", "ana@correo.com"]
+        resultado = None
+        for paso in pasos:
+            resultado = cm.procesar_mensaje(sesion, paso)
+
+        self.assertEqual(resultado["ficha_proyecto"]["urgencia_detectada"], rv.URGENCIA_CRITICA)
+
+    def test_observaciones_sin_palabras_clave_marca_ficha_como_normal(self):
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "plomeria_electricidad")
+        cm.procesar_mensaje(sesion, "13a")
+        cm.procesar_mensaje(sesion, "Popayán")
+        cm.procesar_mensaje(sesion, "urbana")
+
+        r = cm.procesar_mensaje(sesion, "no, nada más")
+        self.assertNotIn("urgente", r["respuesta"].lower())
+
+        pasos = ["Ana Torres", "3109876543", "ana@correo.com"]
+        resultado = None
+        for paso in pasos:
+            resultado = cm.procesar_mensaje(sesion, paso)
+
+        self.assertEqual(resultado["ficha_proyecto"]["urgencia_detectada"], rv.URGENCIA_NORMAL)
+
+    def test_fase3_no_pide_informacion_fuera_de_alcance(self):
+        # Addendum: cédula del ejecutor/contratista, certificados de
+        # alturas, afiliación a ARL y términos de pago están explícitamente
+        # fuera de alcance en esta etapa (ver TEMPLATE_SISTEMA en
+        # chatbot_p8/src/prompts.py) — esta prueba congela que ningún campo
+        # de Fase 3 los pida, para detectar una futura ampliación accidental.
+        terminos_prohibidos = ["cedula", "cédula", "arl", "certificado", "pago"]
+        for campo, pregunta in CAMPOS_CONTACTO:
+            texto = rv.normalizar(f"{campo} {pregunta}")
+            for termino in terminos_prohibidos:
+                self.assertNotIn(rv.normalizar(termino), texto)
 
 
 if __name__ == "__main__":
