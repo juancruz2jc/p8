@@ -1,0 +1,21 @@
+<form hx-post="{% url 'admin_panel:apu_item_agregar_libre' apu.pk %}" hx-target="#apu-item-libre-slot" hx-swap="innerHTML"
+      class="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-start">
+  {% csrf_token %}
+  <div class="lg:col-span-2">
+    {{ form.descripcion_libre }}
+    {% if form.descripcion_libre.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.descripcion_libre.errors.0 }}</p>{% endif %}
+  </div>
+  <div>{{ form.tipo_snapshot }}</div>
+  <div>
+    {{ form.cantidad }}
+    {% if form.cantidad.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.cantidad.errors.0 }}</p>{% endif %}
+  </div>
+  <div class="lg:col-span-2">
+    {{ form.precio_unitario_snapshot }}
+    {% if form.precio_unitario_snapshot.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.precio_unitario_snapshot.errors.0 }}</p>{% endif %}
+  </div>
+  <div class="flex gap-2 lg:col-span-2">
+    <button type="submit" class="btn-primary text-xs px-4 py-2 justify-center">Guardar línea</button>
+    <button type="button" hx-get="{% url 'admin_panel:apu_item_agregar_libre_cancelar' apu.pk %}" hx-target="#apu-item-libre-slot" hx-swap="innerHTML" class="btn-secondary text-xs px-4 py-2 justify-center">Cancelar</button>
+  </div>
+</form>

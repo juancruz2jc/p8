@@ -1,0 +1,17 @@
+<form id="apu-item-catalogo-form" hx-post="{% url 'admin_panel:apu_item_agregar_catalogo' apu.pk %}" hx-target="#apu-item-catalogo-form" hx-swap="outerHTML"
+      class="bg-white rounded-xl border border-gray-200 p-4 flex flex-col sm:flex-row gap-3 sm:items-end">
+  {% csrf_token %}
+  <div class="flex-1 w-full">
+    <label class="block text-xs text-gray-500 mb-1">{{ form.catalog_item.label }}</label>
+    {{ form.catalog_item }}
+    {% if form.catalog_item.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.catalog_item.errors.0 }}</p>{% endif %}
+  </div>
+  <div class="w-full sm:w-32">
+    <label class="block text-xs text-gray-500 mb-1">Cantidad</label>
+    {{ form.cantidad }}
+    {% if form.cantidad.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.cantidad.errors.0 }}</p>{% endif %}
+  </div>
+  <button type="submit" class="btn-primary text-xs px-4 py-2.5 justify-center flex-shrink-0">
+    <i data-lucide="plus" class="w-4 h-4"></i> Agregar del catálogo
+  </button>
+</form>

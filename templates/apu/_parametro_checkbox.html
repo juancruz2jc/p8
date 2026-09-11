@@ -1,0 +1,15 @@
+<label id="apu-parametro-{{ parametro.pk }}" class="flex items-center gap-2 text-sm text-gray-600 py-1.5">
+  <input type="checkbox" {% if marcado %}checked{% endif %}
+         {% if apu.es_editable %}
+         hx-post="{% url 'admin_panel:apu_parametro_toggle' apu.pk parametro.pk %}"
+         hx-trigger="change"
+         hx-target="#apu-parametro-{{ parametro.pk }}" hx-swap="outerHTML"
+         {% else %}
+         disabled
+         {% endif %}
+         class="rounded border-gray-300 text-primary focus:ring-primary">
+  {{ parametro.nombre }}
+  <span class="text-xs text-gray-400">
+    ({{ parametro.get_tipo_display }} {% if parametro.tipo == 'porcentaje' %}{{ parametro.valor }}%{% else %}${{ parametro.valor }}{% endif %} — {{ parametro.get_aplica_a_display }})
+  </span>
+</label>

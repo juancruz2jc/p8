@@ -1,0 +1,35 @@
+{% extends "admin_panel/_panel_base.html" %}
+
+{% block title %}Nuevo APU — Panel p8{% endblock %}
+
+{% block panel_content %}
+<a href="{% url 'admin_panel:apu' %}" class="inline-flex items-center gap-1.5 text-gray-500 text-sm hover:text-primary transition mb-4">
+  <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver a APU
+</a>
+
+<div class="max-w-lg">
+  <span class="section-tag">APU</span>
+  <h1 class="font-heading font-800 text-2xl text-dark mt-2 mb-6">Nuevo APU</h1>
+
+  <form method="post" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+    {% csrf_token %}
+    <div>
+      <label class="block text-sm font-600 text-gray-700 mb-1.5">{{ form.nombre_proyecto.label }}</label>
+      {{ form.nombre_proyecto }}
+      {% if form.nombre_proyecto.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.nombre_proyecto.errors.0 }}</p>{% endif %}
+    </div>
+    <div>
+      <label class="block text-sm font-600 text-gray-700 mb-1.5">{{ form.cliente_nombre.label }}</label>
+      {{ form.cliente_nombre }}
+      {% if form.cliente_nombre.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.cliente_nombre.errors.0 }}</p>{% endif %}
+    </div>
+    <div>
+      <label class="block text-sm font-600 text-gray-700 mb-1.5">{{ form.cliente_telefono.label }} <span class="text-gray-400 font-normal">(opcional)</span></label>
+      {{ form.cliente_telefono }}
+    </div>
+    <button type="submit" class="btn-primary w-full justify-center">
+      <i data-lucide="check" class="w-4 h-4"></i> Crear y empezar a construir
+    </button>
+  </form>
+</div>
+{% endblock %}
