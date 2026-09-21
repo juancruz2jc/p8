@@ -1,5 +1,5 @@
-from django.views.generic import TemplateView, ListView
-from .models import GalleryProject
+from django.views.generic import DetailView, ListView, TemplateView
+from .models import ArticuloEducativo, GalleryProject
 
 
 class HomeView(TemplateView):
@@ -67,3 +67,29 @@ class PrivacyPolicyView(TemplateView):
 
 class TermsView(TemplateView):
     template_name = 'portal/terms_conditions.html'
+
+
+class LearnIndexView(ListView):
+    """Índice de la sección educativa: tarjetas con título y resumen."""
+    template_name = 'portal/learn_index.html'
+    context_object_name = 'articulos'
+
+    def get_queryset(self):
+        return ArticuloEducativo.objects.filter(publicado=True)
+
+
+class LearnDetailView(DetailView):
+    """Artículo completo, con enlaces al anterior/siguiente según `orden`."""
+    template_name = 'portal/learn_detail.html'
+    context_object_name = 'articulo'
+
+    def get_queryset(self):
+        return ArticuloEducativo.objects.filter(publicado=True)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        publicados = list(self.get_queryset())
+        idx = next((i for i, a in enumerate(publicados) if a.pk == self.object.pk), None)
+        ctx['articulo_anterior'] = publicados[idx - 1] if idx else None
+        ctx['articulo_siguiente'] = publicados[idx + 1] if idx is not None and idx + 1 < len(publicados) else None
+        return ctx

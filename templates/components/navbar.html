@@ -8,26 +8,27 @@
       <a href="{% url 'home' %}" class="flex items-center gap-3 flex-shrink-0" aria-label="p8 Construcción — Inicio">
         <img src="{% static 'images/logo/logo-p8-cropped.png' %}"
              alt="Logo p8 Construcción & Remodelación"
-             width="48" height="48"
-             class="w-12 h-12 object-contain rounded-lg">
-        <span class="font-heading font-800 text-dark text-xl hidden sm:block leading-tight">
+             width="44" height="44"
+             class="w-11 h-11 object-contain rounded-lg">
+        <span class="font-heading font-800 text-dark text-xl hidden sm:block md:hidden lg:block leading-tight">
           p<span class="text-primary">8</span>
           <span class="block text-xs font-body font-500 text-gray-500 -mt-1 tracking-wide">CONSTRUCCIÓN & REMODELACIÓN</span>
         </span>
       </a>
 
       <!-- Desktop nav -->
-      <div class="hidden md:flex items-center gap-6 lg:gap-8">
+      <div class="hidden md:flex items-center gap-4 xl:gap-8 whitespace-nowrap">
         <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">Inicio</a>
         <a href="{% url 'services' %}" class="nav-link {% if 'service' in request.resolver_match.url_name %}active{% endif %}">Servicios</a>
         <a href="{% url 'projects' %}" class="nav-link {% if request.resolver_match.url_name == 'projects' %}active{% endif %}">Proyectos</a>
         <a href="{% url 'process' %}" class="nav-link {% if request.resolver_match.url_name == 'process' %}active{% endif %}">Cómo Trabajamos</a>
+        <a href="{% url 'learn' %}" class="nav-link {% if 'learn' in request.resolver_match.url_name %}active{% endif %}">Aprende</a>
         <a href="{% url 'contact' %}" class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}">Contacto</a>
       </div>
 
       <!-- CTA desktop + mobile hamburger -->
       <div class="flex items-center gap-3">
-        <button onclick="openChatWidget()" class="btn-primary hidden md:inline-flex" aria-label="Solicitar cotización">
+        <button onclick="openChatWidget()" class="btn-primary hidden lg:inline-flex" aria-label="Solicitar cotización">
           <i data-lucide="message-circle" class="w-4 h-4"></i>
           Solicitar Cotización
         </button>
@@ -55,6 +56,7 @@
       <a href="{% url 'services' %}" class="mobile-nav-link">Servicios</a>
       <a href="{% url 'projects' %}" class="mobile-nav-link">Proyectos</a>
       <a href="{% url 'process' %}" class="mobile-nav-link">Cómo Trabajamos</a>
+      <a href="{% url 'learn' %}" class="mobile-nav-link {% if 'learn' in request.resolver_match.url_name %}text-primary font-semibold{% endif %}">Aprende</a>
       <a href="{% url 'contact' %}" class="mobile-nav-link">Contacto</a>
       <div class="pt-3 pb-1">
         <button onclick="openChatWidget(); document.getElementById('mobile-menu').style.maxHeight='0'" class="btn-primary w-full justify-center" aria-label="Abrir chatbot">

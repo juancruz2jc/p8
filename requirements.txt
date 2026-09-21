@@ -4,6 +4,7 @@ python-dotenv>=1.0
 gunicorn>=22.0
 psycopg2-binary>=2.9
 Pillow>=10.0
+markdown-it-py>=3.0  # renderiza el Markdown de la sección educativa /aprende/
 weasyprint>=69.0  # PDF de cotizaciones — requiere runtime GTK3 (Pango/Cairo)
                    # aparte de pip en Windows; en Linux (prod) basta apt-get
                    # libpango-1.0-0 libcairo2 libgdk-pixbuf-2.0-0

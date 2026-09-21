@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Aprende — Guías de construcción y remodelación | p8 Construcción & Remodelación{% endblock %}
+{% block meta_description %}Guías en lenguaje sencillo para entender tu proyecto: cómo tomar medidas, qué es enchapar, tipos de cubierta, estuco, repello, drywall y más.{% endblock %}
+{% block og_title %}Aprende — Guías de construcción y remodelación | p8{% endblock %}
+{% block og_description %}Guías en lenguaje sencillo para entender tu proyecto de construcción o remodelación.{% endblock %}
+
+{% block content %}
+
+<div class="page-hero">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <nav class="mb-3 text-sm text-gray-400 flex items-center gap-2" aria-label="Breadcrumb">
+      <a href="{% url 'home' %}" class="hover:text-white transition-colors">Inicio</a>
+      <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      <span class="text-white">Aprende</span>
+    </nav>
+    <h1 class="font-heading font-900 text-white text-4xl md:text-5xl">Aprende sobre tu proyecto</h1>
+    <p class="text-gray-300 mt-3 max-w-xl">Guías en lenguaje sencillo para que entiendas los términos, los materiales y los procesos antes de pedir tu cotización.</p>
+  </div>
+</div>
+
+<section class="py-16 bg-gray-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- COMPONENTE: tarjetas de artículos (mismo estilo .service-card del resto del sitio) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {% for articulo in articulos %}
+      <a href="{{ articulo.get_absolute_url }}" class="service-card group flex flex-col fade-up">
+        <div class="service-icon">
+          <i data-lucide="book-open" class="w-7 h-7"></i>
+        </div>
+        <h2 class="font-heading font-700 text-dark text-lg leading-snug mb-2 group-hover:text-primary transition-colors">{{ articulo.titulo }}</h2>
+        <p class="text-gray-500 text-sm leading-relaxed mb-5">{{ articulo.resumen_corto }}</p>
+        <span class="mt-auto text-primary font-600 text-sm flex items-center gap-1">
+          Leer artículo <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </span>
+      </a>
+      {% empty %}
+      <div class="col-span-full text-center py-16 text-gray-400">
+        <i data-lucide="book-open" class="w-12 h-12 mx-auto mb-3 opacity-40"></i>
+        <p>Muy pronto publicaremos nuestras guías. Mientras tanto, nuestro asistente puede resolver tus dudas.</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- CTA -->
+    <div class="mt-16 text-center p-10 rounded-2xl bg-white border border-gray-100 shadow-sm">
+      <h3 class="font-heading font-800 text-dark text-xl mb-2">¿Te quedó alguna duda?</h3>
+      <p class="text-gray-500 text-sm mb-5">Pregúntale a nuestro asistente o pide tu cotización sin costo.</p>
+      <button onclick="openChatWidget()" class="btn-primary">
+        <i data-lucide="message-circle" class="w-4 h-4"></i>
+        Hablar con el Asistente
+      </button>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}
