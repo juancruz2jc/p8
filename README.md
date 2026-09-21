@@ -1,122 +1,227 @@
-# p8 Construcción & Remodelación — Portal Web
+# Plataforma Web p8 — Construcción y Remodelación
 
-Portal web corporativo con chatbot de IA integrado para p8 Construcción & Remodelación.
+Proyecto de trabajo de grado: plataforma web integral para p8, empresa de
+construcción y remodelación en Popayán, Cauca. Incluye portal público,
+panel administrativo, y un chatbot con motor de reglas (árbol de decisión
+guiado) + un asesor conversacional basado en RAG (Retrieval-Augmented
+Generation).
 
-## Stack
+## Antes de compartir este README con el equipo
 
-- **Backend**: Python 3.12 + Django 5.x
-- **Frontend**: Tailwind CSS (CDN) + HTMX + Vanilla JS
-- **Chatbot**: LangChain + Ollama (qwen2.5:7b) + ChromaDB (RAG)
-- **BD desarrollo**: SQLite | **BD producción**: PostgreSQL
+Faltan dos datos que solo tú puedes confirmar con certeza — complétalos
+antes de pasarle esto a tus compañeros:
+
+- **Versión de Python usada**: revisa con `python --version` en tu venv
+  activo, y reemplaza el placeholder de la sección de requisitos.
+- **Modelo exacto de Ollama**: revisa con `ollama list` cuál tienes
+  descargado y en uso, y reemplaza el placeholder correspondiente.
+
+## Estructura del repositorio
+
+```
+Web_p8/
+├── apps/                  # Apps de Django: portal, admin_panel, chatbot,
+│                           agenda, apu, catalog, quotations, portal
+├── config/                # Settings y URLs raíz de Django
+├── templates/              # Templates HTML de todo el sitio y el panel
+├── static/                # CSS, JS, imágenes
+├── chatbot_p8/             # Motor del chatbot: RAG, árbol de servicios,
+│                           scripts de indexado, evaluación (RAGAS)
+│   ├── src/                # Pipeline del RAG (rag_pipeline.py,
+│   │                        vector_store.py, etc.)
+│   ├── scripts/             # indexar.py y otros scripts standalone
+│   └── data/
+│       ├── documentos/      # Base de conocimiento en texto plano/markdown
+│       ├── arbol_servicios.json  # Catálogo de servicios del árbol
+│       └── chromadb/        # Índice vectorial (NO se versiona, se
+│                             reconstruye localmente — ver instalación)
+├── tests_botium/           # Suite de pruebas conversacionales end-to-end
+│   ├── convos/               # ~100 casos de prueba
+│   └── botium.json           # Configuración (apunta a localhost:8000)
+├── docs/                   # Contenido y documentación adicional
+└── manage.py
+```
 
 ## Requisitos previos
 
-- Python 3.12+
-- Ollama instalado: https://ollama.com
-- El chatbot RAG ya indexado en `../chatbot_p8/`
+- **Python** `[completar versión exacta aquí]`
+- **Node.js** (para correr la suite de Botium — cualquier versión LTS
+  reciente debería servir)
+- **Ollama**, con el modelo `[completar nombre exacto del modelo aquí]`
+  descargado localmente
+- Git
 
-## Setup paso a paso
+## Instalación paso a paso
 
-```bash
-# 1. Entrar al directorio
-cd Web_p8/
+### 1. Clonar el repositorio
 
-# 2. Crear entorno virtual
+```powershell
+git clone https://github.com/juancruz2jc/p8.git
+cd p8
+```
+
+### 2. Configurar el entorno de Django (`Web_p8/`)
+
+```powershell
+cd Web_p8
 python -m venv venv
-
-# Windows PowerShell
 .\venv\Scripts\activate
-
-# Linux/Mac
-source venv/bin/activate
-
-# 3. Instalar dependencias principales
 pip install -r requirements.txt
+```
 
-# 4. Configurar variables de entorno
+### 3. Configurar el entorno del chatbot (`chatbot_p8/`) — es un venv aparte
+
+```powershell
+cd chatbot_p8
+python -m venv venv
+.\venv\Scripts\activate
+pip install -r requirements.txt
+cd ..
+```
+
+**Por qué dos venvs separados en vez de uno solo**: `chatbot_p8` necesita
+poder correr de forma standalone (sin Django) para las evaluaciones de
+calidad del RAG (RAGAS). Tiene dependencias propias que Django no
+necesita, y viceversa.
+
+### 4. Variables de entorno
+
+```powershell
+cd Web_p8
 copy .env.example .env
-# Editar .env con los valores correctos
+```
 
-# 5. Aplicar migraciones
+Abre `.env` y completa los valores reales (credenciales de correo, claves,
+etc.). El valor de `CHATBOT_PATH` ya viene correcto (`chatbot_p8`) — no lo
+cambies a menos que muevas la carpeta de lugar.
+
+### 5. Instalar Ollama y descargar el modelo
+
+Sigue las instrucciones de [ollama.com](https://ollama.com) para instalar,
+luego:
+
+```powershell
+ollama pull [nombre-exacto-del-modelo]
+```
+
+### 6. Migraciones y datos iniciales
+
+Con el venv de `Web_p8` activo:
+
+```powershell
 python manage.py migrate
-
-# 6. Cargar proyectos del portafolio
-python manage.py load_projects
-
-# 6b. Cargar los artículos educativos (/aprende/) desde docs/contenido_educativo/
-#     Idempotente; no pisa ediciones hechas en el admin (usa --actualizar para sobrescribir)
 python manage.py load_articulos
+```
 
-# 7. Crear superusuario (para admin)
-python manage.py createsuperuser
+El segundo comando carga los artículos de la sección educativa "Aprende"
+desde `docs/contenido_educativo/`.
 
-# 8. Asegurarse de que Ollama esté corriendo (en otra terminal)
-ollama serve
-ollama pull qwen2.5:7b  # si no está descargado
+### 7. Construir el índice del asesor RAG
 
-# 9. Correr el servidor
+Con el venv de `chatbot_p8` activo, desde `chatbot_p8/`:
+
+```powershell
+python scripts/indexar.py
+```
+
+Este script lee los documentos de `data/documentos/`, los divide en
+fragmentos, calcula los embeddings, y persiste el índice en
+`data/chromadb/` — ese índice no viene incluido en el repositorio (se
+regenera localmente, como un archivo compilado).
+
+## Cómo correr cada pieza
+
+**Servidor de Django** (venv de `Web_p8` activo, desde `Web_p8/`):
+```powershell
 python manage.py runserver
+```
+Sitio público y panel admin en `http://127.0.0.1:8000/`.
 
-# Abrir: http://localhost:8000
+**Ollama**, en una terminal aparte (si no lo tienes corriendo como
+servicio de fondo):
+```powershell
+ollama serve
 ```
 
-## Estructura de URLs
-
-| URL | Descripción |
-|-----|-------------|
-| `/` | Home |
-| `/sobre-nosotros/` | Sobre la empresa |
-| `/servicios/` | Servicios (listado) |
-| `/servicios/remodelacion/` | Servicios de remodelación |
-| `/servicios/construccion/` | Servicios de construcción nueva |
-| `/proyectos/` | Portafolio de proyectos |
-| `/como-trabajamos/` | Proceso de trabajo |
-| `/cobertura/` | Cobertura geográfica |
-| `/contacto/` | Contacto |
-| `/chatbot/` | Página de chat completa |
-| `/chatbot/api/mensaje/` | API POST del chatbot |
-| `/admin/` | Panel de administración Django |
-
-## Chatbot
-
-El chatbot se integra como módulo Python directo desde `../chatbot_p8/src/rag_pipeline.py`.
-
-**Requisitos para que funcione:**
-1. Ollama corriendo (`ollama serve`)
-2. Modelo descargado (`ollama pull qwen2.5:7b`)
-3. ChromaDB indexado en `../chatbot_p8/data/chromadb/`
-
-Si Ollama no está disponible, el widget muestra un mensaje amigable invitando a contactar por WhatsApp.
-
-## Variables de entorno (.env)
-
-```env
-DJANGO_SECRET_KEY=cambia-esto-en-produccion
-DJANGO_DEBUG=True
-DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
-CHATBOT_PATH=../chatbot_p8
-OLLAMA_BASE_URL=http://localhost:11434
-CHATBOT_MODEL=qwen2.5:7b
-WHATSAPP_NUMBER=+573000000000
+**Pruebas unitarias del chatbot**:
+```powershell
+pytest apps\chatbot -q
 ```
 
-## Admin Django
-
-Disponible en `/admin/` con las siguientes secciones:
-- **Proyectos** — Gestión del portafolio con filtros por categoría
-- **Sesiones de chat** — Historial de conversaciones del chatbot
-
-## Producción
-
-Para despliegue en producción:
-
-```bash
-# 1. Cambiar settings
-export DJANGO_SETTINGS_MODULE=config.settings.production
-
-# 2. Colectar estáticos
-python manage.py collectstatic
-
-# 3. Correr con Gunicorn
-gunicorn config.wsgi:application --bind 0.0.0.0:8000
+**Suite de Botium** (con Django y Ollama corriendo, desde
+`tests_botium/`):
+```powershell
+botium-cli run --convos .\convos --timeout 120000
 ```
+
+**Evaluación de calidad del RAG (RAGAS)**, venv de `chatbot_p8` activo,
+desde `chatbot_p8/`:
+```powershell
+python evaluar_chatbot.py --smoke   # rápida, ~20 min
+python evaluar_chatbot.py           # completa, ~2h
+```
+
+## Advertencias operativas — leer antes de reportar un bug
+
+- **Botium con el servidor de Django apagado da error de conexión, no un
+  error claro.** Necesitas el servidor de Django corriendo en una
+  terminal separada antes de correr Botium — si no, verás errores tipo
+  `rest request failed` en vez de un mensaje que apunte al problema real.
+- **La suite completa de Botium puede tardar 20-30 minutos**, con casos
+  individuales de hasta 1-2 minutos cada uno bajo carga. No es que se
+  colgó — es el comportamiento esperado en máquinas con recursos
+  limitados. Si tu máquina se queda sin memoria a mitad de la corrida,
+  usa `--filter` para correr un subconjunto de casos a la vez.
+- **Si mueves o renombras la carpeta `chatbot_p8/`**, revisa también
+  `.env` — tiene su propia línea `CHATBOT_PATH` que puede quedar
+  apuntando al lugar viejo y silenciosamente ganarle al valor por
+  defecto del código. Si el chatbot empieza a fallar con
+  `FileNotFoundError` sobre `arbol_servicios.json` después de mover
+  algo, este es el primer lugar para revisar.
+- **Si instalas una dependencia de Python nueva**, instálala en el venv
+  que realmente la necesita — y si tanto Django como el motor del
+  chatbot la usan, en los dos. Ya tuvimos un bug real de producción
+  (Botium fallando en silencio) por una dependencia instalada en un solo
+  venv.
+- **`num_ctx=4096` ya está configurado en el código** para las llamadas a
+  Ollama — no lo bajes. Sin ese valor explícito, Ollama puede fallar por
+  memoria insuficiente en máquinas con GPU/RAM limitada.
+- **El índice de ChromaDB no se versiona.** Si acabas de clonar el repo y
+  el asesor RAG no responde o responde con información vacía, seguramente
+  te falta correr `python scripts/indexar.py` (ver instalación, paso 7).
+
+## Flujo de trabajo en equipo — para evitar conflictos
+
+No trabajen todos directo sobre `main`. El flujo recomendado:
+
+1. **Antes de empezar cualquier sesión de trabajo**, actualiza tu copia:
+   ```powershell
+   git checkout main
+   git pull origin main
+   ```
+2. **Crea una rama propia** para lo que vayas a hacer:
+   ```powershell
+   git checkout -b tu-nombre/lo-que-vas-a-hacer
+   ```
+3. Trabaja y comitea normalmente en tu rama.
+4. Cuando termines, actualiza tu rama con los últimos cambios de `main`
+   antes de mezclar (esto es lo que evita la mayoría de conflictos reales):
+   ```powershell
+   git checkout main
+   git pull origin main
+   git checkout tu-nombre/lo-que-vas-a-hacer
+   git merge main
+   ```
+   Si aquí aparece un conflicto, es normal — Git te va a mostrar
+   exactamente qué archivos y qué líneas chocan, para resolverlo con
+   calma antes de seguir.
+5. Sube tu rama y mezcla a `main` (directo con `git merge`, o abriendo un
+   Pull Request en GitHub si prefieren revisarse el trabajo entre
+   ustedes antes de integrarlo):
+   ```powershell
+   git push origin tu-nombre/lo-que-vas-a-hacer
+   ```
+
+Revisa siempre `git status` antes de cada `git add` — varias veces en
+este proyecto se colaron archivos que no debían (artefactos locales,
+descargas sueltas) por agregar carpetas enteras sin revisar primero.
