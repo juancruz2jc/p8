@@ -1,0 +1,7 @@
+TC101 - Sin tema previo: 'quiero cotizarlo' cae al menú normal de categorías
+
+#me
+quiero cotizarlo
+
+#bot
+tipo de proyecto

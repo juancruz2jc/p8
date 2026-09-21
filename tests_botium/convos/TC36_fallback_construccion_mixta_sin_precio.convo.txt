@@ -1,0 +1,25 @@
+TC36 - Fallback sin precio: construcción mixta remite a visita técnica
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+construccion_nueva
+
+#bot
+ajusta
+
+#me
+estructura
+
+#bot
+específico
+
+#me
+9
+
+#bot
+visita técnica

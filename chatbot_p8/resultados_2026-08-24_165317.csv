@@ -1,0 +1,51 @@
+﻿pregunta,respuesta_obtenida,referencia,contexto_1,contexto_2,faithfulness,answer_relevancy,context_precision,context_recall
+¿Cuánto cuesta el cambio de cerámica sobre repello en buen estado?,"El cambio de cerámica sobre repello en buen estado cuesta entre $25.000 y $35.000 por metro cuadrado solo mano de obra, y entre $55.000 y $80.000 por metro cuadrado incluyendo materiales.","El cambio de cerámica sobre repello en buen estado (Servicio 2), que es la opción más económica cuando el sustrato no necesita reposición, cuesta entre $25.000 y $35.000 pesos colombianos por metro cuadrado solo en mano de obra, o entre $55.000 y $80.000 por metro cuadrado incluyendo mano de obra y materiales.","Servicio 2: Cambio de cerámica sobre repello en buen estado
+- Tipo de cobro: m²
+- Solo mano de obra: $25.000 – $35.000
+- Mano de obra + materiales: $55.000 – $80.000
+- Observaciones: El total incluye cerámica económica/media y pegante. Sube con cerámica de mayor gama.","Servicio 18: Piso antideslizante (cerámica/porcelanato tratado)
+- Tipo de cobro: m²
+- Solo mano de obra: $30.000 – $45.000
+- Mano de obra + materiales: $60.000 – $95.000
+- Observaciones: Sobrecosto por certificación de coeficiente de fricción.",1.0,0.7025353474850563,0.999999999975,1.0
+¿Cuánto vale instalar cerámica desde cero incluyendo primario y repello?,"El servicio de construcción desde cero, que incluye primario, repello y cerámica, tiene un costo estimado de:
+
+- **Solo mano de obra:** $60.000 – $80.000 por m²
+- **Mano de obra + materiales:** $110.000 – $150.000 por m²
+
+Este precio abarca todo el proceso, desde la construcción primaria hasta la instalación de la cerámica.","La construcción desde cero con primario, repello y cerámica (Servicio 4) es la opción más completa y costosa, con un precio de $60.000 a $80.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $110.000 a $150.000 por metro cuadrado incluyendo mano de obra y materiales.","Servicio 4: Construcción desde cero (primario + repello + cerámica)
+- Tipo de cobro: m²
+- Solo mano de obra: $60.000 – $80.000
+- Mano de obra + materiales: $110.000 – $150.000
+- Observaciones: El proceso más completo; mayor costo y duración.
+
+
+2. PAREDES — DEMOLICIÓN, REPELLO Y ESTUCO
+------------------------------------------------------------","Servicio 19: Piso en concreto pulido / endurecido
+- Tipo de cobro: m²
+- Solo mano de obra: $25.000 – $45.000
+- Mano de obra + materiales: $45.000 – $90.000
+- Observaciones: Depende de si se aplica endurecedor químico.
+
+
+7. DRYWALL, SUPERBOARD Y DIVISIONES LIVIANAS
+------------------------------------------------------------",,0.5640455755412966,0.7499999999625,1.0
+¿Cuánto cuesta el estuco doble mano?,"El estuco doble mano (acabado premium) cuesta entre $12.000 y $17.000 por m² solo en mano de obra, y entre $18.000 y $26.000 con materiales incluidos.","El estuco doble mano (Servicio 7b), que es el acabado premium con lijado entre manos, tiene un precio de $12.000 a $17.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $18.000 a $26.000 por metro cuadrado incluyendo mano de obra y materiales.","Servicio 7b: Estuco doble mano (acabado premium)
+- Tipo de cobro: m²
+- Solo mano de obra: $12.000 – $17.000
+- Mano de obra + materiales: $18.000 – $26.000
+- Observaciones: Incluye lijado entre manos.","SERVICIO 7b: ESTUCO DOBLE MANO (ACABADO PREMIUM)
+Se aplican dos manos de estuco para obtener una superficie más lisa y uniforme. Requiere lijado entre manos.
+Incluye:
+- Preparación y limpieza del repello.
+- Primera mano de estuco.
+- Tiempo de secado.
+- Segunda mano de estuco.
+- Lijado final para dejar la superficie lista para pintura o acabado decorativo.
+El doble estuco es indispensable si se desea un acabado tipo periciano o bocallana sin pintura.
+
+TIPOS DE MATERIAL DE ESTUCO
+
+Estuco en polvo: se mezcla en obra con agua. Es la opción más económica y la más utilizada en obras de construcción general.
+
+Estuco acrílico (preparado): viene listo para aplicar. Ofrece mayor flexibilidad, adherencia y resistencia a la humedad. De mayor costo pero mejor acabado.",1.0,0.6884568973840938,0.99999999995,1.0

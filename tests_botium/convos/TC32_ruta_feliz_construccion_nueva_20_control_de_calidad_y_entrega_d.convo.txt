@@ -1,0 +1,73 @@
+TC32 - Ruta feliz construccion_nueva/20: Control de calidad y entrega de obra gris (incluido)
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+construccion_nueva
+
+#bot
+ajusta
+
+#me
+cierre
+
+#bot
+específico
+
+#me
+20
+
+#bot
+municipio
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+aproximada del proyecto
+
+#me
+60 m2
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+No tengo observaciones adicionales
+
+#bot
+nombre
+
+#me
+Carlos Ramírez
+
+#bot
+celular
+
+#me
+3001234567
+
+#bot
+correo
+
+#me
+carlos@correo.com
+
+#bot
+solicitud

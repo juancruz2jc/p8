@@ -1,0 +1,13 @@
+TC09 - Mensaje off-topic durante navegacion del arbol es redirigido
+
+#me
+Quiero cotizar un proyecto de remodelación
+
+#bot
+proyecto
+
+#me
+Cuéntame un chiste
+
+#bot
+reconoc

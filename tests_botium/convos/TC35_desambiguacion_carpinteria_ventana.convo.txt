@@ -1,0 +1,25 @@
+TC35 - Desambiguación Fase 2: 'ventana' en carpinteria calza con varios servicios
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+carpinteria
+
+#bot
+específico
+
+#me
+ventana
+
+#bot
+varias opciones
+
+#me
+26a
+
+#bot
+Perfecto

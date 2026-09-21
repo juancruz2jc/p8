@@ -1,0 +1,73 @@
+TC28 - Ruta feliz fachada_exteriores/30: Construcción de rampas y accesos (dos_niveles)
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+fachada_exteriores
+
+#bot
+específico
+
+#me
+30
+
+#bot
+Perfecto
+
+#me
+10
+
+#bot
+Prefieres
+
+#me
+con_materiales
+
+#bot
+municipio
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+No tengo observaciones adicionales
+
+#bot
+nombre
+
+#me
+Carlos Ramírez
+
+#bot
+celular
+
+#me
+3001234567
+
+#bot
+correo
+
+#me
+carlos@correo.com
+
+#bot
+solicitud

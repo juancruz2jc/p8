@@ -1,0 +1,73 @@
+TC11 - Ruta feliz pisos_paredes_pintura/1: Levantamiento de cerámica (demolición de piso existente) (un_nivel)
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+pisos_paredes_pintura
+
+#bot
+ajusta
+
+#me
+1
+
+#bot
+específico
+
+#me
+1
+
+#bot
+Perfecto
+
+#me
+20
+
+#bot
+municipio
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+No tengo observaciones adicionales
+
+#bot
+nombre
+
+#me
+Carlos Ramírez
+
+#bot
+celular
+
+#me
+3001234567
+
+#bot
+correo
+
+#me
+carlos@correo.com
+
+#bot
+solicitud

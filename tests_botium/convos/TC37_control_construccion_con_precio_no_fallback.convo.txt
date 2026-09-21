@@ -1,0 +1,31 @@
+TC37 - Control: servicio de construcción CON precio no cae en el fallback
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+construccion_nueva
+
+#bot
+ajusta
+
+#me
+terreno
+
+#bot
+específico
+
+#me
+2
+
+#bot
+Perfecto
+
+#me
+50
+
+#bot
+$200.000

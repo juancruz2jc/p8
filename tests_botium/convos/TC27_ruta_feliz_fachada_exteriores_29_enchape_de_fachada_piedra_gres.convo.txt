@@ -1,0 +1,73 @@
+TC27 - Ruta feliz fachada_exteriores/29: Enchape de fachada (piedra, gres o cerámica exterior) (dos_niveles)
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+fachada_exteriores
+
+#bot
+específico
+
+#me
+29
+
+#bot
+Perfecto
+
+#me
+18
+
+#bot
+Prefieres
+
+#me
+solo_mano_obra
+
+#bot
+municipio
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+No tengo observaciones adicionales
+
+#bot
+nombre
+
+#me
+Carlos Ramírez
+
+#bot
+celular
+
+#me
+3001234567
+
+#bot
+correo
+
+#me
+carlos@correo.com
+
+#bot
+solicitud

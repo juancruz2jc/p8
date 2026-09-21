@@ -1,0 +1,25 @@
+TC56 - Contexto de categoría hacia RAG: pregunta de precio tras elegir fachada/exteriores
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+fachada_exteriores
+
+#bot
+específico
+
+#me
+__ir_a_rag__
+
+#bot
+asesor
+
+#me
+¿cuánto cuesta solo la pintura exterior tipo caucho de la fachada, sin reparar ni estucar nada?
+
+#bot
+$9.000

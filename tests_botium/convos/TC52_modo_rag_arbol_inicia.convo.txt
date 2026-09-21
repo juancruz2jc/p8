@@ -1,0 +1,19 @@
+TC52 - Cambio de modo: RAG -> árbol iniciando cotización desde cero
+
+#me
+cuéntame algo curioso sobre la construcción en Colombia
+
+#bot
+
+
+#me
+quiero cotizar
+
+#bot
+tu solicitud es sobre
+
+#me
+__tema_no__
+
+#bot
+proyecto

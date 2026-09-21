@@ -1,0 +1,19 @@
+TC95 - RAG: pregunta con categoría real ofrece el botón; al pulsarlo pide confirmar el tema y entra al árbol
+
+#me
+cuánto cuesta cambiar la cerámica de un baño
+
+#bot
+botón de abajo
+
+#me
+Quiero cotizar
+
+#bot
+tu solicitud es sobre
+
+#me
+__tema_si__
+
+#bot
+continuamos con

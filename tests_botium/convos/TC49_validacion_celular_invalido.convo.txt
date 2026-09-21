@@ -1,0 +1,67 @@
+TC49 - Validación Fase 3: celular inválido pide reingreso
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+bano_cocina_integral
+
+#bot
+específico
+
+#me
+22
+
+#bot
+Prefieres
+
+#me
+con_materiales
+
+#bot
+municipio
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+aproximada del proyecto
+
+#me
+60 m2
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+no
+
+#bot
+nombre
+
+#me
+Juan Pérez
+
+#bot
+celular
+
+#me
+1234
+
+#bot
+celular

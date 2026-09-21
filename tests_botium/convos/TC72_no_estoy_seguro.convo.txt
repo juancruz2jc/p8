@@ -1,0 +1,13 @@
+TC72 - 'No estoy seguro' en el menú de categorías conecta con el asesor
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+no_seguro
+
+#bot
+asesor

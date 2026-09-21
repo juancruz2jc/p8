@@ -1,0 +1,13 @@
+TC82 - FAQ (asesor RAG, redacción distinta): pisos_opciones
+
+#me
+cuéntame algo curioso sobre la construcción en Colombia
+
+#bot
+
+
+#me
+si el repello del baño está dañado, ¿toca cambiarlo todo o solo la cerámica?
+
+#bot
+dañado

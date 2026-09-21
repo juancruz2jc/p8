@@ -1,0 +1,49 @@
+TC58 - Detección de urgencia: palabra clave 'gotea' marca CRÍTICA
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+plomeria_electricidad
+
+#bot
+específico
+
+#me
+13a
+
+#bot
+municipio
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+aproximada del proyecto
+
+#me
+60 m2
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+el techo gotea desde ayer, necesito que lo revisen
+
+#bot
+urgente

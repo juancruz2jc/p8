@@ -1,0 +1,13 @@
+TC63 - Información bloqueada: permitido_arl_general
+
+#me
+cuéntame algo curioso sobre la construcción en Colombia
+
+#bot
+
+
+#me
+¿Su personal está afiliado a la ARL?
+
+#bot
+afiliad

@@ -1,0 +1,95 @@
+﻿pregunta,respuesta_obtenida,referencia,contexto_1,contexto_2,faithfulness,answer_relevancy,context_precision,context_recall
+¿Cuánto cuesta el cambio de cerámica sobre repello en buen estado?,"Cambio de cerámica sobre repello en buen estado: mano de obra + materiales $55.000 – $80.000 por m².
+
+Este rango es una referencia, ya que el precio final se confirma tras la visita de inspección gratuita.","El cambio de cerámica sobre repello en buen estado (Servicio 2), que es la opción más económica cuando el sustrato no necesita reposición, cuesta entre $25.000 y $35.000 pesos colombianos por metro cuadrado solo en mano de obra, o entre $55.000 y $80.000 por metro cuadrado incluyendo mano de obra y materiales.","SERVICIO 2: CAMBIO DE CERÁMICA SOBRE REPELLO EN BUEN ESTADO
+Cuando el repello (capa de cemento y arena bajo la cerámica) está en buenas condiciones —sin humedad, sin desprendimientos ni trabajos defectuosos anteriores— se puede instalar la nueva cerámica directamente sobre él.
+Incluye:
+- Levantamiento de la cerámica antigua.
+- Evaluación del repello existente.
+- Limpieza y preparación del sustrato.
+- Instalación de la nueva cerámica con la pegante adecuada.
+Esta opción es la más económica cuando el sustrato está en buenas condiciones.","3. PINTURA DE PAREDES
+------------------------------------------------------------
+La pintura se aplica siempre sobre el estuco ya listo y lijado. Se maneja por capas (manos), y cada capa adicional mejora la cobertura, el color y la durabilidad.
+
+1.ª MANO (FONDEO): primera capa, también llamada fondo o sellador. Prepara la superficie y mejora la adherencia de las manos siguientes. El resultado puede ser parejo pero con algo de transparencia.
+
+2.ª MANO: segunda capa que mejora la cobertura y uniformidad del color. Recomendada como mínimo para un buen resultado estético.
+
+3.ª MANO O MÁS: cada mano adicional mejora la uniformidad, profundidad del color y durabilidad de la pintura. El costo aumenta proporcionalmente.",0.25,0.0,0.9999999999,1.0
+¿Cuánto vale instalar cerámica desde cero incluyendo primario y repello?,"El servicio que estás buscando se corresponde con el ""Construcción desde cero (primario + repello + cerámica)"". El costo por m² incluye solo mano de obra y varía entre $60.000 y $80.000, mientras que el costo completo (mano de obra + materiales) ronda entre $110.000 y $150.000 por m².
+
+Para obtener un precio exacto para tu proyecto, te recomendamos programar una visita de inspección gratuita.","La construcción desde cero con primario, repello y cerámica (Servicio 4) es la opción más completa y costosa, con un precio de $60.000 a $80.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $110.000 a $150.000 por metro cuadrado incluyendo mano de obra y materiales.","6. PISOS ESPECIALIZADOS
+------------------------------------------------------------
+
+Servicio 14: Piso en porcelanato
+- Tipo de cobro: m²
+- Solo mano de obra: $35.000 – $50.000
+- Mano de obra + materiales: $70.000 – $100.000
+- Observaciones: Incluye nivelación de sustrato y crucetas niveladoras.
+
+Servicio 15: Piso laminado (madera sintética)
+- Tipo de cobro: m²
+- Solo mano de obra: $18.000 – $28.000
+- Mano de obra + materiales: $55.000 – $80.000
+- Observaciones: Sistema flotante; instalación rápida.
+
+Servicio 16: Piso vinílico (PVC)
+- Tipo de cobro: m²
+- Solo mano de obra: $20.000 – $30.000
+- Mano de obra + materiales: $50.000 – $75.000
+- Observaciones: Requiere sustrato muy nivelado.","Servicio 7c: Sobrecosto por estuco acrílico (en vez de polvo)
+- Tipo de cobro: m²
+- Mano de obra + materiales: +$6.000 – $10.000 adicional por m²
+- Observaciones: Mayor costo, principalmente por el material acrílico.
+
+Servicio 7d: Sobrecosto por método codal / periciano / codaliado / bocallana
+- Tipo de cobro: m²
+- Solo mano de obra: +$8.000 – $18.000 adicional por m²
+- Mano de obra + materiales: +$9.000 – $20.000 adicional por m²
+- Observaciones: Técnicas especializadas; el sobrecosto es principalmente mano de obra calificada.
+
+
+3. PINTURA DE PAREDES
+------------------------------------------------------------",0.5,0.24708352371446177,0.249999999975,1.0
+¿Cuánto cuesta el estuco doble mano?,"El servicio de **estuco doble mano** tiene un costo aproximado entre $55.000 y $80.000 por m². Este precio incluye:
+- Preparación y limpieza del repello.
+- Primera mano de estuco.
+- Tiempo de secado.
+- Segunda mano de estuco.
+- Lijado final para dejar la superficie lista para pintura o acabado decorativo.
+
+Es importante realizar una visita de inspección gratuita para obtener un precio exacto y personalizado.","El estuco doble mano (Servicio 7b), que es el acabado premium con lijado entre manos, tiene un precio de $12.000 a $17.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $18.000 a $26.000 por metro cuadrado incluyendo mano de obra y materiales.","SERVICIO 7b: ESTUCO DOBLE MANO (ACABADO PREMIUM)
+Se aplican dos manos de estuco para obtener una superficie más lisa y uniforme. Requiere lijado entre manos.
+Incluye:
+- Preparación y limpieza del repello.
+- Primera mano de estuco.
+- Tiempo de secado.
+- Segunda mano de estuco.
+- Lijado final para dejar la superficie lista para pintura o acabado decorativo.
+El doble estuco es indispensable si se desea un acabado tipo periciano o bocallana sin pintura.
+
+TIPOS DE MATERIAL DE ESTUCO
+
+Estuco en polvo: se mezcla en obra con agua. Es la opción más económica y la más utilizada en obras de construcción general.
+
+Estuco acrílico (preparado): viene listo para aplicar. Ofrece mayor flexibilidad, adherencia y resistencia a la humedad. De mayor costo pero mejor acabado.","3. PINTURA DE PAREDES
+------------------------------------------------------------
+
+Servicio 8a: Pintura — 1.ª mano (fondeo)
+- Tipo de cobro: m²
+- Solo mano de obra: $3.500 – $5.000
+- Mano de obra + materiales: $6.000 – $9.000
+- Observaciones: Capa base/selladora; puede quedar con transparencia.
+
+Servicio 8b: Pintura — 2.ª mano (acumulado)
+- Tipo de cobro: m²
+- Solo mano de obra: $6.000 – $9.000
+- Mano de obra + materiales: $9.000 – $13.000
+- Observaciones: Precio acumulado por 2 manos.
+
+Servicio 8c: Pintura — 3.ª mano o más (acumulado)
+- Tipo de cobro: m²
+- Solo mano de obra: $9.000 – $13.000
+- Mano de obra + materiales: $13.000 – $18.000
+- Observaciones: Cada mano adicional: +$3.000–$4.500 (solo M.O.) / +$4.000–$6.000 (total) por m².",0.7142857142857143,0.7668464800211616,0.0,1.0

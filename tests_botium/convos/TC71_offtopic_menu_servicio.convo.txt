@@ -1,0 +1,25 @@
+TC71 - Off-topic durante el árbol: menú de servicios se repite (más profundo)
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+pisos_paredes_pintura
+
+#bot
+ajusta
+
+#me
+1
+
+#bot
+específico
+
+#me
+¿cuál es tu música favorita?
+
+#bot
+reconoc

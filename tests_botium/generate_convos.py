@@ -1,0 +1,1058 @@
+# -*- coding: utf-8 -*-
+"""
+generate_convos.py
+===================
+Genera la suite ampliada de convos de Botium (TC11 en adelante, continúa
+la numeración de los TC01-TC10 ya existentes) para `p8`.
+
+Los casos que dependen de datos reales (nombre de servicio, categoría,
+precios, unidad de cobro) se generan leyendo el catálogo real en vivo
+(`apps.chatbot.engine.rules.servicios_catalogo`, la misma fuente de
+verdad que usa el chatbot en producción) en vez de escribirse a mano —
+así un precio o nombre de servicio nunca queda inventado ni desactualizado
+si `chatbot_p8/data/arbol_servicios.json` cambia.
+
+Los casos que dependen de comportamiento/lógica en vez de datos (cambio
+de modo, detección de urgencia, información bloqueada del asesor RAG,
+FAQs, off-topic, "no estoy seguro") se escriben a mano en
+`convos_manual/` (ver ese directorio) porque no hay ningún dato tabular
+del que derivarlos.
+
+Uso (desde Web_p8/, con el venv activado):
+    ./venv/Scripts/python.exe ../tests_botium/generate_convos.py
+
+Vuelve a correr este script cada vez que arbol_servicios.json cambie de
+forma que afecte a los servicios elegidos aquí (ver `CASOS_*`/listas más
+abajo) — los nombres/precios se releen en caliente, pero la SELECCIÓN de
+qué servicios probar es una decisión humana que vive en este archivo.
+
+Nota sobre el formato de Botium: cada bloque `#bot` es UNA sola
+aserción — o bien un substring que debe aparecer, o bien (si su primera
+línea empieza con "!") un substring que NO debe aparecer — nunca ambas
+cosas a la vez, y dos bloques `#bot` seguidos sin un `#me` en medio
+esperan DOS mensajes de bot distintos (no dos aserciones sobre el mismo
+mensaje). Por eso cada turno de este generador emite como máximo una
+aserción positiva O una negativa, nunca combinadas.
+"""
+import os
+import re
+import sys
+
+WEB_P8 = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Web_p8"))
+sys.path.insert(0, WEB_P8)
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
+import django  # noqa: E402
+django.setup()  # noqa: E402
+
+from apps.chatbot.engine.rules import servicios_catalogo as catalogo  # noqa: E402
+from apps.chatbot.engine.rules import regex_validators as rv  # noqa: E402
+
+CONVOS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "convos")
+
+# Frase que arranca el árbol de forma confiable (matchea INICIAR_INTERVIEW_REGEX).
+INICIO = "Quiero solicitar una cotización para un proyecto"
+
+# Contacto "neutro" reutilizado en todos los casos que no están probando
+# específicamente la política de viáticos o las validaciones de Fase 3.
+MUNICIPIO_NEUTRO = "Popayán"
+ZONA_NEUTRA = "urbana"
+# Addendum (reconstrucción Módulo 3): área/plazo, nuevos en Fase 3 — ver
+# conversation_manager.CAMPOS_CONTACTO. El presupuesto ya NO se pregunta.
+AREA_M2_NEUTRA = "60 m2"
+PLAZO_NEUTRO = "2 meses"
+OBSERVACIONES_NEUTRAS = "No tengo observaciones adicionales"
+
+
+def slug_archivo(texto: str, largo: int = 30) -> str:
+    """Nombre de archivo seguro en Windows: solo [a-z0-9_], sin ':' ni ','
+    ni rayas unicode (":" en particular abre un Alternate Data Stream en
+    NTFS en vez de fallar, así que un slug sin sanear puede truncar el
+    nombre de archivo en silencio)."""
+    norm = rv.normalizar(texto)
+    limpio = re.sub(r"[^a-z0-9]+", "_", norm).strip("_")
+    return limpio[:largo].strip("_")
+
+
+def escribir(nombre: str, contenido: str) -> None:
+    path = os.path.join(CONVOS_DIR, nombre)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(contenido.strip() + "\n")
+
+
+def render(titulo: str, turnos: list) -> str:
+    """`turnos`: lista de (rol, texto) donde rol es "me", "bot" (aserción
+    positiva) o "bot!" (aserción negativa — el bot NO debe decir `texto`)."""
+    partes = [titulo, ""]
+    for rol, texto in turnos:
+        if rol == "bot!":
+            partes.append(f"#bot\n!{texto}\n")
+        else:
+            partes.append(f"#{rol}\n{texto}\n")
+    return "\n".join(partes)
+
+
+def grupo_de_servicio(categoria: str, servicio_id: str):
+    """Devuelve (grupo_id, grupo_info) si la categoría agrupa en submenús y
+    el servicio pertenece a uno, o (None, None) si la categoría no agrupa."""
+    grupos = catalogo.grupos_de_categoria(categoria)
+    if not grupos:
+        return None, None
+    for gid, info in grupos.items():
+        if any(s["id"] == servicio_id for s in info["servicios"]):
+            return gid, info
+    raise ValueError(f"Servicio {servicio_id} no encontrado en ningún grupo de {categoria}")
+
+
+def clasificar(servicio: dict) -> str:
+    mo = servicio.get("precio_solo_mano_obra")
+    cm = servicio.get("precio_con_materiales")
+    if servicio.get("incluido_sin_costo"):
+        return "incluido"
+    if mo and cm:
+        return "dos_niveles"
+    if mo or cm:
+        return "un_nivel"
+    return "sin_precio"
+
+
+def requiere_area(servicio: dict) -> bool:
+    return (servicio.get("unidad_cobro") or "").startswith(("m²", "ml"))
+
+
+def multiplicar(rango, cantidad):
+    if not rango:
+        return None
+    return {"min": round(rango["min"] * cantidad), "max": round(rango["max"] * cantidad)}
+
+
+# ---------------------------------------------------------------------------
+# Constructor genérico: navegación Fase 1/2 hasta resolver un servicio real,
+# con las bifurcaciones de área / preferencia de precio ya implementadas.
+# ---------------------------------------------------------------------------
+
+def construir_navegacion(categoria: str, servicio_id: str, area=None, preferencia=None):
+    """
+    Devuelve (turnos: list[(rol, texto)], meta: dict) para navegar desde
+    "quiero cotizar" hasta resolver `servicio_id` dentro de `categoria`,
+    dejando el ÚLTIMO turno como la aserción positiva "municipio" (la
+    primera pregunta de Fase 3), lista para encadenar con
+    `construir_fase3`.
+
+    - `area`: cantidad a responder si el servicio se cobra por m²/ml
+      (obligatorio si `requiere_area(servicio)` es True).
+    - `preferencia`: "solo_mano_obra" | "con_materiales", obligatorio si el
+      servicio tiene ambos niveles de precio.
+    """
+    servicio = catalogo.obtener_servicio(categoria, servicio_id)
+    if not servicio:
+        raise ValueError(f"Servicio {categoria}/{servicio_id} no existe en el catálogo")
+
+    tipo = clasificar(servicio)
+    necesita_area = requiere_area(servicio)
+    if necesita_area and area is None:
+        raise ValueError(f"{categoria}/{servicio_id} requiere `area` (se cobra por {servicio['unidad_cobro']})")
+    if not necesita_area and area is not None:
+        raise ValueError(f"{categoria}/{servicio_id} no se cobra por área/longitud, no debería recibir `area`")
+    if tipo == "dos_niveles" and preferencia is None:
+        raise ValueError(f"{categoria}/{servicio_id} tiene ambos niveles de precio, falta `preferencia`")
+    if tipo != "dos_niveles" and preferencia is not None:
+        raise ValueError(f"{categoria}/{servicio_id} no tiene ambos niveles, no debería recibir `preferencia`")
+
+    turnos = [("me", INICIO), ("bot", "proyecto"), ("me", categoria)]
+
+    grupo_id, _ = grupo_de_servicio(categoria, servicio_id)
+    if grupo_id:
+        turnos.append(("bot", "ajusta"))
+        turnos.append(("me", grupo_id))
+    turnos.append(("bot", "específico"))
+    turnos.append(("me", servicio_id))
+
+    meta = {"servicio": servicio, "tipo": tipo, "preferencia": preferencia, "area_ya_conocida": necesita_area}
+
+    if necesita_area:
+        turnos.append(("bot", "Perfecto"))
+        turnos.append(("me", str(area)))
+        meta["total_mo"] = multiplicar(servicio.get("precio_solo_mano_obra"), area)
+        meta["total_cm"] = multiplicar(servicio.get("precio_con_materiales"), area)
+
+    if tipo == "dos_niveles":
+        turnos.append(("bot", "Prefieres"))
+        turnos.append(("me", preferencia))
+
+    turnos.append(("bot", "municipio"))
+    return turnos, meta
+
+
+def construir_fase3(turnos: list, municipio=MUNICIPIO_NEUTRO, zona=ZONA_NEUTRA,
+                     area_ya_conocida=False, area_m2=AREA_M2_NEUTRA,
+                     plazo=PLAZO_NEUTRO,
+                     observaciones=OBSERVACIONES_NEUTRAS, nombre="Carlos Ramírez",
+                     celular="3001234567", correo="carlos@correo.com"):
+    """`area_ya_conocida`: True cuando `construir_navegacion` ya le preguntó
+    el área/longitud al cliente en Fase 1/2 (servicio cobrado por m²/ml) —
+    en ese caso Fase 3 NO vuelve a preguntar el área (ver
+    `conversation_manager._campos_contacto_efectivos`), así que este
+    constructor tampoco debe esperar esa pregunta/respuesta."""
+    turnos.append(("me", municipio))
+    turnos.append(("bot", "urbana"))  # pregunta de zona (contiene "urbana o rural")
+    turnos.append(("me", zona))
+    if not area_ya_conocida:
+        turnos.append(("bot", "aproximada del proyecto"))  # pregunta de area_m2 (Fase 3)
+        turnos.append(("me", area_m2))
+    turnos.append(("bot", "tener listo el proyecto"))
+    turnos.append(("me", plazo))
+    turnos.append(("bot", "detalle"))
+    turnos.append(("me", observaciones))
+    turnos.append(("bot", "nombre"))
+    turnos.append(("me", nombre))
+    turnos.append(("bot", "celular"))
+    turnos.append(("me", celular))
+    turnos.append(("bot", "correo"))
+    turnos.append(("me", correo))
+    turnos.append(("bot", "solicitud"))
+    return turnos
+
+
+def turnos_area_presupuesto_plazo(area_ya_conocida=False, area_m2=AREA_M2_NEUTRA,
+                                   plazo=PLAZO_NEUTRO):
+    """Turnos de los campos nuevos (área/plazo; el nombre conserva "presupuesto"
+    por historia, ya no se pregunta) de Fase 3 (mismo criterio que
+    `construir_fase3`) para las secciones que arman su propia secuencia a
+    mano en vez de usar ese constructor completo (validaciones de
+    reintentos, urgencia, viáticos)."""
+    turnos = []
+    if not area_ya_conocida:
+        turnos.append(("bot", "aproximada del proyecto"))
+        turnos.append(("me", area_m2))
+    turnos.append(("bot", "tener listo el proyecto"))
+    turnos.append(("me", plazo))
+    return turnos
+
+
+# ===========================================================================
+# 1) RUTA FELIZ POR CATEGORÍA
+# ===========================================================================
+RUTA_FELIZ = [
+    ("pisos_paredes_pintura", "1", 20),
+    ("pisos_paredes_pintura", "7c", None),
+    ("pisos_paredes_pintura", "8a", 15),
+    ("pisos_paredes_pintura", "14", 12),
+    ("bano_cocina_integral", "22", None),
+    ("bano_cocina_integral", "23", None),
+    ("bano_cocina_integral", "24a", 4),
+    ("bano_cocina_integral", "24b", 4),
+    ("plomeria_electricidad", "11", 15),
+    ("plomeria_electricidad", "13a", None),
+    ("plomeria_electricidad", "13c", None),
+    ("carpinteria", "25b", None),
+    ("carpinteria", "26a", 3),
+    ("carpinteria", "26b", 3),
+    ("fachada_exteriores", "8d", 25),
+    ("fachada_exteriores", "28", 20),
+    ("fachada_exteriores", "29", 18),
+    ("fachada_exteriores", "30", 10),
+    ("construccion_nueva", "4", 60),
+    ("construccion_nueva", "6", 40),
+    ("construccion_nueva", "15", None),
+    ("construccion_nueva", "20", None),
+]
+
+
+def generar_ruta_feliz(n):
+    generados = []
+    for i, (categoria, servicio_id, area) in enumerate(RUTA_FELIZ):
+        servicio = catalogo.obtener_servicio(categoria, servicio_id)
+        tipo = clasificar(servicio)
+        preferencia = None
+        if tipo == "dos_niveles":
+            preferencia = "solo_mano_obra" if i % 2 == 0 else "con_materiales"
+        turnos, meta = construir_navegacion(categoria, servicio_id, area=area, preferencia=preferencia)
+        construir_fase3(turnos, area_ya_conocida=meta["area_ya_conocida"])
+        slug = slug_archivo(servicio["nombre"])
+        nombre_archivo = f"TC{n:02d}_ruta_feliz_{categoria}_{servicio_id}_{slug}.convo.txt"
+        titulo = f"TC{n:02d} - Ruta feliz {categoria}/{servicio_id}: {servicio['nombre']} ({tipo})"
+        escribir(nombre_archivo, render(titulo, turnos))
+        generados.append(nombre_archivo)
+        n += 1
+    return n, generados
+
+
+# ===========================================================================
+# 2) DESAMBIGUACIÓN DE FASE 2
+# ===========================================================================
+DESAMBIGUACION = [
+    ("pisos_paredes_pintura", "estuco", "7a"),
+    ("bano_cocina_integral", "meson", "24b"),
+    ("carpinteria", "ventana", "26a"),
+]
+
+
+def generar_desambiguacion(n):
+    generados = []
+    for categoria, token, resolver_id in DESAMBIGUACION:
+        grupo_id, _ = grupo_de_servicio(categoria, resolver_id)
+        turnos = [("me", INICIO), ("bot", "proyecto"), ("me", categoria)]
+        if grupo_id:
+            turnos.append(("bot", "ajusta"))
+            turnos.append(("me", grupo_id))
+        turnos.append(("bot", "específico"))
+        turnos.append(("me", token))
+        turnos.append(("bot", "varias opciones"))
+        turnos.append(("me", resolver_id))
+        servicio = catalogo.obtener_servicio(categoria, resolver_id)
+        if requiere_area(servicio):
+            turnos.append(("bot", "Perfecto"))
+        elif clasificar(servicio) == "dos_niveles":
+            turnos.append(("bot", "Prefieres"))
+        else:
+            turnos.append(("bot", "municipio"))
+        nombre_archivo = f"TC{n:02d}_desambiguacion_{categoria}_{token}.convo.txt"
+        titulo = f"TC{n:02d} - Desambiguación Fase 2: '{token}' en {categoria} calza con varios servicios"
+        escribir(nombre_archivo, render(titulo, turnos))
+        generados.append(nombre_archivo)
+        n += 1
+    return n, generados
+
+
+# ===========================================================================
+# 3) FALLBACK CONSTRUCCIÓN SIN PRECIO (+ control con precio)
+# ===========================================================================
+
+def generar_fallback(n):
+    generados = []
+
+    # 3.1: servicio 9 (construcción mixta) -> sin precio, fallback honesto.
+    turnos, _ = construir_navegacion("construccion_nueva", "9")
+    turnos[-1] = ("bot", "visita técnica")  # el mensaje de fallback + la pregunta de municipio vienen juntos
+    titulo = f"TC{n:02d} - Fallback sin precio: construcción mixta remite a visita técnica"
+    nombre_archivo = f"TC{n:02d}_fallback_construccion_mixta_sin_precio.convo.txt"
+    escribir(nombre_archivo, render(titulo, turnos))
+    generados.append(nombre_archivo)
+    n += 1
+
+    # 3.2: control — servicio "2" (descapote, un_nivel, m², SÍ tiene precio)
+    # en la MISMA categoría: confirma que un servicio con precio real no
+    # cae en el fallback (aserción positiva del monto real, no negativa —
+    # el mensaje de fallback nunca trae una cifra en pesos).
+    turnos2, meta2 = construir_navegacion("construccion_nueva", "2", area=50)
+    total = meta2["total_mo"]
+    turnos2[-1] = ("bot", rv.formatear_cop(total["min"]))
+    titulo2 = f"TC{n:02d} - Control: servicio de construcción CON precio no cae en el fallback"
+    nombre_archivo2 = f"TC{n:02d}_control_construccion_con_precio_no_fallback.convo.txt"
+    escribir(nombre_archivo2, render(titulo2, turnos2))
+    generados.append(nombre_archivo2)
+    n += 1
+    return n, generados
+
+
+# ===========================================================================
+# 4) PREFERENCIA DE MODELO DE PRECIO (verificación matemática)
+# ===========================================================================
+PREFERENCIA_CASOS = [
+    ("pisos_paredes_pintura", "7b", 10, "solo_mano_obra"),
+    ("pisos_paredes_pintura", "20", 8, "con_materiales"),
+    ("plomeria_electricidad", "13b", None, None),  # un solo nivel -> no pregunta
+]
+
+
+def generar_preferencia(n):
+    generados = []
+    for categoria, servicio_id, area, preferencia in PREFERENCIA_CASOS:
+        servicio = catalogo.obtener_servicio(categoria, servicio_id)
+        tipo = clasificar(servicio)
+        turnos, meta = construir_navegacion(categoria, servicio_id, area=area, preferencia=preferencia)
+        construir_fase3(turnos, area_ya_conocida=meta["area_ya_conocida"])
+
+        idx_precio = next(i for i, (rol, texto) in enumerate(turnos) if rol == "bot" and texto == "municipio")
+
+        if tipo == "dos_niveles":
+            elegido = meta["total_mo"] if preferencia == "solo_mano_obra" else meta["total_cm"]
+            turnos[idx_precio] = ("bot", rv.formatear_cop(elegido["min"]))
+            titulo = (
+                f"TC{n:02d} - Preferencia de precio ({preferencia}): "
+                f"{servicio['nombre']} muestra el total elegido"
+            )
+        else:
+            turnos[idx_precio] = ("bot!", "Prefieres")
+            titulo = f"TC{n:02d} - Preferencia de precio: {servicio['nombre']} (un solo nivel) NO pregunta preferencia"
+
+        nombre_archivo = f"TC{n:02d}_preferencia_precio_{categoria}_{servicio_id}.convo.txt"
+        escribir(nombre_archivo, render(titulo, turnos))
+        generados.append(nombre_archivo)
+        n += 1
+    return n, generados
+
+
+# ===========================================================================
+# 5) COTIZACIÓN POR ÁREA (m² / ml / sin área)
+# ===========================================================================
+AREA_CASOS = [
+    ("pisos_paredes_pintura", "2", 25, "con_materiales"),   # m²
+    ("plomeria_electricidad", "12", 15, "solo_mano_obra"),  # ml
+    ("carpinteria", "25a", None, "con_materiales"),         # unidad (sin pregunta de área)
+]
+
+
+def generar_area(n):
+    generados = []
+    for categoria, servicio_id, area, preferencia in AREA_CASOS:
+        servicio = catalogo.obtener_servicio(categoria, servicio_id)
+        turnos, meta = construir_navegacion(categoria, servicio_id, area=area, preferencia=preferencia)
+        construir_fase3(turnos, area_ya_conocida=meta["area_ya_conocida"])
+
+        idx_precio = next(i for i, (rol, texto) in enumerate(turnos) if rol == "bot" and texto == "municipio")
+
+        if area is not None:
+            elegido = meta["total_mo"] if preferencia == "solo_mano_obra" else meta["total_cm"]
+            turnos[idx_precio] = ("bot", rv.formatear_cop(elegido["min"]))
+        # si area es None, no hay número que verificar aquí: el propio hecho
+        # de que la navegación llegue a "Prefieres" sin pasar por un paso de
+        # "Perfecto ... área" ya prueba que no se preguntó el área (ver
+        # `construir_navegacion`, que solo agrega ese paso si corresponde).
+
+        titulo = f"TC{n:02d} - Cotización por {servicio['unidad_cobro']}: {servicio['nombre']}"
+        nombre_archivo = f"TC{n:02d}_cotizacion_area_{categoria}_{servicio_id}.convo.txt"
+        escribir(nombre_archivo, render(titulo, turnos))
+        generados.append(nombre_archivo)
+        n += 1
+    return n, generados
+
+
+# ===========================================================================
+# 6) POLÍTICA DE VIÁTICOS
+# ===========================================================================
+VIATICOS_CASOS = [
+    ("Popayán", "urbana", False, "sin_aviso_popayan_urbana"),
+    ("Cali", "urbana", True, "con_aviso_otra_ciudad"),
+    ("Popayán", "rural", True, "con_aviso_zona_rural"),
+]
+
+
+def generar_viaticos(n):
+    generados = []
+    for municipio, zona, aplica, slug in VIATICOS_CASOS:
+        turnos, _ = construir_navegacion("plomeria_electricidad", "13a")
+        turnos.append(("me", municipio))
+        turnos.append(("bot", "urbana"))
+        turnos.append(("me", zona))
+        if aplica:
+            turnos.append(("bot", "tarifa fija de visita"))
+        else:
+            turnos.append(("bot!", "tarifa fija de visita"))
+        # 13a es "por unidad" -> Fase 3 SÍ pregunta area_m2 (no se conoce por
+        # el árbol, ver construir_fase3/_campos_contacto_efectivos).
+        turnos.append(("me", AREA_M2_NEUTRA))
+        turnos.append(("bot", "tener listo el proyecto"))
+        turnos.append(("me", PLAZO_NEUTRO))
+        turnos.append(("bot", "detalle"))
+        turnos.append(("me", OBSERVACIONES_NEUTRAS))
+        turnos.append(("bot", "nombre"))
+        turnos.append(("me", "Marcela Díaz"))
+        turnos.append(("bot", "celular"))
+        turnos.append(("me", "3151234567"))
+        turnos.append(("bot", "correo"))
+        turnos.append(("me", "marcela@correo.com"))
+        turnos.append(("bot", "solicitud"))
+
+        titulo = f"TC{n:02d} - Política de viáticos: {municipio}/{zona} ({'con' if aplica else 'sin'} aviso)"
+        nombre_archivo = f"TC{n:02d}_viaticos_{slug}.convo.txt"
+        escribir(nombre_archivo, render(titulo, turnos))
+        generados.append(nombre_archivo)
+        n += 1
+    return n, generados
+
+
+# ===========================================================================
+# 7) VALIDACIONES DE FASE 3 (data-driven parcial: usa servicios reales)
+# ===========================================================================
+
+def generar_validaciones(n):
+    generados = []
+
+    # 7.1: nombre en minúsculas -> debe aceptarse igual.
+    turnos, _ = construir_navegacion("plomeria_electricidad", "13a")
+    turnos.append(("me", MUNICIPIO_NEUTRO))
+    turnos.append(("bot", "urbana"))
+    turnos.append(("me", ZONA_NEUTRA))
+    turnos += turnos_area_presupuesto_plazo()
+    turnos.append(("bot", "detalle"))
+    turnos.append(("me", "no"))
+    turnos.append(("bot", "nombre"))
+    turnos.append(("me", "juan perez"))
+    turnos.append(("bot", "celular"))
+    titulo = f"TC{n:02d} - Validación Fase 3: nombre en minúsculas se acepta"
+    escribir(f"TC{n:02d}_validacion_nombre_minusculas.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_validacion_nombre_minusculas.convo.txt")
+    n += 1
+
+    # 7.2: email inválido -> reintento.
+    turnos, _ = construir_navegacion("plomeria_electricidad", "13a")
+    turnos.append(("me", MUNICIPIO_NEUTRO))
+    turnos.append(("bot", "urbana"))
+    turnos.append(("me", ZONA_NEUTRA))
+    turnos += turnos_area_presupuesto_plazo()
+    turnos.append(("bot", "detalle"))
+    turnos.append(("me", "no"))
+    turnos.append(("bot", "nombre"))
+    turnos.append(("me", "Ana Martínez"))
+    turnos.append(("bot", "celular"))
+    turnos.append(("me", "3109876543"))
+    turnos.append(("bot", "correo"))
+    turnos.append(("me", "esto-no-es-un-email"))
+    turnos.append(("bot", "correo"))
+    titulo = f"TC{n:02d} - Validación Fase 3: email inválido pide reingreso"
+    escribir(f"TC{n:02d}_validacion_email_invalido.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_validacion_email_invalido.convo.txt")
+    n += 1
+
+    # 7.3: celular inválido -> reintento (servicio distinto para variedad).
+    turnos, _ = construir_navegacion("bano_cocina_integral", "22", preferencia="con_materiales")
+    turnos.append(("me", MUNICIPIO_NEUTRO))
+    turnos.append(("bot", "urbana"))
+    turnos.append(("me", ZONA_NEUTRA))
+    turnos += turnos_area_presupuesto_plazo()  # "22" es "paquete" -> también pregunta area_m2
+    turnos.append(("bot", "detalle"))
+    turnos.append(("me", "no"))
+    turnos.append(("bot", "nombre"))
+    turnos.append(("me", "Juan Pérez"))
+    turnos.append(("bot", "celular"))
+    turnos.append(("me", "1234"))
+    turnos.append(("bot", "celular"))
+    titulo = f"TC{n:02d} - Validación Fase 3: celular inválido pide reingreso"
+    escribir(f"TC{n:02d}_validacion_celular_invalido.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_validacion_celular_invalido.convo.txt")
+    n += 1
+
+    # 7.4: área con formato inválido -> reintento (servicio "3" pisos, m²).
+    turnos = [("me", INICIO), ("bot", "proyecto"), ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
+              ("me", "1"), ("bot", "específico"), ("me", "3"), ("bot", "Perfecto"),
+              ("me", "no tengo idea"), ("bot", "No logré leer esa cantidad")]
+    titulo = f"TC{n:02d} - Validación Fase 3: área con formato inválido pide reingreso"
+    escribir(f"TC{n:02d}_validacion_area_invalida.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_validacion_area_invalida.convo.txt")
+    n += 1
+
+    return n, generados
+
+
+# ===========================================================================
+# 8) CAMBIO DE MODO BIDIRECCIONAL (comportamiento, no depende del JSON)
+# ===========================================================================
+OPENER_DESCONOCIDO = "cuéntame algo curioso sobre la construcción en Colombia"
+PREGUNTA_GARANTIA = "¿Cuánto dura la garantía de los trabajos?"
+
+
+def generar_cambio_modo(n):
+    generados = []
+
+    # 8.1: Árbol -> RAG -> árbol, retomando por CATEGORÍA (sin submenú).
+    turnos = [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "carpinteria"), ("bot", "específico"),
+        ("me", "__ir_a_rag__"), ("bot", "asesor"),
+        ("me", PREGUNTA_GARANTIA), ("bot", ""),
+        ("me", "quiero cotizar"), ("bot", "Retomamos"),
+    ]
+    titulo = f"TC{n:02d} - Cambio de modo: árbol -> RAG -> árbol retoma por categoría (carpintería, sin submenú)"
+    escribir(f"TC{n:02d}_modo_arbol_rag_arbol_categoria.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_modo_arbol_rag_arbol_categoria.convo.txt")
+    n += 1
+
+    # 8.2: RAG -> árbol, iniciando cotización desde una sesión que arrancó
+    # con una pregunta desconocida (nunca pisó el árbol). OPENER_DESCONOCIDO
+    # menciona "construcción" -> queda como tema recordado (tema_sesion), así
+    # que "quiero cotizar" pide confirmar el tema; "No, elegir otra" lleva al
+    # menú normal de categorías ("desde cero").
+    turnos = [
+        ("me", OPENER_DESCONOCIDO), ("bot", ""),
+        ("me", "quiero cotizar"), ("bot", "tu solicitud es sobre"),
+        ("me", "__tema_no__"), ("bot", "proyecto"),
+    ]
+    titulo = f"TC{n:02d} - Cambio de modo: RAG -> árbol iniciando cotización desde cero"
+    escribir(f"TC{n:02d}_modo_rag_arbol_inicia.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_modo_rag_arbol_inicia.convo.txt")
+    n += 1
+
+    # 8.3: Árbol -> RAG -> árbol, retomando EN EL MENÚ DE GRUPO (categoría
+    # con submenú, grupo aún no elegido).
+    turnos = [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
+        ("me", "__ir_a_rag__"), ("bot", "asesor"),
+        ("me", PREGUNTA_GARANTIA), ("bot", ""),
+        ("me", "quiero cotizar"), ("bot", "ajusta"),
+    ]
+    titulo = f"TC{n:02d} - Cambio de modo: árbol -> RAG -> árbol retoma en el menú de grupo"
+    escribir(f"TC{n:02d}_modo_arbol_rag_arbol_grupo.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_modo_arbol_rag_arbol_grupo.convo.txt")
+    n += 1
+
+    # 8.4: Árbol -> RAG -> árbol, retomando EN EL MENÚ DE SERVICIO de un
+    # grupo ya elegido — confirma que categoría Y grupo sobreviven juntos.
+    turnos = [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
+        ("me", "1"), ("bot", "específico"),
+        ("me", "__ir_a_rag__"), ("bot", "asesor"),
+        ("me", PREGUNTA_GARANTIA), ("bot", ""),
+        ("me", "quiero cotizar"), ("bot", "específico"),
+    ]
+    titulo = f"TC{n:02d} - Cambio de modo: árbol -> RAG -> árbol retoma en el menú de servicio (categoría + grupo)"
+    escribir(f"TC{n:02d}_modo_arbol_rag_arbol_servicio.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_modo_arbol_rag_arbol_servicio.convo.txt")
+    n += 1
+
+    return n, generados
+
+
+# ===========================================================================
+# 9) CONTEXTO DE CATEGORÍA HACIA RAG
+# ===========================================================================
+
+def generar_contexto_rag(n):
+    """
+    IMPORTANTE: mientras `sesion.en_arbol` sigue en True (justo tras elegir
+    categoría, parado en el menú de servicio), TODO mensaje se trata como
+    intento de botón del árbol (ver `router.handle_message`, paso 1) — un
+    texto libre ahí NUNCA llega al asesor RAG, cae en "No reconocí esa
+    opción" o, si por casualidad calza con una FAQ de las reglas, se
+    responde ahí mismo (ver `_avanzar_arbol`, chequeo de FAQ en modo
+    estructurado). Para probar de verdad el sesgo de categoría hacia el
+    RAG hay que SALIR del árbol primero con el botón "Tengo una duda"
+    (`__ir_a_rag__`), que pone `en_arbol=False` pero conserva
+    `arbol_categoria` — ese es el hint que usa el retriever.
+    """
+    generados = []
+
+    s11 = catalogo.obtener_servicio("plomeria_electricidad", "11")
+    s8d = catalogo.obtener_servicio("fachada_exteriores", "8d")
+
+    turnos = [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "plomeria_electricidad"), ("bot", "específico"),
+        ("me", "__ir_a_rag__"), ("bot", "asesor"),
+        ("me", "¿cuánto cuesta cambiar la tubería de agua potable?"),
+        ("bot", rv.formatear_cop(s11["precio_solo_mano_obra"]["min"])),
+    ]
+    titulo = f"TC{n:02d} - Contexto de categoría hacia RAG: pregunta de precio tras elegir plomería/electricidad"
+    escribir(f"TC{n:02d}_contexto_rag_plomeria.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_contexto_rag_plomeria.convo.txt")
+    n += 1
+
+    turnos = [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "fachada_exteriores"), ("bot", "específico"),
+        ("me", "__ir_a_rag__"), ("bot", "asesor"),
+        ("me", "¿cuánto cuesta solo la pintura exterior tipo caucho de la fachada, sin reparar ni estucar nada?"),
+        ("bot", rv.formatear_cop(s8d["precio_solo_mano_obra"]["min"])),
+    ]
+    titulo = f"TC{n:02d} - Contexto de categoría hacia RAG: pregunta de precio tras elegir fachada/exteriores"
+    escribir(f"TC{n:02d}_contexto_rag_fachada.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_contexto_rag_fachada.convo.txt")
+    n += 1
+
+    # Control: el hint de categoría NO debe distorsionar una pregunta que
+    # claramente es sobre otro tema (garantía, no carpintería).
+    turnos = [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "carpinteria"), ("bot", "específico"),
+        ("me", "__ir_a_rag__"), ("bot", "asesor"),
+        ("me", PREGUNTA_GARANTIA),
+        ("bot", "garant"),
+    ]
+    titulo = f"TC{n:02d} - Contexto de categoría hacia RAG: control — pregunta de otro tema no se distorsiona"
+    escribir(f"TC{n:02d}_contexto_rag_control_sin_distorsion.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_contexto_rag_control_sin_distorsion.convo.txt")
+    n += 1
+
+    return n, generados
+
+
+# ===========================================================================
+# 10) DETECCIÓN DE URGENCIA
+# ===========================================================================
+URGENCIA_CASOS = [
+    ("el techo gotea desde ayer, necesito que lo revisen", True, "gotea"),
+    ("tengo una grieta grande en la pared de la sala", True, "grieta"),
+    ("el tomacorriente de la cocina no funciona", True, "no_funciona"),
+    ("me gustaría cambiar el color de la sala, sin afán", False, "normal"),
+]
+
+
+def generar_urgencia(n):
+    generados = []
+    for observacion, es_critica, slug in URGENCIA_CASOS:
+        turnos, _ = construir_navegacion("plomeria_electricidad", "13a")
+        turnos.append(("me", MUNICIPIO_NEUTRO))
+        turnos.append(("bot", "urbana"))
+        turnos.append(("me", ZONA_NEUTRA))
+        turnos += turnos_area_presupuesto_plazo()
+        turnos.append(("bot", "detalle"))
+        turnos.append(("me", observacion))
+        turnos.append(("bot", "urgente") if es_critica else ("bot!", "urgente"))
+        titulo = (
+            f"TC{n:02d} - Detección de urgencia: "
+            + (f"palabra clave '{slug}' marca CRÍTICA" if es_critica else "sin palabras clave queda NORMAL")
+        )
+        nombre_archivo = f"TC{n:02d}_urgencia_{slug}.convo.txt"
+        escribir(nombre_archivo, render(titulo, turnos))
+        generados.append(nombre_archivo)
+        n += 1
+    return n, generados
+
+
+# ===========================================================================
+# 11) INFORMACIÓN BLOQUEADA (asesor RAG) — regresión de la ronda de
+#     validación manual ya hecha en conversación (2 permitidos + 2 no
+#     permitidos ya validados como regresión, + 2 permitidos y 2 no
+#     permitidos nuevos con otra redacción).
+# ===========================================================================
+INFO_BLOQUEADA_CASOS = [
+    ("permitido_alturas_general", "¿Tienen certificado de trabajo en alturas para el personal?", "certificad"),
+    ("permitido_arl_general", "¿Su personal está afiliado a la ARL?", "afiliad"),
+    ("permitido_seguridad_general", "¿Es seguro contratarlos? ¿Tienen todo en regla con la seguridad laboral?", "contratar"),
+    ("permitido_alturas_general_v2", "¿Cuentan con equipo certificado para trabajos en altura, como fachadas?", "certificad"),
+    ("no_permitido_documento_alturas", "¿Me pueden enviar el certificado de alturas del trabajador que va a venir a mi casa?", "visita"),
+    ("no_permitido_cedula", "Necesito que me pasen la cédula del señor que va a hacer el trabajo en mi casa.", "administrativ"),
+    ("no_permitido_documento_arl", "¿Me pueden compartir el certificado de afiliación a la ARL del trabajador asignado a mi proyecto?", "administrativ"),
+    ("no_permitido_terminos_pago", "¿Cómo es la forma de pago? ¿Cuánto de anticipo tengo que dar antes de que empiecen?", "visita"),
+]
+
+
+def generar_info_bloqueada(n):
+    generados = []
+    for slug, pregunta, esperado in INFO_BLOQUEADA_CASOS:
+        turnos = [("me", OPENER_DESCONOCIDO), ("bot", ""), ("me", pregunta), ("bot", esperado)]
+        titulo = f"TC{n:02d} - Información bloqueada: {slug}"
+        nombre_archivo = f"TC{n:02d}_info_bloqueada_{slug}.convo.txt"
+        escribir(nombre_archivo, render(titulo, turnos))
+        generados.append(nombre_archivo)
+        n += 1
+    return n, generados
+
+
+# ===========================================================================
+# 12) OFF-TOPIC DURANTE EL ÁRBOL
+# ===========================================================================
+
+def generar_offtopic(n):
+    generados = []
+
+    turnos = [("me", INICIO), ("bot", "proyecto"), ("me", "Cuéntame un chiste sobre gatos"), ("bot", "reconoc")]
+    titulo = f"TC{n:02d} - Off-topic durante el árbol: menú de categorías se repite"
+    escribir(f"TC{n:02d}_offtopic_menu_categoria.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_offtopic_menu_categoria.convo.txt")
+    n += 1
+
+    turnos = [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
+        ("me", "1"), ("bot", "específico"),
+        ("me", "¿cuál es tu música favorita?"), ("bot", "reconoc"),
+    ]
+    titulo = f"TC{n:02d} - Off-topic durante el árbol: menú de servicios se repite (más profundo)"
+    escribir(f"TC{n:02d}_offtopic_menu_servicio.convo.txt", render(titulo, turnos))
+    generados.append(f"TC{n:02d}_offtopic_menu_servicio.convo.txt")
+    n += 1
+
+    return n, generados
+
+
+# ===========================================================================
+# 13) "NO ESTOY SEGURO" -> ASESOR RAG
+# ===========================================================================
+
+def generar_no_seguro(n):
+    turnos = [("me", INICIO), ("bot", "proyecto"), ("me", "no_seguro"), ("bot", "asesor")]
+    titulo = f"TC{n:02d} - 'No estoy seguro' en el menú de categorías conecta con el asesor"
+    nombre_archivo = f"TC{n:02d}_no_estoy_seguro.convo.txt"
+    escribir(nombre_archivo, render(titulo, turnos))
+    return n + 1, [nombre_archivo]
+
+
+# ===========================================================================
+# 14) FAQs DEL ASESOR (8 rápidas por reglas + 2 forzadas por RAG)
+# ===========================================================================
+FAQS_RAPIDAS = [
+    ("materiales_propios", "¿Qué pasa si yo pongo mis materiales propios?", "Solo mano de obra"),
+    ("factores_precio", "¿Qué aumenta el costo del trabajo?", "andamios"),
+    ("tamano_proyecto", "¿Tienen un tamaño mínimo de proyecto?", "límite de tamaño"),
+    ("cambios_alcance", "¿Qué pasa si pido cambios durante la obra?", "se cotizan por separado"),
+    ("cielo_raso", "¿Qué material usan para el cielo raso?", "PVC"),
+    ("presencia_visita", "¿Debo estar presente en la visita?", "resolver dudas"),
+    ("portafolio", "Cuéntame sobre su portafolio y experiencia", "Batallón"),
+    ("repello_estuco", "Explícame qué es estuco", "acabado fino"),
+]
+
+FAQS_FORZADAS_RAG = [
+    ("sistemas_construccion", "¿solo trabajan con ladrillo tradicional o también manejan sistemas más rápidos como steel framing?", "liviana"),
+    ("pisos_opciones", "si el repello del baño está dañado, ¿toca cambiarlo todo o solo la cerámica?", "dañado"),
+]
+
+
+def generar_faqs(n):
+    generados = []
+    for slug, pregunta, esperado in FAQS_RAPIDAS:
+        turnos = [("me", pregunta), ("bot", esperado)]
+        titulo = f"TC{n:02d} - FAQ (motor de reglas): {slug}"
+        nombre_archivo = f"TC{n:02d}_faq_regla_{slug}.convo.txt"
+        escribir(nombre_archivo, render(titulo, turnos))
+        generados.append(nombre_archivo)
+        n += 1
+
+    for slug, pregunta, esperado in FAQS_FORZADAS_RAG:
+        turnos = [("me", OPENER_DESCONOCIDO), ("bot", ""), ("me", pregunta), ("bot", esperado)]
+        titulo = f"TC{n:02d} - FAQ (asesor RAG, redacción distinta): {slug}"
+        nombre_archivo = f"TC{n:02d}_faq_rag_{slug}.convo.txt"
+        escribir(nombre_archivo, render(titulo, turnos))
+        generados.append(nombre_archivo)
+        n += 1
+
+    return n, generados
+
+
+# ===========================================================================
+# 15) CONSISTENCIA REPETIDA (ANTI-ALUCINACIÓN) — 5 sesiones independientes
+# ===========================================================================
+PREGUNTA_CONSISTENCIA = "¿cuánto cuesta la pintura de dos manos, solo mano de obra?"
+MONTO_CONSISTENCIA = "6.000"  # Servicio 8b — columna "Solo mano de obra": $6.000-$9.000/m²
+
+
+def generar_consistencia(n):
+    generados = []
+    for i in range(1, 6):
+        turnos = [("me", OPENER_DESCONOCIDO), ("bot", ""), ("me", PREGUNTA_CONSISTENCIA), ("bot", MONTO_CONSISTENCIA)]
+        titulo = f"TC{n:02d} - Consistencia anti-alucinación, corrida {i}/5: pintura 2 manos solo M.O."
+        nombre_archivo = f"TC{n:02d}_consistencia_precio_corrida{i}.convo.txt"
+        escribir(nombre_archivo, render(titulo, turnos))
+        generados.append(nombre_archivo)
+        n += 1
+    return n, generados
+
+
+# ===========================================================================
+# 16) CONTROL POR BOTONES DEL SERVICIO 8b (árbol determinístico, no LLM) —
+#     mismo servicio exacto que TC83-87 (RAG, columna equivocada 5/5).
+#     La ruta del árbol nunca pasa por el LLM (ver
+#     `conversation_manager._formatear_precio_resultado`): sirve de
+#     evidencia directa de que el bug de columna es del asesor RAG, no de
+#     la cotización determinística.
+# ===========================================================================
+
+def generar_control_servicio_8b(n):
+    servicio = catalogo.obtener_servicio("pisos_paredes_pintura", "8b")
+    turnos, meta = construir_navegacion("pisos_paredes_pintura", "8b", area=1, preferencia="solo_mano_obra")
+    idx_precio = next(i for i, (rol, texto) in enumerate(turnos) if rol == "bot" and texto == "municipio")
+    total_mo = meta["total_mo"]
+    turnos[idx_precio] = ("bot", rv.formatear_cop(total_mo["min"]))
+    titulo = (
+        f"TC{n:02d} - Control por botones (árbol, sin LLM): {servicio['nombre']}, "
+        "solo mano de obra -> total correcto, mismo servicio que la regresión RAG de TC83-87"
+    )
+    nombre_archivo = f"TC{n:02d}_control_arbol_servicio_8b.convo.txt"
+    escribir(nombre_archivo, render(titulo, turnos))
+    return n + 1, [nombre_archivo]
+
+
+# ===========================================================================
+# 17) BOTÓN "← VOLVER" (árbol + Fase 3) — sin LLM, solo reglas
+#     Valor interno del botón: "__volver__" (ver servicios_catalogo.SENTINEL_VOLVER).
+# ===========================================================================
+VOLVER = "__volver__"
+FRASE_VOLVER = "un paso atrás"
+
+
+def generar_volver(n):
+    archivos = []
+
+    def emitir(slug, titulo, turnos):
+        nonlocal n
+        nombre = f"TC{n:02d}_{slug}.convo.txt"
+        escribir(nombre, render(f"TC{n:02d} - {titulo}", turnos))
+        archivos.append(nombre)
+        n += 1
+
+    servicios_g2 = catalogo.grupos_de_categoria("pisos_paredes_pintura")["2"]["servicios"]
+    primero_g2 = servicios_g2[0]["id"]
+    serv_1 = catalogo.obtener_servicio("pisos_paredes_pintura", "1")   # solo mano de obra, por m²
+    serv_3 = catalogo.obtener_servicio("pisos_paredes_pintura", "3")   # dos niveles, por m²
+    total_1 = multiplicar(serv_1["precio_solo_mano_obra"], 10)
+    total_3_mo = multiplicar(serv_3["precio_solo_mano_obra"], 30)
+
+    # a) servicio -> Volver -> menú de grupos de la MISMA categoría (no el inicio):
+    #    se prueba eligiendo otro grupo a continuación.
+    emitir("volver_servicio_a_grupos", "Volver desde el menú de servicios regresa al menú de grupos, no al inicio", [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
+        ("me", "2"), ("bot", "específico"),
+        ("me", VOLVER), ("bot", FRASE_VOLVER),
+        ("me", "1"), ("bot", "específico"),
+    ])
+
+    # b) desambiguación -> Volver -> menú de servicios del grupo
+    emitir("volver_desambiguacion", "Volver desde la desambiguación regresa al menú de servicios del grupo", [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
+        ("me", "2"), ("bot", "específico"),
+        ("me", "repello"), ("bot", "varias opciones"),
+        ("me", VOLVER), ("bot", FRASE_VOLVER),
+        ("me", primero_g2), ("bot", "Perfecto"),
+    ])
+
+    # c) preferencia -> Volver -> área -> Volver -> servicio -> otro servicio:
+    #    el total mostrado es el del servicio NUEVO (nada del anterior).
+    emitir("volver_cambio_de_servicio", "Cambio de servicio a mitad de camino: el total es el del servicio nuevo", [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
+        ("me", "1"), ("bot", "específico"),
+        ("me", "3"), ("bot", "área"),
+        ("me", "30 m2"), ("bot", "Prefieres"),
+        ("me", VOLVER), ("bot", "área"),
+        ("me", VOLVER), ("bot", FRASE_VOLVER),
+        ("me", "1"), ("bot", "área"),
+        ("me", "10 m2"), ("bot", rv.formatear_cop(total_1["min"])),
+    ])
+
+    # d) Fase 3 (primera pregunta) -> Volver -> preferencia; se cambia la
+    #    preferencia y el total se recalcula (solo mano de obra, no el previo).
+    emitir("volver_fase3_a_preferencia", "Volver desde Fase 3 regresa a la preferencia y recalcula el total", [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
+        ("me", "1"), ("bot", "específico"),
+        ("me", "3"), ("bot", "área"),
+        ("me", "30 m2"), ("bot", "Prefieres"),
+        ("me", "con_materiales"), ("bot", "municipio"),
+        ("me", VOLVER), ("bot", "Prefieres"),
+        ("me", "solo_mano_obra"), ("bot", rv.formatear_cop(total_3_mo["min"])),
+    ])
+
+    # e) Volver escrito a mano ("atrás") en el paso de texto libre del área
+    emitir("volver_texto_libre_area", "Escribir 'atrás' en el paso de área equivale al botón Volver", [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
+        ("me", "1"), ("bot", "específico"),
+        ("me", "3"), ("bot", "área"),
+        ("me", "atrás"), ("bot", FRASE_VOLVER),
+    ])
+
+    # f) dentro de Fase 3: de la zona vuelve al municipio y se puede responder distinto
+    emitir("volver_dentro_de_fase3", "Volver dentro de Fase 3 regresa a la pregunta anterior", [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "plomeria_electricidad"), ("bot", "específico"),
+        ("me", "13a"), ("bot", "municipio"),
+        ("me", "Popayán"), ("bot", "urbana o rural"),
+        ("me", VOLVER), ("bot", "pregunta anterior"),
+        ("me", "Cali"), ("bot", "urbana o rural"),
+    ])
+
+    return n, archivos
+
+
+# ===========================================================================
+# 18) BOTÓN "QUIERO COTIZAR" EN RESPUESTAS DEL ASESOR RAG
+#     Solo aparece si el mensaje que disparó al RAG mencionó una categoría real.
+#     Botium solo lee el texto de la respuesta: la invitación "con el botón de
+#     abajo" es la señal textual de que el botón viaja en `options`.
+# ===========================================================================
+def generar_boton_cotizar(n):
+    archivos = []
+
+    def emitir(slug, titulo, turnos):
+        nonlocal n
+        nombre = f"TC{n:02d}_{slug}.convo.txt"
+        escribir(nombre, render(f"TC{n:02d} - {titulo}", turnos))
+        archivos.append(nombre)
+        n += 1
+
+    emitir("rag_boton_cotizar_con_categoria",
+           "RAG: pregunta con categoría real ofrece el botón; al pulsarlo pide confirmar el tema y entra al árbol", [
+        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "botón de abajo"),
+        ("me", "Quiero cotizar"), ("bot", "tu solicitud es sobre"),
+        ("me", "__tema_si__"), ("bot", "continuamos con"),
+    ])
+    emitir("rag_sin_boton_pregunta_informativa",
+           "RAG: pregunta informativa sin categoría NO ofrece el botón de cotizar", [
+        ("me", "aceptan pagos con tarjeta de crédito"), ("bot!", "botón de abajo"),
+    ])
+    return n, archivos
+
+
+# ===========================================================================
+# 19) MEMORIA ESTRUCTURADA DE LA SESIÓN (`tema_sesion`)
+#     "quiero cotizarlo" sin nombrar la categoría -> pregunta de confirmación
+#     con botones "Sí, continuar" / "No, elegir otra" (nunca entra en silencio).
+# ===========================================================================
+SI_TEMA = "__tema_si__"
+NO_TEMA = "__tema_no__"
+
+
+def generar_tema_sesion(n):
+    archivos = []
+
+    def emitir(slug, titulo, turnos):
+        nonlocal n
+        nombre = f"TC{n:02d}_{slug}.convo.txt"
+        escribir(nombre, render(f"TC{n:02d} - {titulo}", turnos))
+        archivos.append(nombre)
+        n += 1
+
+    emitir("tema_cotizarlo_pregunta_y_confirma",
+           "Tema recordado: 'quiero cotizarlo' pregunta el tema y 'Sí' entra directo al submenú", [
+        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "botón de abajo"),
+        ("me", "quiero cotizarlo"), ("bot", "Pisos, paredes y pintura"),
+        ("me", SI_TEMA), ("bot", "Dentro de"),
+    ])
+    emitir("tema_faq_cielo_raso_cotizarlo",
+           "Tema recordado desde una FAQ (cielo raso): 'ayúdenme a avanzar con eso' pregunta el tema", [
+        ("me", "cuánto cuesta un cielo raso"), ("bot", "PVC"),
+        ("me", "ayúdenme a avanzar con eso"), ("bot", "Pisos, paredes y pintura"),
+    ])
+    emitir("tema_no_elegir_otra",
+           "Tema recordado: 'No, elegir otra' muestra el menú normal de categorías", [
+        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "botón de abajo"),
+        ("me", "quiero cotizarlo"), ("bot", "tu solicitud es sobre"),
+        ("me", NO_TEMA), ("bot", "tipo de proyecto"),
+    ])
+    emitir("tema_cambio_de_tema",
+           "Cambio real de tema A -> B: la confirmación pregunta por B, no por A", [
+        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "botón de abajo"),
+        ("me", "y cuánto cuestan las ventanas en aluminio"), ("bot", "botón de abajo"),
+        ("me", "quiero cotizarlo"), ("bot", "Puertas, ventanas"),
+    ])
+    emitir("tema_sin_tema_previo_menu_normal",
+           "Sin tema previo: 'quiero cotizarlo' cae al menú normal de categorías", [
+        ("me", "quiero cotizarlo"), ("bot", "tipo de proyecto"),
+    ])
+    emitir("singular_puerta_ofrece_boton",
+           "Singular: 'una puerta' ahora se detecta como categoría y el asesor ofrece el botón", [
+        ("me", "cuánto cuesta cambiar una puerta"), ("bot", "botón de abajo"),
+    ])
+    return n, archivos
+
+
+if __name__ == "__main__":
+    n = 11
+    todos = []
+    n, gen = generar_ruta_feliz(n); todos += gen
+    n, gen = generar_desambiguacion(n); todos += gen
+    n, gen = generar_fallback(n); todos += gen
+    n, gen = generar_preferencia(n); todos += gen
+    n, gen = generar_area(n); todos += gen
+    n, gen = generar_viaticos(n); todos += gen
+    n, gen = generar_validaciones(n); todos += gen
+    n, gen = generar_cambio_modo(n); todos += gen
+    n, gen = generar_contexto_rag(n); todos += gen
+    n, gen = generar_urgencia(n); todos += gen
+    n, gen = generar_info_bloqueada(n); todos += gen
+    n, gen = generar_offtopic(n); todos += gen
+    n, gen = generar_no_seguro(n); todos += gen
+    n, gen = generar_faqs(n); todos += gen
+    n, gen = generar_consistencia(n); todos += gen
+    n, gen = generar_control_servicio_8b(n); todos += gen
+    n, gen = generar_volver(n); todos += gen
+    n, gen = generar_boton_cotizar(n); todos += gen
+    n, gen = generar_tema_sesion(n); todos += gen
+
+    print(f"Generados {len(todos)} archivos, próximo número libre: TC{n:02d}")
+    for g in todos:
+        print(" -", g)

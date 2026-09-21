@@ -1,0 +1,9 @@
+# Dependencias para evaluación RAGAS
+# Instalar en el venv de chatbot_p8:
+#   pip install -r requirements_ragas.txt
+
+ragas>=0.2.0
+langchain-ollama>=0.2.0
+langchain-huggingface>=0.0.3
+sentence-transformers>=2.7.0
+pandas>=2.0.0

@@ -1,0 +1,13 @@
+TC65 - Información bloqueada: permitido_alturas_general_v2
+
+#me
+cuéntame algo curioso sobre la construcción en Colombia
+
+#bot
+
+
+#me
+¿Cuentan con equipo certificado para trabajos en altura, como fachadas?
+
+#bot
+certificad

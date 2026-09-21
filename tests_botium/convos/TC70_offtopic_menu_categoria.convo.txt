@@ -1,0 +1,13 @@
+TC70 - Off-topic durante el árbol: menú de categorías se repite
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+Cuéntame un chiste sobre gatos
+
+#bot
+reconoc

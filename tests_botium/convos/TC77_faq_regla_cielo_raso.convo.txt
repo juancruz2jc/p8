@@ -1,0 +1,7 @@
+TC77 - FAQ (motor de reglas): cielo_raso
+
+#me
+¿Qué material usan para el cielo raso?
+
+#bot
+PVC

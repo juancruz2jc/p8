@@ -1,0 +1,30 @@
+{
+  "botium": {
+    "Capabilities": {
+      "PROJECTNAME": "chatbot-p8-evaluacion",
+      "CONTAINERMODE": "simplerest",
+
+      "SIMPLEREST_URL": "http://localhost:8000/chatbot/api/mensaje/",
+      "SIMPLEREST_METHOD": "POST",
+
+      "SIMPLEREST_HEADERS_TEMPLATE": {
+        "Content-Type": "application/json"
+      },
+
+      "SIMPLEREST_INIT_CONTEXT": {
+        "session_id": ""
+      },
+
+      "SIMPLEREST_BODY_TEMPLATE": {
+        "message": "{{{msg.messageText}}}",
+        "session_id": "{{context.session_id}}"
+      },
+
+      "SIMPLEREST_RESPONSE_JSONPATH": "$.reply",
+
+      "SIMPLEREST_TIMEOUT": 90000,
+      "WAITFORBOTTIMEOUT": 90000,
+      "SCRIPTING_MATCHING_MODE": "includeIgnoreCase"
+    }
+  }
+}

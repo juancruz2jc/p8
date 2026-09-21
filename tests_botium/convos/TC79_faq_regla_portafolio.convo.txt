@@ -1,0 +1,7 @@
+TC79 - FAQ (motor de reglas): portafolio
+
+#me
+Cuéntame sobre su portafolio y experiencia
+
+#bot
+Batallón

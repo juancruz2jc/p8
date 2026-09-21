@@ -1,0 +1,13 @@
+TC68 - Información bloqueada: no_permitido_documento_arl
+
+#me
+cuéntame algo curioso sobre la construcción en Colombia
+
+#bot
+
+
+#me
+¿Me pueden compartir el certificado de afiliación a la ARL del trabajador asignado a mi proyecto?
+
+#bot
+administrativ

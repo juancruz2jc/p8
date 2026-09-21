@@ -1,0 +1,13 @@
+TC83 - Consistencia anti-alucinación, corrida 1/5: pintura 2 manos solo M.O.
+
+#me
+cuéntame algo curioso sobre la construcción en Colombia
+
+#bot
+
+
+#me
+¿cuánto cuesta la pintura de dos manos, solo mano de obra?
+
+#bot
+6.000

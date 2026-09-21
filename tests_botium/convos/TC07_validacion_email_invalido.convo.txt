@@ -1,0 +1,79 @@
+TC07 - Email invalido es rechazado y solicita reingreso
+
+#me
+Quiero solicitar una cotización
+
+#bot
+proyecto
+
+#me
+construccion_nueva
+
+#bot
+necesitas
+
+#me
+terreno
+
+#bot
+específico
+
+#me
+1
+
+#bot
+Perfecto
+
+#me
+200 m2
+
+#bot
+Prefieres
+
+#me
+solo_mano_obra
+
+#bot
+municipio
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+Sin observaciones
+
+#bot
+nombre
+
+#me
+Ana Martínez
+
+#bot
+celular
+
+#me
+3109876543
+
+#bot
+correo
+
+#me
+esto-no-es-un-email
+
+#bot
+correo

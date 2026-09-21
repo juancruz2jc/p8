@@ -1,0 +1,7 @@
+TC96 - RAG: pregunta informativa sin categoría NO ofrece el botón de cotizar
+
+#me
+aceptan pagos con tarjeta de crédito
+
+#bot
+!botón de abajo

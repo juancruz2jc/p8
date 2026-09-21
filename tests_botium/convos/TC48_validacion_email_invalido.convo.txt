@@ -1,0 +1,67 @@
+TC48 - Validación Fase 3: email inválido pide reingreso
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+plomeria_electricidad
+
+#bot
+específico
+
+#me
+13a
+
+#bot
+municipio
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+aproximada del proyecto
+
+#me
+60 m2
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+no
+
+#bot
+nombre
+
+#me
+Ana Martínez
+
+#bot
+celular
+
+#me
+3109876543
+
+#bot
+correo
+
+#me
+esto-no-es-un-email
+
+#bot
+correo

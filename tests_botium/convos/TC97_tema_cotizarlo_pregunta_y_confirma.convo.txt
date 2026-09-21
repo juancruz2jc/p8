@@ -1,0 +1,19 @@
+TC97 - Tema recordado: 'quiero cotizarlo' pregunta el tema y 'Sí' entra directo al submenú
+
+#me
+cuánto cuesta cambiar la cerámica de un baño
+
+#bot
+botón de abajo
+
+#me
+quiero cotizarlo
+
+#bot
+Pisos, paredes y pintura
+
+#me
+__tema_si__
+
+#bot
+Dentro de

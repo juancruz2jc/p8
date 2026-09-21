@@ -1,0 +1,37 @@
+TC94 - Volver dentro de Fase 3 regresa a la pregunta anterior
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+plomeria_electricidad
+
+#bot
+específico
+
+#me
+13a
+
+#bot
+municipio
+
+#me
+Popayán
+
+#bot
+urbana o rural
+
+#me
+__volver__
+
+#bot
+pregunta anterior
+
+#me
+Cali
+
+#bot
+urbana o rural

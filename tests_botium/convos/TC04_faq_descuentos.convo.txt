@@ -1,0 +1,7 @@
+TC04 - FAQ politica de precios sin descuentos
+
+#me
+¿Hacen descuentos en el precio?
+
+#bot
+definitivo

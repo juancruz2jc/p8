@@ -1,0 +1,37 @@
+TC88 - Control por botones (árbol, sin LLM): Pintura — 2ª mano (acumulado), solo mano de obra -> total correcto, mismo servicio que la regresión RAG de TC83-87
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+pisos_paredes_pintura
+
+#bot
+ajusta
+
+#me
+3
+
+#bot
+específico
+
+#me
+8b
+
+#bot
+Perfecto
+
+#me
+1
+
+#bot
+Prefieres
+
+#me
+solo_mano_obra
+
+#bot
+$6.000

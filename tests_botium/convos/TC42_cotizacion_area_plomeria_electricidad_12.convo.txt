@@ -1,0 +1,73 @@
+TC42 - Cotización por ml: Cambio de tubería de aguas negras/residuales
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+plomeria_electricidad
+
+#bot
+específico
+
+#me
+12
+
+#bot
+Perfecto
+
+#me
+15
+
+#bot
+Prefieres
+
+#me
+solo_mano_obra
+
+#bot
+$330.000
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+No tengo observaciones adicionales
+
+#bot
+nombre
+
+#me
+Carlos Ramírez
+
+#bot
+celular
+
+#me
+3001234567
+
+#bot
+correo
+
+#me
+carlos@correo.com
+
+#bot
+solicitud

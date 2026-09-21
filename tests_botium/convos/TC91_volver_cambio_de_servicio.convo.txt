@@ -1,0 +1,55 @@
+TC91 - Cambio de servicio a mitad de camino: el total es el del servicio nuevo
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+pisos_paredes_pintura
+
+#bot
+ajusta
+
+#me
+1
+
+#bot
+específico
+
+#me
+3
+
+#bot
+área
+
+#me
+30 m2
+
+#bot
+Prefieres
+
+#me
+__volver__
+
+#bot
+área
+
+#me
+__volver__
+
+#bot
+un paso atrás
+
+#me
+1
+
+#bot
+área
+
+#me
+10 m2
+
+#bot
+$80.000

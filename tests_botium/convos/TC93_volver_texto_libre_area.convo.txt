@@ -1,0 +1,31 @@
+TC93 - Escribir 'atrás' en el paso de área equivale al botón Volver
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+pisos_paredes_pintura
+
+#bot
+ajusta
+
+#me
+1
+
+#bot
+específico
+
+#me
+3
+
+#bot
+área
+
+#me
+atrás
+
+#bot
+un paso atrás

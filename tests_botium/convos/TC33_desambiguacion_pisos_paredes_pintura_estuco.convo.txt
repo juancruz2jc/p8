@@ -1,0 +1,31 @@
+TC33 - Desambiguación Fase 2: 'estuco' en pisos_paredes_pintura calza con varios servicios
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+pisos_paredes_pintura
+
+#bot
+ajusta
+
+#me
+2
+
+#bot
+específico
+
+#me
+estuco
+
+#bot
+varias opciones
+
+#me
+7a
+
+#bot
+Perfecto

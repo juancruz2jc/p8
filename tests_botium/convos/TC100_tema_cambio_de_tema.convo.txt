@@ -1,0 +1,19 @@
+TC100 - Cambio real de tema A -> B: la confirmación pregunta por B, no por A
+
+#me
+cuánto cuesta cambiar la cerámica de un baño
+
+#bot
+botón de abajo
+
+#me
+y cuánto cuestan las ventanas en aluminio
+
+#bot
+botón de abajo
+
+#me
+quiero cotizarlo
+
+#bot
+Puertas, ventanas

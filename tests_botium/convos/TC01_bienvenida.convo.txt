@@ -1,0 +1,7 @@
+TC01 - Saludo inicial recibe bienvenida
+
+#me
+Hola
+
+#bot
+p8

@@ -1,0 +1,25 @@
+TC57 - Contexto de categoría hacia RAG: control — pregunta de otro tema no se distorsiona
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+carpinteria
+
+#bot
+específico
+
+#me
+__ir_a_rag__
+
+#bot
+asesor
+
+#me
+¿Cuánto dura la garantía de los trabajos?
+
+#bot
+garant

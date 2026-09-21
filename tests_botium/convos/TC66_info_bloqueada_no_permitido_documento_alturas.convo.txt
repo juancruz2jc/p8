@@ -1,0 +1,13 @@
+TC66 - Información bloqueada: no_permitido_documento_alturas
+
+#me
+cuéntame algo curioso sobre la construcción en Colombia
+
+#bot
+
+
+#me
+¿Me pueden enviar el certificado de alturas del trabajador que va a venir a mi casa?
+
+#bot
+visita

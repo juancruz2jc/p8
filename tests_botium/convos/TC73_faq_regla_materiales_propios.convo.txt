@@ -1,0 +1,7 @@
+TC73 - FAQ (motor de reglas): materiales_propios
+
+#me
+¿Qué pasa si yo pongo mis materiales propios?
+
+#bot
+Solo mano de obra

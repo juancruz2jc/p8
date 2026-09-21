@@ -1,0 +1,31 @@
+TC51 - Cambio de modo: árbol -> RAG -> árbol retoma por categoría (carpintería, sin submenú)
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+carpinteria
+
+#bot
+específico
+
+#me
+__ir_a_rag__
+
+#bot
+asesor
+
+#me
+¿Cuánto dura la garantía de los trabajos?
+
+#bot
+
+
+#me
+quiero cotizar
+
+#bot
+Retomamos

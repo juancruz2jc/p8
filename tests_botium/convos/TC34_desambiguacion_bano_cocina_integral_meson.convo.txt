@@ -1,0 +1,25 @@
+TC34 - Desambiguación Fase 2: 'meson' en bano_cocina_integral calza con varios servicios
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+bano_cocina_integral
+
+#bot
+específico
+
+#me
+meson
+
+#bot
+varias opciones
+
+#me
+24b
+
+#bot
+Perfecto

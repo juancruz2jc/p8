@@ -1,0 +1,13 @@
+TC81 - FAQ (asesor RAG, redacción distinta): sistemas_construccion
+
+#me
+cuéntame algo curioso sobre la construcción en Colombia
+
+#bot
+
+
+#me
+¿solo trabajan con ladrillo tradicional o también manejan sistemas más rápidos como steel framing?
+
+#bot
+liviana

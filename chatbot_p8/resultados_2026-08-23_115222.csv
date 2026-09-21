@@ -1,0 +1,300 @@
+﻿pregunta,respuesta_obtenida,referencia,contexto_1,contexto_2,faithfulness,answer_relevancy,context_precision,context_recall
+¿Cuánto cuesta el cambio de cerámica sobre repello en buen estado?,"El cambio de cerámica sobre repello en buen estado cuesta entre $55.000 y $80.000 por m². Este precio incluye la mano de obra y los materiales necesarios, que en este caso son cerámica económica/media y pegante. Si necesitas una cotización más precisa, te recomendamos programar una visita de inspección gratuita.","El cambio de cerámica sobre repello en buen estado (Servicio 2), que es la opción más económica cuando el sustrato no necesita reposición, cuesta entre $25.000 y $35.000 pesos colombianos por metro cuadrado solo en mano de obra, o entre $55.000 y $80.000 por metro cuadrado incluyendo mano de obra y materiales.","Servicio 2: Cambio de cerámica sobre repello en buen estado
+- Tipo de cobro: m²
+- Solo mano de obra: $25.000 – $35.000
+- Mano de obra + materiales: $55.000 – $80.000
+- Observaciones: El total incluye cerámica económica/media y pegante. Sube con cerámica de mayor gama.","Servicio 18: Piso antideslizante (cerámica/porcelanato tratado)
+- Tipo de cobro: m²
+- Solo mano de obra: $30.000 – $45.000
+- Mano de obra + materiales: $60.000 – $95.000
+- Observaciones: Sobrecosto por certificación de coeficiente de fricción.",0.75,0.0,0.999999999975,1.0
+¿Cuánto vale instalar cerámica desde cero incluyendo primario y repello?,"El servicio de instalación de cerámica desde cero, incluyendo primario y repello, se encuentra dentro del rango de **$110.000 – $150.000 por m²**. Este precio incluye tanto la mano de obra como los materiales necesarios para el cambio de cerámica. Recuerda que este es un precio de referencia y que el valor final se confirma tras la visita de inspección gratuita.","La construcción desde cero con primario, repello y cerámica (Servicio 4) es la opción más completa y costosa, con un precio de $60.000 a $80.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $110.000 a $150.000 por metro cuadrado incluyendo mano de obra y materiales.","Servicio 4: Construcción desde cero (primario + repello + cerámica)
+- Tipo de cobro: m²
+- Solo mano de obra: $60.000 – $80.000
+- Mano de obra + materiales: $110.000 – $150.000
+- Observaciones: El proceso más completo; mayor costo y duración.
+
+
+2. PAREDES — DEMOLICIÓN, REPELLO Y ESTUCO
+------------------------------------------------------------","Servicio 19: Piso en concreto pulido / endurecido
+- Tipo de cobro: m²
+- Solo mano de obra: $25.000 – $45.000
+- Mano de obra + materiales: $45.000 – $90.000
+- Observaciones: Depende de si se aplica endurecedor químico.
+
+
+7. DRYWALL, SUPERBOARD Y DIVISIONES LIVIANAS
+------------------------------------------------------------",0.5,0.6310321805440909,0.7499999999625,1.0
+¿Cuánto cuesta el estuco doble mano?,"El estuco doble mano (acabado premium) cuesta entre $18.000 y $26.000 por m², que incluye tanto la mano de obra como los materiales. Este servicio implica la aplicación de dos manos de estuco para obtener una superficie más lisa y uniforme, incluyendo el lijado final entre manos.","El estuco doble mano (Servicio 7b), que es el acabado premium con lijado entre manos, tiene un precio de $12.000 a $17.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $18.000 a $26.000 por metro cuadrado incluyendo mano de obra y materiales.","Servicio 7b: Estuco doble mano (acabado premium)
+- Tipo de cobro: m²
+- Solo mano de obra: $12.000 – $17.000
+- Mano de obra + materiales: $18.000 – $26.000
+- Observaciones: Incluye lijado entre manos.","SERVICIO 7b: ESTUCO DOBLE MANO (ACABADO PREMIUM)
+Se aplican dos manos de estuco para obtener una superficie más lisa y uniforme. Requiere lijado entre manos.
+Incluye:
+- Preparación y limpieza del repello.
+- Primera mano de estuco.
+- Tiempo de secado.
+- Segunda mano de estuco.
+- Lijado final para dejar la superficie lista para pintura o acabado decorativo.
+El doble estuco es indispensable si se desea un acabado tipo periciano o bocallana sin pintura.
+
+TIPOS DE MATERIAL DE ESTUCO
+
+Estuco en polvo: se mezcla en obra con agua. Es la opción más económica y la más utilizada en obras de construcción general.
+
+Estuco acrílico (preparado): viene listo para aplicar. Ofrece mayor flexibilidad, adherencia y resistencia a la humedad. De mayor costo pero mejor acabado.",1.0,0.801736613210419,0.99999999995,1.0
+¿Qué precio tiene el cielo raso en PVC instalado?,"El precio del cielo raso en PVC instalado varía según el tipo de cobro:
+
+- Solo mano de obra: $15.000 – $22.000 por m²
+- Mano de obra + materiales: $35.000 – $50.000 por m²
+
+Este servicio es ideal para baños y zonas húmedas. Para una cotización exacta, te recomendamos programar una visita de inspección gratuita.","El cielo raso en PVC (Servicio 10a), ideal para baños y zonas húmedas, cuesta entre $15.000 y $22.000 pesos colombianos por metro cuadrado solo en mano de obra, o entre $35.000 y $50.000 por metro cuadrado incluyendo mano de obra y materiales.","Servicio 16: Piso vinílico (PVC)
+- Tipo de cobro: m²
+- Solo mano de obra: $20.000 – $30.000
+- Mano de obra + materiales: $50.000 – $75.000
+- Observaciones: Requiere sustrato muy nivelado.","Servicio 26b: Instalación/cambio de ventana en PVC
+- Tipo de cobro: m²
+- Solo mano de obra: $60.000 – $90.000
+- Mano de obra + materiales: $250.000 – $400.000
+- Observaciones: Mejor aislamiento térmico/acústico que el aluminio.",0.6,0.8538234836780062,0.3333333333,1.0
+¿Cuánto cuesta demoler una pared?,"La demolición de paredes cuesta entre $18.000 y $28.000 por metro cuadrado. Este precio incluye solo la mano de obra. Si necesitas que incluyamos los materiales, por favor solicita una visita de inspección gratuita para obtener un costo exacto. Ten en cuenta que muros de carga o de gran espesor pueden tener un costo superior.","La demolición de paredes (Servicio 5) tiene un precio de $18.000 a $28.000 pesos colombianos por metro cuadrado, solo en mano de obra (no aplica material porque es demolición). Muros de carga o de gran espesor pueden costar más.","Servicio 5: Demolición de paredes
+- Tipo de cobro: m²
+- Solo mano de obra: $18.000 – $28.000
+- Mano de obra + materiales: N/A (no aplica material, es demolición)
+- Observaciones: Muros de carga o de gran espesor pueden costar más.","Servicio 18: Muros de contención
+- Tipo de cobro: m² de muro
+- Solo mano de obra: $80.000 – $120.000
+- Mano de obra + materiales: $220.000 – $350.000
+- Observaciones: Depende de la altura a contener, el tipo de suelo y el sistema (concreto armado o mampostería confinada). Requiere diseño estructural.",0.75,0.0,0.8333333332916666,1.0
+"¿Cuánto vale la cimentación tradicional con zapatas, solo mano de obra?","La cimentación tradicional con zapatas, solo mano de obra, cuesta entre $70.000 y $100.000 por m² de área construida. Recuerda que este precio es una referencia y que el valor final se confirma tras la visita de inspección gratuita.","La cimentación tradicional con zapatas, columnas y vigas de amarre (Servicio 4 de construcción), solo en mano de obra sin incluir materiales, cuesta entre $70.000 y $100.000 pesos colombianos por metro cuadrado de área construida.","Servicio 4: Cimentación tradicional (zapatas, columnas y vigas de amarre)
+- Tipo de cobro: m² de área construida
+- Solo mano de obra: $70.000 – $100.000
+- Mano de obra + materiales: $180.000 – $260.000
+- Observaciones: Incluye excavación, armado de acero, formaleta, vaciado y curado. Depende del diseño estructural y tipo de suelo.","Servicio 14: Piso en porcelanato
+- Tipo de cobro: m²
+- Solo mano de obra: $35.000 – $50.000
+- Mano de obra + materiales: $70.000 – $100.000
+- Observaciones: Incluye nivelación de sustrato y crucetas niveladoras.",0.3333333333333333,0.0,0.9999999999,1.0
+"¿Qué precio tiene la pintura de tres manos en vinilo, solo mano de obra?","El precio de la pintura con tres manos en vinilo, solo mano de obra, está entre $16.000 y $21.500 por m². Este rango se obtiene sumando el precio de la primera y segunda mano (que ronda $9.000 - $13.000 por m²) y el de la tercera mano (que adiciona $3.000 - $4.500 por m²). Para un cálculo exacto, te recomendamos programar una visita de inspección gratuita.","La pintura de tres manos o más (Servicio 8c), acumulado y solo en mano de obra, tiene un precio de $9.000 a $13.000 pesos colombianos por metro cuadrado.","SERVICIO 7a: ESTUCO SENCILLO (UNA MANO)
+Aplicación de una sola mano de estuco sobre el repello. Es el acabado mínimo necesario para pintar.
+Incluye:
+- Preparación y limpieza del repello.
+- Aplicación de una mano de estuco (en polvo o acrílico, según elección).
+- Método: con llana o codal, según el nivel de acabado requerido.
+- Secado y entrega.
+Con una sola mano de estuco la superficie puede quedar con pequeñas imperfecciones visibles.","Servicio 8c: Pintura — 3.ª mano o más (acumulado)
+- Tipo de cobro: m²
+- Solo mano de obra: $9.000 – $13.000
+- Mano de obra + materiales: $13.000 – $18.000
+- Observaciones: Cada mano adicional: +$3.000–$4.500 (solo M.O.) / +$4.000–$6.000 (total) por m².",0.3333333333333333,0.898171742186169,0.49999999995,1.0
+¿Cuánto cuesta instalar cielo raso en Superboard o fibrocemento?,El precio del cielo raso en Superboard (fibrocemento) se encuentra en el rango de **$55.000 – $75.000 por m²**. Este precio incluye tanto la mano de obra como los materiales necesarios. Recuerda que este es un precio de referencia y que el valor final se confirma tras la visita de inspección gratuita.,"El cielo raso en superboard o fibrocemento (Servicio 10c), resistente a humedad y fuego, cuesta entre $20.000 y $28.000 pesos colombianos por metro cuadrado solo en mano de obra, o entre $55.000 y $75.000 por metro cuadrado incluyendo mano de obra y materiales.","Servicio 10c: Cielo raso en superboard (fibrocemento)
+- Tipo de cobro: m²
+- Solo mano de obra: $20.000 – $28.000
+- Mano de obra + materiales: $55.000 – $75.000
+- Observaciones: Resistente a humedad y fuego.","Servicio 21: Muros en superboard (fibrocemento)
+- Tipo de cobro: m²
+- Solo mano de obra: $25.000 – $35.000
+- Mano de obra + materiales: $65.000 – $90.000
+- Observaciones: Recomendado para zonas húmedas.
+
+
+8. REMODELACIÓN INTEGRAL DE COCINAS Y BAÑOS
+------------------------------------------------------------",0.5,0.8654297703557882,0.9999999999,1.0
+¿Cuánto vale el repello fino o enrepello por metro cuadrado?,No encontramos información específica sobre el precio del repello fino o enrepello por metro cuadrado en el contexto proporcionado. Te recomendamos que solicites una visita de inspección gratuita para que podamos evaluar tu proyecto y proporcionarte un precio preciso.,"El repello fino o enrepello (Servicio 6b), que es el tipo estándar más solicitado, tiene un precio de $12.000 a $18.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $18.000 a $26.000 por metro cuadrado incluyendo mano de obra y materiales.","Servicio 14: Piso en porcelanato
+- Tipo de cobro: m²
+- Solo mano de obra: $35.000 – $50.000
+- Mano de obra + materiales: $70.000 – $100.000
+- Observaciones: Incluye nivelación de sustrato y crucetas niveladoras.","Servicio 19: Piso en concreto pulido / endurecido
+- Tipo de cobro: m²
+- Solo mano de obra: $25.000 – $45.000
+- Mano de obra + materiales: $45.000 – $90.000
+- Observaciones: Depende de si se aplica endurecedor químico.
+
+
+7. DRYWALL, SUPERBOARD Y DIVISIONES LIVIANAS
+------------------------------------------------------------",0.0,0.0,0.0,0.0
+¿Cuánto cuesta la nivelación de terreno?,"La nivelación de terreno tiene dos tipos de cobro:
+
+- **Solo mano de obra:** $8.000 – $15.000 por m²
+- **Mano de obra + materiales:** $18.000 – $40.000 por m²
+
+Este precio puede variar según el volumen y tipo de relleno necesario. Para obtener un precio exacto, recomendamos programar una visita técnica para cuantificar el volumen y evaluar las condiciones del terreno.","La nivelación de terreno (Servicio 1 de construcción), que incluye corte o relleno más compactación, tiene un precio de $8.000 a $15.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $18.000 a $40.000 por metro cuadrado incluyendo mano de obra y materiales, dependiendo del tipo de material de relleno.","Servicio 1: Nivelación de terreno (corte y/o relleno + compactación)
+- Tipo de cobro: m²
+- Solo mano de obra: $8.000 – $15.000
+- Mano de obra + materiales: $18.000 – $40.000
+- Observaciones: El costo con material varía según el volumen y tipo de relleno (tierra, recebo o concreto ciclópeo). Se recomienda visita técnica para cuantificar el volumen.","Actividades incluidas:
+- Evaluación topográfica del terreno y definición del nivel de piso terminado.
+- Corte o excavación: retiro de tierra sobrante cuando el terreno está por encima del nivel requerido.
+- Relleno: aporte de tierra, material granular o concreto ciclópeo cuando el terreno está por debajo del nivel.
+- Compactación del material aportado por capas para evitar asentamientos futuros.
+- Nivelación y verificación con nivel topográfico o de mano.
+- Disposición y retiro de los materiales sobrantes.
+
+El tipo de material de relleno (tierra, recebo, concreto ciclópeo) afecta directamente el costo. La compactación es fundamental: un relleno sin compactar puede causar grietas o hundimientos en la obra terminada.",1.0,0.0,0.7499999999625,1.0
+¿Qué precio tiene la construcción liviana en drywall o Steel Framing?,"La construcción liviana con panel yeso (Steel Framing) se cobra por m² de muro/panel. El rango de precios es de $25.000 a $35.000 por m² solo en mano de obra, y de $70.000 a $100.000 por m² con materiales incluidos. Recuerda que este precio es una referencia y que el valor final se confirma tras la visita de inspección gratuita.","La construcción liviana con panel yeso o Steel Framing (Servicio 8 de construcción) cuesta entre $25.000 y $35.000 pesos colombianos por metro cuadrado de muro/panel solo en mano de obra, o entre $70.000 y $100.000 por metro cuadrado incluyendo mano de obra y materiales.","Servicio 20: Muros en drywall (2 caras)
+- Tipo de cobro: m²
+- Solo mano de obra: $20.000 – $30.000
+- Mano de obra + materiales: $55.000 – $75.000
+- Observaciones: Incluye estructura metálica y tratamiento de juntas (3 manos de masilla).","Servicio 8: Construcción liviana con panel yeso (steel framing)
+- Tipo de cobro: m² de muro/panel
+- Solo mano de obra: $25.000 – $35.000
+- Mano de obra + materiales: $70.000 – $100.000
+- Observaciones: Estructura de acero galvanizado + drywall o Superboard. Hasta 3 veces más rápida que la mampostería; no recomendada sola en zonas húmedas.",0.6,0.7879157510923239,0.49999999995,1.0
+¿Cuánto cuesta la instalación de red hidráulica de agua potable?,"La instalación de red hidráulica de agua potable tiene dos tipos de cobro:
+
+- Solo mano de obra: $18.000 – $28.000
+- Mano de obra + materiales: $35.000 – $55.000
+
+Estos precios son de referencia y el valor final se confirma tras la visita de inspección gratuita.","La red hidráulica de agua potable (Servicio 11 en remodelación / Servicio 13 en construcción, mismo precio de referencia) cuesta entre $18.000 y $28.000 pesos colombianos por metro lineal solo en mano de obra, o entre $35.000 y $55.000 por metro lineal incluyendo mano de obra y materiales.","Servicio 13: Red hidráulica (agua potable)
+- Tipo de cobro: ml
+- Solo mano de obra: $18.000 – $28.000
+- Mano de obra + materiales: $35.000 – $55.000
+- Observaciones: Mismo precio de referencia que el cambio de tubería de agua potable en remodelación.","Servicio 11: Cambio de tubería de agua potable
+- Tipo de cobro: ml
+- Solo mano de obra: $18.000 – $28.000
+- Mano de obra + materiales: $35.000 – $55.000
+- Observaciones: Incluye apertura y resane de regatas y prueba de presión.",0.8,0.8308699409561827,0.9999999999,1.0
+"¿Cuánto vale levantar muros en mampostería o ladrillo, solo mano de obra?",La mano de obra para levantar muros en mampostería o ladrillo cuesta entre $22.000 y $32.000 por m². Recuerda que este precio es una referencia y el valor final se confirma tras la visita de inspección gratuita.,"El levantamiento de muros en mampostería, ya sea en bloque o ladrillo (Servicio 6 de construcción), solo en mano de obra, tiene un precio de $22.000 a $32.000 pesos colombianos por metro cuadrado de muro.","Servicio 6: Levantamiento de muros en mampostería (bloque o ladrillo)
+- Tipo de cobro: m² de muro
+- Solo mano de obra: $22.000 – $32.000
+- Mano de obra + materiales: $55.000 – $80.000
+- Observaciones: Incluye pega de bloque/ladrillo, dinteles y canalizaciones embebidas para eléctrico.","Actividades incluidas:
+- Replanteo y trazado de muros sobre la cimentación.
+- Pega de bloques o ladrillos con mortero de cemento y arena.
+- Amarre en las esquinas e intersecciones de muros.
+- Apertura de huecos para puertas y ventanas según diseño.
+- Instalación de dinteles (vigas sobre vanos de puertas y ventanas).
+- Control de plomada y nivel durante todo el proceso.
+- Instalación de mangueras de PVC para instalaciones eléctricas (canalizaciones embebidas).
+
+SERVICIO 7: COLUMNAS Y VIGAS EN CONCRETO REFORZADO (ESTRUCTURA EN PÓRTICOS)
+Instalación del sistema de columnas y vigas de concreto reforzado que da rigidez y resistencia sísmica a la edificación.",0.3333333333333333,0.752047727606146,0.7499999999625,1.0
+"¿Cuánto cuesta la cimentación en losa o placa de cimentación, solo mano de obra?","La cimentación en losa o placa de cimentación, solo mano de obra, cuesta entre $90.000 y $120.000 por m² de área construida. Recuerda que este precio es una referencia y que el valor final se confirma tras la visita de inspección gratuita.","La cimentación en losa o placa de cimentación (Servicio 5 de construcción), solo en mano de obra, cuesta entre $90.000 y $120.000 pesos colombianos por metro cuadrado de área construida. Es recomendada en suelos de baja capacidad portante y suele costar más que la cimentación tradicional con zapatas.","Servicio 4: Cimentación tradicional (zapatas, columnas y vigas de amarre)
+- Tipo de cobro: m² de área construida
+- Solo mano de obra: $70.000 – $100.000
+- Mano de obra + materiales: $180.000 – $260.000
+- Observaciones: Incluye excavación, armado de acero, formaleta, vaciado y curado. Depende del diseño estructural y tipo de suelo.","Servicio 5: Cimentación en losa (placa de cimentación)
+- Tipo de cobro: m² de área construida
+- Solo mano de obra: $90.000 – $120.000
+- Mano de obra + materiales: $220.000 – $320.000
+- Observaciones: Recomendada en suelos de baja capacidad portante; suele costar más que la cimentación tradicional pero simplifica otras etapas.
+
+
+FASE 3: ESTRUCTURA — MAMPOSTERÍA Y SISTEMA PORTANTE
+------------------------------------------------------------",0.3333333333333333,0.0,0.49999999995,1.0
+"¿Cuánto vale el sobrecosto por estuco veneciano, periciano o bocallana?","Lo siento, pero no encontramos información específica sobre el sobrecosto por estuco veneciano, periciano o bocallana en los documentos proporcionados. Estos servicios no están mencionados en el contexto. Te recomendamos que solicites una visita de inspección gratuita para que podamos evaluar tu proyecto y proporcionarte un precio preciso.","El sobrecosto por método codal, periciano, codaliado o bocallana (Servicio 7d) es un adicional de $8.000 a $18.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $9.000 a $20.000 por metro cuadrado incluyendo mano de obra y materiales, sobre el precio base del estuco.","Servicio 14: Piso en porcelanato
+- Tipo de cobro: m²
+- Solo mano de obra: $35.000 – $50.000
+- Mano de obra + materiales: $70.000 – $100.000
+- Observaciones: Incluye nivelación de sustrato y crucetas niveladoras.","6. PISOS ESPECIALIZADOS
+------------------------------------------------------------
+
+SERVICIO 14: PISO EN PORCELANATO
+Similar al enchape cerámico, pero con porcelanato: material más resistente, de mayor formato y menor porosidad. Ideal para acabados de alta gama en salas, comedores y fachadas de baño.
+Incluye:
+- Levantamiento del piso existente si aplica.
+- Nivelación del sustrato (repello o mortero autonivelante, necesaria por el bajo espesor de junta del porcelanato).
+- Instalación con pegante especial de alto agarre.
+- Nivelación pieza por pieza con crucetas niveladoras para evitar desniveles entre baldosas de gran formato.
+- Fraguado con la línea de color elegida y limpieza final.",0.5,0.0,0.3333333333,1.0
+¿Para qué sirve el primario en la construcción de pisos?,"El primario en la construcción de pisos es una capa estructural compuesta de arena, cemento y triturado que se aplica cuando el piso está en obra negra o totalmente deteriorado. Su función principal es dar solidez y nivel al piso, proporcionando una base sólida para los siguientes pasos de construcción.","El primario es una capa estructural compuesta de arena, cemento y triturado que da solidez y nivel al piso. Es el primer paso en la construcción de pisos desde cero, sobre el que se aplica el repello fino y luego la cerámica.","SERVICIO 4: CONSTRUCCIÓN DESDE CERO (PRIMARIO + REPELLO + CERÁMICA)
+Cuando el piso está en obra negra o totalmente deteriorado, se construye toda la base desde cero. El primario es una capa estructural compuesta de arena, cemento y triturado que da solidez y nivel al piso.
+Incluye:
+- Limpieza y preparación del área.
+- Aplicación del primario (arena + cemento + triturado): da nivel y resistencia.
+- Aplicación del repello fino (cemento + arena): da la superficie lisa final.
+- Instalación de la cerámica elegida por el cliente.
+- Fraguado y sellado de juntas.
+Este proceso es el más completo y el de mayor costo, pero garantiza la mayor durabilidad y calidad.","Actividades incluidas:
+- Replanteo y trazado de muros sobre la cimentación.
+- Pega de bloques o ladrillos con mortero de cemento y arena.
+- Amarre en las esquinas e intersecciones de muros.
+- Apertura de huecos para puertas y ventanas según diseño.
+- Instalación de dinteles (vigas sobre vanos de puertas y ventanas).
+- Control de plomada y nivel durante todo el proceso.
+- Instalación de mangueras de PVC para instalaciones eléctricas (canalizaciones embebidas).
+
+SERVICIO 7: COLUMNAS Y VIGAS EN CONCRETO REFORZADO (ESTRUCTURA EN PÓRTICOS)
+Instalación del sistema de columnas y vigas de concreto reforzado que da rigidez y resistencia sísmica a la edificación.",1.0,0.8740042552663473,0.9999999999,0.5
+¿Cuándo conviene usar losa de cimentación en lugar de zapatas tradicionales?,"Hola, gracias por tu pregunta. En p8 Construcción & Remodelación no tenemos información específica sobre cuándo conviene usar lasa de cimentación en lugar de zapatas tradicionales. Este servicio no está incluido en los archivos que revisamos.
+
+Sin embargo, generalmente, lasa de cimentación se utiliza en proyectos más grandes o en terrenos con condiciones geológicas complejas. Para obtener la información precisa y recomendaciones adecuadas, te sugerimos que contactes directamente a la empresa para una evaluación específica de tu proyecto.
+
+Podemos programar una visita de inspección gratuita para que nuestro equipo te asesore sobre la mejor solución para tu caso. ¿Te interesa programarla?","La losa de cimentación es una losa de concreto reforzado que cubre toda el área de la construcción y reparte las cargas de manera uniforme sobre el suelo. Es ideal para terrenos con capacidad portante baja o heterogénea, donde las zapatas tradicionales no son adecuadas.","SERVICIO 2: CAMBIO DE CERÁMICA SOBRE REPELLO EN BUEN ESTADO
+Cuando el repello (capa de cemento y arena bajo la cerámica) está en buenas condiciones —sin humedad, sin desprendimientos ni trabajos defectuosos anteriores— se puede instalar la nueva cerámica directamente sobre él.
+Incluye:
+- Levantamiento de la cerámica antigua.
+- Evaluación del repello existente.
+- Limpieza y preparación del sustrato.
+- Instalación de la nueva cerámica con la pegante adecuada.
+Esta opción es la más económica cuando el sustrato está en buenas condiciones.","SERVICIO 29: ENCHAPE DE FACHADA
+Instalación de piedra, gres o cerámica de exterior en fachadas, zócalos o muros exteriores.
+Incluye:
+- Preparación del sustrato (limpieza y verificación de adherencia).
+- Instalación del material elegido con pegante apto para exteriores.
+- Fraguado con producto resistente a la intemperie.
+- Sellado final cuando el material lo requiere (por ejemplo, piedra porosa).",0.0,0.0,0.0,0.0
+¿Qué ventajas tiene la construcción liviana Steel Framing sobre la mampostería tradicional?,"La construcción liviana Steel Framing, como el SERVICIO 8 que ofrecemos, tiene varias ventajas sobre la mampostería tradicional:
+
+- **Velocidad**: Se construye hasta 3 veces más rápido que la mampostería.
+- **Limpieza**: Genera muy poco escombro y es un proceso en seco, sin mezclas húmedas (excepto en la placa de piso).
+- **Flexibilidad**: Los muros no estructurales son fáciles de modificar o demoler, lo que facilita futuras remodelaciones.
+- **Peso**: Es mucho más liviana, permitiendo construir sobre estructuras existentes sin sobrecargarlas.
+- **Desmontabilidad**: En algunos sistemas, la estructura puede desmontarse y reubicarse.
+
+Estas características hacen que el Steel Framing sea ideal para ampliaciones, segundos pisos, divisiones interiores y locales comerciales.","La construcción liviana o Steel Framing es hasta 3 veces más rápida que la mampostería tradicional, genera muy poco escombro (proceso en seco), es mucho más liviana permitiendo construir sobre estructuras existentes sin sobrecargarlas, y los muros no estructurales son fáciles de modificar o demoler, ideal para remodelaciones futuras.","SERVICIO 12: ESTRUCTURA DE CUBIERTA (CERCHAS Y CORREAS)
+Armado del esqueleto estructural que sostiene el techo de la edificación, previo a la instalación de la teja o el material de cubierta final.
+
+Actividades incluidas:
+- Diseño y cálculo de la pendiente según el tipo de cubierta a instalar.
+- Armado o instalación de cerchas (en madera o metálicas) sobre los muros o vigas de cubierta.
+- Instalación de correas (elementos horizontales que soportan la teja) sobre las cerchas.
+- Verificación de nivelación y alineación de toda la estructura.
+- Tratamiento anticorrosivo (cerchas metálicas) o inmunizante (cerchas en madera).
+- Entrega de la estructura lista para la instalación de la teja o material de cubierta.","SERVICIO 8: CONSTRUCCIÓN LIVIANA CON PANEL YESO
+Sistema constructivo con perfiles de acero galvanizado (canal y parante) como estructura y placas de yeso (drywall) o fibrocemento como cerramiento. Muy utilizado para ampliaciones, segundos pisos livianos, divisiones interiores y locales comerciales.
+
+Actividades incluidas:
+- Diseño y trazado de la distribución de espacios.
+- Instalación de la estructura de perfiles de acero galvanizado (canales y parantes).
+- Instalación de arriostramientos y refuerzos en puntos de carga.
+- Instalación de canalizaciones eléctricas dentro de la estructura.
+- Instalación de placa de drywall o fibrocemento (Superboard) en los paneles.
+- Masillado, cintado y lijado de juntas.
+- Entrega lista para pintura o revestimiento.",0.8571428571428571,0.7622475862495693,0.249999999975,1.0
+¿Por qué hay que instalar las tuberías sanitarias antes de construir la cimentación?,"Las tuberías sanitarias deben instalarse antes de la cimentación porque este sistema es crítico para el manejo de aguas residuales y debe estar en funcionamiento antes de vaciar pisos o placas. Instalarlas después implicaría demoler pisos o placas ya construidas, lo cual es costoso y complicado. Por eso es fundamental asegurar que el sistema de tuberías subterráneas esté correctamente instalado y probado antes de avanzar con la construcción de la estructura.","Las redes de aguas negras (Servicio 3 de construcción) deben instalarse antes de la cimentación porque deben quedar enterradas a las profundidades y pendientes correctas para garantizar el flujo por gravedad. Modificarlas después, una vez vaciados los pisos o placas, implica demoler esas estructuras ya construidas.","SERVICIO 3: INSTALACIÓN DE REDES DE AGUAS NEGRAS (TUBERÍA SANITARIA PRELIMINAR)
+Instalación del sistema de tuberías subterráneas para el manejo de aguas residuales antes de la cimentación. Este sistema debe quedar enterrado y corriendo a las cotas correctas antes de vaciar pisos o placas.","Actividades incluidas:
+- Diseño del trazado de la red sanitaria según la distribución de los espacios (baños, cocina, lavadero).
+- Excavación de zanjas a la profundidad y pendiente requeridas para garantizar el flujo por gravedad.
+- Instalación de tubería PVC sanitaria en los diámetros requeridos.
+- Instalación de codos, tees, yees, sifones y demás accesorios.
+- Instalación de cajas de inspección donde se requiera para mantenimiento futuro.
+- Prueba hidráulica de la red (verificación de fugas y flujo correcto).
+- Relleno y compactación de zanjas tras la aprobación de la prueba.
+
+Esta instalación debe hacerse antes de la cimentación y los pisos. Modificarla después implica demoler pisos o placas ya construidas.",1.0,0.8346392398706324,0.9999999999666667,1.0
+¿Qué material es mejor para cielo raso en baños y cocinas?,"Para cielos rasos en baños y cocinas, las opciones más adecuadas son:
+
+- **PVC**: Ideal debido a su resistencia a la humedad, fácil mantenimiento y coste económico.
+- **Superboard**: Ofrece mayor durabilidad y resistencia a la humedad y al fuego, lo que lo hace muy adecuado para estos espacios.
+
+Ambos materiales son excelentes opciones dependiendo de tus necesidades y presupuesto.","Para baños y cocinas se recomiendan el PVC (Servicio 10a) o el Superboard/fibrocemento (Servicio 10c), ya que ambos son resistentes a la humedad. El drywall estándar (pañete) no se recomienda para zonas húmedas.","MATERIALES DISPONIBLES PARA CIELO RASO
+
+PVC: plástico resistente a la humedad. Ideal para baños, cocinas y áreas exteriores. Fácil mantenimiento, no se mancha ni se pudre. Muy económico.
+
+Pañete (Pan): placa de yeso. Acabado liso y elegante. Se puede estucar y pintar igual que una pared. Muy usado en interiores secos. Costo medio.
+
+Superboard: placa de fibrocemento, resistente a la humedad y al fuego. Ideal para cocinas, baños y zonas semihúmedas. Mayor durabilidad que el drywall.
+
+Policarbonato: panel traslúcido o transparente que permite el paso de la luz natural. Ideal para cubiertas de patios, terrazas o zonas que requieren iluminación cenital.","6. PISOS ESPECIALIZADOS
+------------------------------------------------------------
+
+SERVICIO 14: PISO EN PORCELANATO
+Similar al enchape cerámico, pero con porcelanato: material más resistente, de mayor formato y menor porosidad. Ideal para acabados de alta gama en salas, comedores y fachadas de baño.
+Incluye:
+- Levantamiento del piso existente si aplica.
+- Nivelación del sustrato (repello o mortero autonivelante, necesaria por el bajo espesor de junta del porcelanato).
+- Instalación con pegante especial de alto agarre.
+- Nivelación pieza por pieza con crucetas niveladoras para evitar desniveles entre baldosas de gran formato.
+- Fraguado con la línea de color elegida y limpieza final.",0.6,0.8090343145131117,0.7499999999625,1.0

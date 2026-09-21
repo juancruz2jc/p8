@@ -1,0 +1,67 @@
+TC08 - Celular invalido es rechazado y solicita reingreso
+
+#me
+Quiero cotizar una remodelación
+
+#bot
+proyecto
+
+#me
+bano_cocina_integral
+
+#bot
+específico
+
+#me
+22
+
+#bot
+Prefieres
+
+#me
+solo_mano_obra
+
+#bot
+Perfecto
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+aproximada del proyecto
+
+#me
+60 m2
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+Incluir sanitario nuevo
+
+#bot
+nombre
+
+#me
+Juan Pérez
+
+#bot
+celular
+
+#me
+1234
+
+#bot
+celular

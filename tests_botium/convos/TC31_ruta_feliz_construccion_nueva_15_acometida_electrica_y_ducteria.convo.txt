@@ -1,0 +1,79 @@
+TC31 - Ruta feliz construccion_nueva/15: Acometida eléctrica y ductería de obra (dos_niveles)
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+construccion_nueva
+
+#bot
+ajusta
+
+#me
+redes
+
+#bot
+específico
+
+#me
+15
+
+#bot
+Prefieres
+
+#me
+solo_mano_obra
+
+#bot
+municipio
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+aproximada del proyecto
+
+#me
+60 m2
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+No tengo observaciones adicionales
+
+#bot
+nombre
+
+#me
+Carlos Ramírez
+
+#bot
+celular
+
+#me
+3001234567
+
+#bot
+correo
+
+#me
+carlos@correo.com
+
+#bot
+solicitud

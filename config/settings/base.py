@@ -94,7 +94,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Chatbot
-CHATBOT_PATH = os.getenv('CHATBOT_PATH', str(BASE_DIR.parent / 'chatbot_p8'))
+CHATBOT_PATH = os.getenv('CHATBOT_PATH', str(BASE_DIR / 'chatbot_p8'))
 CHATBOT_MODEL = os.getenv('CHATBOT_MODEL', 'qwen2.5:7b')
 OLLAMA_BASE_URL = os.getenv('OLLAMA_BASE_URL', 'http://localhost:11434')
 
@@ -116,3 +116,9 @@ EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+
+# Bandeja del equipo de p8 que recibe las notificaciones de Agenda (cita
+# nueva por revisar, confirmación de cita) — ver apps/agenda/email.py.
+# Por defecto reutiliza la misma cuenta que envía (no hay una bandeja
+# administrativa separada configurada todavía).
+NOTIFICACIONES_ADMIN_EMAIL = os.getenv('NOTIFICACIONES_ADMIN_EMAIL', EMAIL_HOST_USER)

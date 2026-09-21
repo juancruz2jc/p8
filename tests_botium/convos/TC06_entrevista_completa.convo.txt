@@ -1,0 +1,73 @@
+TC06 - Arbol de servicios completo hasta confirmacion
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+carpinteria
+
+#bot
+específico
+
+#me
+27
+
+#bot
+Perfecto
+
+#me
+10 m2
+
+#bot
+Prefieres
+
+#me
+solo_mano_obra
+
+#bot
+municipio
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+No tengo observaciones adicionales
+
+#bot
+nombre
+
+#me
+Carlos González
+
+#bot
+celular
+
+#me
+3001234567
+
+#bot
+correo
+
+#me
+carlos.gonzalez@ejemplo.com
+
+#bot
+solicitud

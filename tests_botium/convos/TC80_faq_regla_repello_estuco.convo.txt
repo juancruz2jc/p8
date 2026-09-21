@@ -1,0 +1,7 @@
+TC80 - FAQ (motor de reglas): repello_estuco
+
+#me
+Explícame qué es estuco
+
+#bot
+acabado fino

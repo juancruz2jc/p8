@@ -1,0 +1,25 @@
+TC55 - Contexto de categoría hacia RAG: pregunta de precio tras elegir plomería/electricidad
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+plomeria_electricidad
+
+#bot
+específico
+
+#me
+__ir_a_rag__
+
+#bot
+asesor
+
+#me
+¿cuánto cuesta cambiar la tubería de agua potable?
+
+#bot
+$18.000

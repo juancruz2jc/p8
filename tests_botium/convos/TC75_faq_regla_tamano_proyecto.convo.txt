@@ -1,0 +1,7 @@
+TC75 - FAQ (motor de reglas): tamano_proyecto
+
+#me
+¿Tienen un tamaño mínimo de proyecto?
+
+#bot
+límite de tamaño

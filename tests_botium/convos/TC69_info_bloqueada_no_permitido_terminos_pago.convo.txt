@@ -1,0 +1,13 @@
+TC69 - Información bloqueada: no_permitido_terminos_pago
+
+#me
+cuéntame algo curioso sobre la construcción en Colombia
+
+#bot
+
+
+#me
+¿Cómo es la forma de pago? ¿Cuánto de anticipo tengo que dar antes de que empiecen?
+
+#bot
+visita

@@ -1,0 +1,13 @@
+TC64 - Información bloqueada: permitido_seguridad_general
+
+#me
+cuéntame algo curioso sobre la construcción en Colombia
+
+#bot
+
+
+#me
+¿Es seguro contratarlos? ¿Tienen todo en regla con la seguridad laboral?
+
+#bot
+contratar

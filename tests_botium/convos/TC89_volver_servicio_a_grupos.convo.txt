@@ -1,0 +1,31 @@
+TC89 - Volver desde el menú de servicios regresa al menú de grupos, no al inicio
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+pisos_paredes_pintura
+
+#bot
+ajusta
+
+#me
+2
+
+#bot
+específico
+
+#me
+__volver__
+
+#bot
+un paso atrás
+
+#me
+1
+
+#bot
+específico

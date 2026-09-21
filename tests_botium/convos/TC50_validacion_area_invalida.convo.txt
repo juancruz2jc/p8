@@ -1,0 +1,31 @@
+TC50 - Validación Fase 3: área con formato inválido pide reingreso
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+pisos_paredes_pintura
+
+#bot
+ajusta
+
+#me
+1
+
+#bot
+específico
+
+#me
+3
+
+#bot
+Perfecto
+
+#me
+no tengo idea
+
+#bot
+No logré leer esa cantidad

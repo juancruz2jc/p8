@@ -1,0 +1,19 @@
+TC99 - Tema recordado: 'No, elegir otra' muestra el menú normal de categorías
+
+#me
+cuánto cuesta cambiar la cerámica de un baño
+
+#bot
+botón de abajo
+
+#me
+quiero cotizarlo
+
+#bot
+tu solicitud es sobre
+
+#me
+__tema_no__
+
+#bot
+tipo de proyecto

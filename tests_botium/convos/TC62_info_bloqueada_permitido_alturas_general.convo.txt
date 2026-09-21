@@ -1,0 +1,13 @@
+TC62 - Información bloqueada: permitido_alturas_general
+
+#me
+cuéntame algo curioso sobre la construcción en Colombia
+
+#bot
+
+
+#me
+¿Tienen certificado de trabajo en alturas para el personal?
+
+#bot
+certificad

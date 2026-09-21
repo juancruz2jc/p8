@@ -1,0 +1,7 @@
+TC78 - FAQ (motor de reglas): presencia_visita
+
+#me
+¿Debo estar presente en la visita?
+
+#bot
+resolver dudas

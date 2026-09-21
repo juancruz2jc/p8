@@ -1,0 +1,31 @@
+TC53 - Cambio de modo: árbol -> RAG -> árbol retoma en el menú de grupo
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+pisos_paredes_pintura
+
+#bot
+ajusta
+
+#me
+__ir_a_rag__
+
+#bot
+asesor
+
+#me
+¿Cuánto dura la garantía de los trabajos?
+
+#bot
+
+
+#me
+quiero cotizar
+
+#bot
+ajusta
