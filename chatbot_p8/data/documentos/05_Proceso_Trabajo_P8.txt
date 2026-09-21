@@ -1,0 +1,116 @@
+============================================================
+PROCESO DE TRABAJO — BASE DE CONOCIMIENTO PARA CHATBOT
+============================================================
+
+CÓMO LLEGAN LOS CLIENTES A LA EMPRESA
+------------------------------------------------------------
+La empresa no hace publicidad tradicional. Los clientes llegan a través de distintos canales que ocurren de forma natural en el día a día.
+
+1. WHATSAPP (canal principal)
+Es el medio por el que llega la mayoría de los clientes.
+- El cliente escribe describiendo brevemente el problema o el proyecto que tiene en mente.
+- El maestro responde apenas puede, generalmente el mismo día.
+- Se hacen preguntas iniciales: qué tipo de espacio es, en qué ciudad o barrio está ubicado, y qué tan urgente es el trabajo.
+- Con esa información se define si hay disponibilidad para agendar una visita.
+
+2. LLAMADA TELEFÓNICA
+Se usa principalmente para agendar citas o cuando el cliente prefiere resolver sus dudas hablando directamente.
+- Resolución inmediata de preguntas que el cliente prefiere hacer de viva voz.
+- Acuerdo directo de fecha y hora para la visita de inspección.
+
+3. CONTACTO EN PERSONA
+Ocurre de forma ocasional, cuando alguien ve un trabajo en ejecución y se acerca directamente a preguntar.
+- El interesado observa el trabajo en curso y aborda al maestro o a algún trabajador en obra.
+- Se le explican brevemente los servicios y se le pide un número de contacto (usualmente WhatsApp) para continuar la conversación con más calma.
+
+4. RECOMENDACIONES (VOZ A VOZ)
+No es un canal de contacto directo, pero es la principal fuente de nuevos clientes. Muchas personas llegan porque conocen a alguien que ya trabajó con la empresa y quedó satisfecho.
+- El cliente menciona quién lo recomendó al iniciar la conversación.
+- Esto suele generar mayor confianza desde el primer contacto, ya que hay una referencia previa de calidad.
+
+
+RESUMEN DEL FLUJO DE TRABAJO
+------------------------------------------------------------
+El flujo de trabajo tiene entre 5 y 6 etapas, dependiendo de si el cliente acepta o no la cotización.
+
+Paso 1 — Primer contacto (WhatsApp, llamada o en persona): Se registra el interés del cliente.
+Paso 2 — Agendamiento (acuerdo de fecha y hora): Visita de inspección confirmada.
+Paso 3 — Visita de inspección (en el lugar del proyecto): Medición del espacio y diagnóstico.
+Paso 4 — Elaboración de cotización (oficina / remoto): Cálculo de costos por m² y materiales.
+Paso 5 — Envío de cotización (WhatsApp / llamada): Cliente recibe el presupuesto.
+Paso 6.1 — Cliente acepta (acuerdo entre las partes): Se agenda fecha de inicio del trabajo.
+Paso 6.2 — Cliente no acepta: El proceso finaliza sin ningún costo.
+
+
+DETALLE DE CADA ETAPA
+------------------------------------------------------------
+
+ETAPA 1: PRIMER CONTACTO CON EL CLIENTE
+El cliente se comunica con el maestro, generalmente por WhatsApp, aunque también puede ser por llamada telefónica o en persona.
+- Escuchar qué tipo de trabajo necesita el cliente (remodelación de baño, cocina, piso, pared, etc.).
+- Preguntar la ubicación del proyecto (ciudad y barrio), para confirmar si está dentro de la zona de cobertura.
+- Preguntar si el cliente llega por recomendación de un trabajo anterior.
+- Revisar la disponibilidad de agenda del maestro para atender el proyecto.
+- Si hay disponibilidad, se avanza directamente a coordinar la visita de inspección. Si no la hay en el momento, se le informa al cliente una fecha estimada en la que sí se podría atender.
+
+ETAPA 2: AGENDAMIENTO DE LA VISITA DE INSPECCIÓN
+Una vez el cliente expresa su interés, se programa una visita al lugar del proyecto.
+- Proponer al cliente una o varias opciones de fecha y hora convenientes para ambas partes.
+- Confirmar la dirección exacta del lugar donde se realizará la visita.
+- Registrar la cita en la agenda del maestro.
+- Confirmar la cita con el cliente cerca de la fecha acordada.
+NOTA: La visita de inspección es completamente gratuita cuando el proyecto está ubicado en Popayán.
+
+ETAPA 3: VISITA DE INSPECCIÓN (la etapa más importante)
+De esta visita depende la precisión de la cotización y la viabilidad del proyecto. Durante la visita, el maestro realiza lo siguiente:
+- Observar el estado actual del espacio: si está en buen estado, deteriorado, si hay humedad, daños estructurales u otras condiciones que afecten el trabajo.
+- Medir el espacio de trabajo en metros cuadrados, base para calcular el costo por unidad de área.
+- Identificar el tipo de trabajo requerido (remodelación, construcción, acabados, etc.).
+- Evaluar las condiciones del lugar: acceso al sitio, piso o nivel en el que se encuentra, disponibilidad de ascensor, necesidad de andamios, altura de los espacios a intervenir.
+- Hacer preguntas al cliente sobre sus preferencias de materiales, presupuesto disponible y expectativas del resultado final.
+- Tomar fotos o notas del estado actual como referencia para la cotización y para el inicio de la obra.
+
+ETAPA 4: ELABORACIÓN DE LA COTIZACIÓN
+Tras la visita, el maestro trabaja en la cotización. Este proceso puede tomar desde el día siguiente hasta algunos días después, dependiendo de la complejidad del proyecto.
+- Cálculo del costo de mano de obra según los metros cuadrados medidos y el tipo de trabajo a realizar.
+- Cálculo del costo de materiales, si el cliente pidió la cotización con materiales incluidos.
+- Desglose detallado de qué trabajos se realizarán y qué está incluido en el precio.
+- Inclusión de condiciones especiales cuando aplican: número de trabajadores necesarios, trabajo en alturas, uso de andamios, o subida de materiales a pisos superiores.
+
+ETAPA 5: ENVÍO DE LA COTIZACIÓN AL CLIENTE
+El maestro se comunica con el cliente, generalmente por WhatsApp o llamada, y le hace llegar la cotización con el detalle del presupuesto.
+- Envío del presupuesto con el desglose de costos.
+- Explicación de qué incluye el trabajo y bajo qué condiciones se ejecutaría.
+- Espacio para que el cliente resuelva dudas antes de tomar una decisión.
+
+ETAPA 6.1: EL CLIENTE ACEPTA LA COTIZACIÓN
+- Acuerdo de una fecha de inicio conveniente para ambas partes.
+- Organización de los recursos necesarios por parte de la empresa: personal, materiales (si aplica) y herramientas.
+- Coordinación de cualquier preparación previa que deba hacer el cliente antes del inicio (por ejemplo, desocupar el espacio).
+
+ETAPA 6.2: EL CLIENTE NO ACEPTA LA COTIZACIÓN
+- El proceso concluye sin ningún problema ni penalización para el cliente.
+- No se genera ningún costo por la visita de inspección cuando el proyecto está en Popayán, sin importar si el cliente acepta o no el presupuesto.
+- Queda abierta la posibilidad de que el cliente vuelva a contactar a la empresa más adelante para este u otro proyecto.
+
+
+PREGUNTAS FRECUENTES SOBRE EL PROCESO
+------------------------------------------------------------
+
+P: ¿La visita de inspección tiene costo?
+R: No. La visita de inspección es gratuita cuando el proyecto está ubicado en Popayán.
+
+P: ¿Cuánto tiempo tarda en llegar la cotización después de la visita?
+R: Puede tomar desde el día siguiente hasta algunos días, dependiendo de la complejidad del proyecto.
+
+P: ¿Debo pagar algo si decido no aceptar la cotización?
+R: No. Si el cliente no acepta la cotización, el proceso termina sin ningún costo ni penalización.
+
+P: ¿Puedo pedir una cotización sin necesidad de una visita presencial?
+R: La visita de inspección es la etapa más importante del proceso, ya que de ella depende la precisión de la cotización. (Si existen casos en los que se cotiza sin visita, este dato debe confirmarse directamente con la empresa.)
+
+P: ¿Cómo se calcula el precio del trabajo?
+R: El precio se calcula principalmente por metros cuadrados medidos en la visita y el tipo de trabajo a realizar, y puede incluir o no el costo de materiales según lo que solicite el cliente. También se consideran condiciones especiales como trabajo en alturas, uso de andamios o subida de materiales a pisos superiores.
+
+P: ¿Necesito estar presente durante la visita de inspección?
+R: La visita se agenda en un horario conveniente para ambas partes, por lo que se recomienda que el cliente esté presente para resolver dudas sobre preferencias de materiales y expectativas del resultado. (Confirmar con la empresa si es indispensable la presencia del cliente.)

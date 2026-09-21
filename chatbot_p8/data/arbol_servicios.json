@@ -1,0 +1,1930 @@
+{
+  "_meta": {
+    "descripcion": "Fuente única de verdad estructurada de servicios p8 para el árbol de decisión del chatbot (Fase 1).",
+    "generado_por": "chatbot_p8/scripts/parse_arbol_servicios.py",
+    "documentos_fuente": [
+      "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "04_Precios_Remodelacion_y_Construccion_P8.txt"
+    ],
+    "total_servicios": 69
+  },
+  "categorias": {
+    "pisos_paredes_pintura": {
+      "nombre": "Pisos, paredes y pintura (acabados generales)",
+      "servicio_ids": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6a",
+        "6b",
+        "6c",
+        "7a",
+        "7b",
+        "7c",
+        "7d",
+        "8a",
+        "8b",
+        "8c",
+        "9",
+        "10a",
+        "10b",
+        "10c",
+        "10d",
+        "10e",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21"
+      ]
+    },
+    "bano_cocina_integral": {
+      "nombre": "Baño o cocina completos (paquetes integrales)",
+      "servicio_ids": [
+        "22",
+        "23",
+        "24a",
+        "24b",
+        "24c"
+      ]
+    },
+    "plomeria_electricidad": {
+      "nombre": "Plomería o electricidad",
+      "servicio_ids": [
+        "11",
+        "12",
+        "13a",
+        "13b",
+        "13c",
+        "13d"
+      ]
+    },
+    "carpinteria": {
+      "nombre": "Puertas, ventanas o muebles a medida (carpintería)",
+      "servicio_ids": [
+        "25a",
+        "25b",
+        "26a",
+        "26b",
+        "27"
+      ]
+    },
+    "fachada_exteriores": {
+      "nombre": "Fachada o exteriores",
+      "servicio_ids": [
+        "8d",
+        "28",
+        "29",
+        "30"
+      ]
+    },
+    "construccion_nueva": {
+      "nombre": "Construcción nueva desde cero (obra gris)",
+      "servicio_ids": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20"
+      ]
+    }
+  },
+  "servicios_sin_categorizar": [],
+  "servicios": [
+    {
+      "id": "1",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "1",
+      "nombre": "Levantamiento de cerámica (demolición de piso existente)",
+      "descripcion": "Se retira la cerámica existente de manera controlada para dar paso a la remodelación. Es el primer paso obligatorio en cualquier trabajo de cambio de piso.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 8000,
+        "max": 15000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Limpieza",
+        "Maestro"
+      ],
+      "observaciones": "Incluye retiro, limpieza y disposición de escombros.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "2",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "1",
+      "nombre": "Cambio de cerámica sobre repello en buen estado (la opción más económica)",
+      "descripcion": "Cuando el repello (capa de cemento y arena bajo la cerámica) se encuentra en buenas condiciones —sin humedad, sin desprendimientos ni trabajos defectuosos— se instala la nueva cerámica directamente sobre él, sin necesidad de reponerlo.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 25000,
+        "max": 35000
+      },
+      "precio_con_materiales": {
+        "min": 55000,
+        "max": 80000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Enchapador",
+        "Russo",
+        "Limpieza"
+      ],
+      "observaciones": "Total incluye cerámica económica/media y pegante. Sube con cerámica de mayor gama.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "3",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "1",
+      "nombre": "Reposición de repello + instalación de cerámica",
+      "descripcion": "Cuando el repello existente está afectado por humedad, mal ejecutado originalmente o deteriorado, debe retirarse por completo y reponerse antes de instalar la cerámica nueva.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 45000,
+        "max": 60000
+      },
+      "precio_con_materiales": {
+        "min": 80000,
+        "max": 110000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Estucador",
+        "Enchapador",
+        "Limpieza"
+      ],
+      "observaciones": "Mano de obra incluye demolición del repello dañado, repello nuevo y enchape.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "4",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "1",
+      "nombre": "Construcción desde cero: primario + repello + cerámica",
+      "descripcion": "Cuando el piso está en obra negra o totalmente deteriorado, se construye toda la base desde cero. El primario es una capa estructural compuesta de arena, cemento y triturado que da solidez y nivel al piso.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 60000,
+        "max": 80000
+      },
+      "precio_con_materiales": {
+        "min": 110000,
+        "max": 150000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Maestro",
+        "Estucador",
+        "Enchapador"
+      ],
+      "observaciones": "El proceso más completo; garantiza mayor durabilidad y calidad del piso terminado.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "5",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "2",
+      "nombre": "Demolición de paredes",
+      "descripcion": "Se retiran paredes existentes para modificar la distribución del espacio.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 18000,
+        "max": 28000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Limpieza",
+        "Maestro"
+      ],
+      "observaciones": "Muros de carga o de gran espesor pueden costar más.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "6a",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "2",
+      "nombre": "Repello de relleno",
+      "descripcion": "Se usa cuando hay irregularidades grandes en la pared. Nivela y llena los huecos pronunciados.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 14000,
+        "max": 20000
+      },
+      "precio_con_materiales": {
+        "min": 22000,
+        "max": 32000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Estucador",
+        "Todero"
+      ],
+      "observaciones": "Para irregularidades grandes; mayor consumo de mezcla.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "6b",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "2",
+      "nombre": "Repello fino (enrepello)",
+      "descripcion": "Es la capa estándar de cemento y arena que nivela la pared y la prepara para recibir el estuco.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 12000,
+        "max": 18000
+      },
+      "precio_con_materiales": {
+        "min": 18000,
+        "max": 26000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Estucador",
+        "Limpieza"
+      ],
+      "observaciones": "El repello estándar más solicitado.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "6c",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "2",
+      "nombre": "Mortero (alta resistencia / zonas húmedas)",
+      "descripcion": "Es una mezcla de alta resistencia, ideal para áreas húmedas como baños y cocinas, o para muros exteriores donde se requiere mayor impermeabilización.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 16000,
+        "max": 24000
+      },
+      "precio_con_materiales": {
+        "min": 26000,
+        "max": 38000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Estucador"
+      ],
+      "observaciones": "Para baños, cocinas y muros exteriores.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "7a",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "2",
+      "nombre": "Estuco sencillo (una sola mano)",
+      "descripcion": "Es la aplicación de una sola mano de estuco sobre el repello. Es el acabado mínimo necesario para poder pintar la pared.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 7000,
+        "max": 10000
+      },
+      "precio_con_materiales": {
+        "min": 10000,
+        "max": 15000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Estucador",
+        "Limpieza"
+      ],
+      "observaciones": "Acabado mínimo para pintar; total con estuco en polvo.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "7b",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "2",
+      "nombre": "Estuco doble mano (acabado premium)",
+      "descripcion": "Se aplican dos manos de estuco para obtener una superficie más lisa y uniforme. Requiere lijado entre manos.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 12000,
+        "max": 17000
+      },
+      "precio_con_materiales": {
+        "min": 18000,
+        "max": 26000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Estucador",
+        "Limpieza"
+      ],
+      "observaciones": "Incluye lijado entre manos.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "7c",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "2",
+      "nombre": "Estuco acrílico (en vez de polvo)",
+      "descripcion": "Estuco acrílico (preparado), que viene listo para aplicar, ofrece mayor flexibilidad, adherencia y resistencia a la humedad.",
+      "unidad_cobro": "sobrecosto",
+      "precio_solo_mano_obra": {
+        "min": 6000,
+        "max": 10000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": true,
+      "roles": [
+        "Estucador"
+      ],
+      "observaciones": "Mayor costo, principalmente por el material acrílico.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sobrecosto expresado con una sola cifra, sin distinguir mano de obra vs. total; se asignó a 'precio_solo_mano_obra' por convención del parser (revisar manualmente)."
+      ]
+    },
+    {
+      "id": "7d",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "2",
+      "nombre": "Técnicas especializadas: Codal / Periciano / Codaliado / Bocallana",
+      "descripcion": null,
+      "unidad_cobro": "sobrecosto",
+      "precio_solo_mano_obra": {
+        "min": 8000,
+        "max": 18000
+      },
+      "precio_con_materiales": {
+        "min": 9000,
+        "max": 20000
+      },
+      "es_sobrecosto": true,
+      "roles": [
+        "Estucador Especializado"
+      ],
+      "observaciones": "Técnicas especializadas; el sobrecosto es principalmente mano de obra calificada.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general: el bloque abre con 'Definiciones:' (lista de técnicas) en vez de un párrafo descriptivo corto. 'descripcion' quedó en null."
+      ]
+    },
+    {
+      "id": "8a",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "3",
+      "nombre": "Pintura — 1ª mano (fondeo)",
+      "descripcion": "Primera mano o fondeo, también llamada fondo o sellador. Es la capa más económica, prepara la superficie y mejora la adherencia de las manos siguientes.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 3500,
+        "max": 5000
+      },
+      "precio_con_materiales": {
+        "min": 6000,
+        "max": 9000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Pintor",
+        "Limpieza"
+      ],
+      "observaciones": "Capa base/selladora; puede quedar con transparencia.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "8b",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "3",
+      "nombre": "Pintura — 2ª mano (acumulado)",
+      "descripcion": "Mejora la cobertura y uniformidad del color, siendo la recomendación mínima para obtener un buen resultado estético.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 6000,
+        "max": 9000
+      },
+      "precio_con_materiales": {
+        "min": 9000,
+        "max": 13000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Pintor"
+      ],
+      "observaciones": "Precio acumulado por 2 manos.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "8c",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "3",
+      "nombre": "Pintura — 3ª mano o más (acumulado)",
+      "descripcion": "Cada mano extra mejora la uniformidad, la profundidad del color y la durabilidad de la pintura.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 9000,
+        "max": 13000
+      },
+      "precio_con_materiales": {
+        "min": 13000,
+        "max": 18000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Pintor"
+      ],
+      "observaciones": "Cada mano adicional: +$3.000–$4.500 (M.O.) / +$4.000–$6.000 (total) por m².",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "8d",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "3",
+      "nombre": "Pintura exterior (fachada, tipo caucho/elastomérica)",
+      "descripcion": "Pintura exterior con resistencia a la intemperie, radiación solar y cambios climáticos.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 9000,
+        "max": 13000
+      },
+      "precio_con_materiales": {
+        "min": 14000,
+        "max": 22000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Pintor Especializado",
+        "Todero"
+      ],
+      "observaciones": "Mayor costo de material por resistencia a la intemperie.",
+      "categoria": "fachada_exteriores",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "9",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "4",
+      "nombre": "Desmonte de cielo raso existente",
+      "descripcion": "Es el retiro del cielo raso existente, ya sea que esté en buen o mal estado, para preparar el espacio antes de instalar uno nuevo.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 10000,
+        "max": 16000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Limpieza"
+      ],
+      "observaciones": "Incluye evaluación de la estructura de soporte.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "10a",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "4",
+      "nombre": "Cielo raso en PVC",
+      "descripcion": "Es plástico resistente a la humedad. Ideal para baños, cocinas y áreas exteriores. Tiene fácil mantenimiento, no se mancha ni se pudre con el tiempo.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 15000,
+        "max": 22000
+      },
+      "precio_con_materiales": {
+        "min": 35000,
+        "max": 50000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador",
+        "Limpieza"
+      ],
+      "observaciones": "Ideal para baños y zonas húmedas.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "10b",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "4",
+      "nombre": "Cielo raso en Drywall/Pañete",
+      "descripcion": "Es una placa de yeso. Tiene un acabado liso y elegante. Se puede estucar y pintar igual que una pared normal.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 16000,
+        "max": 24000
+      },
+      "precio_con_materiales": {
+        "min": 35000,
+        "max": 55000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador",
+        "Estucador",
+        "Pintor"
+      ],
+      "observaciones": "Incluye estructura metálica y tratamiento de juntas (3 manos de masilla).",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "10c",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "4",
+      "nombre": "Cielo raso en Superboard (fibrocemento)",
+      "descripcion": "Es una placa de fibrocemento, resistente tanto a la humedad como al fuego.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 20000,
+        "max": 28000
+      },
+      "precio_con_materiales": {
+        "min": 55000,
+        "max": 75000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador"
+      ],
+      "observaciones": "Resistente a humedad y fuego.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "10d",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "4",
+      "nombre": "Cielo raso en Policarbonato",
+      "descripcion": "Es un panel traslúcido o transparente que permite el paso de la luz natural.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 18000,
+        "max": 26000
+      },
+      "precio_con_materiales": {
+        "min": 60000,
+        "max": 95000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador Especializado"
+      ],
+      "observaciones": "Para cubiertas translúcidas de patios y terrazas.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "10e",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "4",
+      "nombre": "Instalación con material aportado por el cliente",
+      "descripcion": "Si el cliente aporta el material de cielo raso, la empresa realiza únicamente la instalación.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 20000,
+        "max": 30000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador"
+      ],
+      "observaciones": "Este valor YA es solo mano de obra de instalación.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "11",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "5",
+      "nombre": "Cambio de tubería de agua potable",
+      "descripcion": "Reemplazo de tuberías existentes o nuevas instalaciones de agua fría y caliente.",
+      "unidad_cobro": "ml",
+      "precio_solo_mano_obra": {
+        "min": 18000,
+        "max": 28000
+      },
+      "precio_con_materiales": {
+        "min": 35000,
+        "max": 55000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Plomero",
+        "Russo",
+        "Limpieza"
+      ],
+      "observaciones": "Incluye apertura y resane de regatas y prueba de presión.",
+      "categoria": "plomeria_electricidad",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "12",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "5",
+      "nombre": "Cambio de tubería de aguas negras/residuales",
+      "descripcion": "Reemplazo del sistema de drenaje de aguas residuales.",
+      "unidad_cobro": "ml",
+      "precio_solo_mano_obra": {
+        "min": 22000,
+        "max": 35000
+      },
+      "precio_con_materiales": {
+        "min": 45000,
+        "max": 70000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Plomero",
+        "Russo",
+        "Limpieza"
+      ],
+      "observaciones": "Incluye demolición del trayecto y accesorios.",
+      "categoria": "plomeria_electricidad",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "13a",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "5",
+      "nombre": "Instalación de sanitario (inodoro)",
+      "descripcion": null,
+      "unidad_cobro": "unidad",
+      "precio_solo_mano_obra": {
+        "min": 150000,
+        "max": 250000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador Especializado"
+      ],
+      "observaciones": "El aparato lo suministra o compra el cliente aparte.",
+      "categoria": "plomeria_electricidad",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "13b",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "5",
+      "nombre": "Instalación de lavamanos",
+      "descripcion": null,
+      "unidad_cobro": "unidad",
+      "precio_solo_mano_obra": {
+        "min": 100000,
+        "max": 180000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [
+        "Plomero",
+        "Instalador"
+      ],
+      "observaciones": "Incluye sellado con silicona.",
+      "categoria": "plomeria_electricidad",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "13c",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "5",
+      "nombre": "Instalación de ducha / grifería",
+      "descripcion": null,
+      "unidad_cobro": "unidad",
+      "precio_solo_mano_obra": {
+        "min": 120000,
+        "max": 220000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [
+        "Plomero",
+        "Instalador"
+      ],
+      "observaciones": "Varía según tipo de ducha (sencilla, teléfono, panel).",
+      "categoria": "plomeria_electricidad",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "13d",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "5",
+      "nombre": "Instalación de calentador de agua",
+      "descripcion": null,
+      "unidad_cobro": "unidad",
+      "precio_solo_mano_obra": {
+        "min": 150000,
+        "max": 320000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [
+        "Plomero",
+        "Eléctrico",
+        "Instalador"
+      ],
+      "observaciones": "Eléctrico o a gas; el equipo no está incluido en este valor.",
+      "categoria": "plomeria_electricidad",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "14",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "6",
+      "nombre": "Piso en porcelanato",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 35000,
+        "max": 50000
+      },
+      "precio_con_materiales": {
+        "min": 70000,
+        "max": 100000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Enchapador",
+        "Limpieza"
+      ],
+      "observaciones": "Incluye nivelación de sustrato y crucetas niveladoras.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "15",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "6",
+      "nombre": "Piso laminado (madera sintética)",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 18000,
+        "max": 28000
+      },
+      "precio_con_materiales": {
+        "min": 55000,
+        "max": 80000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador Especializado"
+      ],
+      "observaciones": "Sistema flotante; instalación rápida.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "16",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "6",
+      "nombre": "Piso vinílico (PVC)",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 20000,
+        "max": 30000
+      },
+      "precio_con_materiales": {
+        "min": 50000,
+        "max": 75000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Enchapador o Instalador"
+      ],
+      "observaciones": "Requiere sustrato muy nivelado.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "17",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "6",
+      "nombre": "Piso epóxico",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 25000,
+        "max": 45000
+      },
+      "precio_con_materiales": {
+        "min": 65000,
+        "max": 130000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Graniplastero"
+      ],
+      "observaciones": "Uso industrial/hospitalario; varía según espesor requerido.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "18",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "6",
+      "nombre": "Piso antideslizante (cerámica/porcelanato tratado)",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 30000,
+        "max": 45000
+      },
+      "precio_con_materiales": {
+        "min": 60000,
+        "max": 95000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Enchapador"
+      ],
+      "observaciones": "Sobrecosto por certificación de coeficiente de fricción.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "19",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "6",
+      "nombre": "Piso en concreto pulido / endurecido",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 25000,
+        "max": 45000
+      },
+      "precio_con_materiales": {
+        "min": 45000,
+        "max": 90000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Graniplastero"
+      ],
+      "observaciones": "Depende de si se aplica endurecedor químico.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "20",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "7",
+      "nombre": "Muros en drywall (2 caras)",
+      "descripcion": "Sistema constructivo con perfiles de acero galvanizado como estructura y placas de yeso como cerramiento.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 20000,
+        "max": 30000
+      },
+      "precio_con_materiales": {
+        "min": 55000,
+        "max": 75000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador",
+        "Eléctrico"
+      ],
+      "observaciones": "Incluye estructura metálica y tratamiento de juntas (3 manos de masilla).",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "21",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "7",
+      "nombre": "Muros en Superboard (fibrocemento)",
+      "descripcion": "Muros en fibrocemento, resistentes a la humedad, ideales para cocinas y baños.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 25000,
+        "max": 35000
+      },
+      "precio_con_materiales": {
+        "min": 65000,
+        "max": 90000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador"
+      ],
+      "observaciones": "Recomendado para zonas húmedas.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "22",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "8",
+      "nombre": "Remodelación integral de baño (paquete)",
+      "descripcion": "Servicio integral que incluye demolición, instalación de nuevas redes, aparatos sanitarios, enchapes, pisos, cielo raso y acabados.",
+      "unidad_cobro": "paquete",
+      "precio_solo_mano_obra": {
+        "min": 1800000,
+        "max": 3800000
+      },
+      "precio_con_materiales": {
+        "min": 4500000,
+        "max": 9000000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Maestro",
+        "Russo",
+        "Plomero",
+        "Eléctrico",
+        "Enchapador",
+        "Instalador",
+        "Pintor",
+        "Limpieza"
+      ],
+      "observaciones": "Baño estándar 3–5 m². M.O. es la parte de instalación/acabados; el resto son aparatos y materiales.",
+      "categoria": "bano_cocina_integral",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "23",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "8",
+      "nombre": "Remodelación integral de cocina (paquete)",
+      "descripcion": "Servicio integral que incluye demolición, nuevas redes, muebles, mesones, aparatos y acabados.",
+      "unidad_cobro": "paquete",
+      "precio_solo_mano_obra": {
+        "min": 2500000,
+        "max": 5500000
+      },
+      "precio_con_materiales": {
+        "min": 6000000,
+        "max": 14000000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Maestro",
+        "Russo",
+        "Plomero",
+        "Eléctrico",
+        "Carpintero",
+        "Instalador",
+        "Pintor",
+        "Limpieza"
+      ],
+      "observaciones": "Cocina estándar 8–12 m². Varía mucho según material de mesón y muebles.",
+      "categoria": "bano_cocina_integral",
+      "incluido_sin_costo": false,
+      "advertencias": []
+    },
+    {
+      "id": "24a",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "8",
+      "nombre": "Instalación de mesón en granito",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 60000,
+        "max": 90000
+      },
+      "precio_con_materiales": {
+        "min": 250000,
+        "max": 400000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador Especializado",
+        "Plomero"
+      ],
+      "observaciones": "El material (piedra) representa la mayor parte del costo.",
+      "categoria": "bano_cocina_integral",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "24b",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "8",
+      "nombre": "Instalación de mesón en cuarzo",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 70000,
+        "max": 100000
+      },
+      "precio_con_materiales": {
+        "min": 350000,
+        "max": 550000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador Especializado"
+      ],
+      "observaciones": "Mayor resistencia a manchas que el granito.",
+      "categoria": "bano_cocina_integral",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "24c",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "8",
+      "nombre": "Instalación de mesón en mármol / superficie sólida",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 80000,
+        "max": 120000
+      },
+      "precio_con_materiales": {
+        "min": 400000,
+        "max": 650000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador Especializado"
+      ],
+      "observaciones": "Gama alta; requiere mayor cuidado en instalación.",
+      "categoria": "bano_cocina_integral",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "25a",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "9",
+      "nombre": "Instalación/cambio de puerta interior (madera/PVC)",
+      "descripcion": null,
+      "unidad_cobro": "unidad",
+      "precio_solo_mano_obra": {
+        "min": 100000,
+        "max": 180000
+      },
+      "precio_con_materiales": {
+        "min": 250000,
+        "max": 450000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Carpintero",
+        "Instalador"
+      ],
+      "observaciones": "Total incluye puerta, marco, bisagras y cerradura estándar.",
+      "categoria": "carpinteria",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "25b",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "9",
+      "nombre": "Instalación/cambio de puerta metálica/seguridad",
+      "descripcion": null,
+      "unidad_cobro": "unidad",
+      "precio_solo_mano_obra": {
+        "min": 180000,
+        "max": 300000
+      },
+      "precio_con_materiales": {
+        "min": 500000,
+        "max": 900000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Carpintero o Soldador",
+        "Albañil"
+      ],
+      "observaciones": "Mayor costo por refuerzo estructural y cerradura de seguridad.",
+      "categoria": "carpinteria",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "26a",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "9",
+      "nombre": "Instalación/cambio de ventana en aluminio",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 50000,
+        "max": 80000
+      },
+      "precio_con_materiales": {
+        "min": 180000,
+        "max": 280000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Carpintero o Instalador",
+        "Limpieza"
+      ],
+      "observaciones": "Total incluye vidrio sencillo; sube con laminado o templado.",
+      "categoria": "carpinteria",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "26b",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "9",
+      "nombre": "Instalación/cambio de ventana en PVC",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 60000,
+        "max": 90000
+      },
+      "precio_con_materiales": {
+        "min": 250000,
+        "max": 400000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Instalador Especializado"
+      ],
+      "observaciones": "Mejor aislamiento térmico/acústico que el aluminio.",
+      "categoria": "carpinteria",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "27",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "9",
+      "nombre": "Closets y muebles a medida",
+      "descripcion": null,
+      "unidad_cobro": "m² de mueble",
+      "precio_solo_mano_obra": {
+        "min": 120000,
+        "max": 200000
+      },
+      "precio_con_materiales": {
+        "min": 500000,
+        "max": 950000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Carpintero",
+        "Instalador"
+      ],
+      "observaciones": "Solo M.O. = instalación; el total incluye diseño, fabricación e instalación.",
+      "categoria": "carpinteria",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "28",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "10",
+      "nombre": "Remodelación de fachadas (reparación + estuco + pintura)",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 25000,
+        "max": 40000
+      },
+      "precio_con_materiales": {
+        "min": 40000,
+        "max": 70000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Estucador",
+        "Pintor",
+        "Todero"
+      ],
+      "observaciones": "Sin incluir andamios en fachadas de gran altura (costo adicional aparte).",
+      "categoria": "fachada_exteriores",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "29",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "10",
+      "nombre": "Enchape de fachada (piedra, gres o cerámica exterior)",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 30000,
+        "max": 45000
+      },
+      "precio_con_materiales": {
+        "min": 60000,
+        "max": 100000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Enchapador Especializado",
+        "Maestro"
+      ],
+      "observaciones": "Incluye pegante y fraguado resistentes a la intemperie.",
+      "categoria": "fachada_exteriores",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "30",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "10",
+      "nombre": "Construcción de rampas y accesos",
+      "descripcion": null,
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 70000,
+        "max": 100000
+      },
+      "precio_con_materiales": {
+        "min": 180000,
+        "max": 280000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Maestro",
+        "Carpintero",
+        "Todero o Albañil"
+      ],
+      "observaciones": "Incluye encofrado y fundida en concreto con acabado antideslizante; pasamanos aparte.",
+      "categoria": "fachada_exteriores",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+      ]
+    },
+    {
+      "id": "1",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Nivelación de terreno",
+      "descripcion": "Proceso de ajuste del nivel del suelo para que el terreno quede completamente plano y apto para construir. Dependiendo de la topografía natural del lote, puede requerir retirar tierra (corte) o agregar material (relleno).",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 8000,
+        "max": 15000
+      },
+      "precio_con_materiales": {
+        "min": 18000,
+        "max": 40000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Maestro"
+      ],
+      "observaciones": "El tipo de material de relleno (tierra, recebo, concreto ciclópeo) afecta directamente el costo. La compactación es fundamental: un relleno sin compactar puede causar grietas o hundimientos en la obra terminada.",
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "2",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Descapote y limpieza del terreno",
+      "descripcion": "Retiro de la capa vegetal superficial (tierra orgánica, raíces, pasto y escombros) antes de comenzar la construcción. La tierra orgánica no es apta para soportar cargas estructurales.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 4000,
+        "max": 7000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Limpieza"
+      ],
+      "observaciones": "El descapote se realiza siempre antes de la nivelación. Omitirlo puede causar asentamientos diferenciales.",
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "3",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Instalación de redes de aguas negras (tubería sanitaria preliminar)",
+      "descripcion": "Instalación del sistema de tuberías subterráneas para el manejo de aguas residuales antes de la cimentación. Este sistema debe quedar enterrado y corriendo a las cotas (profundidades) correctas antes de vaciar pisos o placas.",
+      "unidad_cobro": "ml",
+      "precio_solo_mano_obra": {
+        "min": 22000,
+        "max": 35000
+      },
+      "precio_con_materiales": {
+        "min": 45000,
+        "max": 70000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Plomero",
+        "Limpieza"
+      ],
+      "observaciones": "Esta instalación debe hacerse antes de la cimentación y los pisos. Modificarla después implica demoler pisos o placas ya construidas.",
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "4",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Cimentación tradicional: zapatas, columnas y vigas de amarre",
+      "descripcion": "Sistema de cimentación puntual compuesto por zapatas de concreto reforzado que reciben las columnas, conectadas entre sí por vigas de amarre en la parte inferior (vigas de cimentación). Es el sistema más usado en construcción de vivienda.",
+      "unidad_cobro": "m² de área construida",
+      "precio_solo_mano_obra": {
+        "min": 70000,
+        "max": 100000
+      },
+      "precio_con_materiales": {
+        "min": 180000,
+        "max": 260000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Carpintero",
+        "Albañil",
+        "Maestro"
+      ],
+      "observaciones": null,
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "5",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Cimentación en losa (placa de cimentación)",
+      "descripcion": "Losa de concreto reforzado que cubre toda el área de la construcción, repartiendo las cargas de manera uniforme sobre el suelo. Es ideal para terrenos con capacidad portante baja o heterogénea, o cuando se quiere usar la misma losa como piso del primer nivel.",
+      "unidad_cobro": "m² de área construida",
+      "precio_solo_mano_obra": {
+        "min": 90000,
+        "max": 120000
+      },
+      "precio_con_materiales": {
+        "min": 220000,
+        "max": 320000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Carpintero",
+        "Maestro"
+      ],
+      "observaciones": null,
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "6",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Levantamiento de muros en mampostería (bloque o ladrillo)",
+      "descripcion": "Construcción de los muros de la edificación en unidades de mampostería (bloque de concreto, ladrillo o bloque de arcilla), conformando los espacios interiores y exteriores de la obra.",
+      "unidad_cobro": "m² de muro",
+      "precio_solo_mano_obra": {
+        "min": 22000,
+        "max": 32000
+      },
+      "precio_con_materiales": {
+        "min": 55000,
+        "max": 80000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Albañil",
+        "Eléctrico",
+        "Maestro"
+      ],
+      "observaciones": null,
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "7",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Columnas y vigas en concreto reforzado (estructura en pórticos)",
+      "descripcion": "Instalación del sistema de columnas y vigas de concreto reforzado que da rigidez y resistencia sísmica a la edificación. Trabajan en conjunto con los muros de mampostería.",
+      "unidad_cobro": "m² de área construida",
+      "precio_solo_mano_obra": {
+        "min": 60000,
+        "max": 90000
+      },
+      "precio_con_materiales": {
+        "min": 150000,
+        "max": 220000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Carpintero",
+        "Maestro",
+        "Albañil"
+      ],
+      "observaciones": null,
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "8",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Construcción liviana con panel yeso",
+      "descripcion": "Sistema constructivo con perfiles de acero galvanizado (canal y parante) como estructura y placas de yeso (drywall) o fibrocemento como cerramiento. Muy utilizado para ampliaciones, segundos pisos livianos, divisiones interiores y locales comerciales.",
+      "unidad_cobro": "m² de muro/panel",
+      "precio_solo_mano_obra": {
+        "min": 25000,
+        "max": 35000
+      },
+      "precio_con_materiales": {
+        "min": 70000,
+        "max": 100000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Carpintero",
+        "Instalador",
+        "Eléctrico",
+        "Maestro"
+      ],
+      "observaciones": "NO se recomienda en zonas húmedas (baños, cocinas). Para esas áreas se usa Superboard (fibrocemento resistente a la humedad).",
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "9",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Construcción mixta (tradicional + liviana)",
+      "descripcion": "Combinación de mampostería tradicional con elementos de construcción liviana. Muy utilizada en ampliaciones sobre estructuras existentes, locales comerciales y proyectos donde se requiere rapidez en algunas áreas y solidez en otras.",
+      "unidad_cobro": "Paquete combinado",
+      "precio_solo_mano_obra": null,
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [
+        "Albañil",
+        "Carpintero",
+        "Maestro"
+      ],
+      "observaciones": "Este sistema mixto es muy usado en edificios de apartamentos donde los pisos superiores se hacen en estructura liviana sobre una base en concreto.",
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Servicio con precio variable/no tabulado en 04_Precios (no hay 'Solo mano de obra'/'Mano de obra + materiales', sino una línea 'Precio:' descriptiva): '- Precio: Según proporción de cada sistema definido en el diseño del proyecto.'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "10",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Placa de entrepiso (losa maciza)",
+      "descripcion": "Losa de concreto reforzado que separa un nivel de otro dentro de la edificación, transmitiendo las cargas hacia las columnas y vigas.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 60000,
+        "max": 85000
+      },
+      "precio_con_materiales": {
+        "min": 160000,
+        "max": 230000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Carpintero",
+        "Maestro"
+      ],
+      "observaciones": null,
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "11",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Placa aligerada (vigueta y bovedilla / casetón)",
+      "descripcion": "Alternativa a la losa maciza, más liviana y económica para luces medianas. Reduce la cantidad de concreto y acero necesarios en comparación con una losa maciza.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 50000,
+        "max": 70000
+      },
+      "precio_con_materiales": {
+        "min": 130000,
+        "max": 190000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Carpintero",
+        "Maestro"
+      ],
+      "observaciones": null,
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "12",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Estructura de cubierta (cerchas y correas)",
+      "descripcion": "Armado del esqueleto estructural que sostiene el techo de la edificación, previo a la instalación de la teja o el material de cubierta final.",
+      "unidad_cobro": "m² de cubierta",
+      "precio_solo_mano_obra": {
+        "min": 30000,
+        "max": 45000
+      },
+      "precio_con_materiales": {
+        "min": 70000,
+        "max": 120000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Carpintero",
+        "Soldador",
+        "Maestro"
+      ],
+      "observaciones": "La instalación final de la teja, el aislamiento térmico y la impermeabilización de la cubierta se cotizan según el material elegido (teja de barro, fibrocemento, zinc, termoacústica, entre otros).",
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "13",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Red hidráulica (agua potable)",
+      "descripcion": "Instalación de la tubería de agua fría y caliente que abastece los puntos de consumo: duchas, lavamanos, lavaplatos, lavadero, inodoros y llaves exteriores.",
+      "unidad_cobro": "ml",
+      "precio_solo_mano_obra": {
+        "min": 18000,
+        "max": 28000
+      },
+      "precio_con_materiales": {
+        "min": 35000,
+        "max": 55000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Plomero",
+        "Russo",
+        "Maestro"
+      ],
+      "observaciones": "La tubería de agua caliente requiere material CPVC (resistente a la temperatura). No se deben usar tubos de agua potable para aguas negras ni viceversa.",
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "14",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Red sanitaria y ventilación (aguas negras y grises)",
+      "descripcion": "Instalación del sistema de drenaje de aguas residuales desde los puntos de descarga (inodoros, duchas, lavamanos, lavaplatos) hasta la red de alcantarillado o pozo séptico. Incluye la red de ventilación para evitar malos olores.",
+      "unidad_cobro": "ml",
+      "precio_solo_mano_obra": {
+        "min": 22000,
+        "max": 35000
+      },
+      "precio_con_materiales": {
+        "min": 45000,
+        "max": 70000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Plomero",
+        "Russo",
+        "Maestro"
+      ],
+      "observaciones": "La ventilación correcta es fundamental para evitar la entrada de gases del alcantarillado al interior de la vivienda.",
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "15",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Acometida eléctrica y ductería de obra",
+      "descripcion": "Instalación de la conexión eléctrica que trae la energía desde la red pública hasta el inmueble, junto con la ductería que distribuye el cableado por toda la construcción.",
+      "unidad_cobro": "Paquete/fijo",
+      "precio_solo_mano_obra": {
+        "min": 800000,
+        "max": 1800000
+      },
+      "precio_con_materiales": {
+        "min": 1500000,
+        "max": 3500000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Eléctrico",
+        "Russo",
+        "Maestro"
+      ],
+      "observaciones": null,
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "16",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Instalación de tablero general y circuitos principales",
+      "descripcion": "Instalación del tablero de distribución principal y el cableado de los circuitos que alimentan cada zona de la construcción, antes de la instalación de puntos finales (tomas e iluminación).",
+      "unidad_cobro": "Paquete/fijo",
+      "precio_solo_mano_obra": {
+        "min": 600000,
+        "max": 1200000
+      },
+      "precio_con_materiales": {
+        "min": 1200000,
+        "max": 2500000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Eléctrico",
+        "Maestro"
+      ],
+      "observaciones": "La instalación de tomas, interruptores y luminarias finales (acabados eléctricos) se cotiza junto con los servicios de acabados, una vez definidos los planos de distribución de muebles y espacios.",
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "17",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Contrapiso o placa de piso interior",
+      "descripcion": "Capa de concreto que se instala sobre el terreno compactado o la placa estructural, sirviendo de base nivelada para la instalación posterior del piso de acabado (cerámica, porcelanato, laminado, etc.).",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 18000,
+        "max": 25000
+      },
+      "precio_con_materiales": {
+        "min": 35000,
+        "max": 50000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Maestro",
+        "Carpintero"
+      ],
+      "observaciones": "El contrapiso debe quedar perfectamente nivelado, ya que de él depende el nivel final del piso de acabado en toda la construcción.",
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "18",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Muros de contención",
+      "descripcion": "Estructuras que retienen el terreno en lotes con desnivel, evitando deslizamientos y permitiendo aprovechar el área útil del terreno.",
+      "unidad_cobro": "m² de muro",
+      "precio_solo_mano_obra": {
+        "min": 80000,
+        "max": 120000
+      },
+      "precio_con_materiales": {
+        "min": 220000,
+        "max": 350000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Carpintero",
+        "Maestro"
+      ],
+      "observaciones": null,
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "19",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Cerramiento y obras exteriores en obra nueva",
+      "descripcion": "Construcción de los elementos perimetrales de la propiedad como parte del proyecto de construcción (muros perimetrales, bases para portones o rejas).",
+      "unidad_cobro": "ml de cerramiento",
+      "precio_solo_mano_obra": {
+        "min": 60000,
+        "max": 90000
+      },
+      "precio_con_materiales": {
+        "min": 150000,
+        "max": 250000
+      },
+      "es_sobrecosto": false,
+      "roles": [
+        "Russo",
+        "Albañil",
+        "Carpintero",
+        "Maestro"
+      ],
+      "observaciones": null,
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    },
+    {
+      "id": "20",
+      "documento_fuente": "Servicios_Construccion_P8_ACTUALIZADO.md",
+      "seccion": null,
+      "nombre": "Control de calidad y entrega de obra gris",
+      "descripcion": "Revisión final de todos los elementos estructurales y redes embebidas antes de dar paso a la etapa de acabados.",
+      "unidad_cobro": "Incluido en el proyecto",
+      "precio_solo_mano_obra": null,
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [
+        "Maestro",
+        "Limpieza"
+      ],
+      "observaciones": "La \"obra gris\" (o \"obra negra\") es la construcción ya estructurada —cimentación, estructura, placas, redes embebidas— pero sin acabados. A partir de este punto, los trabajos de pisos, pañetes, estuco, pintura, enchapes y demás acabados se manejan como servicios de remodelación/acabados, cotizados por separado.",
+      "categoria": "construccion_nueva",
+      "incluido_sin_costo": true,
+      "advertencias": [
+        "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+      ]
+    }
+  ]
+}

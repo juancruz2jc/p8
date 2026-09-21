@@ -1,0 +1,334 @@
+============================================================
+SERVICIOS DE CONSTRUCCIÓN — BASE DE CONOCIMIENTO PARA CHATBOT
+============================================================
+
+FASE 1: PREPARACIÓN Y ADECUACIÓN DEL TERRENO
+------------------------------------------------------------
+Antes de iniciar cualquier construcción, el terreno debe estar correctamente adecuado. Esta fase garantiza que la obra tenga una base estable, nivelada y libre de problemas que puedan afectar la estructura en el futuro.
+
+SERVICIO 1: NIVELACIÓN DE TERRENO
+Proceso de ajuste del nivel del suelo para que el terreno quede completamente plano y apto para construir. Dependiendo de la topografía natural del lote, puede requerir retirar tierra (corte) o agregar material (relleno).
+
+Actividades incluidas:
+- Evaluación topográfica del terreno y definición del nivel de piso terminado.
+- Corte o excavación: retiro de tierra sobrante cuando el terreno está por encima del nivel requerido.
+- Relleno: aporte de tierra, material granular o concreto ciclópeo cuando el terreno está por debajo del nivel.
+- Compactación del material aportado por capas para evitar asentamientos futuros.
+- Nivelación y verificación con nivel topográfico o de mano.
+- Disposición y retiro de los materiales sobrantes.
+
+El tipo de material de relleno (tierra, recebo, concreto ciclópeo) afecta directamente el costo. La compactación es fundamental: un relleno sin compactar puede causar grietas o hundimientos en la obra terminada.
+
+SERVICIO 2: DESCAPOTE Y LIMPIEZA DEL TERRENO
+Retiro de la capa vegetal superficial (tierra orgánica, raíces, pasto y escombros) antes de comenzar la construcción. La tierra orgánica no es apta para soportar cargas estructurales.
+
+Actividades incluidas:
+- Retiro manual o mecánico de vegetación, raíces y capa orgánica.
+- Limpieza y retiro de escombros existentes.
+- Disposición del material retirado.
+- Entrega del terreno listo para replanteo y trazado.
+
+El descapote se realiza siempre antes de la nivelación. Omitirlo puede causar asentamientos diferenciales.
+
+SERVICIO 3: INSTALACIÓN DE REDES DE AGUAS NEGRAS (TUBERÍA SANITARIA PRELIMINAR)
+Instalación del sistema de tuberías subterráneas para el manejo de aguas residuales antes de la cimentación. Este sistema debe quedar enterrado y corriendo a las cotas correctas antes de vaciar pisos o placas.
+
+Actividades incluidas:
+- Diseño del trazado de la red sanitaria según la distribución de los espacios (baños, cocina, lavadero).
+- Excavación de zanjas a la profundidad y pendiente requeridas para garantizar el flujo por gravedad.
+- Instalación de tubería PVC sanitaria en los diámetros requeridos.
+- Instalación de codos, tees, yees, sifones y demás accesorios.
+- Instalación de cajas de inspección donde se requiera para mantenimiento futuro.
+- Prueba hidráulica de la red (verificación de fugas y flujo correcto).
+- Relleno y compactación de zanjas tras la aprobación de la prueba.
+
+Esta instalación debe hacerse antes de la cimentación y los pisos. Modificarla después implica demoler pisos o placas ya construidas.
+
+
+FASE 2: CIMENTACIÓN
+------------------------------------------------------------
+La cimentación es la base estructural de toda la construcción. Transmite las cargas de la edificación hacia el suelo de manera segura. Es la fase más crítica de la obra: errores en la cimentación pueden comprometer toda la estructura.
+
+SERVICIO 4: CIMENTACIÓN TRADICIONAL (ZAPATAS, COLUMNAS Y VIGAS DE AMARRE)
+Sistema de cimentación puntual compuesto por zapatas de concreto reforzado que reciben las columnas, conectadas entre sí por vigas de amarre. Es el sistema más usado en construcción de vivienda.
+
+Actividades incluidas:
+- Replanteo y trazado: marcación exacta de la posición de columnas y muros sobre el terreno.
+- Excavación de pozos para zapatas a la profundidad indicada por el diseño.
+- Armado del refuerzo en acero (parrilla de varilla) para las zapatas.
+- Vaciado de concreto en zapatas.
+- Armado de columnetas o pedestales de arranque de columnas.
+- Excavación de zanjas para vigas de cimentación.
+- Armado y vaciado de vigas de cimentación que conectan las zapatas.
+- Curado del concreto por el tiempo requerido.
+- Relleno y compactación alrededor de las estructuras.
+- Instalación de los arranques de varilla para las columnas del primer piso.
+
+SERVICIO 5: CIMENTACIÓN EN LOSA (PLACA DE CIMENTACIÓN)
+Losa de concreto reforzado que cubre toda el área de la construcción, repartiendo las cargas de manera uniforme sobre el suelo. Es ideal para terrenos con capacidad portante baja o heterogénea.
+
+Actividades incluidas:
+- Preparación del terreno: compactación y nivelación de la subbase.
+- Instalación de la capa de primario (arena + cemento + triturado) como base de la losa.
+- Instalación de plástico o barrera de vapor sobre el primario.
+- Armado del refuerzo en acero (malla electrosoldada o varilla según diseño).
+- Instalación de dovelas y arranques de columnas.
+- Vaciado de concreto en toda el área de la losa.
+- Vibrado para eliminar vacíos y garantizar homogeneidad.
+- Nivelación y alisado de la superficie superior.
+- Curado del concreto.
+
+
+FASE 3: ESTRUCTURA — MAMPOSTERÍA Y SISTEMA PORTANTE
+------------------------------------------------------------
+Una vez lista la cimentación, se levanta la estructura que soporta los pisos y la cubierta. La empresa trabaja con dos sistemas constructivos que pueden combinarse según las necesidades del proyecto.
+
+SISTEMA 1: CONSTRUCCIÓN TRADICIONAL EN MAMPOSTERÍA
+Es el sistema constructivo más utilizado en Colombia para vivienda. Combina muros en bloque o ladrillo con columnas y vigas en concreto reforzado que dan la rigidez estructural.
+
+SERVICIO 6: LEVANTAMIENTO DE MUROS EN MAMPOSTERÍA (BLOQUE O LADRILLO)
+Construcción de los muros de la edificación en unidades de mampostería (bloque de concreto, ladrillo o bloque de arcilla).
+
+Actividades incluidas:
+- Replanteo y trazado de muros sobre la cimentación.
+- Pega de bloques o ladrillos con mortero de cemento y arena.
+- Amarre en las esquinas e intersecciones de muros.
+- Apertura de huecos para puertas y ventanas según diseño.
+- Instalación de dinteles (vigas sobre vanos de puertas y ventanas).
+- Control de plomada y nivel durante todo el proceso.
+- Instalación de mangueras de PVC para instalaciones eléctricas (canalizaciones embebidas).
+
+SERVICIO 7: COLUMNAS Y VIGAS EN CONCRETO REFORZADO (ESTRUCTURA EN PÓRTICOS)
+Instalación del sistema de columnas y vigas de concreto reforzado que da rigidez y resistencia sísmica a la edificación.
+
+Actividades incluidas:
+- Armado del refuerzo en acero (varilla) de columnas según diseño.
+- Instalación de formaleta (encofrado) de columnas.
+- Vaciado de concreto en columnas.
+- Desencofrado y curado.
+- Armado de refuerzo de vigas (aéreas o de amarre entre columnas).
+- Instalación de formaleta para vigas.
+- Vaciado de vigas (puede hacerse simultáneo con la placa de entrepiso).
+- Desencofrado y curado.
+
+SISTEMA 2: CONSTRUCCIÓN LIVIANA (STEEL FRAMING / PANEL Y BOARD)
+Sistema constructivo industrializado que usa perfiles de acero galvanizado liviano como esqueleto estructural, recubierto con placas de diferentes materiales. Es más rápido de ejecutar, genera menos escombros y puede ser desmontable.
+
+Ventajas de la construcción liviana:
+- Velocidad: hasta 3 veces más rápida que la construcción tradicional en mampostería.
+- Limpieza: genera muy poco escombro. Proceso en seco, sin mezclas húmedas (excepto placa de piso).
+- Flexibilidad: los muros no estructurales son fáciles de modificar o demoler. Ideal para remodelaciones futuras.
+- Peso: mucho más liviana que la mampostería. Permite construir sobre estructuras existentes sin sobrecargarlas.
+- Desmontabilidad: en algunos sistemas, la estructura puede desmontarse y reubicarse.
+
+SERVICIO 8: CONSTRUCCIÓN LIVIANA CON PANEL YESO
+Sistema constructivo con perfiles de acero galvanizado (canal y parante) como estructura y placas de yeso (drywall) o fibrocemento como cerramiento. Muy utilizado para ampliaciones, segundos pisos livianos, divisiones interiores y locales comerciales.
+
+Actividades incluidas:
+- Diseño y trazado de la distribución de espacios.
+- Instalación de la estructura de perfiles de acero galvanizado (canales y parantes).
+- Instalación de arriostramientos y refuerzos en puntos de carga.
+- Instalación de canalizaciones eléctricas dentro de la estructura.
+- Instalación de placa de drywall o fibrocemento (Superboard) en los paneles.
+- Masillado, cintado y lijado de juntas.
+- Entrega lista para pintura o revestimiento.
+
+NOTA: NO se recomienda en zonas húmedas (baños, cocinas). Para esas áreas se usa Superboard (fibrocemento resistente a la humedad).
+
+SERVICIO 9: CONSTRUCCIÓN MIXTA (TRADICIONAL + LIVIANA)
+Combinación de mampostería tradicional con elementos de construcción liviana. Muy utilizada en ampliaciones sobre estructuras existentes, locales comerciales y proyectos donde se requiere rapidez en algunas áreas y solidez en otras.
+
+Actividades incluidas:
+- Evaluación de la estructura existente para determinar la capacidad de carga.
+- Diseño de la solución mixta más adecuada según el caso.
+- Ejecución de la parte en mampostería (muros de bloque o ladrillo, columnas, vigas).
+- Ejecución de la parte en construcción liviana (perfiles de acero + placas).
+- Integración y acabados entre los dos sistemas.
+- Impermeabilización en los puntos de encuentro entre sistemas.
+
+
+FASE 4: ENTREPISOS Y CUBIERTA ESTRUCTURAL
+------------------------------------------------------------
+Una vez levantada la estructura vertical, se construyen los elementos horizontales que separan los niveles de la edificación y la cubierta que la protege de la intemperie.
+
+SERVICIO 10: PLACA DE ENTREPISO (LOSA MACIZA)
+Losa de concreto reforzado que separa un nivel de otro dentro de la edificación, transmitiendo las cargas hacia las columnas y vigas.
+
+Actividades incluidas:
+- Instalación de formaleta (encofrado) y puntales para soportar el vaciado.
+- Armado del refuerzo en acero (parrilla superior e inferior según diseño).
+- Paso de canalizaciones eléctricas e hidrosanitarias que deben quedar embebidas antes del vaciado.
+- Vaciado de concreto de la placa.
+- Vibrado para eliminar vacíos de aire y garantizar homogeneidad.
+- Nivelación y alisado de la superficie superior.
+- Curado del concreto.
+- Desencofrado una vez alcanzada la resistencia necesaria.
+
+SERVICIO 11: PLACA ALIGERADA (VIGUETA Y BOVEDILLA / CASETÓN)
+Alternativa a la losa maciza, más liviana y económica para luces medianas. Reduce la cantidad de concreto y acero necesarios.
+
+Actividades incluidas:
+- Instalación de viguetas prefabricadas o armadas en sitio, apoyadas sobre vigas o muros.
+- Colocación de bovedillas o casetones (bloques de aligeramiento) entre viguetas.
+- Instalación de malla de reparto y refuerzo superior de repartición de cargas.
+- Paso de canalizaciones que deban quedar embebidas antes del vaciado.
+- Vaciado de la capa de compresión en concreto.
+- Curado del concreto.
+
+SERVICIO 12: ESTRUCTURA DE CUBIERTA (CERCHAS Y CORREAS)
+Armado del esqueleto estructural que sostiene el techo de la edificación, previo a la instalación de la teja o el material de cubierta final.
+
+Actividades incluidas:
+- Diseño y cálculo de la pendiente según el tipo de cubierta a instalar.
+- Armado o instalación de cerchas (en madera o metálicas) sobre los muros o vigas de cubierta.
+- Instalación de correas (elementos horizontales que soportan la teja) sobre las cerchas.
+- Verificación de nivelación y alineación de toda la estructura.
+- Tratamiento anticorrosivo (cerchas metálicas) o inmunizante (cerchas en madera).
+- Entrega de la estructura lista para la instalación de la teja o material de cubierta.
+
+NOTA: La instalación final de la teja, el aislamiento térmico y la impermeabilización de la cubierta se cotizan según el material elegido por el cliente (teja de barro, fibrocemento, zinc, termoacústica, entre otros).
+
+
+FASE 5: INSTALACIONES HIDRÁULICAS Y SANITARIAS
+------------------------------------------------------------
+Las instalaciones de agua potable (hidráulica) y aguas residuales (sanitaria) se hacen durante la obra para que queden embebidas en muros y pisos antes del acabado final.
+
+SERVICIO 13: RED HIDRÁULICA (AGUA POTABLE)
+Instalación de la tubería de agua fría y caliente que abastece los puntos de consumo: duchas, lavamanos, lavaplatos, lavadero, inodoros y llaves exteriores.
+
+Actividades incluidas:
+- Diseño del recorrido de la red según los puntos de consumo.
+- Picado de muros para embeber la tubería (en construcción existente) o instalación dentro de la estructura (en obra nueva).
+- Instalación de tubería PVC o CPVC presión en los diámetros requeridos.
+- Instalación de llaves de paso generales y sectoriales.
+- Instalación de accesorios: codos, tees, uniones, reducciones.
+- Prueba hidráulica a presión.
+- Resane de muros picados tras la prueba.
+- Entrega con todos los puntos funcionando.
+
+La tubería de agua caliente requiere material CPVC (resistente a la temperatura). No se deben usar tubos de agua potable para aguas negras ni viceversa.
+
+SERVICIO 14: RED SANITARIA Y VENTILACIÓN (AGUAS NEGRAS Y GRISES)
+Instalación del sistema de drenaje de aguas residuales desde los puntos de descarga hasta la red de alcantarillado o pozo séptico. Incluye la red de ventilación para evitar malos olores.
+
+Actividades incluidas:
+- Diseño de la red con las pendientes correctas para garantizar flujo por gravedad.
+- Instalación de tubería PVC sanitaria en los diámetros requeridos.
+- Instalación de sifones en todos los puntos de descarga.
+- Instalación de la red de ventilación (columna de ventilación que sube hasta el techo).
+- Instalación de cajas de inspección en cambios de dirección.
+- Conexión a la red de alcantarillado municipal o pozo séptico.
+- Prueba hidráulica y de humo (verificación de fugas y sellado de sifones).
+
+La ventilación correcta es fundamental para evitar la entrada de gases del alcantarillado al interior de la vivienda.
+
+
+FASE 6: INSTALACIONES ELÉCTRICAS DE OBRA
+------------------------------------------------------------
+La red eléctrica de una construcción nueva se instala embebida en muros, placas y ductos durante la obra, antes de los acabados finales.
+
+SERVICIO 15: ACOMETIDA ELÉCTRICA Y DUCTERÍA DE OBRA
+Instalación de la conexión eléctrica que trae la energía desde la red pública hasta el inmueble, junto con la ductería que distribuye el cableado por toda la construcción.
+
+Actividades incluidas:
+- Diseño del recorrido de la acometida desde el punto de conexión de la red pública o del transformador.
+- Instalación de ductería (tubería conduit) embebida en muros y placas durante su construcción.
+- Instalación de la caja de medidor según las especificaciones de la empresa de energía local.
+- Paso de los cables de acometida hasta el tablero general.
+- Coordinación con la empresa prestadora del servicio de energía para la conexión y legalización del servicio (cuando aplica).
+
+SERVICIO 16: INSTALACIÓN DE TABLERO GENERAL Y CIRCUITOS PRINCIPALES
+Instalación del tablero de distribución principal y el cableado de los circuitos que alimentan cada zona de la construcción, antes de la instalación de puntos finales (tomas e iluminación).
+
+Actividades incluidas:
+- Diseño de circuitos según el tipo y número de espacios de la construcción.
+- Instalación del tablero general con breakers certificados para cada circuito.
+- Cableado principal desde el tablero hasta las cajas de paso en cada zona.
+- Instalación de la red de puesta a tierra.
+- Pruebas de continuidad y de polo a tierra en toda la instalación.
+- Entrega de la red lista para la instalación de puntos finales (tomas, interruptores e iluminación) en la etapa de acabados.
+
+NOTA: La instalación de tomas, interruptores y luminarias finales (acabados eléctricos) se cotiza junto con los servicios de acabados, una vez definidos los planos de distribución de muebles y espacios.
+
+
+FASE 7: CONTRAPISOS (PLACA DE PISO INTERIOR)
+------------------------------------------------------------
+
+SERVICIO 17: CONTRAPISO O PLACA DE PISO INTERIOR
+Capa de concreto que se instala sobre el terreno compactado o la placa estructural, sirviendo de base nivelada para la instalación posterior del piso de acabado (cerámica, porcelanato, laminado, etc.).
+
+Actividades incluidas:
+- Compactación y nivelación de la base (terreno o placa estructural existente).
+- Instalación de plástico o barrera de vapor cuando el contrapiso va sobre terreno.
+- Instalación de malla electrosoldada o refuerzo según el diseño.
+- Vaciado del concreto del contrapiso.
+- Nivelación y regleado de la superficie según los niveles definidos en los planos.
+- Curado del concreto antes de continuar con los acabados.
+
+El contrapiso debe quedar perfectamente nivelado, ya que de él depende el nivel final del piso de acabado en toda la construcción.
+
+
+FASE 8: OBRAS COMPLEMENTARIAS DE CONSTRUCCIÓN
+------------------------------------------------------------
+
+SERVICIO 18: MUROS DE CONTENCIÓN
+Estructuras que retienen el terreno en lotes con desnivel, evitando deslizamientos y permitiendo aprovechar el área útil del terreno.
+
+Actividades incluidas:
+- Estudio del tipo de suelo y la altura a contener para definir el diseño del muro.
+- Excavación y preparación de la base del muro.
+- Armado del refuerzo en acero según el diseño estructural.
+- Instalación de formaleta y vaciado de concreto (o construcción en mampostería confinada, según el diseño).
+- Instalación de drenajes (lloraderos) para evitar acumulación de agua y presión hidrostática detrás del muro.
+- Curado del concreto y retiro de formaleta.
+
+SERVICIO 19: CERRAMIENTO Y OBRAS EXTERIORES EN OBRA NUEVA
+Construcción de los elementos perimetrales de la propiedad como parte del proyecto de construcción (muros perimetrales, bases para portones o rejas).
+
+Actividades incluidas:
+- Replanteo del cerramiento según los linderos del predio.
+- Cimentación corrida para el muro perimetral.
+- Levantamiento del muro en mampostería o el sistema constructivo definido.
+- Instalación de bases o columnas para portones y rejas de acceso.
+- Entrega lista para acabados exteriores.
+
+
+FASE 9: CIERRE DE OBRA GRIS (ENTREGA ESTRUCTURAL)
+------------------------------------------------------------
+
+SERVICIO 20: CONTROL DE CALIDAD Y ENTREGA DE OBRA GRIS
+Revisión final de todos los elementos estructurales y redes embebidas antes de dar paso a la etapa de acabados.
+
+Actividades incluidas:
+- Verificación de niveles, plomos y escuadras en toda la estructura.
+- Revisión de que todas las redes (hidráulica, sanitaria y eléctrica) hayan pasado sus respectivas pruebas.
+- Verificación de que no queden fisuras o novedades estructurales pendientes por resolver.
+- Limpieza general de la obra (retiro de escombros de construcción).
+- Entrega de la obra gris al cliente o a la siguiente cuadrilla encargada de los acabados.
+
+NOTA PARA EL CHATBOT: La "obra gris" (o "obra negra") es la construcción ya estructurada —cimentación, estructura, placas, redes embebidas— pero sin acabados. A partir de este punto, los trabajos de pisos, pañetes, estuco, pintura, enchapes y demás acabados se manejan como servicios de remodelación/acabados, cotizados por separado.
+
+
+PREGUNTAS FRECUENTES SOBRE CONSTRUCCIÓN
+------------------------------------------------------------
+
+P: ¿Cuánto tiempo toma construir una casa desde cero?
+R: El tiempo depende del tamaño y la complejidad del proyecto, y de si se construye en sistema tradicional, liviano o mixto. Los tiempos estimados por fase deben confirmarse directamente con la empresa según cada proyecto.
+
+P: ¿Qué se necesita antes de empezar la construcción?
+R: Generalmente se requiere contar con los planos arquitectónicos y estructurales del proyecto, además de la licencia de construcción correspondiente (en Colombia, expedida por una curaduría urbana o la autoridad municipal competente). Confirmar con la empresa si este servicio incluye la gestión de planos y licencias, o si el cliente debe aportarlos.
+
+P: ¿Qué diferencia hay entre construcción tradicional y construcción liviana (steel framing)?
+R: La construcción tradicional en mampostería es más lenta pero muy usada y conocida en Colombia. La construcción liviana es hasta tres veces más rápida, genera menos escombros y es más liviana, aunque no se recomienda por sí sola en zonas húmedas como baños y cocinas.
+
+P: ¿Puedo combinar los dos sistemas constructivos en mi proyecto?
+R: Sí. La empresa ofrece un sistema de construcción mixta que combina mampostería tradicional con construcción liviana, muy usado en ampliaciones y en proyectos donde se requiere rapidez en algunas áreas y solidez en otras.
+
+P: ¿El servicio de construcción incluye los acabados (pisos, pintura, enchapes)?
+R: No. Los servicios de construcción corresponden a la obra gris (cimentación, estructura, redes embebidas). Los acabados finales (pisos, pañete, estuco, pintura, enchapes, aparatos sanitarios, etc.) se cotizan como servicios de remodelación/acabados.
+
+P: ¿Qué pasa si el terreno tiene mal suelo o mucha humedad?
+R: Este tipo de condiciones se identifica en la evaluación inicial del terreno y puede requerir ajustes en el sistema de cimentación (por ejemplo, usar losa de cimentación en lugar de zapatas) o trabajos adicionales de relleno y compactación.
+
+P: ¿Cuánto dura el tiempo de curado del concreto antes de poder seguir construyendo?
+R: El concreto requiere un tiempo de curado antes de continuar con la siguiente etapa (por ejemplo, antes de desencofrar columnas o cargar una placa). El tiempo específico depende del elemento y las condiciones de la obra; debe confirmarse con la empresa según el caso.
