@@ -23,8 +23,37 @@
   --color-success:       #16A34A;
   --color-error:         #DC2626;
 
-  --font-heading: 'Montserrat', sans-serif;
-  --font-body:    'Inter', sans-serif;
+  /* Panel administrativo (apps/admin_panel) — distintos del --color-dark del
+     sitio público a propósito: --color-dark se usa como color de TEXTO en
+     el portal público, no como fondo, así que no es seguro reutilizarlo acá
+     sin arrastrar ese acoplamiento. */
+  --color-panel-sidebar: #171717;
+  --color-panel-bg:      #F7F7F8;
+
+  /* Sistema tipográfico — una sola familia (Manrope); la jerarquía se
+     construye con peso y tamaño, no con fuentes distintas. --font-heading
+     y --font-body quedan como alias de --font-primary por compatibilidad
+     con los templates/CSS existentes que ya los referencian. */
+  --font-primary: 'Manrope', sans-serif;
+  --font-heading: var(--font-primary);
+  --font-body:    var(--font-primary);
+
+  /* Escala tipográfica centralizada. Uso previsto de peso por nivel (no
+     abusar de 700/800 en todos lados):
+       --text-hero  56px/800  H1 hero
+       --text-2xl   42px/700-800  H2 de sección
+       --text-xl    26px/700  H3
+       --text-lg    19px/400-500  texto destacado / descripción hero
+       --text-base  16px/400  texto normal
+       --text-sm    14px/400-500  texto secundario
+       --text-xs    12px/700-800  etiquetas uppercase */
+  --text-xs:   12px;
+  --text-sm:   14px;
+  --text-base: 16px;
+  --text-lg:   19px;
+  --text-xl:   26px;
+  --text-2xl:  42px;
+  --text-hero: 56px;
 
   --section-padding: 5rem 0;
   --border-radius:   0.5rem;
@@ -95,7 +124,8 @@ img { max-width: 100%; display: block; }
 
 .nav-link {
   position: relative;
-  font-weight: 500;
+  font-size: 0.9375rem; /* 15px — spec: enlaces normales 15-16px/600, no 700/800 */
+  font-weight: 600;
   color: var(--color-gray-700);
   transition: color 0.2s ease;
   padding: 0.25rem 0;
@@ -178,6 +208,11 @@ img { max-width: 100%; display: block; }
   background: linear-gradient(135deg, var(--color-dark) 0%, #2D1A1A 60%, #3D1500 100%);
   position: relative;
   overflow: hidden;
+  min-height: 560px; /* mobile: contenido manda, esto es un piso razonable */
+}
+
+@media (min-width: 1024px) {
+  .hero { min-height: 700px; } /* spec: ~680-720px en escritorio */
 }
 
 .hero::before {
@@ -190,14 +225,12 @@ img { max-width: 100%; display: block; }
     radial-gradient(ellipse at 20% 80%, rgba(240,96,0,0.12) 0%, transparent 50%);
 }
 
-/* Capa de fondo — foto real del hero.
-   TODO: reemplazar con foto real del cliente en
-   static/images/hero/hero-bg.jpg (recomendado: horizontal, mínimo 1920×1080,
-   sujeto/composición hacia el centro-derecha para no chocar con el overlay de
-   texto a la izquierda — aunque background-position se dejó en "center" por
-   ahora, ver nota en .hero-overlay más abajo).
-   Mientras ese archivo no exista, el background-image simplemente no carga y
-   se ve el gradiente de .hero (arriba) sin ningún error ni layout roto. */
+/* Capa de fondo — foto real del hero (casco blanco con logo p8, static/images/
+   hero/hero-bg.jpg). La composición de la foto ya deja un vacío oscuro
+   natural en el tercio izquierdo y el casco iluminado centro-derecha, así
+   que "center" respeta esa composición sin recortar el casco en ningún
+   breakpoint. Si se reemplaza la foto por otra con distinta composición,
+   revisar este valor y los stops de .hero-overlay debajo. */
 .hero-bg-photo {
   position: absolute;
   inset: 0;
@@ -209,39 +242,114 @@ img { max-width: 100%; display: block; }
 }
 
 /* Capa de overlay — oscurece hacia la izquierda (donde vive el texto) y se
-   aclara hacia la derecha (donde se ve la ilustración/foto sin obstrucción).
-   Mismos tonos que .hero (#1A1A1A/#2D1A1A/#3D1500) en vez de negro plano.
-   Opacidades verificadas contra WCAG AA (4.5:1) para el texto blanco/gris-300
-   del hero, incluido el punto donde el glow de abajo (::before) aclara más
-   el fondo — si se baja la opacidad de estos stops, hay que re-verificar. */
+   funde hacia la fotografía sin taparla. Tonos negro/café con matiz rojizo,
+   consistentes con la paleta de marca. La foto ya es oscura en su tercio
+   izquierdo por sí misma, así que este overlay es un refuerzo de contraste
+   (no la única fuente de contraste) — se desvanece por completo antes del
+   casco para no competir con él. Opacidades pensadas para WCAG AA (4.5:1)
+   con texto blanco/gris-300; si se baja la opacidad hay que re-verificar. */
 .hero-overlay {
   position: absolute;
   inset: 0;
   z-index: 2; /* encima de la foto y el glow, debajo de .hero > .relative.z-10 (contenido) */
+  /* 10 paradas en vez de 6: el salto de opacidad entre paradas consecutivas
+     nunca supera ~0.14 (antes llegaba a 0.26 entre el 34% y el 50%), que es
+     lo que hacía que la transición se percibiera como un corte y no como un
+     degradado. La cola se extiende hasta 95% para un desvanecido más largo. */
   background: linear-gradient(90deg,
-    rgba(26,26,26,0.92) 0%,
-    rgba(26,26,26,0.85) 20%,
-    rgba(45,26,26,0.60) 40%,
-    rgba(61,21,0,0.30) 60%,
-    rgba(61,21,0,0.10) 80%,
-    rgba(61,21,0,0) 100%
+    rgba(8,6,6,0.80)    0%,
+    rgba(15,10,8,0.76)  10%,
+    rgba(24,14,10,0.68) 20%,
+    rgba(34,16,10,0.56) 30%,
+    rgba(44,18,8,0.42)  40%,
+    rgba(52,19,6,0.28)  50%,
+    rgba(58,20,4,0.16)  60%,
+    rgba(61,21,0,0.08)  70%,
+    rgba(61,21,0,0.02)  82%,
+    rgba(61,21,0,0)     95%
   );
 }
 
 @media (max-width: 1023.98px) {
-  /* Por debajo de lg (1024px) la ilustración se oculta (home.html, "hidden
-     lg:flex") y el texto pasa a ocupar todo el ancho — un gradiente
-     izquierda→derecha ya no tiene sentido porque "izquierda" y "derecha" ya
-     no separan texto de imagen. Overlay uniforme/vertical y siempre alto en
-     vez de tapear hacia transparente, para que la foto de fondo (a todo el
-     ancho, detrás del texto) nunca comprometa la legibilidad. */
+  /* En mobile la foto se recorta distinto bajo "cover" (encuadre más
+     vertical) y el texto ocupa todo el ancho, así que un degradado
+     horizontal ya no protege el texto de forma confiable — overlay
+     uniforme/vertical, oscuro arriba (donde vive el texto) y algo más
+     claro abajo, para que el casco siga siendo visible sin comprometer
+     la legibilidad. Misma lógica de paradas graduales que la versión de
+     escritorio. */
   .hero-overlay {
     background: linear-gradient(180deg,
-      rgba(26,26,26,0.88) 0%,
-      rgba(45,26,26,0.85) 50%,
-      rgba(61,21,0,0.82) 100%
+      rgba(8,6,6,0.80)    0%,
+      rgba(16,10,8,0.79)  25%,
+      rgba(26,14,10,0.77) 45%,
+      rgba(38,16,10,0.74) 65%,
+      rgba(50,18,6,0.70)  100%
     );
   }
+}
+
+/* Contenido del hero — tamaños fijos por nivel (no se deja que el navegador
+   escale libremente el H1 en mobile: hay valores explícitos por breakpoint
+   más abajo). Usa la escala --text-* de :root. */
+.hero-eyebrow {
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent-light);
+}
+
+.hero-years-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: white;
+  background: rgba(212,34,0,0.22);
+  border: 1px solid rgba(255,136,51,0.35);
+  padding: 0.35rem 0.85rem;
+  border-radius: 2rem;
+}
+
+.hero-title {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 1024px) {
+  .hero-title { font-size: var(--text-hero); line-height: 1.05; }
+}
+
+.hero-description {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+  max-width: 560px;
+}
+
+@media (min-width: 1024px) {
+  .hero-description { font-size: var(--text-lg); }
+}
+
+.hero-benefit {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+@media (min-width: 640px) {
+  .hero-benefit { font-size: var(--text-sm); }
+}
+
+.hero-location {
+  /* Jerarquía menor que .hero-eyebrow a propósito: mismo trato tipográfico
+     pero más pequeño, más liviano y sin el color de acento. */
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
 }
 
 /* ============================================================
@@ -258,8 +366,8 @@ img { max-width: 100%; display: block; }
   display: inline-block;
   background: rgba(212,34,0,0.10);
   color: var(--color-primary);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.8rem; /* ~12.8px, dentro del rango 12-13px de la spec */
+  font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   padding: 0.3rem 0.85rem;
@@ -878,7 +986,9 @@ img { max-width: 100%; display: block; }
    layout distintos, ver templates/base_admin.html).
    ============================================================ */
 .panel-nav-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   padding: 0.6rem 0.75rem;
   border-radius: 0.5rem;
   font-size: 0.9rem;
@@ -898,6 +1008,17 @@ img { max-width: 100%; display: block; }
   font-weight: 600;
 }
 
+/* Dashboard reconstruido con datos reales (ver apps/admin_panel/views.py) —
+   tarjetas de datos, no las "En construcción" con hover-lift de .service-card
+   (esa animación es para tarjetas de venta del sitio público, no encaja en
+   un panel de control). Bordes/sombra deliberadamente sutiles. */
+.panel-card {
+  background: var(--color-white);
+  border: 1px solid #E8E8E8;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+
 /* ============================================================
    Responsive fixes
    ============================================================ */
@@ -910,4 +1031,58 @@ img { max-width: 100%; display: block; }
     bottom: 1rem;
     left: 1rem;
   }
+}
+
+/* ============================================================
+   Artículos educativos (/aprende/) — Markdown renderizado en el servidor
+   Mismo lenguaje que el Markdown de las burbujas del chat (marcadores en
+   --color-primary, negrita en --color-dark), a tamaño de lectura. Tailwind
+   (preflight) resetea listas y párrafos, por eso todo va explícito. La
+   tipografía se hereda de body (--font-body = Manrope).
+   ============================================================ */
+.articulo-contenido {
+  color: var(--color-gray-700);
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}
+
+.articulo-contenido p {
+  margin: 0 0 1.25rem;
+}
+
+.articulo-contenido strong {
+  font-weight: 700;
+  color: var(--color-dark);
+}
+
+.articulo-contenido em {
+  font-style: italic;
+}
+
+.articulo-contenido ul,
+.articulo-contenido ol {
+  margin: 0 0 1.5rem;
+  padding-left: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.articulo-contenido ul { list-style: disc; }
+.articulo-contenido ol { list-style: decimal; }
+
+.articulo-contenido li {
+  padding-left: 0.25rem;
+}
+
+.articulo-contenido li::marker {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+/* Un bloque de lista dentro de un item no necesita margen inferior extra. */
+.articulo-contenido li > p:last-child,
+.articulo-contenido li > ul:last-child,
+.articulo-contenido li > ol:last-child {
+  margin-bottom: 0;
 }

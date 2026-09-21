@@ -9,13 +9,20 @@ from apps.admin_panel.roles import ADMIN_GROUP, ALL_PANEL_GROUPS, WORKER_GROUP, 
 # la distincion real de PERMISOS DE ACCION dentro de cada modulo (ej. crear vs.
 # aprobar cotizaciones) llega en las fases 2b-2d, cuando cada modulo tenga
 # funcionalidad real. No se sobre-construye eso aca todavia.
+#
+# Agrupado por proceso (no por modulo tecnico) para el sidebar — GESTION es
+# el dia a dia (lo que un usuario revisa seguido), CONFIGURACION es lo que se
+# toca ocasionalmente para mantener los datos base que alimentan un APU.
+# `icon` es un nombre de icono de Lucide (ya cargado globalmente, ver
+# templates/base_admin.html) — reemplaza el martillo repetido que tenia cada
+# tarjeta del dashboard viejo.
 NAV_ITEMS = [
-    {'key': 'dashboard', 'label': 'Inicio', 'url_name': 'admin_panel:dashboard', 'visible_to': ALL_PANEL_GROUPS},
-    {'key': 'catalogo', 'label': 'Catálogo', 'url_name': 'admin_panel:catalogo', 'visible_to': ALL_PANEL_GROUPS},
-    {'key': 'parametros_costo', 'label': 'Parámetros de Costo', 'url_name': 'admin_panel:parametros_costo', 'visible_to': ALL_PANEL_GROUPS},
-    {'key': 'apu', 'label': 'APU', 'url_name': 'admin_panel:apu', 'visible_to': ALL_PANEL_GROUPS},
-    {'key': 'cotizaciones', 'label': 'Cotizaciones', 'url_name': 'admin_panel:cotizaciones', 'visible_to': ALL_PANEL_GROUPS},
-    {'key': 'agenda', 'label': 'Agenda', 'url_name': 'admin_panel:agenda', 'visible_to': ALL_PANEL_GROUPS},
+    {'key': 'dashboard', 'label': 'Inicio', 'url_name': 'admin_panel:dashboard', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'layout-dashboard'},
+    {'key': 'cotizaciones', 'label': 'Cotizaciones', 'url_name': 'admin_panel:cotizaciones', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'file-text'},
+    {'key': 'agenda', 'label': 'Agenda', 'url_name': 'admin_panel:agenda', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'calendar-days'},
+    {'key': 'catalogo', 'label': 'Catálogo', 'url_name': 'admin_panel:catalogo', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Configuración', 'icon': 'package'},
+    {'key': 'parametros_costo', 'label': 'Parámetros de Costos', 'url_name': 'admin_panel:parametros_costo', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Configuración', 'icon': 'sliders-horizontal'},
+    {'key': 'apu', 'label': 'APU', 'url_name': 'admin_panel:apu', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Configuración', 'icon': 'calculator'},
 ]
 
 

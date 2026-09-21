@@ -69,4 +69,5 @@ urlpatterns = [
     path('agenda/nueva/', agenda_views.AppointmentCreateView.as_view(), name='cita_nueva'),
     path('agenda/<int:pk>/editar/', agenda_views.AppointmentUpdateView.as_view(), name='cita_editar'),
     path('agenda/<int:pk>/cancelar/', agenda_views.AppointmentCancelView.as_view(), name='cita_cancelar'),
+    path('agenda/<int:pk>/confirmar/', agenda_views.AppointmentConfirmView.as_view(), name='cita_confirmar'),
 ]

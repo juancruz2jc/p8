@@ -3,22 +3,188 @@
 {% block title %}Inicio — Panel p8{% endblock %}
 
 {% block panel_content %}
+
+<!-- ═══ Encabezado — saludo humano + fecha (reemplaza "Hola, prueba_administrador") ═══ -->
 <div class="mb-8">
-  <h1 class="font-heading font-800 text-2xl text-dark break-words">Hola, {{ request.user.get_full_name|default:request.user.username }}</h1>
-  <p class="text-gray-500 mt-1">Rol: <span class="font-600">{{ user_role|default:"Sin rol asignado" }}</span></p>
+  <h1 class="font-heading font-800 text-2xl text-dark break-words">
+    {{ saludo }}, {{ request.user.get_full_name|default:request.user.username }}
+  </h1>
+  <p class="text-gray-500 mt-1">
+    {% now "l" %}, {% now "j" %} de {% now "F" %} de {% now "Y" %} · Esto es lo que requiere tu atención hoy.
+  </p>
 </div>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-  {% for item in nav_items %}
-    {% if item.key != 'dashboard' %}
-    <a href="{{ item.url }}" class="service-card block">
-      <div class="service-icon">
-        <i data-lucide="hammer" class="w-6 h-6"></i>
-      </div>
-      <h3 class="font-heading font-700 text-dark mb-1">{{ item.label }}</h3>
-      <p class="text-gray-500 text-sm">En construcción</p>
-    </a>
-    {% endif %}
-  {% endfor %}
+<!-- ═══ KPIs ═══ -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+
+  <div class="panel-card p-5">
+    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style="background: rgba(212,34,0,0.08);">
+      <i data-lucide="file-text" class="w-5 h-5 text-primary"></i>
+    </div>
+    <p class="font-heading font-800 text-3xl text-dark">{{ kpi_cotizaciones_total }}</p>
+    <p class="text-gray-500 text-sm mt-1">Cotizaciones totales</p>
+  </div>
+
+  <div class="panel-card p-5">
+    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style="background: rgba(240,96,0,0.10);">
+      <i data-lucide="clock" class="w-5 h-5 text-accent"></i>
+    </div>
+    <p class="font-heading font-800 text-3xl text-dark">{{ kpi_cotizaciones_pendientes }}</p>
+    <p class="text-gray-500 text-sm mt-1">Pendientes de revisión</p>
+  </div>
+
+  <div class="panel-card p-5">
+    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style="background: rgba(22,163,74,0.10);">
+      <i data-lucide="calendar-check" class="w-5 h-5" style="color:#16A34A;"></i>
+    </div>
+    <p class="font-heading font-800 text-3xl text-dark">{{ kpi_visitas_proximas }}</p>
+    <p class="text-gray-500 text-sm mt-1">Visitas próximas</p>
+  </div>
+
+  <div class="panel-card p-5">
+    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style="background: rgba(0,0,0,0.05);">
+      <i data-lucide="package" class="w-5 h-5 text-gray-600"></i>
+    </div>
+    <p class="font-heading font-800 text-3xl text-dark">{{ kpi_servicios_catalogo }}</p>
+    <p class="text-gray-500 text-sm mt-1">Servicios en catálogo</p>
+  </div>
+
 </div>
+
+<!-- ═══ Cotizaciones recientes + Próximas visitas ═══ -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-8">
+
+  <!-- Cotizaciones recientes -->
+  <div class="panel-card lg:col-span-2 p-5 sm:p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-heading font-700 text-lg text-dark">Cotizaciones recientes</h2>
+      <a href="{% url 'admin_panel:cotizaciones' %}" class="text-primary text-sm font-700 flex items-center gap-1 hover:gap-1.5 transition-all">
+        Ver todas <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </a>
+    </div>
+
+    <div class="overflow-x-auto -mx-1">
+      <table class="w-full text-sm min-w-[480px]">
+        <thead>
+          <tr class="text-left text-gray-400 text-xs uppercase tracking-wide border-b border-gray-100">
+            <th class="px-1 py-2 font-600">Cliente</th>
+            <th class="px-1 py-2 font-600">Proyecto</th>
+            <th class="px-1 py-2 font-600">Estado</th>
+            <th class="px-1 py-2 font-600">Fecha</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cotizacion in cotizaciones_recientes %}
+          <tr class="border-b border-gray-50 last:border-0 hover:bg-gray-50 cursor-pointer"
+              onclick="window.location.href='{% url 'admin_panel:cotizacion_detalle' cotizacion.pk %}'">
+            <td class="px-1 py-3 text-dark font-600">{{ cotizacion.cliente_nombre }}</td>
+            <td class="px-1 py-3 text-gray-500">{{ cotizacion.apu.nombre_proyecto|truncatechars:32 }}</td>
+            <td class="px-1 py-3">{% include "quotations/_estado_badge.html" with estado=cotizacion.estado %}</td>
+            <td class="px-1 py-3 text-gray-500 whitespace-nowrap">{{ cotizacion.fecha_creacion|date:"d/m/Y" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="px-1 py-6 text-center text-gray-400">Todavía no hay cotizaciones.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Próximas visitas -->
+  <div class="panel-card p-5 sm:p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-heading font-700 text-lg text-dark">Próximas visitas</h2>
+      <a href="{% url 'admin_panel:agenda' %}" class="text-primary text-sm font-700 flex items-center gap-1 hover:gap-1.5 transition-all">
+        Ver agenda <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </a>
+    </div>
+
+    <div class="space-y-4">
+      {% for cita in proximas_visitas %}
+      <div class="flex gap-3 pb-4 border-b border-gray-50 last:border-0 last:pb-0">
+        <div class="w-10 h-10 rounded-lg flex flex-col items-center justify-center flex-shrink-0" style="background: rgba(22,163,74,0.08);">
+          <span class="text-xs font-800 leading-none" style="color:#16A34A;">{{ cita.fecha_hora|date:"d" }}</span>
+          <span class="text-[10px] font-600 uppercase leading-none mt-0.5" style="color:#16A34A;">{{ cita.fecha_hora|date:"M" }}</span>
+        </div>
+        <div class="min-w-0">
+          <p class="text-dark font-600 text-sm truncate">{{ cita.titulo }}</p>
+          <p class="text-gray-500 text-xs mt-0.5">{{ cita.fecha_hora|date:"H:i" }} h{% if cita.ubicacion %} · {{ cita.ubicacion|truncatechars:28 }}{% endif %}</p>
+          <p class="text-gray-400 text-xs">{{ cita.cliente_nombre }}</p>
+        </div>
+      </div>
+      {% empty %}
+      <p class="text-gray-400 text-sm text-center py-6">No hay visitas confirmadas próximamente.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ Acciones pendientes ═══ -->
+<div class="panel-card p-5 sm:p-6 mb-8">
+  <h2 class="font-heading font-700 text-lg text-dark mb-4">Acciones pendientes</h2>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+    <a href="{% url 'admin_panel:cotizaciones' %}" class="flex items-center gap-3 p-4 rounded-lg border border-gray-100 hover:border-primary/30 hover:bg-gray-50 transition">
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style="background: rgba(240,96,0,0.10);">
+        <i data-lucide="file-clock" class="w-5 h-5 text-accent"></i>
+      </div>
+      <div>
+        <p class="font-heading font-800 text-xl text-dark leading-none">{{ pendiente_cotizaciones }}</p>
+        <p class="text-gray-500 text-xs mt-1">Cotizaciones por revisar</p>
+      </div>
+    </a>
+
+    <a href="{% url 'admin_panel:agenda' %}" class="flex items-center gap-3 p-4 rounded-lg border border-gray-100 hover:border-primary/30 hover:bg-gray-50 transition">
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style="background: rgba(212,34,0,0.08);">
+        <i data-lucide="calendar-clock" class="w-5 h-5 text-primary"></i>
+      </div>
+      <div>
+        <p class="font-heading font-800 text-xl text-dark leading-none">{{ pendiente_visitas_por_confirmar }}</p>
+        <p class="text-gray-500 text-xs mt-1">Visitas por confirmar</p>
+      </div>
+    </a>
+
+    <a href="{% url 'admin_panel:cotizaciones' %}" class="flex items-center gap-3 p-4 rounded-lg border border-gray-100 hover:border-primary/30 hover:bg-gray-50 transition">
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style="background: rgba(220,38,38,0.08);">
+        <i data-lucide="mail-warning" class="w-5 h-5" style="color:var(--color-error);"></i>
+      </div>
+      <div>
+        <p class="font-heading font-800 text-xl text-dark leading-none">{{ pendiente_envios_fallidos }}</p>
+        <p class="text-gray-500 text-xs mt-1">Envíos fallidos por reintentar</p>
+      </div>
+    </a>
+
+  </div>
+</div>
+
+<!-- ═══ Catálogo / Parámetros / APU — tarjetas secundarias con dato real ═══ -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+
+  <a href="{% url 'admin_panel:catalogo' %}" class="panel-card p-5 block hover:border-primary/30 transition">
+    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style="background: rgba(0,0,0,0.05);">
+      <i data-lucide="package" class="w-5 h-5 text-gray-600"></i>
+    </div>
+    <h3 class="font-heading font-700 text-dark mb-1">Catálogo</h3>
+    <p class="text-gray-500 text-sm">{{ total_catalogo }} servicio{{ total_catalogo|pluralize }} activo{{ total_catalogo|pluralize }}</p>
+  </a>
+
+  <a href="{% url 'admin_panel:parametros_costo' %}" class="panel-card p-5 block hover:border-primary/30 transition">
+    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style="background: rgba(0,0,0,0.05);">
+      <i data-lucide="sliders-horizontal" class="w-5 h-5 text-gray-600"></i>
+    </div>
+    <h3 class="font-heading font-700 text-dark mb-1">Parámetros de Costos</h3>
+    <p class="text-gray-500 text-sm">{{ total_parametros }} parámetro{{ total_parametros|pluralize }} activo{{ total_parametros|pluralize }}</p>
+  </a>
+
+  <a href="{% url 'admin_panel:apu' %}" class="panel-card p-5 block hover:border-primary/30 transition">
+    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style="background: rgba(0,0,0,0.05);">
+      <i data-lucide="calculator" class="w-5 h-5 text-gray-600"></i>
+    </div>
+    <h3 class="font-heading font-700 text-dark mb-1">APU</h3>
+    <p class="text-gray-500 text-sm">{{ total_apu }} en total · {{ total_apu_completos }} completo{{ total_apu_completos|pluralize }}</p>
+  </a>
+
+</div>
+
 {% endblock %}

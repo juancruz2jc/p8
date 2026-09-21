@@ -17,12 +17,8 @@
 
   <title>{% block title %}p8 Construcción & Remodelación{% endblock %}</title>
 
-  <!-- Preconnect -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-  <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Google Fonts (Manrope) — declaración centralizada en components/_fonts.html -->
+  {% include "components/_fonts.html" %}
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -40,8 +36,16 @@
             dark:          '#1A1A1A',
           },
           fontFamily: {
-            heading: ['Montserrat', 'sans-serif'],
-            body:    ['Inter', 'sans-serif'],
+            /* Apunta a la variable CSS en custom.css (no repite el nombre
+               de la fuente aquí) — heading/body ya son alias de la misma
+               familia (Manrope), la distinción es solo de peso. */
+            heading: ['var(--font-primary)'],
+            body:    ['var(--font-primary)'],
+          },
+          fontWeight: {
+            // Habilita las clases font-400..font-900 usadas en los templates
+            // (Tailwind no las genera por defecto sin esta extensión).
+            400: '400', 500: '500', 600: '600', 700: '700', 800: '800', 900: '900',
           },
           boxShadow: {
             'brand-sm': '0 4px 14px rgba(212,34,0,0.20)',
@@ -52,8 +56,8 @@
     }
   </script>
 
-  <!-- Custom CSS -->
-  <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+  <!-- Custom CSS (?v= por mtime — evita servir una copia cacheada vieja) -->
+  <link rel="stylesheet" href="{% static 'css/custom.css' %}?v={{ static_version }}">
 
   <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>

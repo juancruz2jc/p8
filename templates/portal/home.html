@@ -8,128 +8,79 @@
 
 <!-- ═══════════════════════════════════════════════
      SECCIÓN 1 — HERO
+     Fondo: foto real (casco p8) en static/images/hero/hero-bg.jpg — ver
+     .hero-bg-photo/.hero-overlay en custom.css. Sin ilustración/gráficos
+     adicionales a propósito: la foto es el foco visual, no debe competir
+     con nada más.
 ═══════════════════════════════════════════════ -->
-<section class="hero min-h-[90vh] flex items-center relative" aria-labelledby="hero-heading">
+<section class="hero flex items-center relative" aria-labelledby="hero-heading">
 
-  <!-- Capa de fondo: foto real del hero cuando el cliente la entregue.
-       Ruta fija: static/images/hero/hero-bg.jpg (ver .hero-bg-photo en
-       custom.css para el TODO completo). Hoy ese archivo no existe — el
-       gradiente de .hero sirve de fallback automáticamente, sin JS ni
-       lógica condicional en el template. -->
   <div class="hero-bg-photo" aria-hidden="true"></div>
-
-  <!-- Capa de overlay: oscurece hacia el texto, se aclara hacia la
-       ilustración/foto. Reglas en custom.css (.hero-overlay), con variante
-       para mobile (< lg) donde la ilustración se oculta y el texto pasa a
-       ocupar todo el ancho. -->
   <div class="hero-overlay" aria-hidden="true"></div>
 
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-28 relative z-10 w-full">
-    <div class="grid lg:grid-cols-2 gap-12 items-center">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20 relative z-10 w-full">
+    <!-- max-w limita el bloque al lado izquierdo (donde el overlay da
+         contraste); el -translate-x lo desplaza ~40px más a la izquierda
+         de lo que daría el padding del contenedor solo, dejando el casco
+         despejado del lado derecho en lg+. -->
+    <div class="max-w-xl text-center lg:text-left lg:-translate-x-10">
 
-      <!-- Text -->
-      <div class="text-center lg:text-left">
-        <span class="inline-block bg-primary/20 text-red-200 text-xs font-700 font-heading uppercase tracking-widest px-4 py-1.5 rounded-full mb-6">
-          Popayán · Cauca · Colombia
+      <span class="hero-eyebrow block mb-4">Construcción &amp; Remodelación</span>
+
+      <h1 id="hero-heading" class="hero-title text-white mb-4">
+        Construimos espacios<br>
+        <span class="text-accent-light">que perduran.</span>
+      </h1>
+
+      <div class="mb-5 flex justify-center lg:justify-start">
+        <span class="hero-years-badge">
+          <i data-lucide="award" class="w-4 h-4"></i>
+          +20 años de experiencia
         </span>
+      </div>
 
-        <h1 id="hero-heading" class="text-white font-heading font-900 mb-6 leading-[1.05]">
-          Construimos espacios<br>
-          <span class="text-gradient">que perduran</span>
-        </h1>
+      <p class="hero-description text-gray-300 mb-8 mx-auto lg:mx-0">
+        Más de 20 años construyendo y transformando espacios residenciales, comerciales e institucionales en Popayán, Cauca y toda Colombia.
+      </p>
 
-        <p class="text-gray-300 text-lg md:text-xl mb-8 leading-relaxed max-w-xl mx-auto lg:mx-0">
-          Más de <strong class="text-white">20 años</strong> transformando espacios en Popayán, Cauca y toda Colombia.
-        </p>
+      <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mb-8">
+        <button onclick="openChatWidget()"
+                class="btn-primary justify-center"
+                style="font-size: 16px; height: 54px; padding-left: 1.75rem; padding-right: 1.75rem;"
+                aria-label="Cotiza tu proyecto con el asistente virtual">
+          <i data-lucide="message-circle" class="w-5 h-5"></i>
+          Cotiza tu proyecto
+        </button>
+        <a href="{% url 'projects' %}"
+           class="btn-secondary justify-center border-white/40 text-white hover:bg-white hover:text-primary"
+           style="font-size: 16px; height: 54px; padding-left: 1.75rem; padding-right: 1.75rem;">
+          <i data-lucide="folder-open" class="w-5 h-5"></i>
+          Ver proyectos
+        </a>
+      </div>
 
-        <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-          <button onclick="openChatWidget()"
-                  class="btn-primary text-base px-7 py-3.5"
-                  aria-label="Solicitar cotización gratis">
-            <i data-lucide="message-circle" class="w-5 h-5"></i>
-            Solicitar Cotización Gratis
-          </button>
-          <a href="{% url 'projects' %}"
-             class="btn-secondary text-base px-7 py-3.5 border-white/30 text-white hover:bg-white hover:text-primary">
-            <i data-lucide="folder-open" class="w-5 h-5"></i>
-            Ver Proyectos
-          </a>
+      <!-- Trust indicators -->
+      <div class="flex flex-wrap gap-x-5 gap-y-2 justify-center lg:justify-start mb-5">
+        <div class="hero-benefit flex items-center gap-2 text-gray-300">
+          <i data-lucide="clipboard-check" class="w-4 h-4 text-accent-light flex-shrink-0"></i>
+          Visita de evaluación sin costo
         </div>
-
-        <!-- Trust indicators -->
-        <div class="mt-10 flex flex-wrap gap-5 justify-center lg:justify-start">
-          <div class="flex items-center gap-2 text-gray-300 text-sm">
-            <i data-lucide="shield-check" class="w-4 h-4 text-green-400"></i>
-            Garantía 3 meses
-          </div>
-          <div class="flex items-center gap-2 text-gray-300 text-sm">
-            <i data-lucide="eye" class="w-4 h-4 text-accent-light"></i>
-            Visita gratis en Popayán
-          </div>
-          <div class="flex items-center gap-2 text-gray-300 text-sm">
-            <i data-lucide="tag" class="w-4 h-4 text-accent-light"></i>
-            Precio fijo sin sorpresas
-          </div>
+        <div class="hero-benefit flex items-center gap-2 text-gray-300">
+          <i data-lucide="tag" class="w-4 h-4 text-accent-light flex-shrink-0"></i>
+          Presupuesto claro
+        </div>
+        <div class="hero-benefit flex items-center gap-2 text-gray-300">
+          <i data-lucide="shield-check" class="w-4 h-4 text-green-400 flex-shrink-0"></i>
+          Garantía de 3 meses
         </div>
       </div>
 
-      <!-- SVG illustration -->
-      <div class="hidden lg:flex justify-center items-center">
-        <div class="relative w-full max-w-lg">
-          <!-- Hero SVG: Building/construction illustration -->
-          <svg viewBox="0 0 480 480" xmlns="http://www.w3.org/2000/svg"
-               class="w-full drop-shadow-2xl" aria-hidden="true">
-            <!-- Background circle -->
-            <circle cx="240" cy="240" r="220" fill="rgba(255,255,255,0.04)"/>
-            <circle cx="240" cy="240" r="180" fill="rgba(212,34,0,0.06)"/>
-
-            <!-- Building base -->
-            <rect x="100" y="260" width="280" height="180" rx="4" fill="#2D1A1A"/>
-            <rect x="100" y="260" width="280" height="10" fill="#D42200"/>
-
-            <!-- Windows row 1 -->
-            <rect x="130" y="290" width="45" height="40" rx="3" fill="rgba(240,96,0,0.3)" stroke="#F06000" stroke-width="1.5"/>
-            <rect x="215" y="290" width="45" height="40" rx="3" fill="rgba(240,96,0,0.4)" stroke="#F06000" stroke-width="1.5"/>
-            <rect x="300" y="290" width="45" height="40" rx="3" fill="rgba(240,96,0,0.3)" stroke="#F06000" stroke-width="1.5"/>
-
-            <!-- Windows row 2 -->
-            <rect x="130" y="350" width="45" height="40" rx="3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
-            <rect x="215" y="350" width="45" height="40" rx="3" fill="rgba(255,255,255,0.15)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
-            <rect x="300" y="350" width="45" height="40" rx="3" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
-
-            <!-- Door -->
-            <rect x="207" y="390" width="66" height="50" rx="4" fill="#1A1A1A" stroke="rgba(255,255,255,0.1)" stroke-width="1.5"/>
-
-            <!-- Roof / tower -->
-            <rect x="170" y="160" width="140" height="100" rx="4" fill="#3D1500"/>
-            <rect x="170" y="160" width="140" height="8" fill="#D42200"/>
-            <rect x="185" y="180" width="35" height="30" rx="2" fill="rgba(240,96,0,0.35)" stroke="#F06000" stroke-width="1.5"/>
-            <rect x="260" y="180" width="35" height="30" rx="2" fill="rgba(240,96,0,0.35)" stroke="#F06000" stroke-width="1.5"/>
-
-            <!-- Crane -->
-            <line x1="330" y1="50" x2="330" y2="200" stroke="#C8C8C8" stroke-width="4" stroke-linecap="round"/>
-            <line x1="200" y1="60" x2="380" y2="60" stroke="#C8C8C8" stroke-width="4" stroke-linecap="round"/>
-            <line x1="330" y1="60" x2="200" y2="120" stroke="#C8C8C8" stroke-width="2.5"/>
-            <!-- Hook -->
-            <line x1="200" y1="60" x2="200" y2="130" stroke="#D42200" stroke-width="2.5" stroke-dasharray="4,3"/>
-            <circle cx="200" cy="138" r="6" fill="none" stroke="#D42200" stroke-width="2"/>
-
-            <!-- Ground -->
-            <rect x="60" y="440" width="360" height="4" rx="2" fill="rgba(255,255,255,0.08)"/>
-
-            <!-- Stars / particles -->
-            <circle cx="60" cy="80" r="2" fill="#F06000" opacity="0.6"/>
-            <circle cx="420" cy="150" r="1.5" fill="#D42200" opacity="0.5"/>
-            <circle cx="90" cy="300" r="1.5" fill="#F06000" opacity="0.4"/>
-            <circle cx="440" cy="350" r="2" fill="white" opacity="0.2"/>
-          </svg>
-        </div>
-      </div>
+      <p class="hero-location text-gray-400">Popayán · Cauca · Toda Colombia</p>
     </div>
   </div>
 
   <!-- Scroll indicator -->
-  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/40 animate-bounce">
+  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/40 animate-bounce hidden sm:block">
     <i data-lucide="chevron-down" class="w-6 h-6"></i>
   </div>
 </section>
@@ -181,7 +132,7 @@
       <span class="section-tag">Lo que hacemos</span>
       <h2 id="services-heading" class="font-heading font-800 text-dark mt-2">Nuestros Servicios</h2>
       <div class="section-divider"></div>
-      <p class="text-gray-500 mt-5 max-w-2xl mx-auto">
+      <p class="text-gray-500 text-lg font-500 mt-5 max-w-2xl mx-auto">
         Construcción y remodelación de viviendas, oficinas, instituciones educativas, instalaciones militares y proyectos especializados. Trabajamos con experiencia, calidad y precios claros desde el inicio.
       </p>
     </div>
@@ -194,10 +145,10 @@
           <i data-lucide="home" class="w-6 h-6"></i>
         </div>
         <h3 class="font-heading font-700 text-dark mb-2">Remodelación</h3>
-        <p class="text-gray-500 text-sm leading-relaxed mb-4">
+        <p class="text-gray-500 text-base leading-relaxed mb-4">
           Pisos, paredes, cielos rasos, pintura y acabados interiores para casas, apartamentos y locales.
         </p>
-        <a href="{% url 'services_remodeling' %}" class="text-primary font-600 text-sm flex items-center gap-1 hover:gap-2 transition-all">
+        <a href="{% url 'services_remodeling' %}" class="text-primary font-700 text-sm flex items-center gap-1 hover:gap-2 transition-all">
           Ver más <i data-lucide="arrow-right" class="w-4 h-4"></i>
         </a>
       </div>
@@ -208,10 +159,10 @@
           <i data-lucide="building-2" class="w-6 h-6"></i>
         </div>
         <h3 class="font-heading font-700 text-dark mb-2">Construcción Nueva</h3>
-        <p class="text-gray-500 text-sm leading-relaxed mb-4">
+        <p class="text-gray-500 text-base leading-relaxed mb-4">
           Desde la preparación del terreno y cimentación hasta la estructura completa en mampostería o Steel Framing.
         </p>
-        <a href="{% url 'services_construction' %}" class="text-primary font-600 text-sm flex items-center gap-1 hover:gap-2 transition-all">
+        <a href="{% url 'services_construction' %}" class="text-primary font-700 text-sm flex items-center gap-1 hover:gap-2 transition-all">
           Ver más <i data-lucide="arrow-right" class="w-4 h-4"></i>
         </a>
       </div>
@@ -222,10 +173,10 @@
           <i data-lucide="paint-bucket" class="w-6 h-6"></i>
         </div>
         <h3 class="font-heading font-700 text-dark mb-2">Acabados Premium</h3>
-        <p class="text-gray-500 text-sm leading-relaxed mb-4">
+        <p class="text-gray-500 text-base leading-relaxed mb-4">
           Estuco periciano, veneciano, bocallana, pintura multicapa y cielos rasos en PVC, drywall y Superboard.
         </p>
-        <a href="{% url 'services_remodeling' %}" class="text-primary font-600 text-sm flex items-center gap-1 hover:gap-2 transition-all">
+        <a href="{% url 'services_remodeling' %}" class="text-primary font-700 text-sm flex items-center gap-1 hover:gap-2 transition-all">
           Ver más <i data-lucide="arrow-right" class="w-4 h-4"></i>
         </a>
       </div>
@@ -236,10 +187,10 @@
           <i data-lucide="droplets" class="w-6 h-6"></i>
         </div>
         <h3 class="font-heading font-700 text-dark mb-2">Instalaciones</h3>
-        <p class="text-gray-500 text-sm leading-relaxed mb-4">
+        <p class="text-gray-500 text-base leading-relaxed mb-4">
           Redes hidráulicas (agua potable) y sanitarias (aguas residuales) en PVC y CPVC, con prueba hidráulica.
         </p>
-        <a href="{% url 'services_construction' %}" class="text-primary font-600 text-sm flex items-center gap-1 hover:gap-2 transition-all">
+        <a href="{% url 'services_construction' %}" class="text-primary font-700 text-sm flex items-center gap-1 hover:gap-2 transition-all">
           Ver más <i data-lucide="arrow-right" class="w-4 h-4"></i>
         </a>
       </div>
@@ -481,33 +432,33 @@
           <!-- Popayán — sede principal -->
           <circle cx="90.78" cy="300.72" r="8" fill="#D42200" opacity="0.9" class="city-dot"/>
           <circle cx="90.78" cy="300.72" r="12" fill="#D42200" opacity="0.2"/>
-          <text x="105" y="318" font-size="9" fill="#1A1A1A" font-family="Inter,sans-serif" font-weight="600">Popayán ★</text>
+          <text x="105" y="318" font-size="9" fill="#1A1A1A" font-family="Manrope,sans-serif" font-weight="600">Popayán ★</text>
 
           <!-- Bogotá -->
           <circle cx="166.58" cy="233.02" r="6" fill="#F06000" opacity="0.85"/>
-          <text x="178" y="236" font-size="8" fill="#4B5563" font-family="Inter,sans-serif">Bogotá</text>
+          <text x="178" y="236" font-size="8" fill="#4B5563" font-family="Manrope,sans-serif">Bogotá</text>
 
           <!-- Medellín -->
           <circle cx="121.59" cy="187.1" r="5" fill="#F06000" opacity="0.8"/>
-          <text x="132" y="190" font-size="8" fill="#4B5563" font-family="Inter,sans-serif">Medellín</text>
+          <text x="132" y="190" font-size="8" fill="#4B5563" font-family="Manrope,sans-serif">Medellín</text>
 
           <!-- Cali -->
           <circle cx="93.25" cy="270.66" r="5" fill="#F06000" opacity="0.8"/>
-          <text x="83" y="274" text-anchor="end" font-size="8" fill="#4B5563" font-family="Inter,sans-serif">Cali</text>
+          <text x="83" y="274" text-anchor="end" font-size="8" fill="#4B5563" font-family="Manrope,sans-serif">Cali</text>
 
           <!-- Pereira -->
           <circle cx="118.33" cy="230.1" r="4" fill="#C8C8C8" opacity="0.9"/>
-          <text x="126" y="233" font-size="7" fill="#6B7280" font-family="Inter,sans-serif">Pereira</text>
+          <text x="126" y="233" font-size="7" fill="#6B7280" font-family="Manrope,sans-serif">Pereira</text>
 
           <!-- Santander de Quilichao -->
           <circle cx="94.62" cy="283.88" r="4" fill="#C8C8C8" opacity="0.9"/>
-          <text x="103" y="287" font-size="7" fill="#6B7280" font-family="Inter,sans-serif">Santander de Quilichao</text>
+          <text x="103" y="287" font-size="7" fill="#6B7280" font-family="Manrope,sans-serif">Santander de Quilichao</text>
 
           <!-- Legend -->
           <circle cx="25" cy="452" r="5" fill="#D42200"/>
-          <text x="35" y="456" font-size="8" fill="#374151" font-family="Inter,sans-serif">Sede principal</text>
+          <text x="35" y="456" font-size="8" fill="#374151" font-family="Manrope,sans-serif">Sede principal</text>
           <circle cx="25" cy="472" r="4" fill="#F06000"/>
-          <text x="35" y="476" font-size="8" fill="#374151" font-family="Inter,sans-serif">Ciudades atendidas</text>
+          <text x="35" y="476" font-size="8" fill="#374151" font-family="Manrope,sans-serif">Ciudades atendidas</text>
         </svg>
       </div>
 

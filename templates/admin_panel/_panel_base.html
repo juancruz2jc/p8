@@ -1,4 +1,5 @@
 {% extends "base_admin.html" %}
+{% load static %}
 
 {% block panel_body %}
 {% csrf_token %}<!-- garantiza la cookie csrftoken antes de la primera petición HTMX (ver base_admin.html) -->
@@ -7,9 +8,15 @@
   <!-- Sidebar — siempre visible en desktop (lg+). Construido para este panel,
        no comparte markup con templates/components/navbar.html del portal
        público (solo la paleta/tipografía vía custom.css). -->
-  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:flex-shrink-0 bg-dark text-white lg:sticky lg:top-0 lg:h-screen">
+  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:flex-shrink-0 bg-panel-sidebar text-white lg:sticky lg:top-0 lg:h-screen">
     <a href="{% url 'admin_panel:dashboard' %}" class="flex items-center gap-2.5 px-6 py-5 font-heading font-800 text-lg text-white">
-      <span class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-sm flex-shrink-0">p8</span>
+      <!-- Mismo archivo que templates/components/navbar.html del sitio
+           público (static/images/logo/logo-p8-cropped.png) — antes era un
+           span con el texto "p8" hardcodeado, no el logo real. El chip
+           blanco es necesario porque el PNG no tiene fondo transparente. -->
+      <span class="w-9 h-9 rounded-lg bg-white flex items-center justify-center flex-shrink-0 p-1">
+        <img src="{% static 'images/logo/logo-p8-cropped.png' %}" alt="p8" class="w-full h-full object-contain">
+      </span>
       Panel
     </a>
     <nav class="flex-1 px-4 space-y-1 overflow-y-auto" aria-label="Navegación del panel">
@@ -30,10 +37,12 @@
   <!-- Mobile top bar + menú colapsable. Patrón de referencia: el hamburger
        de templates/components/navbar.html, reimplementado acá como
        componente propio del panel (JS separado, no comparte static/js/main.js). -->
-  <header class="lg:hidden bg-dark text-white sticky top-0 z-30">
+  <header class="lg:hidden bg-panel-sidebar text-white sticky top-0 z-30">
     <div class="flex items-center justify-between px-4 h-14">
       <a href="{% url 'admin_panel:dashboard' %}" class="flex items-center gap-2 font-heading font-800 text-white">
-        <span class="w-7 h-7 rounded-lg bg-primary flex items-center justify-center text-xs flex-shrink-0">p8</span>
+        <span class="w-7 h-7 rounded-lg bg-white flex items-center justify-center flex-shrink-0 p-1">
+          <img src="{% static 'images/logo/logo-p8-cropped.png' %}" alt="p8" class="w-full h-full object-contain">
+        </span>
         Panel
       </a>
       <button id="panel-menu-btn"

@@ -1,3 +1,9 @@
 {% for item in nav_items %}
-<a href="{{ item.url }}" class="panel-nav-link {% if item.active %}active{% endif %}">{{ item.label }}</a>
+  {% ifchanged item.group %}
+  <p class="px-3 {% if not forloop.first %}mt-5{% endif %} mb-1.5 text-xs font-700 uppercase tracking-wider text-gray-500">{{ item.group }}</p>
+  {% endifchanged %}
+  <a href="{{ item.url }}" class="panel-nav-link {% if item.active %}active{% endif %}">
+    <i data-lucide="{{ item.icon }}" class="w-4 h-4 flex-shrink-0"></i>
+    {{ item.label }}
+  </a>
 {% endfor %}
