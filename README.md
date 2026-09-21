@@ -43,6 +43,10 @@ python manage.py migrate
 # 6. Cargar proyectos del portafolio
 python manage.py load_projects
 
+# 6b. Cargar los artículos educativos (/aprende/) desde docs/contenido_educativo/
+#     Idempotente; no pisa ediciones hechas en el admin (usa --actualizar para sobrescribir)
+python manage.py load_articulos
+
 # 7. Crear superusuario (para admin)
 python manage.py createsuperuser
 
