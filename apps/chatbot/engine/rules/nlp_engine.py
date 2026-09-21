@@ -20,6 +20,7 @@ from typing import Optional
 
 from .knowledge_base import FAQ_BASE
 from . import regex_validators as rv
+from . import servicios_catalogo as catalogo
 
 # Única fuente de verdad de la normalización de texto (ver regex_validators.py).
 # Se re-exporta aquí para no romper a quien ya importaba `normalizar` desde
@@ -45,6 +46,34 @@ class Intencion:
 INICIAR_INTERVIEW_REGEX = re.compile(
     r"\b(cotizacion|cotizar|presupuesto|quiero (un|una) (remodelacion|construccion|proyecto)|"
     r"necesito (remodelar|construir)|hacer un proyecto|quiero remodelar|quiero construir)\b"
+)
+
+# Addendum: red de causa raíz para "quiero hacer una remodelación",
+# "necesito una construcción", "quiero arreglar mi baño" y similares —
+# antes NINGUNO de estos calzaba con INICIAR_INTERVIEW_REGEX (exige la
+# forma exacta "quiero un/una <categoría>" o un verbo específico) y
+# terminaban escalando al asesor RAG sin necesidad, ya que el árbol de
+# botones los resuelve perfecto. Estructural a propósito, NO un simple
+# "cualquier palabra de categoría en el mensaje": exige un verbo de
+# intención/necesidad Y que el texto mencione una categoría real del
+# árbol (`servicios_catalogo.detectar_categoria_en_texto`, mismas palabras
+# clave que ya existen para el hint RAG↔árbol — ver ese módulo). Deja los
+# casos ambiguos (sin verbo, o sin categoría reconocible) para la red de
+# seguridad de la pieza 2 (sugerencia "Quiero cotizar" desde el RAG).
+VERBO_INTENCION_PROYECTO_REGEX = re.compile(r"\b(quiero|necesito|deseo|me gustaria)\b")
+
+# Intención de avanzar con la solicitud SIN nombrar el proyecto, refiriéndose
+# a él con un pronombre ("quiero cotizarlo", "ayúdenme a avanzar con eso").
+# INICIAR_INTERVIEW_REGEX no lo cubre: exige `cotizar` como palabra completa
+# ("cotizarlo" no calza) y no tiene ninguna forma de "avanzar con eso". Junto
+# con `tema_sesion` (ver router.py) permite preguntar "¿es sobre <tema>?" en
+# vez de asumir la categoría. Deliberadamente NO incluye "seguir/continuar con
+# eso" a secas: es demasiado ambiguo ("seguimos con lo que hablábamos" puede
+# ser solo seguir conversando).
+INTENCION_AVANZAR_SIN_CATEGORIA_REGEX = re.compile(
+    r"\b(cotiz(arlo|arla|arlos|arlas|arme|amos|emos)|"
+    r"(avanzar|proceder|arrancar|empezar)\s+con\s+(eso|esto|ello|el proyecto|la obra|el trabajo)|"
+    r"(avanzar|proceder|seguir|continuar)\s+con\s+(la|mi|el)\s+(solicitud|cotizacion|proceso))\b"
 )
 
 # Patrón hermano de INICIAR_INTERVIEW_REGEX: agendar/programar una visita
@@ -147,8 +176,18 @@ def clasificar_intencion(texto: str, modo_estructurado: bool = False) -> Intenci
     # "hola" y, si saludo se revisara primero, la intención real (arrancar
     # la entrevista) nunca se llegaría a evaluar. Un saludo + petición
     # explícita en el mismo mensaje debe tratarse como la petición.
-    if INICIAR_INTERVIEW_REGEX.search(texto_norm) or AGENDAR_VISITA_REGEX.search(texto_norm):
+    if (
+        INICIAR_INTERVIEW_REGEX.search(texto_norm)
+        or AGENDAR_VISITA_REGEX.search(texto_norm)
+        or INTENCION_AVANZAR_SIN_CATEGORIA_REGEX.search(texto_norm)
+    ):
         return Intencion(nombre="iniciar_entrevista", confianza=0.9)
+
+    # Addendum: "quiero/necesito ... <categoría real>" (ver
+    # VERBO_INTENCION_PROYECTO_REGEX arriba) — se evalúa aparte porque
+    # depende del catálogo, no de un patrón fijo como el bloque anterior.
+    if VERBO_INTENCION_PROYECTO_REGEX.search(texto_norm) and catalogo.detectar_categoria_en_texto(texto) is not None:
+        return Intencion(nombre="iniciar_entrevista", confianza=0.8)
 
     if rv.es_saludo(texto):
         return Intencion(nombre="saludo", confianza=1.0)

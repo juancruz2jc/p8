@@ -18,6 +18,7 @@ Cada validador expone:
 import re
 import unicodedata
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Optional
 
 
@@ -213,6 +214,26 @@ MONTO_REGEX = re.compile(
     re.IGNORECASE,
 )
 
+# Addendum: el texto COMPLETO (sin nada más) es solo un monto con formato
+# numérico normal — dígitos puros ("2000000") o con separador de miles
+# estilo colombiano, punto o coma, en grupos de exactamente 3 ("2.000.000",
+# "2,000,000"), con o sin símbolo de moneda ("$2.000.000", "$2000000").
+# Mismo criterio de formato que `PRECIO_REGEX` en
+# `chatbot_p8/src/rag_pipeline.py` (puntos como separador de miles cuando
+# hay grupos de 3 dígitos, no decimal): por eso NO puede confundirse con
+# "2.5 millones" del formato en palabras de abajo — ese nunca trae grupos
+# de exactamente 3 dígitos tras el punto, y siempre trae la palabra de
+# unidad, que acá no se permite (el string tiene que ser SOLO el número).
+# No exige palabra de contexto ("presupuesto", "$", etc.) a diferencia del
+# formato en palabras: un mensaje que es únicamente un número de al menos
+# 4 dígitos, sin nada más, ya es inequívoco como respuesta a "¿cuál es tu
+# presupuesto?" — el umbral de 4 dígitos es lo que evita que un "3" o un
+# "15" sueltos (demasiado ambiguos, ver `test_presupuesto_numero_corto_
+# sin_contexto_no_se_confunde` en tests.py) se traten como pesos.
+MONTO_NUMERICO_DIRECTO_REGEX = re.compile(
+    r"^\$?\s*(\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*$"
+)
+
 
 def extraer_presupuesto(texto: str) -> Optional[int]:
     """
@@ -221,6 +242,16 @@ def extraer_presupuesto(texto: str) -> Optional[int]:
     nada que luzca como un monto (evita falsos positivos con números
     sueltos como "3 habitaciones").
     """
+    texto_limpio = texto.strip()
+
+    match_directo = MONTO_NUMERICO_DIRECTO_REGEX.match(texto_limpio)
+    if match_directo:
+        numero_limpio = re.sub(r"[.,]", "", match_directo.group(1))
+        try:
+            return int(numero_limpio)
+        except ValueError:
+            return None
+
     texto_norm = texto.lower()
 
     # Requiere contexto de dinero o símbolo $ para evitar falsos positivos.
@@ -235,6 +266,7 @@ def extraer_presupuesto(texto: str) -> Optional[int]:
         return None
 
     numero_str = match.group(1)
+    decimal_str = match.group(2)
     unidad = (match.group(3) or "").lower()
 
     # Limpia separadores de miles; asume '.' o ',' como separador de miles
@@ -245,13 +277,16 @@ def extraer_presupuesto(texto: str) -> Optional[int]:
     except ValueError:
         return None
 
-    if unidad.startswith("mill"):
-        return base * 1_000_000
-    if unidad in ("mil",):
-        return base * 1_000
-    if unidad == "k":
-        return base * 1_000
-    return base
+    factor = 1_000_000 if unidad.startswith("mill") else 1_000 if unidad in ("mil", "k") else None
+    if factor is None:
+        return base
+    if decimal_str:
+        # Ej. "2.5 millones" -> 2.5 * 1.000.000. Solo se llega acá cuando
+        # SÍ hay palabra de unidad (millones/mil/k) — nunca se confunde con
+        # el separador de miles del formato numérico puro de arriba, que ya
+        # se resolvió antes sin pasar por esta rama.
+        return int(Decimal(f"{numero_limpio}.{decimal_str}") * factor)
+    return base * factor
 
 
 def formatear_cop(valor: int, con_simbolo: bool = True) -> str:

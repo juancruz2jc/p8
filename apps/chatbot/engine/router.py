@@ -26,12 +26,15 @@ Estrategia:
 
 import logging
 import re
+from typing import Optional
 
 from django.conf import settings
 
 from . import adapter
 from .rules import servicios_catalogo as catalogo
-from .rules.conversation_manager import ConversationManager, SesionChat
+from .rules.conversation_manager import (
+    SENTINEL_TEMA_NO, SENTINEL_TEMA_SI, ConversationManager, SesionChat,
+)
 from .rules.nlp_engine import clasificar_intencion, normalizar
 
 logger = logging.getLogger(__name__)
@@ -46,11 +49,25 @@ HANDOFF_IA_REGEX = re.compile(
     r"ayuda mas avanzada|algo mas complejo|pregunta mas compleja)\b"
 )
 
+# Addendum: cierre breve + botón para respuestas del asesor RAG cuyo mensaje
+# SÍ mencionó una categoría real (ver uso en handle_message, paso 4) — nunca
+# se agrega en preguntas genuinamente informativas sin categoría detectada.
+# El botón manda el mismo texto que escribiría el usuario ("Quiero cotizar"),
+# así entra al árbol por la ruta normal de `iniciar_entrevista` (paso 2 de
+# handle_message) sin lógica adicional: si venía explorando una categoría,
+# retoma ahí; si no, arranca desde el menú de categorías.
+SUGERENCIA_COTIZAR_DESDE_RAG = (
+    "\n\nSi ya tienes claridad de lo que necesitas, puedes iniciar tu "
+    "solicitud con el botón de abajo."
+)
+OPCION_COTIZAR_DESDE_RAG = {"label": "Quiero cotizar", "value": "Quiero cotizar"}
+
 _ESTADO_FIELDS = (
     "en_arbol", "arbol_paso", "arbol_categoria", "arbol_grupo",
-    "arbol_candidatos", "arbol_resultado",
+    "arbol_candidatos", "arbol_resultado", "arbol_historial",
     "en_contacto", "indice_contacto", "datos",
     "finalizada", "reintentos_campo_actual",
+    "tema_sesion", "contador_turnos", "confirmando_tema",
 )
 
 
@@ -63,16 +80,55 @@ def _cargar_sesion_fsm(session) -> SesionChat:
     sesion.arbol_grupo = data.get("arbol_grupo")
     sesion.arbol_candidatos = list(data.get("arbol_candidatos") or [])
     sesion.arbol_resultado = data.get("arbol_resultado")
+    sesion.arbol_historial = list(data.get("arbol_historial") or [])
     sesion.en_contacto = data.get("en_contacto", False)
     sesion.indice_contacto = data.get("indice_contacto", 0)
     sesion.datos = dict(data.get("datos") or {})
     sesion.finalizada = data.get("finalizada", False)
     sesion.reintentos_campo_actual = data.get("reintentos_campo_actual", 0)
+    sesion.tema_sesion = data.get("tema_sesion")
+    sesion.contador_turnos = data.get("contador_turnos", 0)
+    sesion.confirmando_tema = data.get("confirmando_tema", False)
     return sesion
 
 
 def _guardar_sesion_fsm(session, sesion: SesionChat) -> None:
     session.intake_state = {campo: getattr(sesion, campo) for campo in _ESTADO_FIELDS}
+
+
+def _recordar_tema(sesion: SesionChat, categoria: str) -> None:
+    """Sobrescribe `tema_sesion` (el tema más reciente gana). Solo se llama
+    cuando SÍ se detectó una categoría: un mensaje sin categoría nunca borra
+    el tema — no significa que el usuario cambió de asunto."""
+    sesion.tema_sesion = {"categoria": categoria, "turno": sesion.contador_turnos}
+
+
+def _hint_de_recuperacion(sesion: SesionChat, message: str) -> Optional[str]:
+    """Palabras clave que sesgan la búsqueda del RAG. Un tema explícito en el
+    mensaje actual siempre gana sobre el recordado: en ese caso el hint es el
+    de siempre (categoría del árbol, si la hay) y `tema_sesion` no interviene.
+    Solo cuando el mensaje no trae categoría propia se usa `tema_sesion`, y
+    después la categoría del árbol."""
+    if catalogo.detectar_categoria_en_texto(message) is None and sesion.tema_sesion:
+        hint = catalogo.hint_busqueda_categoria(sesion.tema_sesion.get("categoria"))
+        if hint:
+            return hint
+    return catalogo.hint_busqueda_categoria(sesion.arbol_categoria)
+
+
+def _debe_confirmar_tema(sesion: SesionChat, message: str) -> bool:
+    """Intención de cotizar sin categoría en el mensaje + tema recordado que
+    aún no es la categoría en curso del árbol -> preguntar antes de entrar.
+    Si el usuario ya estaba en esa misma categoría del árbol, se reanuda
+    directamente ("Retomamos donde quedamos")."""
+    tema = (sesion.tema_sesion or {}).get("categoria")
+    return bool(
+        tema
+        and catalogo.categoria_valida(tema)
+        and not sesion.finalizada
+        and tema != sesion.arbol_categoria
+        and catalogo.detectar_categoria_en_texto(message) is None
+    )
 
 
 def obtener_estado_actual(session) -> dict:
@@ -117,6 +173,28 @@ def handle_message(session, message: str) -> dict:
 
     modo_previo = session.mode
     sesion = _cargar_sesion_fsm(session)
+    sesion.contador_turnos += 1
+    sesion.confirmando_tema = False  # se vuelve a activar solo si este turno la pregunta
+
+    # 0) Respuesta a la confirmación "¿Es sobre <tema>?" (botones "Sí,
+    #    continuar" / "No, elegir otra"). Valores internos, solo pueden venir
+    #    de un botón. Si la sesión ya está en el árbol o en contacto son un
+    #    clic viejo y se ignoran (caen al árbol como "opción no reconocida").
+    if (
+        message.strip() in (SENTINEL_TEMA_SI, SENTINEL_TEMA_NO)
+        and not (sesion.en_arbol or sesion.en_contacto or sesion.finalizada)
+    ):
+        resultado = _manager.responder_confirmacion_tema(sesion, message.strip())
+        if sesion.arbol_categoria:
+            _recordar_tema(sesion, sesion.arbol_categoria)
+        _guardar_sesion_fsm(session, sesion)
+        session.mode = "intake"
+        resultado_router = {
+            "reply": resultado["respuesta"], "mode": "intake",
+            "ficha_proyecto": None, "options": resultado.get("options"),
+        }
+        _log_turno("confirmacion_tema", modo_previo, "intake")
+        return resultado_router
 
     # 1) Árbol de servicios o captura de contacto en curso: siempre reglas.
     #    No hay clasificación de intención de alto nivel aquí a propósito:
@@ -124,7 +202,13 @@ def handle_message(session, message: str) -> dict:
     #    o al campo actual de contacto (ver conversation_manager.py).
     if sesion.en_arbol or sesion.en_contacto:
         intencion_nombre = "arbol_en_curso"
+        categoria_previa = sesion.arbol_categoria
         resultado = _manager.procesar_mensaje(sesion, message)
+        # Elegir una categoría en el árbol es la señal de tema más fuerte: se
+        # recuerda igual que una mención al asesor, para que el hint y la
+        # confirmación de tema no se queden con un tema anterior más viejo.
+        if sesion.arbol_categoria and sesion.arbol_categoria != categoria_previa:
+            _recordar_tema(sesion, sesion.arbol_categoria)
         _guardar_sesion_fsm(session, sesion)
         # "ai_handoff" es la única señal con la que el árbol pide pasar a
         # modo IA (botón "Tengo una duda, hablar con el asesor") sin perder
@@ -169,7 +253,10 @@ def handle_message(session, message: str) -> dict:
 
     # 2) Intenciones de control / inicio o reanudación del árbol: siempre reglas.
     if intencion.nombre in ("vacio", "saludo", "despedida", "cancelar", "iniciar_entrevista"):
-        resultado = _manager.procesar_mensaje(sesion, message)
+        if intencion.nombre == "iniciar_entrevista" and _debe_confirmar_tema(sesion, message):
+            resultado = _manager.confirmar_tema(sesion)
+        else:
+            resultado = _manager.procesar_mensaje(sesion, message)
         _guardar_sesion_fsm(session, sesion)
         session.mode = "intake"
         resultado_router = {
@@ -183,6 +270,16 @@ def handle_message(session, message: str) -> dict:
     #    modo IA y el usuario no pidió explícitamente hablar con la IA.
     elif not pide_ia_explicito and session.mode != "ai" and intencion.nombre in ("faq", "off_topic"):
         resultado = _manager.procesar_mensaje(sesion, message)
+        # Una FAQ que menciona una categoría real (ej. "¿qué material usan
+        # para el cielo raso?") establece el tema igual que una pregunta al
+        # asesor RAG: es un turno informativo sobre ese tema, y si no se
+        # recordara, "quiero cotizarlo" justo después no tendría a qué
+        # referirse. (Sin esto, las preguntas cubiertas por FAQ de reglas
+        # —cielo raso, estuco, etc.— nunca llegan al RAG ni dejan tema.)
+        if intencion.nombre == "faq":
+            categoria_faq = catalogo.detectar_categoria_en_texto(message)
+            if categoria_faq is not None:
+                _recordar_tema(sesion, categoria_faq)
         _guardar_sesion_fsm(session, sesion)
         resultado_router = {
             "reply": resultado["respuesta"],
@@ -205,9 +302,22 @@ def handle_message(session, message: str) -> dict:
         # el hint cambia con él; y si la pregunta del usuario ya es
         # específica de otro tema, el propio retriever la prioriza sobre
         # el hint (ver `_recuperar_documentos` en rag_pipeline.py).
-        hint_busqueda = catalogo.hint_busqueda_categoria(sesion.arbol_categoria)
+        hint_busqueda = _hint_de_recuperacion(sesion, message)
         reply = adapter.get_response(message, hint_busqueda=hint_busqueda)
-        resultado_router = {"reply": reply, "mode": "ai", "ficha_proyecto": None, "options": None}
+        # Addendum: si ESTE mensaje puntual menciona una categoría real
+        # (mismo detector reutilizado en nlp_engine.py para ampliar
+        # "iniciar_entrevista"), se cierra invitando a "Quiero cotizar" —
+        # condicional al detector, no un cierre automático de cualquier
+        # respuesta del RAG (una pregunta genuinamente informativa como
+        # "¿hacen descuentos?" no debe llevar esta sugerencia, sería ruido).
+        options = None
+        categoria_del_mensaje = catalogo.detectar_categoria_en_texto(message)
+        if categoria_del_mensaje is not None:
+            reply += SUGERENCIA_COTIZAR_DESDE_RAG
+            options = [dict(OPCION_COTIZAR_DESDE_RAG)]
+            _recordar_tema(sesion, categoria_del_mensaje)
+            _guardar_sesion_fsm(session, sesion)
+        resultado_router = {"reply": reply, "mode": "ai", "ficha_proyecto": None, "options": options}
 
     _log_turno(intencion_nombre, modo_previo, resultado_router["mode"])
     return resultado_router

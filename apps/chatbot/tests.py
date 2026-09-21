@@ -8,6 +8,7 @@ IA. No requieren base de datos: son lógica pura de Python.
 import unittest
 
 from apps.chatbot.engine.rules import regex_validators as rv
+from apps.chatbot.engine.rules import servicios_catalogo as catalogo
 from apps.chatbot.engine.rules.nlp_engine import clasificar_intencion
 from apps.chatbot.engine.rules.conversation_manager import (
     CAMPOS_CONTACTO, ConversationManager, SesionChat,
@@ -65,6 +66,30 @@ class TestRegexValidators(unittest.TestCase):
         self.assertEqual(rv.extraer_presupuesto("unos 800 mil pesos"), 800_000)
         self.assertIsNone(rv.extraer_presupuesto("somos 3 personas en la casa"))
 
+    def test_presupuesto_formato_numerico_normal(self):
+        # Addendum: formato que cualquier persona real escribiría al
+        # responder "¿cuál es tu presupuesto?" sin usar la palabra
+        # "millones" — antes solo se reconocía el formato en palabras.
+        self.assertEqual(rv.extraer_presupuesto("2000000"), 2_000_000)
+        self.assertEqual(rv.extraer_presupuesto("2.000.000"), 2_000_000)
+        self.assertEqual(rv.extraer_presupuesto("2,000,000"), 2_000_000)
+        self.assertEqual(rv.extraer_presupuesto("$2.000.000"), 2_000_000)
+        self.assertEqual(rv.extraer_presupuesto("$2000000"), 2_000_000)
+        self.assertEqual(rv.extraer_presupuesto("2 millones"), 2_000_000)
+
+    def test_presupuesto_decimal_en_formato_de_palabras_no_se_trunca(self):
+        # Regresión: antes se descartaba silenciosamente el decimal
+        # ("2.5 millones" daba 2.000.000 en vez de 2.500.000) porque el
+        # grupo de la fracción se capturaba pero nunca se usaba.
+        self.assertEqual(rv.extraer_presupuesto("2.5 millones"), 2_500_000)
+
+    def test_presupuesto_numero_corto_sin_contexto_no_se_confunde(self):
+        # El umbral de 4 dígitos del formato numérico directo evita que un
+        # número corto y ambiguo ("3", "15") se trate como pesos solo por
+        # aparecer solo en el mensaje.
+        self.assertIsNone(rv.extraer_presupuesto("15"))
+        self.assertIsNone(rv.extraer_presupuesto("3"))
+
     def test_tipo_proyecto(self):
         self.assertEqual(rv.extraer_tipo_proyecto("quiero remodelar mi baño"), "remodelacion")
         self.assertEqual(rv.extraer_tipo_proyecto("quiero construir desde cero"), "obra_nueva")
@@ -115,6 +140,31 @@ class TestNlpEngine(unittest.TestCase):
             "iniciar_entrevista",
         )
 
+    def test_frases_de_intencion_de_proyecto_entran_directo_al_arbol(self):
+        # Addendum: causa raíz de "quiero hacer una remodelación" escalando
+        # al RAG sin necesidad — verbo de intención + categoría real del
+        # árbol (mismas palabras clave de HINT_BUSQUEDA_RAG, no una lista
+        # nueva) ahora arranca la entrevista directamente.
+        frases = [
+            "quiero hacer una remodelacion",
+            "necesito una construccion",
+            "quiero arreglar mi baño",
+            "necesito hacer una remodelacion en mi cocina",
+            "deseo una construccion nueva",
+            "me gustaria hacer una remodelacion de mi casa",
+        ]
+        for frase in frases:
+            with self.subTest(frase=frase):
+                self.assertEqual(clasificar_intencion(frase).nombre, "iniciar_entrevista")
+
+    def test_pregunta_de_precio_sigue_escalando_pese_a_mencionar_categoria(self):
+        # No sobre-ajustar: mencionar una categoría SIN el verbo de
+        # intención/necesidad no debe arrancar la entrevista — sigue
+        # siendo "desconocido" (el RAG la responde con el precio real),
+        # exactamente igual que antes de este addendum.
+        intent = clasificar_intencion("cuánto cuesta cambiar la cerámica de un baño")
+        self.assertEqual(intent.nombre, "desconocido")
+
     def test_faq_garantia(self):
         intent = clasificar_intencion("¿cuánto dura la garantía?")
         self.assertEqual(intent.nombre, "faq")
@@ -136,6 +186,34 @@ class TestNlpEngine(unittest.TestCase):
         self.assertEqual(intent.nombre, "respuesta_campo")
 
 
+class TestDetectarCategoriaEnTexto(unittest.TestCase):
+    """`servicios_catalogo.detectar_categoria_en_texto` — el detector
+    compartido entre nlp_engine.py (ampliación de iniciar_entrevista) y
+    router.py (sugerencia de "Quiero cotizar" desde el RAG)."""
+
+    def test_detecta_categoria_por_palabra_clave_real(self):
+        self.assertEqual(catalogo.detectar_categoria_en_texto("quiero arreglar mi baño"), "bano_cocina_integral")
+        self.assertEqual(
+            catalogo.detectar_categoria_en_texto("necesito cambiar la tubería de agua potable"),
+            "plomeria_electricidad",
+        )
+        self.assertIsNone(catalogo.detectar_categoria_en_texto("quiero conocer más sobre la empresa"))
+
+    def test_palabras_funcionales_del_hint_no_disparan_falso_positivo(self):
+        # "de"/"o"/"la"... aparecen dentro de las frases de HINT_BUSQUEDA_RAG
+        # (ej. "remodelación integral DE baño O cocina...") pero nunca deben
+        # matchear solas — si esto fallara, prácticamente cualquier oración
+        # en español "detectaría" una categoría.
+        self.assertIsNone(catalogo.detectar_categoria_en_texto("de la o el para con en un una"))
+
+    def test_pregunta_generica_sin_categoria_no_detecta_nada(self):
+        self.assertIsNone(catalogo.detectar_categoria_en_texto("aceptan pagos con tarjeta de crédito"))
+        self.assertIsNone(catalogo.detectar_categoria_en_texto("hacen descuentos"))
+
+    def test_texto_vacio_no_falla(self):
+        self.assertIsNone(catalogo.detectar_categoria_en_texto(""))
+
+
 class TestArbolServicios(unittest.TestCase):
     """Árbol de servicios (Fase 1/2/3) — sucesor de la vieja entrevista de
     8 preguntas en texto libre (retirada en el Paso 3 del rediseño)."""
@@ -143,7 +221,10 @@ class TestArbolServicios(unittest.TestCase):
     def test_flujo_completo_con_precio_genera_ficha(self):
         # Categoría "plomería o electricidad" -> sin submenú (6 servicios)
         # -> servicio con dos niveles de precio (13a, instalación de
-        # sanitario) -> Fase 3 (ubicación/observaciones/nombre/celular/correo).
+        # sanitario, cobro "por unidad" -> SÍ pregunta area_m2 en Fase 3,
+        # ver test_area_m2_no_se_repregunta_si_ya_se_conoce_por_arbol para
+        # el caso contrario) -> Fase 3 (ubicación/área/plazo/
+        # observaciones/nombre/celular/correo).
         cm = ConversationManager()
         sesion = SesionChat()
 
@@ -162,7 +243,10 @@ class TestArbolServicios(unittest.TestCase):
         self.assertIn("150.000", r["respuesta"])  # precio_solo_mano_obra de 13a
 
         # Popayán + urbana: caso "sin aviso" de la política de viáticos.
-        pasos = ["Popayán", "urbana", "no", "Ana Torres", "3109876543", "ana@correo.com"]
+        pasos = [
+            "Popayán", "urbana", "80 m2", "2 meses",
+            "no", "Ana Torres", "3109876543", "ana@correo.com",
+        ]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -179,6 +263,40 @@ class TestArbolServicios(unittest.TestCase):
         self.assertEqual(ficha["ubicacion_municipio"], "Popayán")
         self.assertEqual(ficha["ubicacion_zona"], "urbana")
         self.assertFalse(ficha["aplica_viaticos"])
+        self.assertEqual(ficha["area_m2"], 80.0)
+        self.assertNotIn("presupuesto_cliente", ficha)  # ya no se pregunta
+        self.assertEqual(ficha["plazo_dias"], 60)
+
+    def test_area_m2_no_se_repregunta_si_ya_se_conoce_por_arbol(self):
+        # Servicio 3 (Reposición de repello + cerámica, cobro por m²): al
+        # resolverlo, Fase 1/2 ya le preguntó el área al cliente
+        # (`arbol_resultado['area_o_longitud']`) para calcular el total —
+        # Fase 3 debe reutilizar ese mismo valor en vez de volver a
+        # preguntarlo (a diferencia de 13a, cobro "por unidad", ver
+        # test_flujo_completo_con_precio_genera_ficha).
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "pisos_paredes_pintura")
+        cm.procesar_mensaje(sesion, "1")  # grupo "Pisos"
+        cm.procesar_mensaje(sesion, "3")  # pide área
+        cm.procesar_mensaje(sesion, "30 m2")
+        r = cm.procesar_mensaje(sesion, "con_materiales")  # cierra Fase 1/2, entra a Fase 3
+        self.assertEqual(r["estado"], "contacto")
+        # La primera pregunta de Fase 3 debe ser ubicación, NO área — el
+        # dato ya se tiene.
+        self.assertIn("ciudad o municipio", r["respuesta"])
+        self.assertEqual(sesion.datos.get("area_m2"), 30.0)
+
+        pasos = ["Popayán", "urbana", "20 millones", "2 meses", "no",
+                 "Ana Torres", "3109876543", "ana@correo.com"]
+        resultado = None
+        for paso in pasos:
+            resultado = cm.procesar_mensaje(sesion, paso)
+            self.assertNotIn("¿Cuál es el área aproximada", resultado["respuesta"])
+
+        ficha = resultado["ficha_proyecto"]
+        self.assertEqual(ficha["area_m2"], 30.0)
 
     def test_aviso_viaticos_otra_ciudad(self):
         # Cali + urbana: municipio distinto de Popayán -> aplica el aviso
@@ -194,7 +312,7 @@ class TestArbolServicios(unittest.TestCase):
         self.assertIn("no cobramos una tarifa fija de visita", r["respuesta"])
         self.assertIn("caso a caso", r["respuesta"])
 
-        pasos = ["no", "Carlos Ruiz", "3201234567", "carlos@correo.com"]
+        pasos = ["80 m2", "20 millones", "2 meses", "no", "Carlos Ruiz", "3201234567", "carlos@correo.com"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -217,7 +335,7 @@ class TestArbolServicios(unittest.TestCase):
         r = cm.procesar_mensaje(sesion, "rural")  # ubicacion_zona -> dispara el aviso
         self.assertIn("no cobramos una tarifa fija de visita", r["respuesta"])
 
-        pasos = ["no", "Laura Gil", "3157654321", "laura@correo.com"]
+        pasos = ["80 m2", "20 millones", "2 meses", "no", "Laura Gil", "3157654321", "laura@correo.com"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -321,7 +439,7 @@ class TestArbolServicios(unittest.TestCase):
         self.assertEqual(r["estado"], "arbol")
         self.assertEqual(sesion.arbol_paso, "preferencia_precio")
         opciones = {o["value"] for o in r["options"]}
-        self.assertEqual(opciones, {"solo_mano_obra", "con_materiales"})
+        self.assertEqual(opciones, {"solo_mano_obra", "con_materiales", "__volver__"})
 
         # Ambos totales quedan calculados internamente (uso interno del
         # equipo vía la ficha), independientemente de cuál elija el cliente.
@@ -448,6 +566,9 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "13a")
         cm.procesar_mensaje(sesion, "Popayán")
         cm.procesar_mensaje(sesion, "urbana")
+        cm.procesar_mensaje(sesion, "80 m2")
+        cm.procesar_mensaje(sesion, "20 millones")
+        cm.procesar_mensaje(sesion, "2 meses")
 
         r = cm.procesar_mensaje(sesion, "se rompió un tubo y hay una fuga de agua")
         self.assertIn("urgente", r["respuesta"].lower())
@@ -467,6 +588,9 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "13a")
         cm.procesar_mensaje(sesion, "Popayán")
         cm.procesar_mensaje(sesion, "urbana")
+        cm.procesar_mensaje(sesion, "80 m2")
+        cm.procesar_mensaje(sesion, "20 millones")
+        cm.procesar_mensaje(sesion, "2 meses")
 
         r = cm.procesar_mensaje(sesion, "no, nada más")
         self.assertNotIn("urgente", r["respuesta"].lower())

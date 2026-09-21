@@ -19,10 +19,14 @@ de prueba (`FakeSession`) en vez de `ChatSession`, igual que
 `apps/chatbot/tests.py` ya hacía con la lógica pura del motor de reglas.
 """
 
+from unittest.mock import patch
+
 import pytest
 
 from apps.chatbot.engine import router as chatbot_router
-from apps.chatbot.engine.router import HANDOFF_IA_REGEX
+from apps.chatbot.engine.router import (
+    HANDOFF_IA_REGEX, OPCION_COTIZAR_DESDE_RAG, SUGERENCIA_COTIZAR_DESDE_RAG,
+)
 from apps.chatbot.engine.rules.nlp_engine import clasificar_intencion, normalizar
 
 
@@ -156,6 +160,10 @@ class TestRouterHandleMessage:
             "solo_mano_obra",  # tiene ambos niveles de precio -> pregunta preferencia
             "Popayán",  # ubicacion_municipio
             "urbana",  # ubicacion_zona
+            # área NO se repregunta acá: ya se capturó arriba ("5 m2") para
+            # calcular el total del servicio 27 — ver
+            # conversation_manager._campos_contacto_efectivos.
+            "2 meses",  # plazo_dias
             "no",  # observaciones
             "Ana Torres",
             "3109876543",
@@ -174,3 +182,72 @@ class TestRouterHandleMessage:
         assert ficha["cliente_email"] == "ana@correo.com"
         assert ficha["servicio_ids"] == ["27"]
         assert ficha["categoria_servicio"] == "carpinteria"
+        assert ficha["area_m2"] == 5.0  # reutilizado de area_o_longitud, no repreguntado
+        assert "presupuesto_cliente" not in ficha
+        assert ficha["plazo_dias"] == 60
+
+
+# ---------------------------------------------------------------------------
+# 5. Sugerencia "Quiero cotizar" al cerrar una respuesta del RAG (addendum)
+# ---------------------------------------------------------------------------
+# `adapter.get_response` se mockea a propósito: requiere Ollama vivo, y acá
+# solo interesa la lógica de router.py que decide si agregar o no el cierre
+# — no la calidad de la respuesta del LLM en sí (eso ya lo cubre RAGAS/
+# Botium aparte).
+
+class TestSugerenciaCotizarDesdeRAG:
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
+    def test_mensaje_con_categoria_real_agrega_la_sugerencia(self, _mock):
+        # "desconocido" (sin el verbo quiero/necesito) -> sigue escalando
+        # al RAG igual que antes del addendum, pero AHORA la respuesta
+        # cierra invitando a "Quiero cotizar" porque sí menciona una
+        # categoría real (cerámica -> pisos_paredes_pintura).
+        session = FakeSession()
+        resultado = chatbot_router.handle_message(session, "cuánto cuesta cambiar la cerámica de un baño")
+        assert resultado["mode"] == "ai"
+        assert SUGERENCIA_COTIZAR_DESDE_RAG in resultado["reply"]
+        # Botón real (protocolo de options), no solo texto.
+        assert resultado["options"] == [OPCION_COTIZAR_DESDE_RAG]
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
+    def test_pregunta_informativa_sin_categoria_no_agrega_la_sugerencia(self, _mock):
+        session = FakeSession()
+        resultado = chatbot_router.handle_message(session, "aceptan pagos con tarjeta de crédito")
+        assert resultado["mode"] == "ai"
+        assert SUGERENCIA_COTIZAR_DESDE_RAG not in resultado["reply"]
+        assert resultado["options"] is None
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
+    def test_pulsar_el_boton_entra_al_arbol_sin_volver_a_llamar_a_la_ia(self, mock_ia):
+        session = FakeSession()
+        primero = chatbot_router.handle_message(session, "cuánto cuesta cambiar la cerámica de un baño")
+        boton = primero["options"][0]
+        assert session.mode == "ai" and mock_ia.call_count == 1
+
+        segundo = chatbot_router.handle_message(session, boton["value"])
+        assert mock_ia.call_count == 1, "el clic no debe volver a consultar al RAG"
+        assert segundo["mode"] == "intake" and session.mode == "intake"
+        # Desde la memoria de sesión, el mensaje que disparó el botón ya dejó
+        # un tema recordado: en vez de asumirlo, se pide confirmarlo.
+        assert [o["value"] for o in segundo["options"]] == ["__tema_si__", "__tema_no__"]
+        assert "Pisos, paredes y pintura" in segundo["reply"]
+
+        tercero = chatbot_router.handle_message(session, "__tema_si__")
+        assert mock_ia.call_count == 1
+        assert session.intake_state["en_arbol"] is True
+        assert session.intake_state["arbol_categoria"] == "pisos_paredes_pintura"
+        assert session.intake_state["arbol_paso"] == "grupo"  # saltó la elección de categoría
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
+    def test_boton_desde_una_categoria_ya_explorada_retoma_donde_iba(self, _mock):
+        session = FakeSession()
+        for paso in ("quiero una cotización", "carpinteria", "__ir_a_rag__"):
+            chatbot_router.handle_message(session, paso)
+        assert session.mode == "ai"
+        r = chatbot_router.handle_message(session, "y cuánto cuestan las puertas de madera")
+        assert r["options"] == [OPCION_COTIZAR_DESDE_RAG]  # 'puertas' es de la categoría carpintería
+
+        r = chatbot_router.handle_message(session, r["options"][0]["value"])
+        assert "Retomamos donde quedamos" in r["reply"]
+        assert session.intake_state["arbol_categoria"] == "carpinteria"

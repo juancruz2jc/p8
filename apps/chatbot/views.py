@@ -1,14 +1,20 @@
 import json
+import logging
 import uuid
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
+from django.urls import reverse
 from django.views import View
 from django.views.generic import TemplateView
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from .models import ChatSession, ChatMessage
 from .engine import router
+from apps.agenda.email import enviar_notificacion_cita_nueva
+from apps.agenda.models import Appointment
 from apps.portal.models import ProjectInquiry
+
+logger = logging.getLogger(__name__)
 
 
 def _get_client_ip(request) -> str:
@@ -57,7 +63,7 @@ class ChatMessageView(View):
 
         ficha = resultado.get('ficha_proyecto')
         if ficha:
-            ProjectInquiry.objects.create(
+            inquiry = ProjectInquiry.objects.create(
                 session=session,
                 cliente_nombre=ficha.get('cliente_nombre') or '',
                 cliente_email=ficha.get('cliente_email') or '',
@@ -65,7 +71,6 @@ class ChatMessageView(View):
                 tipo_proyecto=ficha.get('tipo_proyecto') or 'otro',
                 descripcion=ficha.get('descripcion') or '',
                 area_m2=ficha.get('area_m2'),
-                presupuesto_cliente=ficha.get('presupuesto_cliente'),
                 ubicacion_municipio=ficha.get('ubicacion_municipio') or '',
                 ubicacion_zona=ficha.get('ubicacion_zona'),
                 aplica_viaticos=bool(ficha.get('aplica_viaticos')),
@@ -84,6 +89,7 @@ class ChatMessageView(View):
                 conversacion_chatbot=session.get_history(),
                 creado_por_ip=_get_client_ip(request),
             )
+            self._crear_cita_y_notificar(request, inquiry)
 
         return JsonResponse({
             'reply': reply,
@@ -94,6 +100,33 @@ class ChatMessageView(View):
             # cuando esta clave viene con una lista.
             'options': resultado.get('options'),
         })
+
+    def _crear_cita_y_notificar(self, request, inquiry: ProjectInquiry) -> None:
+        """Addendum Paso 2 (vínculo Agenda <-> Solicitudes): toda
+        `ProjectInquiry` que crea el chatbot genera automáticamente una
+        `Appointment` vinculada, sin fecha/hora todavía (el admin la asigna
+        después) y en estado `propuesta` (default del modelo) — no se
+        considera agendada en firme hasta que el admin la confirme
+        explícitamente desde el panel (ver AppointmentConfirmView).
+
+        La notificación por correo al equipo es best-effort: si el envío
+        falla (SMTP mal configurado, etc.) no debe tumbar la respuesta al
+        cliente que sí completó su solicitud — se registra en el log y
+        listo, la cita ya quedó creada de todas formas."""
+        appointment = Appointment.objects.create(
+            proyecto_inquiry=inquiry,
+            titulo=f"Visita técnica — {inquiry.descripcion or inquiry.get_tipo_proyecto_display()}",
+            ubicacion=inquiry.ubicacion_municipio or 'Por definir',
+            cliente_nombre=inquiry.cliente_nombre or '',
+            cliente_telefono=inquiry.cliente_telefono or '',
+            cliente_email=inquiry.cliente_email or '',
+            notas=f"Generada automáticamente desde la solicitud #{inquiry.pk} del chatbot.",
+        )
+        try:
+            link_panel = request.build_absolute_uri(reverse('admin_panel:cita_editar', args=[appointment.pk]))
+            enviar_notificacion_cita_nueva(appointment, link_panel)
+        except Exception as exc:
+            logger.error('No se pudo notificar la cita nueva #%s por correo: %s', appointment.pk, exc, exc_info=True)
 
     def _get_or_create_session(self, request, session_id: str | None) -> ChatSession:
         if session_id:

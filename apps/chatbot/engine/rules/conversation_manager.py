@@ -17,12 +17,20 @@ En cualquier punto de la Fase 1/2, el usuario puede tocar "Tengo una duda,
 hablar con el asesor" para pasar a modo IA sin perder el punto del árbol
 donde iba (`router.py` lo retoma con `reanudar_o_iniciar_arbol`).
 
+Todos los menús salvo el primero (categorías), y cada pregunta de Fase 3,
+ofrecen "← Volver": retrocede UN paso restaurando un snapshot de
+`SesionChat.arbol_historial` (ver `_apilar_estado` / `_volver` /
+`_volver_contacto`). El historial vive en `intake_state`, así que sobrevive
+al cierre/reapertura del widget igual que el resto del estado del árbol.
+
 Independiente de Django: trabaja en memoria sobre un `SesionChat` que el
 llamador (`router.py`) reconstruye/persiste turno a turno a partir del
 campo `ChatSession.intake_state` (JSON), en vez de depender de cookies de
 sesión de Django.
 """
 
+import copy
+import re
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -36,6 +44,16 @@ from .nlp_engine import clasificar_intencion, Intencion
 # primeros campos (ubicación) son nuevos: se piden antes de "observaciones"
 # porque son información del PROYECTO, no de contacto personal, y disparan
 # la política de viáticos (ver `_requiere_aviso_viaticos`) antes de seguir.
+# "area_m2"/"plazo_dias" (addendum: reconstrucción del Módulo 3)
+# reutilizan validadores que ya existían en `regex_validators.py` desde la
+# vieja entrevista de 8 preguntas, sin tocarlos — solo se re-conectaron
+# aquí. El presupuesto del cliente ya NO se pregunta (addendum posterior:
+# con la política de precio fijo, sin rebajas ni negociación, no aporta
+# valor accionable); `ProjectInquiry.presupuesto_cliente` sigue existiendo
+# para registrarlo a mano desde el admin, y el validador
+# `rv.extraer_presupuesto` se conserva sin uso desde el chatbot. Van después de la ubicación (siguen siendo datos del PROYECTO) y
+# antes de "observaciones", que queda como cierre de la parte de proyecto
+# antes de pasar a los datos de contacto personal.
 # "observaciones" reemplaza a las demás preguntas de perfilamiento que el
 # árbol de botones ya resolvió estructuralmente sin necesidad de
 # preguntarlas en texto libre.
@@ -49,11 +67,20 @@ from .nlp_engine import clasificar_intencion, Intencion
 CAMPOS_CONTACTO = [
     ("ubicacion_municipio", "¿En qué ciudad o municipio se realizaría el proyecto?"),
     ("ubicacion_zona", "¿Esa zona es urbana o rural?"),
+    ("area_m2", "¿Cuál es el área aproximada del proyecto, en m²?"),
+    ("plazo_dias", "¿En cuánto tiempo esperas tener listo el proyecto? "
+                    "Por ejemplo, '2 meses' o '15 días'."),
     ("observaciones", "¿Hay algún detalle adicional de tu proyecto que debamos tener en cuenta? (si no, escribe 'no')"),
     ("nombre", "Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?"),
     ("celular", "¿Cuál es tu número de celular de contacto?"),
     ("email", "Por último, ¿cuál es tu correo electrónico?"),
 ]
+
+# Campo que se puede omitir de `CAMPOS_CONTACTO` según el estado de la
+# sesión (ver `_campos_contacto_efectivos`) — no forma parte de la lista
+# estática porque su presencia depende de si el árbol ya preguntó el área
+# (servicios cobrados por m²/ml, `arbol_resultado['area_o_longitud']`).
+CAMPO_AREA_CONDICIONAL = "area_m2"
 
 # Botones (no texto libre) para "ubicacion_zona" — mismo criterio de UI que
 # el resto del árbol (categoría/grupo/servicio): el valor del botón es el
@@ -114,6 +141,29 @@ def _opcion_ir_a_rag() -> dict:
     return {"label": MENSAJE_TENGO_DUDA, "value": catalogo.SENTINEL_IR_A_RAG}
 
 
+# Botón de retroceso (un nivel): presente en todos los menús del árbol salvo
+# el primero (categorías) y en cada paso de Fase 3. Ver `_volver`.
+ETIQUETA_VOLVER = "← Volver"
+
+# Frases que, escritas como mensaje COMPLETO (no dentro de otra frase), se
+# tratan igual que tocar el botón — el campo de texto libre siempre está
+# activo, y en pasos de texto libre (área, Fase 3) el usuario tiende a
+# escribir "atrás" en vez de buscar el botón. Se comparan contra el mensaje
+# entero normalizado, así "volver a pintar el techo" nunca se confunde.
+FRASES_VOLVER = {"volver", "atras", "regresar", "volver atras", "regresar atras", "anterior", "paso anterior"}
+
+
+def _opcion_volver() -> dict:
+    return {"label": ETIQUETA_VOLVER, "value": catalogo.SENTINEL_VOLVER}
+
+
+def _es_peticion_volver(valor: str) -> bool:
+    if valor == catalogo.SENTINEL_VOLVER:
+        return True
+    # Sin puntuación ("¡atrás!", "volver.") pero conservando todo el mensaje.
+    return re.sub(r"[^\w\s]", "", rv.normalizar(valor)).strip() in FRASES_VOLVER
+
+
 # Valores de botón para la pregunta de preferencia de modelo de precio (ver
 # `_resolver_precio_o_continuar`): solo se pregunta cuando el servicio
 # resuelto tiene AMBOS niveles de precio disponibles; si solo tiene uno
@@ -137,6 +187,10 @@ class SesionChat:
     arbol_grupo: Optional[str] = None
     arbol_candidatos: list = field(default_factory=list)
     arbol_resultado: Optional[dict] = None  # servicio resuelto + roles + precio, listo para Fase 3
+    # Pila de estados previos del árbol para el botón "Volver": cada avance
+    # apila un snapshot del estado desde el que se avanzó (ver
+    # `_apilar_estado`); volver desapila y restaura (ver `_volver`).
+    arbol_historial: list = field(default_factory=list)
 
     # --- Fase 3: captura de contacto (compartida por cualquier ruta) ---
     en_contacto: bool = False
@@ -145,6 +199,31 @@ class SesionChat:
 
     finalizada: bool = False
     reintentos_campo_actual: int = 0
+
+    # --- Memoria estructurada de la sesión (NO es memoria de texto) ---
+    # Último tema con categoría real que el usuario mencionó al asesor RAG:
+    # {"categoria": <id del árbol>, "turno": <n° de mensaje de la sesión>}.
+    # Solo sesga la recuperación del RAG y permite preguntar "¿es sobre X?"
+    # al pedir cotizar sin nombrar el tema; el LLM nunca recibe frases de
+    # turnos anteriores. Ver `router._recordar_tema`.
+    tema_sesion: Optional[dict] = None
+    contador_turnos: int = 0
+    # True mientras la pregunta "¿Es sobre X?" está esperando respuesta (solo
+    # para reconstruir sus botones al reabrir el widget).
+    confirmando_tema: bool = False
+
+
+# Botones de la confirmación de tema (ver `confirmar_tema`). Valores internos
+# que ningún humano escribiría; los resuelve `router.handle_message`.
+SENTINEL_TEMA_SI = "__tema_si__"
+SENTINEL_TEMA_NO = "__tema_no__"
+
+
+def _opciones_confirmacion_tema() -> list:
+    return [
+        {"label": "Sí, continuar", "value": SENTINEL_TEMA_SI},
+        {"label": "No, elegir otra", "value": SENTINEL_TEMA_NO},
+    ]
 
 
 MAX_REINTENTOS = 2  # tras 2 intentos fallidos en un campo, se salta con gracia.
@@ -178,6 +257,7 @@ class ConversationManager:
         if sesion.finalizada:
             if normalizar_simple(mensaje_usuario) == "nueva":
                 self._resetear_sesion(sesion)
+                sesion.tema_sesion = None  # otra consulta: el tema anterior ya no aplica
                 return {
                     "respuesta": self.MENSAJE_BIENVENIDA,
                     "estado": "finalizado",
@@ -208,6 +288,7 @@ class ConversationManager:
         sesion.arbol_grupo = None
         sesion.arbol_candidatos = []
         sesion.arbol_resultado = None
+        sesion.arbol_historial = []
         sesion.en_contacto = False
         sesion.indice_contacto = 0
         sesion.datos = {}
@@ -266,6 +347,7 @@ class ConversationManager:
         sesion.arbol_grupo = None
         sesion.arbol_candidatos = []
         sesion.arbol_resultado = None
+        sesion.arbol_historial = []
         texto, opciones = self._render_menu_actual(sesion)
         return {
             "respuesta": "¡Perfecto! " + texto,
@@ -289,13 +371,54 @@ class ConversationManager:
             }
         return self.iniciar_arbol(sesion)
 
+    # ------------------------------------------------------------------
+    # Confirmación de tema (memoria estructurada de la sesión)
+    # ------------------------------------------------------------------
+    def _label_categoria(self, categoria_id: str) -> str:
+        return self.CATEGORIA_LABEL_CORTO.get(categoria_id, catalogo.nombre_categoria(categoria_id))
+
+    def confirmar_tema(self, sesion: SesionChat) -> dict:
+        """El usuario quiere cotizar sin nombrar el proyecto pero la sesión ya
+        tiene un `tema_sesion`: no se asume, se pregunta. La respuesta
+        explícita del usuario (botones) decide — ver `responder_confirmacion_tema`."""
+        categoria = sesion.tema_sesion["categoria"]
+        sesion.confirmando_tema = True
+        return {
+            "respuesta": (
+                f"Con gusto. Por lo que veníamos hablando, ¿tu solicitud es sobre "
+                f"*{self._label_categoria(categoria)}*?"
+            ),
+            "estado": "arbol", "ficha_proyecto": None,
+            "options": _opciones_confirmacion_tema(),
+        }
+
+    def responder_confirmacion_tema(self, sesion: SesionChat, valor: str) -> dict:
+        sesion.confirmando_tema = False
+        categoria = (sesion.tema_sesion or {}).get("categoria")
+        if valor == SENTINEL_TEMA_SI and categoria and catalogo.categoria_valida(categoria):
+            return self.iniciar_arbol_en_categoria(sesion, categoria)
+        return self.iniciar_arbol(sesion)  # "No, elegir otra": menú normal de categorías
+
+    def iniciar_arbol_en_categoria(self, sesion: SesionChat, categoria: str) -> dict:
+        """Arranca el árbol ya dentro de `categoria` (salta solo la elección de
+        categoría de la Fase 1). Pasa por `_avanzar_arbol_categoria`, así que
+        apila el estado y "← Volver" regresa al menú de categorías."""
+        self.iniciar_arbol(sesion)
+        resultado = self._avanzar_arbol_categoria(sesion, categoria)
+        resultado["respuesta"] = (
+            f"Perfecto, continuamos con *{self._label_categoria(categoria)}*. " + resultado["respuesta"]
+        )
+        return resultado
+
     def es_token_de_arbol(self, valor: str) -> bool:
         """True si `valor` es exactamente el id de una categoría del árbol
         (o el sentinel "no estoy seguro") — cadenas que ningún humano
         escribiría a mano, solo pueden venir de tocar un botón. Usado por
         `router.py` como red de seguridad: ver `recuperar_token_arbol`."""
         valor = (valor or "").strip()
-        return bool(valor) and (valor == catalogo.ID_NO_SEGURO or catalogo.categoria_valida(valor))
+        return bool(valor) and (
+            valor in (catalogo.ID_NO_SEGURO, catalogo.SENTINEL_VOLVER) or catalogo.categoria_valida(valor)
+        )
 
     def recuperar_token_arbol(self, sesion: SesionChat, valor: str) -> dict:
         """Red de seguridad ante pérdida de continuidad de sesión: si llega
@@ -317,9 +440,17 @@ class ConversationManager:
         reconstruya el menú visible correcto al reabrir el widget — el
         texto de los mensajes ya vive en `ChatMessage`, solo hacen falta
         los botones."""
+        if sesion.finalizada:
+            return None
         if sesion.en_arbol:
             _, opciones = self._render_menu_actual(sesion)
             return opciones
+        if sesion.en_contacto:
+            campos = self._campos_contacto_efectivos(sesion)
+            if 0 <= sesion.indice_contacto < len(campos):
+                return self._opciones_contacto(campos[sesion.indice_contacto][0])
+        if sesion.confirmando_tema and sesion.tema_sesion:
+            return _opciones_confirmacion_tema()
         return None
 
     def _render_menu_actual(self, sesion: SesionChat) -> tuple[str, Optional[list]]:
@@ -328,7 +459,7 @@ class ConversationManager:
         if sesion.arbol_paso in ("servicio", "desambiguacion") and sesion.arbol_categoria:
             return self._texto_menu_servicio(sesion), self._opciones_servicio(sesion)
         if sesion.arbol_paso == "area" and sesion.arbol_resultado:
-            return self._texto_pregunta_area(sesion), None
+            return self._texto_pregunta_area(sesion), [_opcion_volver()]
         if sesion.arbol_paso == "preferencia_precio" and sesion.arbol_resultado:
             return self._texto_pregunta_preferencia_precio(), self._opciones_preferencia_precio()
         return self._texto_menu_categoria(), self._opciones_categoria()
@@ -367,6 +498,7 @@ class ConversationManager:
         grupos = catalogo.grupos_de_categoria(sesion.arbol_categoria) or {}
         opciones = [{"label": g["label"], "value": gid} for gid, g in grupos.items()]
         opciones.append(_opcion_ir_a_rag())
+        opciones.append(_opcion_volver())
         return opciones
 
     def _texto_menu_servicio(self, sesion: SesionChat) -> str:
@@ -389,7 +521,100 @@ class ConversationManager:
             servicios = self._servicios_del_menu_actual(sesion)
         opciones = [{"label": s["nombre"], "value": s["id"]} for s in servicios]
         opciones.append(_opcion_ir_a_rag())
+        opciones.append(_opcion_volver())
         return opciones
+
+    # ------------------------------------------------------------------
+    # Botón "← Volver" (un nivel hacia atrás, sin reiniciar el árbol)
+    # ------------------------------------------------------------------
+    def _apilar_estado(self, sesion: SesionChat) -> None:
+        """Guarda el estado ACTUAL del árbol (el menú/paso desde el que se
+        está a punto de avanzar) para que `_volver` pueda restaurarlo tal
+        cual. Debe llamarse antes de mutar cualquier campo `arbol_*`. Es una
+        copia profunda: `arbol_resultado` se muta después (área, preferencia)
+        y el snapshot no debe verse afectado."""
+        sesion.arbol_historial.append({
+            "paso": sesion.arbol_paso,
+            "categoria": sesion.arbol_categoria,
+            "grupo": sesion.arbol_grupo,
+            "candidatos": list(sesion.arbol_candidatos),
+            "resultado": copy.deepcopy(sesion.arbol_resultado),
+        })
+
+    def _restaurar_estado(self, sesion: SesionChat) -> None:
+        snap = sesion.arbol_historial.pop()
+        sesion.arbol_paso = snap["paso"]
+        sesion.arbol_categoria = snap["categoria"]
+        sesion.arbol_grupo = snap["grupo"]
+        sesion.arbol_candidatos = list(snap["candidatos"])
+        sesion.arbol_resultado = snap["resultado"]
+        sesion.en_arbol = True
+
+    def _volver(self, sesion: SesionChat) -> dict:
+        """Retrocede UN paso del árbol restaurando el snapshot anterior.
+        Como el snapshot incluye `arbol_resultado`, volver desde el paso de
+        área/preferencia descarta automáticamente el servicio resuelto y
+        cualquier total ya calculado: si el usuario elige otro servicio, la
+        ficha final se arma desde cero, sin datos del servicio anterior."""
+        if not sesion.arbol_historial:
+            # Primer nivel (o estado anterior a esta función): no hay a
+            # dónde retroceder, se re-muestra el menú vigente.
+            texto, opciones = self._render_menu_actual(sesion)
+            prefijo = "Ya estás en el menú principal. " if sesion.arbol_paso == "categoria" else ""
+            return {"respuesta": prefijo + texto, "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+
+        self._restaurar_estado(sesion)
+        texto, opciones = self._render_menu_actual(sesion)
+        return {"respuesta": "Volvamos un paso atrás. " + texto,
+                "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+
+    def _volver_contacto(self, sesion: SesionChat) -> dict:
+        """Retrocede UNA pregunta de Fase 3, descartando la respuesta que se
+        había dado a la pregunta a la que se vuelve (y los indicadores que
+        se derivaron de ella). Desde la primera pregunta de Fase 3 vuelve al
+        último paso del árbol, descartando TODO lo capturado en Fase 3
+        (incluida el área copiada desde el árbol, que se vuelve a copiar si
+        el usuario reelige un servicio por m²/ml)."""
+        campos = self._campos_contacto_efectivos(sesion)
+
+        if sesion.indice_contacto > 0:
+            sesion.indice_contacto -= 1
+            sesion.reintentos_campo_actual = 0
+            campo, pregunta = campos[sesion.indice_contacto]
+            sesion.datos.pop(campo, None)
+            # Indicadores derivados de una respuesta puntual: se recalculan
+            # cuando el usuario vuelva a responder ese campo.
+            if campo == "ubicacion_zona":
+                sesion.datos.pop("aplica_viaticos", None)
+            elif campo == "observaciones":
+                sesion.datos.pop("urgencia_detectada", None)
+            return {"respuesta": "Volvamos a la pregunta anterior. " + pregunta, "estado": "contacto",
+                    "ficha_proyecto": None, "options": self._opciones_contacto(campo)}
+
+        sesion.en_contacto = False
+        sesion.indice_contacto = 0
+        sesion.reintentos_campo_actual = 0
+        sesion.datos = {}
+        if sesion.arbol_historial:
+            self._restaurar_estado(sesion)
+            prefijo = "Volvamos un paso atrás. "
+        else:
+            # Sesión previa a esta función, sin historial: no hay paso
+            # exacto al que volver, se reinicia al primer menú.
+            sesion.arbol_paso = "categoria"
+            sesion.arbol_categoria = None
+            sesion.arbol_grupo = None
+            sesion.arbol_candidatos = []
+            sesion.arbol_resultado = None
+            sesion.en_arbol = True
+            prefijo = "Volvamos al inicio del menú. "
+        texto, opciones = self._render_menu_actual(sesion)
+        return {"respuesta": prefijo + texto, "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+
+    def _opciones_contacto(self, campo: str) -> list:
+        """Botones de un paso de Fase 3: los propios del campo (ej. zona
+        urbana/rural) + siempre "← Volver"."""
+        return list(_opciones_para_campo(campo) or []) + [_opcion_volver()]
 
     def _avanzar_arbol(self, sesion: SesionChat, mensaje_usuario: str) -> dict:
         valor = (mensaje_usuario or "").strip()
@@ -421,6 +646,9 @@ class ConversationManager:
                 "estado": "ai_handoff", "ficha_proyecto": None, "options": None,
             }
 
+        if _es_peticion_volver(valor):
+            return self._volver(sesion)
+
         if sesion.arbol_paso == "categoria":
             return self._avanzar_arbol_categoria(sesion, valor)
         if sesion.arbol_paso == "grupo":
@@ -448,6 +676,7 @@ class ConversationManager:
             return {"respuesta": "No reconocí esa opción. " + texto,
                     "estado": "arbol", "ficha_proyecto": None, "options": opciones}
 
+        self._apilar_estado(sesion)
         sesion.arbol_categoria = valor
         sesion.arbol_paso = "grupo" if catalogo.grupos_de_categoria(valor) else "servicio"
         texto, opciones = self._render_menu_actual(sesion)
@@ -460,6 +689,7 @@ class ConversationManager:
             return {"respuesta": "No reconocí esa opción. " + texto,
                     "estado": "arbol", "ficha_proyecto": None, "options": opciones}
 
+        self._apilar_estado(sesion)
         sesion.arbol_grupo = valor
         sesion.arbol_paso = "servicio"
         texto, opciones = self._render_menu_actual(sesion)
@@ -481,10 +711,12 @@ class ConversationManager:
         if len(candidatos) == 1:
             return self._resolver_servicio(sesion, candidatos[0])
         if len(candidatos) > 1:
+            self._apilar_estado(sesion)
             sesion.arbol_paso = "desambiguacion"
             sesion.arbol_candidatos = [c["id"] for c in candidatos]
             opciones = [{"label": c["nombre"], "value": c["id"]} for c in candidatos]
             opciones.append(_opcion_ir_a_rag())
+            opciones.append(_opcion_volver())
             return {
                 "respuesta": "Encontré varias opciones que podrían aplicar. ¿Cuál se ajusta mejor?",
                 "estado": "arbol", "ficha_proyecto": None, "options": opciones,
@@ -518,6 +750,11 @@ class ConversationManager:
         interno, no se muestra). Si el servicio se cobra por m²/ml y tiene
         precio real, pide el área/longitud antes de cerrar (para dar un
         total, no solo la tarifa unitaria); si no, pasa directo a Fase 3."""
+        # Se apila el menú de servicio/desambiguación desde el que se eligió
+        # ANTES de borrar `arbol_candidatos` y fijar `arbol_resultado`: es a
+        # donde vuelve el usuario desde el paso de área, de preferencia o de
+        # Fase 3, según cuál sea el primero que se le muestre.
+        self._apilar_estado(sesion)
         sesion.en_arbol = False
         sesion.arbol_candidatos = []
         sesion.arbol_resultado = {
@@ -541,7 +778,7 @@ class ConversationManager:
             sesion.arbol_paso = "area"
             return {
                 "respuesta": f"Perfecto: *{servicio['nombre']}*.\n\n" + self._texto_pregunta_area(sesion),
-                "estado": "arbol", "ficha_proyecto": None, "options": None,
+                "estado": "arbol", "ficha_proyecto": None, "options": [_opcion_volver()],
             }
 
         return self._resolver_precio_o_continuar(sesion)
@@ -558,9 +795,10 @@ class ConversationManager:
         if cantidad is None or cantidad <= 0:
             return {
                 "respuesta": "No logré leer esa cantidad. " + self._texto_pregunta_area(sesion),
-                "estado": "arbol", "ficha_proyecto": None, "options": None,
+                "estado": "arbol", "ficha_proyecto": None, "options": [_opcion_volver()],
             }
 
+        self._apilar_estado(sesion)
         resultado = sesion.arbol_resultado
         resultado["area_o_longitud"] = cantidad
         resultado["precio_total_solo_mano_obra"] = self._multiplicar_rango(
@@ -589,6 +827,7 @@ class ConversationManager:
         return [
             {"label": "Solo mano de obra", "value": PREFERENCIA_SOLO_MANO_OBRA},
             {"label": "Mano de obra + materiales", "value": PREFERENCIA_CON_MATERIALES},
+            _opcion_volver(),
         ]
 
     def _resolver_precio_o_continuar(self, sesion: SesionChat) -> dict:
@@ -619,8 +858,24 @@ class ConversationManager:
                 "estado": "arbol", "ficha_proyecto": None,
                 "options": self._opciones_preferencia_precio(),
             }
+        self._apilar_estado(sesion)
         sesion.arbol_resultado["preferencia_precio"] = valor
         return self._cerrar_fase1_e_iniciar_contacto(sesion)
+
+    def _campos_contacto_efectivos(self, sesion: SesionChat) -> list:
+        """Filtra `CAMPOS_CONTACTO` según lo que ya se sabe de la sesión.
+        Hoy la única condicional es "area_m2": si el servicio resuelto en
+        Fase 1/2 se cobra por m²/ml y ya se le preguntó la cantidad al
+        cliente (`arbol_resultado['area_o_longitud']`), no tiene sentido
+        volver a preguntar el área del proyecto en Fase 3 — ese mismo valor
+        ya se copió a `sesion.datos['area_m2']` al cerrar Fase 1/2 (ver
+        `_cerrar_fase1_e_iniciar_contacto`). Si el servicio es por unidad/
+        paquete (no se preguntó área para la cotización), la pregunta se
+        mantiene."""
+        resultado = sesion.arbol_resultado or {}
+        if resultado.get("area_o_longitud") is not None:
+            return [c for c in CAMPOS_CONTACTO if c[0] != CAMPO_AREA_CONDICIONAL]
+        return CAMPOS_CONTACTO
 
     def _cerrar_fase1_e_iniciar_contacto(self, sesion: SesionChat) -> dict:
         sesion.en_arbol = False
@@ -628,14 +883,20 @@ class ConversationManager:
         sesion.indice_contacto = 0
         sesion.reintentos_campo_actual = 0
 
-        primer_campo, primera_pregunta = CAMPOS_CONTACTO[0]
+        # Reutiliza el área/longitud ya capturada en Fase 1/2 (servicios por
+        # m²/ml) en vez de volver a preguntarla — ver `_campos_contacto_efectivos`.
+        area_conocida = (sesion.arbol_resultado or {}).get("area_o_longitud")
+        if area_conocida is not None:
+            sesion.datos[CAMPO_AREA_CONDICIONAL] = area_conocida
+
+        primer_campo, primera_pregunta = self._campos_contacto_efectivos(sesion)[0]
         respuesta = (
             f"{self._formatear_precio_resultado(sesion.arbol_resultado)}\n\n"
             "Para que nuestro equipo revise tu solicitud y te contacte, "
             + primera_pregunta
         )
         return {"respuesta": respuesta, "estado": "contacto", "ficha_proyecto": None,
-                "options": _opciones_para_campo(primer_campo)}
+                "options": self._opciones_contacto(primer_campo)}
 
     def _formatear_precio_resultado(self, resultado: dict) -> str:
         nombre = resultado["nombre"]
@@ -706,7 +967,11 @@ class ConversationManager:
     # Fase 3: captura de contacto (compartida por cualquier ruta del árbol)
     # ------------------------------------------------------------------
     def _avanzar_contacto(self, sesion: SesionChat, mensaje_usuario: str) -> dict:
-        campo_actual, _ = CAMPOS_CONTACTO[sesion.indice_contacto]
+        if _es_peticion_volver((mensaje_usuario or "").strip()):
+            return self._volver_contacto(sesion)
+
+        campos = self._campos_contacto_efectivos(sesion)
+        campo_actual, _ = campos[sesion.indice_contacto]
         resultado = rv.validar_y_normalizar(campo_actual, mensaje_usuario)
 
         nota_salto = ""
@@ -722,7 +987,7 @@ class ConversationManager:
                 sesion.reintentos_campo_actual = 0
             else:
                 return {"respuesta": resultado.mensaje_error, "estado": "contacto",
-                        "ficha_proyecto": None, "options": _opciones_para_campo(campo_actual)}
+                        "ficha_proyecto": None, "options": self._opciones_contacto(campo_actual)}
         else:
             sesion.datos[campo_actual] = resultado.valor_normalizado
             sesion.reintentos_campo_actual = 0
@@ -753,7 +1018,7 @@ class ConversationManager:
             if urgencia == rv.URGENCIA_CRITICA:
                 aviso_urgencia = "Entiendo que esto es urgente — lo marcaremos como prioritario.\n\n"
 
-        if sesion.indice_contacto >= len(CAMPOS_CONTACTO):
+        if sesion.indice_contacto >= len(campos):
             ficha = self._generar_ficha_proyecto(sesion)
             sesion.finalizada = True
             respuesta = nota_salto + aviso_viaticos + aviso_urgencia + (
@@ -763,9 +1028,9 @@ class ConversationManager:
             )
             return {"respuesta": respuesta, "estado": "finalizado", "ficha_proyecto": ficha, "options": None}
 
-        siguiente_campo, siguiente_pregunta = CAMPOS_CONTACTO[sesion.indice_contacto]
+        siguiente_campo, siguiente_pregunta = campos[sesion.indice_contacto]
         return {"respuesta": nota_salto + aviso_viaticos + aviso_urgencia + siguiente_pregunta, "estado": "contacto",
-                "ficha_proyecto": None, "options": _opciones_para_campo(siguiente_campo)}
+                "ficha_proyecto": None, "options": self._opciones_contacto(siguiente_campo)}
 
     # ------------------------------------------------------------------
     def _generar_ficha_proyecto(self, sesion: SesionChat) -> dict:
@@ -792,6 +1057,8 @@ class ConversationManager:
             "cliente_email": datos.get("email"),
             "cliente_telefono": datos.get("celular"),
             "observaciones": datos.get("observaciones") or "",
+            "area_m2": datos.get("area_m2"),
+            "plazo_dias": datos.get("plazo_dias"),
             "ubicacion_municipio": datos.get("ubicacion_municipio") or "",
             "ubicacion_zona": datos.get("ubicacion_zona"),
             "aplica_viaticos": bool(datos.get("aplica_viaticos")),

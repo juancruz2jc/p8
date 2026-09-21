@@ -14,6 +14,7 @@ vive aquí y no en el JSON ni en el parser (que ya están cerrados).
 """
 
 import json
+import re
 from pathlib import Path
 from typing import Optional
 
@@ -23,6 +24,7 @@ from . import regex_validators as rv
 
 ID_NO_SEGURO = "no_seguro"
 SENTINEL_IR_A_RAG = "__ir_a_rag__"
+SENTINEL_VOLVER = "__volver__"
 
 _catalogo_cache: Optional[dict] = None
 
@@ -114,6 +116,74 @@ def hint_busqueda_categoria(categoria_id: Optional[str]) -> Optional[str]:
     if not categoria_id:
         return None
     return HINT_BUSQUEDA_RAG.get(categoria_id)
+
+
+# Palabras funcionales que aparecen dentro de las frases de
+# HINT_BUSQUEDA_RAG (ej. "remodelación integral DE baño O cocina...") y que,
+# solas, no identifican ninguna categoría — sin este filtro,
+# `detectar_categoria_en_texto` matchearía "de"/"o" contra prácticamente
+# cualquier oración en español. El umbral de longitud mínima (ver abajo) es
+# la segunda red de seguridad, por si aparece alguna otra palabra corta que
+# no esté en esta lista.
+_STOPWORDS_HINT = {"de", "o", "y", "la", "el", "los", "las", "un", "una", "en", "con", "para", "del", "al", "a"}
+_LONGITUD_MINIMA_PALABRA_CLAVE = 4
+
+
+_MANO_DE_OBRA_RE = re.compile(r"\bmanos?\s+de\s+obras?\b")
+
+
+def _patron_palabra_clave(palabra_norm: str) -> "re.Pattern":
+    """Patrón que acepta singular y plural de una palabra clave, sea cual sea
+    la forma en que esté escrita en `HINT_BUSQUEDA_RAG` ("puertas" calza con
+    "puerta", "sanitario" con "sanitarios", "paredes" con "pared"). Antes se
+    exigía la palabra exacta, así que "cuánto cuesta una puerta" no detectaba
+    carpintería aunque "puertas" sí. Se sigue exigiendo palabra completa
+    (`\\b`), y el umbral de longitud mínima se evalúa sobre la palabra
+    original, no sobre la raíz."""
+    raices = {palabra_norm}
+    if palabra_norm.endswith("s"):
+        raices.add(palabra_norm[:-1])            # puertas -> puerta
+    if palabra_norm.endswith("es") and len(palabra_norm) - 2 >= _LONGITUD_MINIMA_PALABRA_CLAVE:
+        raices.add(palabra_norm[:-2])            # paredes -> pared
+    alternativas = "|".join(re.escape(r) for r in sorted(raices, key=len, reverse=True))
+    return re.compile(rf"\b(?:{alternativas})(?:e?s)?\b")
+
+
+def detectar_categoria_en_texto(texto: str) -> Optional[str]:
+    """Busca en texto libre una mención directa de alguna categoría real
+    del árbol, reutilizando las MISMAS palabras clave de
+    `HINT_BUSQUEDA_RAG` (ya elegidas para representar cada categoría, ver
+    esa constante) — no una lista nueva y separada. Devuelve el primer
+    `categoria_id` cuya palabra clave aparece como palabra completa en el
+    texto normalizado, o `None` si ninguna calza.
+
+    Uso doble (addendum): (1) ampliar `iniciar_entrevista` en
+    `nlp_engine.py` para frases como "quiero hacer una remodelación" que
+    antes escalaban al RAG sin necesidad; (2) decidir si la respuesta del
+    asesor RAG debe cerrar sugiriendo "Quiero cotizar" (ver `router.py`) —
+    solo cuando el mensaje realmente menciona algo del dominio, nunca en
+    preguntas genuinamente informativas ("¿hacen descuentos?").
+
+    Deliberadamente tolerante a algún falso positivo ocasional (ej. la
+    palabra "agua" sola): prioriza los casos claros, no una clasificación
+    perfecta — ver el addendum que introdujo esta función."""
+    texto_norm = rv.normalizar(texto)
+    # "mano de obra" es un término de PRECIO presente en casi cualquier
+    # pregunta de costos ("¿cuánto cuesta ..., solo mano de obra?"), no una
+    # mención de la categoría "obra gris" (construccion_nueva). Sin quitarlo,
+    # la palabra clave "obra" clasificaba esas preguntas como construcción
+    # nueva y, con `tema_sesion`, pisaba el tema real que el usuario traía.
+    texto_norm = _MANO_DE_OBRA_RE.sub(" ", texto_norm)
+    if not texto_norm.strip():
+        return None
+    for categoria_id, hint in HINT_BUSQUEDA_RAG.items():
+        for palabra in hint.split():
+            palabra_norm = rv.normalizar(palabra)
+            if palabra_norm in _STOPWORDS_HINT or len(palabra_norm) < _LONGITUD_MINIMA_PALABRA_CLAVE:
+                continue
+            if _patron_palabra_clave(palabra_norm).search(texto_norm):
+                return categoria_id
+    return None
 
 
 def listar_categorias() -> list[dict]:

@@ -1,0 +1,366 @@
+# -*- coding: utf-8 -*-
+"""
+test_volver_arbol.py
+=====================
+Botón "← Volver" del árbol de servicios y de la captura de Fase 3.
+
+Todos los turnos pasan por `router.handle_message` con un `FakeSession`
+cuyo `intake_state` se serializa/deserializa como JSON en cada turno, igual
+que lo haría el `JSONField` de `ChatSession` entre requests — así los tests
+prueban también que el historial de navegación sobrevive a la persistencia
+(el mismo mecanismo que reconstruye el menú al reabrir el widget), no solo
+que la lógica en memoria funciona.
+"""
+
+import json
+from unittest.mock import patch
+
+import pytest
+
+from apps.chatbot.engine import router as chatbot_router
+from apps.chatbot.engine.rules.conversation_manager import _es_peticion_volver
+
+VOLVER = "__volver__"
+
+
+class FakeSession:
+    def __init__(self):
+        self.mode = "intake"
+        self.intake_state = {}
+
+
+class Chat:
+    """Conducción de una sesión turno a turno, con round-trip JSON del estado."""
+
+    def __init__(self):
+        self.session = FakeSession()
+        self.ultimo = None
+        self.ficha = None
+
+    def di(self, mensaje: str) -> dict:
+        self.session.intake_state = json.loads(json.dumps(self.session.intake_state))
+        with patch.object(chatbot_router.adapter, "get_response",
+                          side_effect=AssertionError("no debía escalar a la IA")):
+            self.ultimo = chatbot_router.handle_message(self.session, mensaje)
+        self.ficha = self.ultimo.get("ficha_proyecto") or self.ficha
+        return self.ultimo
+
+    def varios(self, *mensajes: str) -> dict:
+        for m in mensajes:
+            self.di(m)
+        return self.ultimo
+
+    @property
+    def st(self) -> dict:
+        return self.session.intake_state
+
+    def valores(self) -> list:
+        return [o["value"] for o in (self.ultimo.get("options") or [])]
+
+
+def _completar_fase3(chat: Chat, *, con_area: bool = False) -> None:
+    respuestas = ["Popayán", "urbana"]
+    if not con_area:
+        respuestas.append("40 m2")
+    respuestas += ["2 meses", "no", "Juan Perez", "3001234567", "juan@correo.com"]
+    chat.varios(*respuestas)
+
+
+# ---------------------------------------------------------------------------
+# Presencia del botón
+# ---------------------------------------------------------------------------
+
+class TestPresenciaDelBoton:
+
+    def test_primer_nivel_no_tiene_volver(self):
+        c = Chat()
+        c.di("quiero cotizar")
+        assert VOLVER not in c.valores()
+        assert len(c.valores()) == 7  # 6 categorías + "No estoy seguro"
+
+    @pytest.mark.parametrize("ruta, paso_esperado", [
+        (["pisos_paredes_pintura"], "grupo"),
+        (["pisos_paredes_pintura", "2"], "servicio"),
+        (["carpinteria"], "servicio"),
+        (["construccion_nueva", "estructura"], "servicio"),
+    ])
+    def test_menus_de_grupo_y_servicio_tienen_volver_al_final(self, ruta, paso_esperado):
+        c = Chat()
+        c.di("quiero cotizar")
+        c.varios(*ruta)
+        assert c.st["arbol_paso"] == paso_esperado
+        assert c.valores()[-1] == VOLVER
+
+    def test_desambiguacion_tiene_volver(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "2", "repello")
+        assert c.st["arbol_paso"] == "desambiguacion"
+        assert VOLVER in c.valores()
+
+    def test_area_y_preferencia_tienen_volver(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3")
+        assert c.st["arbol_paso"] == "area"
+        assert c.valores() == [VOLVER]
+        c.di("30 m2")
+        assert c.st["arbol_paso"] == "preferencia_precio"
+        assert c.valores() == ["solo_mano_obra", "con_materiales", VOLVER]
+
+    def test_cada_paso_de_fase3_tiene_volver(self):
+        c = Chat()
+        c.varios("quiero cotizar", "plomeria_electricidad", "13a")
+        assert c.st["en_contacto"] is True
+        assert VOLVER in c.valores()          # municipio (texto libre)
+        c.di("Popayán")
+        assert c.valores() == ["urbana", "rural", VOLVER]  # zona, con sus propios botones
+
+
+# ---------------------------------------------------------------------------
+# Validación 1: vuelve al menú correcto (no al inicio)
+# ---------------------------------------------------------------------------
+
+class TestRetrocesoNivelPorNivel:
+
+    def test_de_grupo_a_categorias(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", VOLVER)
+        assert c.st["arbol_paso"] == "categoria"
+        assert c.st["arbol_categoria"] is None
+        assert len(c.valores()) == 7 and VOLVER not in c.valores()
+
+    def test_de_servicio_con_grupo_al_menu_de_grupos_de_la_misma_categoria(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "2", VOLVER)
+        assert c.st["arbol_paso"] == "grupo"
+        assert c.st["arbol_categoria"] == "pisos_paredes_pintura"  # NO reinició
+        assert c.st["arbol_grupo"] is None
+        assert "1" in c.valores() and "2" in c.valores()
+
+    def test_de_servicio_sin_grupos_a_categorias(self):
+        c = Chat()
+        c.varios("quiero cotizar", "carpinteria", VOLVER)
+        assert c.st["arbol_paso"] == "categoria"
+
+    def test_de_desambiguacion_al_menu_de_servicios_del_mismo_grupo(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "2", "repello")
+        assert c.st["arbol_paso"] == "desambiguacion"
+        c.di(VOLVER)
+        assert c.st["arbol_paso"] == "servicio"
+        assert c.st["arbol_categoria"] == "pisos_paredes_pintura"
+        assert c.st["arbol_grupo"] == "2"
+        assert c.st["arbol_candidatos"] == []
+        assert len(c.valores()) == 8 + 2  # 8 servicios del grupo + asesor + volver
+
+    def test_del_area_al_menu_de_servicio_descarta_el_servicio_resuelto(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3")
+        assert c.st["arbol_resultado"]["servicio_id"] == "3"
+        c.di(VOLVER)
+        assert c.st["arbol_paso"] == "servicio"
+        assert c.st["arbol_grupo"] == "1"
+        assert c.st["arbol_resultado"] is None
+        assert c.st["en_arbol"] is True
+
+    def test_de_preferencia_vuelve_al_area_con_totales_limpios(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "30 m2")
+        assert c.st["arbol_resultado"]["area_o_longitud"] == 30
+        c.di(VOLVER)
+        assert c.st["arbol_paso"] == "area"
+        res = c.st["arbol_resultado"]
+        assert res["servicio_id"] == "3"
+        assert res["area_o_longitud"] is None
+        assert res["precio_total_solo_mano_obra"] is None
+        assert res["precio_total_con_materiales"] is None
+
+    def test_de_preferencia_sin_area_vuelve_al_menu_de_servicio(self):
+        c = Chat()
+        c.varios("quiero cotizar", "bano_cocina_integral", "22")  # paquete con dos niveles
+        assert c.st["arbol_paso"] == "preferencia_precio"
+        c.di(VOLVER)
+        assert c.st["arbol_paso"] == "servicio"
+        assert c.st["arbol_resultado"] is None
+
+    def test_volver_dos_veces_desde_area_llega_a_categorias(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", VOLVER, VOLVER)
+        assert c.st["arbol_paso"] == "grupo"
+        c.di(VOLVER)
+        assert c.st["arbol_paso"] == "categoria"
+
+    def test_area_invalida_no_apila_estado_extra(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "no se", "tampoco")
+        assert c.st["arbol_paso"] == "area"
+        c.di(VOLVER)
+        assert c.st["arbol_paso"] == "servicio"  # un solo paso, no se quedó "en area"
+
+    def test_texto_libre_atras_equivale_al_boton(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "atrás")
+        assert c.st["arbol_paso"] == "servicio"
+
+    def test_primer_nivel_no_rompe_ni_reinicia(self):
+        c = Chat()
+        c.varios("quiero cotizar", VOLVER)
+        assert c.st["arbol_paso"] == "categoria"
+        assert "menú principal" in c.ultimo["reply"]
+        assert len(c.valores()) == 7
+
+    def test_frase_que_solo_contiene_volver_no_se_intercepta(self):
+        assert _es_peticion_volver("volver")
+        assert _es_peticion_volver("¡Atrás!")
+        assert not _es_peticion_volver("quiero volver a pintar el techo")
+        assert not _es_peticion_volver("Popayán")
+
+
+# ---------------------------------------------------------------------------
+# Fase 3 y coherencia de la ficha final (Validación 2)
+# ---------------------------------------------------------------------------
+
+class TestFase3YFicha:
+
+    def test_desde_primera_pregunta_de_fase3_vuelve_al_ultimo_paso_del_arbol(self):
+        c = Chat()
+        c.varios("quiero cotizar", "plomeria_electricidad", "13a", VOLVER)
+        assert c.st["en_contacto"] is False
+        assert c.st["en_arbol"] is True
+        assert c.st["arbol_paso"] == "servicio"
+        assert c.st["arbol_resultado"] is None
+        assert c.st["datos"] == {}
+
+    def test_desde_fase3_con_area_vuelve_a_preferencia_y_descarta_area_copiada(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "30 m2", "con_materiales")
+        assert c.st["en_contacto"] is True
+        assert c.st["datos"]["area_m2"] == 30
+        c.di(VOLVER)
+        assert c.st["arbol_paso"] == "preferencia_precio"
+        assert c.st["en_contacto"] is False
+        assert c.st["datos"] == {}
+        assert c.st["arbol_resultado"]["preferencia_precio"] is None
+        assert c.st["arbol_resultado"]["area_o_longitud"] == 30  # el área del árbol se conserva
+
+    def test_dentro_de_fase3_descarta_solo_la_respuesta_a_la_que_se_vuelve(self):
+        c = Chat()
+        c.varios("quiero cotizar", "plomeria_electricidad", "13a", "Cali", "rural")
+        assert c.st["datos"]["aplica_viaticos"] is True
+        assert c.st["indice_contacto"] == 2
+        c.di(VOLVER)                               # vuelve a la zona
+        assert c.st["indice_contacto"] == 1
+        assert "ubicacion_zona" not in c.st["datos"]
+        assert "aplica_viaticos" not in c.st["datos"]
+        assert c.st["datos"]["ubicacion_municipio"] == "Cali"
+        assert c.valores() == ["urbana", "rural", VOLVER]
+        c.di("urbana")                             # se puede responder de nuevo, recalcula
+        assert c.st["datos"]["aplica_viaticos"] is True   # Cali != Popayán
+
+    def test_volver_desde_observaciones_descarta_urgencia(self):
+        c = Chat()
+        c.varios("quiero cotizar", "plomeria_electricidad", "13a", "Popayán", "urbana", "40 m2",
+                 "2 meses", "es urgente, hay una fuga")
+        assert c.st["datos"]["urgencia_detectada"] != "normal"
+        c.di(VOLVER)  # vuelve a observaciones
+        assert "observaciones" not in c.st["datos"]
+        assert "urgencia_detectada" not in c.st["datos"]
+
+    def test_cambiar_de_servicio_tras_retroceder_desde_fase3_no_deja_datos_huerfanos(self):
+        c = Chat()
+        # Servicio A: por m² con área, preferencia y varias respuestas de Fase 3.
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "30 m2", "con_materiales",
+                 "Cali", "rural", "2 meses")
+        assert c.st["datos"]["plazo_dias"] is not None
+        # Retrocede toda la Fase 3 y todo el árbol, hasta las categorías.
+        for _ in range(4):        # observaciones→plazo→zona→municipio→sale de Fase 3
+            c.di(VOLVER)
+        assert c.st["en_contacto"] is False
+        assert c.st["arbol_paso"] == "preferencia_precio"
+        c.varios(VOLVER, VOLVER, VOLVER, VOLVER)  # pref→area→... hasta categorías
+        assert c.st["arbol_paso"] == "categoria"
+        assert c.st["arbol_resultado"] is None and c.st["datos"] == {}
+
+        # Servicio B, otra categoría, por unidad y sin área en el árbol.
+        c.varios("plomeria_electricidad", "13a")
+        assert c.st["en_contacto"] is True
+        _completar_fase3(c, con_area=False)
+
+        ficha = c.ficha
+        assert ficha is not None
+        assert ficha["servicio_ids"] == ["13a"]
+        assert ficha["categoria_servicio"] == "plomeria_electricidad"
+        # Nada del servicio A: ni área del árbol, ni totales, ni preferencia.
+        assert ficha["area_o_longitud"] is None
+        assert ficha["precio_total_solo_mano_obra"] is None
+        assert ficha["precio_total_con_materiales"] is None
+        assert ficha["precio_con_materiales"] is None  # 13a solo tiene mano de obra
+        # Los datos de Fase 3 son los de la SEGUNDA vuelta (área preguntada en Fase 3 = 40).
+        assert ficha["area_m2"] == 40
+        assert ficha["ubicacion_municipio"] == "Popayán"
+        assert ficha["ubicacion_zona"] == "urbana"
+        assert ficha["aplica_viaticos"] is False   # el "Cali/rural" de la primera vuelta no se filtró
+
+    def test_cambiar_de_servicio_dentro_de_la_misma_categoria(self):
+        c = Chat()
+        # Servicio "3" (dos niveles de precio): área 30 → preferencia → Fase 3.
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "30 m2", "solo_mano_obra")
+        assert c.st["datos"]["area_m2"] == 30
+        c.varios(VOLVER, VOLVER, VOLVER)  # Fase 3 → preferencia → área → menú de servicios
+        assert c.st["arbol_paso"] == "servicio" and c.st["arbol_grupo"] == "1"
+        # Servicio "1" (solo mano de obra): sin pregunta de preferencia.
+        c.varios("1", "10 m2")
+        assert c.st["en_contacto"] is True and c.st["datos"]["area_m2"] == 10
+        _completar_fase3(c, con_area=True)
+        ficha = c.ficha
+        assert ficha["servicio_ids"] == ["1"]
+        assert ficha["area_o_longitud"] == 10 and ficha["area_m2"] == 10
+        assert ficha["precio_total_solo_mano_obra"] == {"min": 80000, "max": 150000}
+        assert ficha["precio_total_con_materiales"] is None
+        assert ficha["precio_con_materiales"] is None
+
+
+# ---------------------------------------------------------------------------
+# Validación de persistencia: mismo mecanismo que reabrir el widget
+# ---------------------------------------------------------------------------
+
+class TestPersistencia:
+
+    def test_historial_sobrevive_al_roundtrip_json(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3")
+        assert len(c.st["arbol_historial"]) == 3
+        json.dumps(c.st)  # serializable
+
+    def test_estado_reconstruido_muestra_los_botones_del_menu_tras_volver(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "2", VOLVER)
+        estado = chatbot_router.obtener_estado_actual(c.session)
+        assert [o["value"] for o in estado["options"]] == c.valores()
+        assert "2" in c.valores() and VOLVER in c.valores()
+
+    def test_estado_reconstruido_en_fase3_incluye_volver_y_botones_del_campo(self):
+        c = Chat()
+        c.varios("quiero cotizar", "plomeria_electricidad", "13a", "Popayán")
+        estado = chatbot_router.obtener_estado_actual(c.session)
+        assert [o["value"] for o in estado["options"]] == ["urbana", "rural", VOLVER]
+
+    def test_estado_reconstruido_no_muestra_botones_tras_finalizar(self):
+        c = Chat()
+        c.varios("quiero cotizar", "plomeria_electricidad", "13a")
+        _completar_fase3(c)
+        assert c.st["finalizada"] is True
+        assert chatbot_router.obtener_estado_actual(c.session)["options"] is None
+
+    def test_sesion_perdida_con_click_en_volver_no_escala_a_la_ia(self):
+        c = Chat()  # sesión en blanco, como si session_id no hubiera resuelto
+        c.di(VOLVER)
+        assert c.ultimo["mode"] == "intake"
+        assert c.st["arbol_paso"] == "categoria"
+
+    def test_sesion_previa_sin_historial_en_fase3_vuelve_al_menu_inicial(self):
+        c = Chat()
+        c.varios("quiero cotizar", "plomeria_electricidad", "13a")
+        c.st["arbol_historial"] = []               # simula una sesión creada antes de esta función
+        c.di(VOLVER)
+        assert c.st["en_arbol"] is True and c.st["arbol_paso"] == "categoria"
+        assert c.st["datos"] == {} and c.st["arbol_resultado"] is None
