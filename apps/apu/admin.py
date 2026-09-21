@@ -15,7 +15,8 @@ class APUCostParameterInline(admin.TabularInline):
 
 @admin.register(APU)
 class APUAdmin(admin.ModelAdmin):
-    list_display = ['nombre_proyecto', 'cliente_nombre', 'estado', 'creado_por', 'fecha_actualizacion']
+    list_display = ['nombre_proyecto', 'cliente_nombre', 'estado', 'proyecto_inquiry', 'creado_por', 'fecha_actualizacion']
     list_filter = ['estado']
     search_fields = ['nombre_proyecto', 'cliente_nombre']
+    readonly_fields = ['proyecto_inquiry']
     inlines = [APUItemInline, APUCostParameterInline]

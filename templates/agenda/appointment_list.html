@@ -41,7 +41,9 @@
     <tbody>
       {% for cita in citas %}
       <tr class="border-b border-gray-50 last:border-0">
-        <td class="px-4 py-3 text-dark">{{ cita.fecha_hora|date:"d/m/Y H:i" }}</td>
+        <td class="px-4 py-3 text-dark">
+          {% if cita.fecha_hora %}{{ cita.fecha_hora|date:"d/m/Y H:i" }}{% else %}<span class="text-gray-400 italic">Por definir</span>{% endif %}
+        </td>
         <td class="px-4 py-3 text-dark">{{ cita.titulo }}</td>
         <td class="px-4 py-3 text-gray-500">{{ cita.cliente_nombre }}</td>
         <td class="px-4 py-3 text-gray-500">{{ cita.ubicacion }}</td>
@@ -50,13 +52,21 @@
           <span class="inline-block text-xs font-600" style="color:var(--color-error); background: rgba(220,38,38,0.08); padding: 0.125rem 0.5rem; border-radius: 9999px;">Cancelada</span>
           {% elif cita.es_pasada %}
           <span class="inline-block text-xs font-600 text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">Pasada</span>
+          {% elif cita.estado == 'confirmada' %}
+          <span class="inline-block text-xs font-600 text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Confirmada</span>
           {% else %}
-          <span class="inline-block text-xs font-600 text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Programada</span>
+          <span class="inline-block text-xs font-600 text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Por confirmar</span>
           {% endif %}
         </td>
         <td class="px-4 py-3 text-right whitespace-nowrap">
           <a href="{% url 'admin_panel:cita_editar' cita.pk %}" class="text-primary text-xs font-600 hover:underline mr-3">Editar</a>
-          {% if cita.estado == 'programada' %}
+          {% if cita.estado == 'propuesta' %}
+          <form method="post" action="{% url 'admin_panel:cita_confirmar' cita.pk %}" class="inline mr-3" onsubmit="return confirm('¿Confirmar esta cita? Se notificará al cliente y al equipo por correo.');">
+            {% csrf_token %}
+            <button type="submit" class="text-xs font-600 hover:underline text-green-700">Confirmar</button>
+          </form>
+          {% endif %}
+          {% if cita.estado != 'cancelada' %}
           <form method="post" action="{% url 'admin_panel:cita_cancelar' cita.pk %}" class="inline" onsubmit="return confirm('¿Cancelar esta cita?');">
             {% csrf_token %}
             <button type="submit" class="text-xs font-600 hover:underline" style="color:var(--color-error);">Cancelar</button>

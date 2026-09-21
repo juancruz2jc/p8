@@ -12,6 +12,7 @@ from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
 from apps.admin_panel.roles import ADMIN_GROUP
 from apps.apu.calculo import calcular_totales
 from apps.apu.models import APU
+from apps.portal.models import ProjectInquiry
 from apps.quotations.email import enviar_correo_cotizacion
 from apps.quotations.forms import QuotationEmailForm, QuotationRejectForm
 from apps.quotations.models import Quotation
@@ -205,7 +206,26 @@ def _intentar_enviar(request, quotation: Quotation, *, mensaje_exito: str) -> No
         quotation.fecha_envio_cliente = timezone.now()
         quotation.ultimo_error_envio = None
         quotation.save(update_fields=['estado', 'fecha_envio_cliente', 'ultimo_error_envio'])
+        _marcar_solicitud_contactada(quotation)
         messages.success(request, mensaje_exito)
+
+
+def _marcar_solicitud_contactada(quotation: Quotation) -> None:
+    """Cierre de la brecha CO-12 (Módulo 3, Paso 3): al enviarse una
+    cotización con una ProjectInquiry vinculada transitivamente
+    (Quotation -> APU -> ProjectInquiry) que sigue en 'pendiente', la
+    avanza a 'contactado' — enviar la cotización es evidencia real de
+    contacto. No toca una solicitud que el admin ya marcó 'descartado':
+    las transiciones de ProjectInquiry.estado son libres (ver
+    MODULO_3_COMPORTAMIENTO_REAL.md), este cierre no debe forzar hacia
+    adelante una decisión que el equipo ya tomó. Se ejecuta tanto en el
+    primer envío (aprobar) como en un reenvío — ambos son "se contactó al
+    cliente con la cotización", y es un no-op si ya estaba en
+    'contactado' o 'descartado'."""
+    inquiry = quotation.apu.proyecto_inquiry
+    if inquiry and inquiry.estado == ProjectInquiry.EstadoSolicitud.PENDIENTE:
+        inquiry.estado = ProjectInquiry.EstadoSolicitud.CONTACTADO
+        inquiry.save(update_fields=['estado', 'fecha_actualizacion'])
 
 
 class QuotationPublicDownloadView(View):

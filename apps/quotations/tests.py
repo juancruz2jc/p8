@@ -6,6 +6,7 @@ from django.core import mail
 from django.test import TestCase
 
 from apps.apu.models import APU, APUItem
+from apps.portal.models import ProjectInquiry
 from apps.quotations.models import Quotation, SequenceCounter
 from apps.quotations.numero import siguiente_numero_cotizacion
 from apps.quotations.telefono import formatear_telefono_whatsapp
@@ -125,6 +126,52 @@ class QuotationFlowTests(TestCase):
         nombre_adjunto, contenido, tipo = enviado.attachments[0]
         self.assertEqual(contenido, FAKE_PDF)
         self.assertEqual(tipo, 'application/pdf')
+
+    def test_apu_sin_proyecto_inquiry_envia_normal_sin_tocar_solicitudes(self, _mock):
+        # Addendum Módulo 3, Paso 3 — el APU de setUp() no tiene
+        # proyecto_inquiry (comportamiento previo a este paso): el envío
+        # debe funcionar exactamente igual, CO-12 es un no-op silencioso.
+        self.assertIsNone(self.apu.proyecto_inquiry)
+        self.ca.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'cliente@test.com'})
+        quotation = Quotation.objects.get(apu=self.apu)
+        r = self.ca.post(f'/admin-p8/cotizaciones/{quotation.pk}/aprobar/')
+        self.assertEqual(r.status_code, 302)
+        quotation.refresh_from_db()
+        self.assertEqual(quotation.estado, Quotation.Estado.ENVIADA)
+
+    def test_aprobar_marca_solicitud_pendiente_como_contactada(self, _mock):
+        # Cierre de la brecha CO-12: enviar la cotización es evidencia real
+        # de que el equipo contactó al cliente de la solicitud de origen.
+        inquiry = ProjectInquiry.objects.create(
+            cliente_nombre='Cliente Test', estado=ProjectInquiry.EstadoSolicitud.PENDIENTE,
+        )
+        self.apu.proyecto_inquiry = inquiry
+        self.apu.save(update_fields=['proyecto_inquiry'])
+
+        self.ca.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'cliente@test.com'})
+        quotation = Quotation.objects.get(apu=self.apu)
+        r = self.ca.post(f'/admin-p8/cotizaciones/{quotation.pk}/aprobar/')
+        self.assertEqual(r.status_code, 302)
+
+        inquiry.refresh_from_db()
+        self.assertEqual(inquiry.estado, ProjectInquiry.EstadoSolicitud.CONTACTADO)
+
+    def test_aprobar_no_reactiva_solicitud_ya_descartada(self, _mock):
+        # Las transiciones de ProjectInquiry.estado son libres (ver
+        # MODULO_3_COMPORTAMIENTO_REAL.md) — CO-12 no debe forzar hacia
+        # adelante una decisión que el admin ya tomó.
+        inquiry = ProjectInquiry.objects.create(
+            cliente_nombre='Cliente Test', estado=ProjectInquiry.EstadoSolicitud.DESCARTADO,
+        )
+        self.apu.proyecto_inquiry = inquiry
+        self.apu.save(update_fields=['proyecto_inquiry'])
+
+        self.ca.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'cliente@test.com'})
+        quotation = Quotation.objects.get(apu=self.apu)
+        self.ca.post(f'/admin-p8/cotizaciones/{quotation.pk}/aprobar/')
+
+        inquiry.refresh_from_db()
+        self.assertEqual(inquiry.estado, ProjectInquiry.EstadoSolicitud.DESCARTADO)
 
     @patch('apps.quotations.views.enviar_correo_cotizacion', side_effect=[RuntimeError('SMTP caído'), None])
     def test_fallo_de_envio_deja_aprobada_con_error_visible(self, _mock_send, _mock_pdf_arg):

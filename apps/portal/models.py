@@ -1,4 +1,7 @@
 from django.db import models
+from django.urls import reverse
+
+from .articulos import render_markdown
 
 
 class ProjectInquiry(models.Model):
@@ -56,6 +59,15 @@ class ProjectInquiry(models.Model):
     )
 
     estado = models.CharField(max_length=20, choices=EstadoSolicitud.choices, default=EstadoSolicitud.PENDIENTE)
+
+    # Exclusivamente del equipo de p8: a diferencia de `observaciones` (lo
+    # que el CLIENTE contó en el chat), esto lo escribe un admin tras
+    # revisar/contactar la solicitud. El chatbot nunca lo toca.
+    notas_internas = models.TextField(
+        blank=True, default='',
+        verbose_name='Notas internas',
+        help_text='Notas del equipo — no visible para el cliente.',
+    )
 
     # --- Árbol de servicios (Paso 3 del rediseño del chatbot) ---
     # IDs de `chatbot_p8/data/arbol_servicios.json` (ej. ["24a"]). Lista en
@@ -138,3 +150,50 @@ class GalleryProject(models.Model):
             'empresarial': 'building-2',
         }
         return icons.get(self.category, 'briefcase')
+
+
+class ArticuloEducativo(models.Model):
+    """Artículo de la sección educativa "Aprende" del sitio público: explica en
+    lenguaje sencillo un término o proceso de construcción/remodelación.
+
+    Diseñado también para la Fase 2 (detectar estos términos en las respuestas
+    del chatbot y enlazarlos con un tooltip): `slug` es el identificador
+    estable para enlazar, y `resumen_corto` es el texto del tooltip. Por eso el
+    slug NO se regenera al editar el título (ver `load_articulos`).
+    """
+
+    slug = models.SlugField(
+        max_length=120, unique=True,
+        help_text='Identificador estable en la URL (/aprende/<slug>/) y para enlazar desde el chatbot. '
+                  'No lo cambies una vez publicado: rompería los enlaces existentes.',
+    )
+    titulo = models.CharField(max_length=200)
+    resumen_corto = models.CharField(
+        max_length=300, blank=True,
+        help_text='1-2 oraciones. Se muestra en la tarjeta del índice y será el texto del tooltip en la Fase 2.',
+    )
+    contenido = models.TextField(
+        help_text='Texto completo en formato Markdown (párrafos, **negrita**, listas con "-" o "1.").',
+    )
+    orden = models.PositiveIntegerField(default=0, db_index=True, help_text='Menor número = aparece primero.')
+    publicado = models.BooleanField(
+        default=True, help_text='Desmarcar para ocultarlo del sitio (por ejemplo, mientras se revisa).',
+    )
+    creado = models.DateTimeField(auto_now_add=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['orden', 'titulo']
+        verbose_name = 'Artículo educativo'
+        verbose_name_plural = 'Artículos educativos'
+
+    def __str__(self):
+        return self.titulo
+
+    def get_absolute_url(self) -> str:
+        return reverse('learn_detail', kwargs={'slug': self.slug})
+
+    @property
+    def contenido_html(self):
+        """`contenido` (Markdown) renderizado a HTML seguro."""
+        return render_markdown(self.contenido)

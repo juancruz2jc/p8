@@ -16,6 +16,17 @@ class APU(models.Model):
     creado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='apus_creados',
     )
+    # Vínculo con la solicitud de origen (addendum Módulo 3, Paso 3 —
+    # brecha APU-11 del audit original). SET_NULL, no CASCADE: un APU no
+    # debe desaparecer si se borra la solicitud, y sigue siendo válido
+    # crear un APU sin pasar por el chatbot (mismo patrón que
+    # Appointment.proyecto_inquiry del Paso 2). `Quotation` no repite este
+    # vínculo — se conecta a la solicitud transitivamente vía
+    # `quotation.apu.proyecto_inquiry`.
+    proyecto_inquiry = models.ForeignKey(
+        'portal.ProjectInquiry', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='apus', verbose_name='Solicitud de origen',
+    )
     nombre_proyecto = models.CharField(max_length=200)
     cliente_nombre = models.CharField(max_length=150)
     cliente_telefono = models.CharField(max_length=20, blank=True, null=True)

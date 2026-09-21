@@ -5,19 +5,46 @@ from django.utils import timezone
 
 class Appointment(models.Model):
     class Estado(models.TextChoices):
-        PROGRAMADA = 'programada', 'Programada'
+        # Addendum (reconstrucción Módulo 3, Paso 2): reemplaza la antigua
+        # PROGRAMADA por dos estados — una cita recién creada (por el
+        # chatbot o a mano) no se considera agendada en firme hasta que un
+        # admin ejecuta la acción explícita "Confirmar cita" (ver
+        # AppointmentConfirmView), incluso si ya tiene fecha/hora asignada.
+        # Migración de datos 0002 mapea filas viejas 'programada' -> 'confirmada'.
+        PROPUESTA = 'propuesta', 'Propuesta'
+        CONFIRMADA = 'confirmada', 'Confirmada'
         CANCELADA = 'cancelada', 'Cancelada'
 
+    # Origen de la cita: se llena automáticamente cuando el chatbot completa
+    # Fase 3 y crea la ProjectInquiry (ver apps/chatbot/views.py); queda en
+    # NULL para citas creadas a mano por un admin sin solicitud de por medio.
+    # SET_NULL (no CASCADE): si se borra la solicitud, la cita se conserva.
+    proyecto_inquiry = models.ForeignKey(
+        'portal.ProjectInquiry', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='citas', verbose_name='Solicitud de origen',
+    )
+
     titulo = models.CharField(max_length=200)
-    fecha_hora = models.DateTimeField()
+    # Nullable: una cita recién creada desde el chatbot todavía no tiene
+    # fecha/hora — el admin la asigna después, antes de confirmar.
+    fecha_hora = models.DateTimeField(null=True, blank=True)
     ubicacion = models.CharField(max_length=255)
     cliente_nombre = models.CharField(max_length=150)
     cliente_telefono = models.CharField(max_length=20, blank=True, null=True)
+    # Denormalizado (igual que cliente_nombre/cliente_telefono) en vez de
+    # depender de `proyecto_inquiry.cliente_email`: así el correo dual de
+    # confirmación (ver apps/agenda/email.py) funciona igual para una cita
+    # sin solicitud de origen, si el admin lo llena a mano.
+    cliente_email = models.EmailField(blank=True, default='')
     notas = models.TextField(blank=True, null=True)
+    # Nullable: una cita creada por el chatbot no tiene un usuario humano
+    # detrás — solo las creadas a mano desde el panel (AppointmentCreateView)
+    # lo llenan.
     creado_por = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='citas_creadas',
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name='citas_creadas',
     )
-    estado = models.CharField(max_length=15, choices=Estado.choices, default=Estado.PROGRAMADA)
+    estado = models.CharField(max_length=15, choices=Estado.choices, default=Estado.PROPUESTA)
 
     # Fase 2f (futura, no implementada): id del evento correspondiente en
     # Google Calendar una vez que exista esa integración. Sin uso todavía.
@@ -29,8 +56,9 @@ class Appointment(models.Model):
         verbose_name_plural = 'Citas'
 
     def __str__(self):
-        return f"{self.titulo} — {self.fecha_hora:%d/%m/%Y %H:%M}"
+        cuando = f"{self.fecha_hora:%d/%m/%Y %H:%M}" if self.fecha_hora else "sin fecha"
+        return f"{self.titulo} — {cuando}"
 
     @property
     def es_pasada(self) -> bool:
-        return self.fecha_hora < timezone.now()
+        return bool(self.fecha_hora) and self.fecha_hora < timezone.now()

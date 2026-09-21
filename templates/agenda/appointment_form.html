@@ -28,5 +28,24 @@
       <i data-lucide="check" class="w-4 h-4"></i> Guardar
     </button>
   </form>
+
+  {% if object %}
+    {% if object.estado == 'propuesta' %}
+    <form method="post" action="{% url 'admin_panel:cita_confirmar' object.pk %}" class="mt-4"
+          onsubmit="return confirm('¿Confirmar esta cita? Se notificará al cliente y al equipo por correo.');">
+      {% csrf_token %}
+      <button type="submit" class="btn-secondary w-full justify-center" style="border-color:#16A34A; color:#16A34A;">
+        <i data-lucide="check-circle" class="w-4 h-4"></i> Confirmar cita
+      </button>
+    </form>
+    {% if not object.fecha_hora %}
+    <p class="text-xs text-gray-400 mt-2 text-center">Asigna fecha y hora arriba y guarda antes de confirmar.</p>
+    {% endif %}
+    {% elif object.estado == 'confirmada' %}
+    <p class="mt-4 text-sm text-green-700 flex items-center gap-1.5 justify-center">
+      <i data-lucide="check-circle" class="w-4 h-4"></i> Cita confirmada — se notificó al cliente y al equipo.
+    </p>
+    {% endif %}
+  {% endif %}
 </div>
 {% endblock %}

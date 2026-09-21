@@ -18,8 +18,12 @@ class AppointmentForm(forms.ModelForm):
     # DATETIME_INPUT_FORMATS por defecto de Django usan espacio, no "T", así
     # que hay que declarar el formato explícito para poder parsear el POST
     # y también para que el valor ya cargado se muestre bien al editar.
+    # `required=False` (addendum Paso 2): una cita puede crearse sin fecha
+    # todavía — se agenda en firme recién con la acción "Confirmar cita"
+    # (ver AppointmentConfirmView), que si exige que ya tenga fecha/hora.
     fecha_hora = forms.DateTimeField(
         label='Fecha y hora',
+        required=False,
         input_formats=['%Y-%m-%dT%H:%M'],
         widget=forms.DateTimeInput(
             attrs={'class': _INPUT_CLASS, 'type': 'datetime-local'},
@@ -29,11 +33,15 @@ class AppointmentForm(forms.ModelForm):
 
     class Meta:
         model = Appointment
-        fields = ['titulo', 'fecha_hora', 'ubicacion', 'cliente_nombre', 'cliente_telefono', 'notas']
+        fields = [
+            'titulo', 'fecha_hora', 'ubicacion', 'cliente_nombre',
+            'cliente_telefono', 'cliente_email', 'notas',
+        ]
         widgets = {
             'titulo': forms.TextInput(attrs={'class': _INPUT_CLASS, 'placeholder': 'Visita técnica — remodelación baño'}),
             'ubicacion': forms.TextInput(attrs={'class': _INPUT_CLASS, 'placeholder': 'Conjunto Torres de Milano, Popayán'}),
             'cliente_nombre': forms.TextInput(attrs={'class': _INPUT_CLASS, 'placeholder': 'Nombre del cliente'}),
             'cliente_telefono': forms.TextInput(attrs={'class': _INPUT_CLASS, 'placeholder': '3001234567'}),
+            'cliente_email': forms.EmailInput(attrs={'class': _INPUT_CLASS, 'placeholder': 'cliente@correo.com'}),
             'notas': forms.Textarea(attrs={'class': _INPUT_CLASS, 'rows': 3, 'placeholder': 'Detalles adicionales de la visita'}),
         }

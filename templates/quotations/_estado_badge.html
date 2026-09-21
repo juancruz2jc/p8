@@ -1,0 +1,12 @@
+<!-- Badge de estado de una Quotation — extraído de quotation_list.html para
+     reutilizarlo también en el dashboard del panel (admin_panel/dashboard.html)
+     sin duplicar los 4 colores. Recibe `estado` (Quotation.Estado). -->
+{% if estado == 'enviada' %}
+<span class="inline-block text-xs font-600 text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Enviada</span>
+{% elif estado == 'aprobada' %}
+<span class="inline-block text-xs font-600" style="color:#15803D; background: rgba(22,163,74,0.08); padding: 0.125rem 0.5rem; border-radius: 9999px;">Aprobada</span>
+{% elif estado == 'rechazada' %}
+<span class="inline-block text-xs font-600" style="color:var(--color-error); background: rgba(220,38,38,0.08); padding: 0.125rem 0.5rem; border-radius: 9999px;">Rechazada</span>
+{% else %}
+<span class="inline-block text-xs font-600 text-accent" style="background: rgba(240,96,0,0.10); padding: 0.125rem 0.5rem; border-radius: 9999px;">Pendiente de aprobación</span>
+{% endif %}

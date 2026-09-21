@@ -53,30 +53,34 @@ class TestReintentosContacto:
         assert CAMPOS_CONTACTO[0][0] == "ubicacion_municipio"
 
     def _avanzar_hasta_observaciones(self, cm: ConversationManager, sesion: SesionChat) -> None:
-        """Continúa desde `_avanzar_hasta_contacto` resolviendo los dos
-        campos de ubicación (Popayán/urbana: caso sin aviso de viáticos,
-        para no mezclar esa regla con la de reintentos) y deja la sesión
-        parada en "observaciones" (índice 2)."""
+        """Continúa desde `_avanzar_hasta_contacto` resolviendo ubicación
+        (Popayán/urbana: caso sin aviso de viáticos, para no mezclar esa
+        regla con la de reintentos) y los 2 campos nuevos de proyecto
+        (área/plazo — 13a es "por unidad", así que SÍ se
+        pregunta el área, ver conversation_manager._campos_contacto_efectivos),
+        dejando la sesión parada en "observaciones" (índice 4)."""
         self._avanzar_hasta_contacto(cm, sesion)
         cm.procesar_mensaje(sesion, "Popayán")  # ubicacion_municipio
         cm.procesar_mensaje(sesion, "urbana")  # ubicacion_zona (botón)
-        assert sesion.indice_contacto == 2
-        assert CAMPOS_CONTACTO[2][0] == "observaciones"
+        cm.procesar_mensaje(sesion, "80 m2")  # area_m2
+        cm.procesar_mensaje(sesion, "2 meses")  # plazo_dias
+        assert sesion.indice_contacto == 4
+        assert CAMPOS_CONTACTO[4][0] == "observaciones"
 
     def test_salto_de_contacto_ocurre_en_el_segundo_intento(self):
         cm = ConversationManager()
         sesion = SesionChat()
         self._avanzar_hasta_observaciones(cm, sesion)
         cm.procesar_mensaje(sesion, "no")  # observaciones: válido, avanza a "nombre"
-        assert sesion.indice_contacto == 3
-        assert CAMPOS_CONTACTO[3][0] == "nombre"
+        assert sesion.indice_contacto == 5
+        assert CAMPOS_CONTACTO[5][0] == "nombre"
 
         r1 = cm.procesar_mensaje(sesion, "123")  # nombre inválido (solo dígitos)
-        assert sesion.indice_contacto == 3, "no debe saltar en el primer fallo"
+        assert sesion.indice_contacto == 5, "no debe saltar en el primer fallo"
 
         r2 = cm.procesar_mensaje(sesion, "456")  # 2do fallo -> salta
-        assert sesion.indice_contacto == 4, "debe saltar exactamente en el 2do fallo"
-        assert CAMPOS_CONTACTO[4][0] == "celular"
+        assert sesion.indice_contacto == 6, "debe saltar exactamente en el 2do fallo"
+        assert CAMPOS_CONTACTO[6][0] == "celular"
         assert sesion.datos.get("nombre") is None
 
         assert r1["respuesta"] != r2["respuesta"]
@@ -84,7 +88,7 @@ class TestReintentosContacto:
         # devolvía al usuario (quedaba en una variable sin usar) — ahora
         # debe verse antepuesto a la siguiente pregunta de contacto.
         assert "seguimos con el resto" in r2["respuesta"]
-        assert CAMPOS_CONTACTO[4][1] in r2["respuesta"]
+        assert CAMPOS_CONTACTO[6][1] in r2["respuesta"]
 
     def test_datos_previos_no_se_pierden_al_saltar_un_campo(self):
         cm = ConversationManager()
@@ -102,3 +106,23 @@ class TestReintentosContacto:
         r = cm.procesar_mensaje(sesion, "3001234567")
         assert sesion.datos["celular"] == "+573001234567"
         assert "correo" in r["respuesta"].lower()
+
+    def test_area_y_plazo_tambien_admiten_salto_con_gracia(self):
+        """Los 2 campos nuevos (área/plazo) siguen la misma
+        política de reintentos que el resto de Fase 3 — 2 fallos y se
+        salta con gracia, sin bloquear al cliente."""
+        cm = ConversationManager()
+        sesion = SesionChat()
+        self._avanzar_hasta_contacto(cm, sesion)
+        cm.procesar_mensaje(sesion, "Popayán")
+        cm.procesar_mensaje(sesion, "urbana")
+        assert sesion.indice_contacto == 2
+        assert CAMPOS_CONTACTO[2][0] == "area_m2"
+
+        cm.procesar_mensaje(sesion, "no tengo idea")  # 1er fallo (sin número)
+        assert sesion.indice_contacto == 2, "no debe saltar en el primer fallo"
+        r2 = cm.procesar_mensaje(sesion, "ni idea tampoco")  # 2do fallo -> salta
+        assert sesion.indice_contacto == 3
+        assert CAMPOS_CONTACTO[3][0] == "plazo_dias"
+        assert sesion.datos.get("area_m2") is None
+        assert "seguimos con el resto" in r2["respuesta"]

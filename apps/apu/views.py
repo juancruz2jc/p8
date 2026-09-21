@@ -1,3 +1,5 @@
+from decimal import Decimal, ROUND_HALF_UP
+
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
@@ -10,7 +12,8 @@ from apps.admin_panel.roles import is_admin_principal
 from apps.apu.calculo import calcular_totales
 from apps.apu.forms import APUForm, APUItemCantidadForm, APUItemCatalogoForm, APUItemLibreForm
 from apps.apu.models import APU, APUCostParameter, APUItem
-from apps.catalog.models import CostParameter
+from apps.catalog.models import CatalogItem, CostParameter
+from apps.portal.models import ProjectInquiry
 
 ITEMS_TBODY_ID = 'apu-items-tbody'
 BLOQUEADO_MSG = 'Este APU está marcado como completo — volvé a borrador para editarlo.'
@@ -60,17 +63,92 @@ class APUListView(PanelViewMixin, ListView):
 
 
 class APUCreateView(PanelViewMixin, CreateView):
+    """Addendum Módulo 3, Paso 3 (vínculo APU <-> Solicitudes): con
+    `?solicitud=<pk>` en la URL (puesto por el botón "Crear APU desde esta
+    solicitud" del admin de ProjectInquiry, ver apps/portal/admin.py), esta
+    misma vista precarga cliente/proyecto y deja el APU ya vinculado —
+    sigue siendo la vía normal de creación cuando ese parámetro no viene,
+    sin ningún cambio de comportamiento para ese caso."""
     model = APU
     form_class = APUForm
     template_name = 'apu/apu_form.html'
     active_nav_key = 'apu'
 
+    def dispatch(self, request, *args, **kwargs):
+        solicitud_id = request.GET.get('solicitud') or request.POST.get('solicitud')
+        self.inquiry = ProjectInquiry.objects.filter(pk=solicitud_id).first() if solicitud_id else None
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_initial(self):
+        initial = super().get_initial()
+        if self.inquiry:
+            initial['nombre_proyecto'] = self.inquiry.descripcion or ''
+            initial['cliente_nombre'] = self.inquiry.cliente_nombre or ''
+            initial['cliente_telefono'] = self.inquiry.cliente_telefono or ''
+        return initial
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['inquiry'] = self.inquiry
+        return ctx
+
     def form_valid(self, form):
         form.instance.creado_por = self.request.user
-        return super().form_valid(form)
+        if self.inquiry:
+            form.instance.proyecto_inquiry = self.inquiry
+        response = super().form_valid(form)
+        if self.inquiry:
+            _crear_item_sugerido_desde_solicitud(self.object, self.inquiry)
+        return response
 
     def get_success_url(self):
         return reverse('admin_panel:apu_detalle', args=[self.object.pk])
+
+
+def _crear_item_sugerido_desde_solicitud(apu: APU, inquiry: ProjectInquiry) -> None:
+    """Pre-llena la primera línea del APU con lo que el árbol del chatbot
+    ya resolvió (servicio + roles) — un punto de partida EDITABLE, nunca un
+    dato final: queda como una línea libre normal, que el admin puede
+    corregir/borrar igual que cualquier otra (ver APUItemEditRowView/
+    APUItemDeleteView). Best-effort: si la solicitud no tiene ni servicio
+    ni roles identificados (ej. el cliente abandonó antes de que el árbol
+    resolviera un servicio), no crea nada — no tiene sentido inventar una
+    línea vacía."""
+    if not inquiry.descripcion and not inquiry.roles_identificados:
+        return
+
+    descripcion = inquiry.descripcion or 'Servicio identificado por el chatbot'
+    if inquiry.roles_identificados:
+        descripcion += f" — mano de obra sugerida: {', '.join(inquiry.roles_identificados)}"
+
+    precio_sugerido = _precio_medio(inquiry.precio_solo_mano_obra)
+    if precio_sugerido is None:
+        descripcion += ' (sin precio de referencia — completar)'
+        precio_sugerido = Decimal('0.00')
+
+    cantidad = Decimal('1')
+    if inquiry.area_o_longitud:
+        cantidad = Decimal(str(inquiry.area_o_longitud)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    APUItem.objects.create(
+        apu=apu,
+        descripcion_libre=descripcion[:255],
+        cantidad=cantidad,
+        precio_unitario_snapshot=precio_sugerido,
+        tipo_snapshot=CatalogItem.TipoItem.MANO_DE_OBRA,
+    )
+
+
+def _precio_medio(rango) -> Decimal | None:
+    """`rango` es el JSONField crudo de ProjectInquiry (`{"min": X, "max":
+    Y}` o None) — se sugiere el punto medio como precio unitario de
+    partida; el admin lo ajusta con el dato real de costos internos, que
+    el chatbot no conoce (esos precios son de referencia para el cliente,
+    no un análisis de costo)."""
+    if not rango or rango.get('min') is None or rango.get('max') is None:
+        return None
+    medio = (Decimal(str(rango['min'])) + Decimal(str(rango['max']))) / 2
+    return medio.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 
 class APUBuildView(PanelViewMixin, TemplateView):
