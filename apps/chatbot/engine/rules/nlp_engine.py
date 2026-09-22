@@ -21,6 +21,7 @@ from typing import Optional
 from .knowledge_base import FAQ_BASE
 from . import regex_validators as rv
 from . import servicios_catalogo as catalogo
+from .. import glosario
 
 # Única fuente de verdad de la normalización de texto (ver regex_validators.py).
 # Se re-exporta aquí para no romper a quien ya importaba `normalizar` desde
@@ -117,6 +118,20 @@ def es_pregunta_explicita(texto: str) -> bool:
     return "?" in texto or "¿" in texto
 
 
+def _intencion_faq(faq: dict, confianza: float) -> Intencion:
+    """Construye la `Intencion` de una FAQ resuelta, aplicando el resaltado
+    de términos del glosario educativo (Fase 2 — ver `glosario.py`) al
+    texto de la respuesta. Único punto de construcción para los dos sitios
+    de `clasificar_intencion` que devuelven una FAQ, así el resaltado se
+    aplica siempre, sin duplicar la llamada."""
+    return Intencion(
+        nombre="faq",
+        confianza=confianza,
+        faq_id=faq["id"],
+        respuesta_faq=glosario.resaltar_terminos(faq["respuesta"]),
+    )
+
+
 def buscar_mejor_faq(texto: str, umbral: int = UMBRAL_CONFIANZA_FAQ) -> Optional[dict]:
     """Devuelve la entrada de FAQ_BASE con mayor coincidencia de keywords."""
     texto_norm = normalizar(texto)
@@ -165,9 +180,7 @@ def clasificar_intencion(texto: str, modo_estructurado: bool = False) -> Intenci
         else:
             faq = buscar_mejor_faq(texto, umbral=UMBRAL_CONFIANZA_FAQ_ESTRICTO)
         if faq:
-            return Intencion(
-                nombre="faq", confianza=0.8, faq_id=faq["id"], respuesta_faq=faq["respuesta"]
-            )
+            return _intencion_faq(faq, confianza=0.8)
         return Intencion(nombre="respuesta_campo", confianza=0.0)
 
     # iniciar_entrevista se evalúa ANTES que saludo/despedida a propósito:
@@ -197,12 +210,7 @@ def clasificar_intencion(texto: str, modo_estructurado: bool = False) -> Intenci
 
     faq = buscar_mejor_faq(texto)
     if faq:
-        return Intencion(
-            nombre="faq",
-            confianza=0.8,
-            faq_id=faq["id"],
-            respuesta_faq=faq["respuesta"],
-        )
+        return _intencion_faq(faq, confianza=0.8)
 
     if any(pista in texto_norm for pista in OFFTOPIC_HINTS):
         return Intencion(nombre="off_topic", confianza=0.6)

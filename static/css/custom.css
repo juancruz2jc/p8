@@ -688,6 +688,26 @@ img { max-width: 100%; display: block; }
   font-weight: 700;
 }
 
+/* Fase 2 del glosario educativo: término técnico detectado en una
+   respuesta del asesor RAG o de una FAQ (ver apps/chatbot/engine/
+   glosario.py), enlazado a su artículo en /aprende/<slug>/. Subrayado
+   punteado en vez de azul/subrayado sólido de link por defecto: se
+   distingue del texto normal sin competir visualmente con negritas/listas
+   de la respuesta. El tooltip nativo (resumen_corto en el atributo
+   `title`) no necesita CSS aparte — lo da el navegador. */
+.chat-glosario-term {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+  cursor: help;
+}
+
+.chat-glosario-term:hover,
+.chat-glosario-term:focus-visible {
+  color: var(--color-primary-dark);
+}
+
 .chat-bubble.bot h1,
 .chat-bubble.bot h2,
 .chat-bubble.bot h3,

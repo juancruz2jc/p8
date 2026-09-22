@@ -31,6 +31,7 @@ from typing import Optional
 from django.conf import settings
 
 from . import adapter
+from . import glosario
 from .rules import servicios_catalogo as catalogo
 from .rules.conversation_manager import (
     SENTINEL_TEMA_NO, SENTINEL_TEMA_SI, ConversationManager, SesionChat,
@@ -305,6 +306,10 @@ def handle_message(session, message: str) -> dict:
         # el hint (ver `_recuperar_documentos` en rag_pipeline.py).
         hint_busqueda = _hint_de_recuperacion(sesion, message)
         reply = adapter.get_response(message, hint_busqueda=hint_busqueda)
+        # Fase 2 del glosario educativo: el texto del RAG es de un LLM, así
+        # que `resaltar_terminos` lo escapa como HTML antes de envolver
+        # cualquier término reconocido — ver `glosario.py` para el porqué.
+        reply = glosario.resaltar_terminos(reply)
         # Addendum: si ESTE mensaje puntual menciona una categoría real
         # (mismo detector reutilizado en nlp_engine.py para ampliar
         # "iniciar_entrevista"), se cierra invitando a "Quiero cotizar" —

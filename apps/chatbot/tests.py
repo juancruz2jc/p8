@@ -6,7 +6,9 @@ IA. No requieren base de datos: son lógica pura de Python.
 """
 
 import unittest
+from unittest.mock import patch
 
+from apps.chatbot.engine import glosario
 from apps.chatbot.engine.rules import regex_validators as rv
 from apps.chatbot.engine.rules import servicios_catalogo as catalogo
 from apps.chatbot.engine.rules.nlp_engine import clasificar_intencion
@@ -688,6 +690,110 @@ class TestArbolServicios(unittest.TestCase):
             texto = rv.normalizar(f"{campo} {pregunta}")
             for termino in terminos_prohibidos:
                 self.assertNotIn(rv.normalizar(termino), texto)
+
+
+class TestGlosarioEducativo(unittest.TestCase):
+    """`glosario.resaltar_terminos` (Fase 2 del glosario educativo): la
+    tabla `ArticuloEducativo` se mockea (8 filas reales, tabla de consulta
+    directa) — la verificación contra la BD real y contra respuestas
+    reales del asesor RAG/FAQ es manual (ver resumen de la tarea), no
+    entra en esta suite sin BD (ver docstring del archivo)."""
+
+    ARTICULOS_MOCK = {
+        "que-es-enchapar": {"resumen_corto": "Enchapar es instalar cerámica o porcelanato."},
+        "que-es-el-estuco-y-sus-acabados": {"resumen_corto": "El estuco es la capa final antes de pintar."},
+        "repello-que-es-y-por-que-es-necesario": {"resumen_corto": "El repello nivela la pared antes del estuco."},
+        "drywall-vs-construccion-tradicional": {"resumen_corto": "Dos formas de levantar una pared."},
+        "que-son-los-viaticos-y-quien-los-paga": {"resumen_corto": "La visita es gratis dentro de Popayán."},
+    }
+
+    def _resaltar(self, texto, articulos=None):
+        mock_articulos = self.ARTICULOS_MOCK if articulos is None else articulos
+        with patch.object(glosario, "_articulos_publicados", return_value=mock_articulos):
+            return glosario.resaltar_terminos(texto)
+
+    def test_resalta_termino_simple_con_link_y_tooltip(self):
+        html_out = self._resaltar("Te recomiendo el enchape en la cocina.")
+        self.assertIn('<a href="/aprende/que-es-enchapar/"', html_out)
+        self.assertIn('class="chat-glosario-term"', html_out)
+        self.assertIn('title="Enchapar es instalar cerámica o porcelanato."', html_out)
+        self.assertIn(">enchape</a>", html_out)
+
+    def test_texto_sin_terminos_queda_igual_solo_escapado(self):
+        texto = "Nuestra cobertura es nacional y el proceso incluye una visita técnica."
+        html_out = self._resaltar(texto)
+        self.assertEqual(html_out, texto)  # sin caracteres especiales que escapar
+        self.assertNotIn("<a ", html_out)
+
+    def test_case_insensitive_y_con_o_sin_tilde(self):
+        html_out = self._resaltar("Los VIATICOS aplican si sales de Popayán.")
+        self.assertIn('<a href="/aprende/que-son-los-viaticos-y-quien-los-paga/"', html_out)
+        self.assertIn(">VIATICOS</a>", html_out)  # conserva el texto/mayúsculas originales
+
+    def test_primera_aparicion_unicamente(self):
+        html_out = self._resaltar("El estuco va después del repello; aplicar bien el estuco es clave.")
+        self.assertEqual(html_out.count("<a "), 2)  # una vez "estuco", una vez "repello"
+        self.assertEqual(html_out.count(">estuco</a>"), 1)
+        self.assertIn("aplicar bien el estuco es clave", html_out)  # 2ª mención, sin envolver
+
+    def test_no_duplica_el_mismo_articulo_por_dos_sinonimos(self):
+        html_out = self._resaltar("El enchape y el proceso de enchapar van juntos.")
+        self.assertEqual(html_out.count("<a "), 1)
+        self.assertIn(">enchape</a>", html_out)
+        self.assertIn("el proceso de enchapar", html_out)  # sinónimo, sin envolver
+
+    def test_termino_mas_largo_gana_sobre_uno_corto_solapado(self):
+        # Escenario sintético (la lista real de 8 términos no tiene
+        # solapes hoy) para probar el mecanismo en sí: "instalar un piso"
+        # (slug B) debe ganarle a "piso" (slug A) cuando ambos calzan en
+        # el mismo tramo de texto.
+        terminos_sinteticos = [
+            (glosario._normalizar_termino("instalar un piso"), "slug-b"),
+            (glosario._normalizar_termino("piso"), "slug-a"),
+        ]
+        articulos = {
+            "slug-a": {"resumen_corto": "resumen A"},
+            "slug-b": {"resumen_corto": "resumen B"},
+        }
+        with patch.object(glosario, "_TERMINOS_ORDENADOS", terminos_sinteticos), \
+             patch.object(glosario, "_articulos_publicados", return_value=articulos):
+            html_out = glosario.resaltar_terminos("Vamos a instalar un piso nuevo en la sala.")
+        self.assertEqual(html_out.count("<a "), 1)
+        self.assertIn("/aprende/slug-b/", html_out)
+        self.assertNotIn("/aprende/slug-a/", html_out)
+        self.assertIn(">instalar un piso</a>", html_out)
+
+    def test_escapa_html_peligroso_del_texto_no_confiable(self):
+        texto = 'Precio < 500.000 & <script>alert(1)</script> "importante" con estuco.'
+        html_out = self._resaltar(texto)
+        self.assertNotIn("<script>", html_out)
+        self.assertIn("&lt;script&gt;", html_out)
+        self.assertIn("&amp;", html_out)
+        self.assertIn("&lt; 500.000", html_out)
+        # El propio término sigue resaltándose con normalidad en medio del texto peligroso.
+        self.assertIn('<a href="/aprende/que-es-el-estuco-y-sus-acabados/"', html_out)
+        self.assertIn(">estuco</a>", html_out)
+
+    def test_sin_articulos_publicados_no_rompe_y_no_envuelve_nada(self):
+        html_out = self._resaltar("Hablemos de estuco y repello.", articulos={})
+        self.assertNotIn("<a ", html_out)
+        self.assertIn("estuco", html_out)
+        self.assertIn("repello", html_out)
+
+    def test_termino_de_articulo_no_publicado_no_se_resalta(self):
+        # "estuco" está en TERMINOS_GLOSARIO pero su artículo no aparece en
+        # el mock de publicados (simula `publicado=False` en el admin).
+        html_out = self._resaltar(
+            "Hablemos de estuco y de enchape.",
+            articulos={"que-es-enchapar": self.ARTICULOS_MOCK["que-es-enchapar"]},
+        )
+        self.assertEqual(html_out.count("<a "), 1)
+        self.assertIn(">enchape</a>", html_out)
+        self.assertNotIn("/aprende/que-es-el-estuco-y-sus-acabados/", html_out)
+
+    def test_texto_vacio_o_none_no_rompe(self):
+        self.assertEqual(self._resaltar(""), "")
+        self.assertEqual(self._resaltar(None), "")
 
 
 if __name__ == "__main__":
