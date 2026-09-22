@@ -92,6 +92,29 @@ CONSTRUCCION_GRUPOS = {
 
 UMBRAL_SUBMENU = 7  # Ley de Miller: por encima de esto, se agrega un nivel intermedio.
 
+# División de un nivel adicional para grupos puntuales que, incluso como
+# submenú de sección, siguen por encima del rango recomendado por la Ley de
+# Miller (~5-7). Hoy solo aplica a "Paredes, repello y estuco" (seccion "2"
+# de pisos_paredes_pintura): 8 servicios reales. Se separa "preparación de
+# la pared" (demolición + los 3 tipos de repello) de "acabado final" (los 4
+# tipos de estuco) — corte que calza con los ids reales del grupo (5,
+# 6a-6c vs. 7a-7d) y con el orden natural del trabajo: el repello va antes
+# del estuco. Es una decisión de UX del chatbot (igual que
+# `CONSTRUCCION_GRUPOS`), no un dato extraído del documento — por eso vive
+# aquí y no en el JSON ni en el parser.
+SUBGRUPOS_GRUPO = {
+    ("pisos_paredes_pintura", "2"): {
+        "preparacion": {
+            "label": "Demolición y repello (preparación de la pared)",
+            "ids": ["5", "6a", "6b", "6c"],
+        },
+        "acabado_estuco": {
+            "label": "Estuco (acabado final)",
+            "ids": ["7a", "7b", "7c", "7d"],
+        },
+    },
+}
+
 # Palabras clave por categoría para sesgar la búsqueda vectorial del asesor
 # RAG hacia el documento/sección correspondiente cuando el usuario cambia
 # de modo (árbol -> RAG) sin perder el contexto de qué venía explorando —
@@ -235,6 +258,26 @@ def grupos_de_categoria(categoria_id: str) -> Optional[dict]:
         label = SECCION_LABELS.get(seccion, f"Otros (sección {seccion})")
         grupos.setdefault(seccion, {"label": label, "servicios": []})["servicios"].append(servicio)
     return grupos
+
+
+def subgrupos_de_grupo(categoria_id: str, grupo_id: str) -> Optional[dict]:
+    """
+    Devuelve {subgrupo_id: {"label": str, "servicios": [servicio, ...]}} si
+    ESTE grupo puntual necesita un nivel adicional de submenú (ver
+    `SUBGRUPOS_GRUPO`), o None si no aplica — la gran mayoría de grupos no
+    lo necesitan y siguen yendo directo de "grupo" a "servicio".
+    """
+    info = SUBGRUPOS_GRUPO.get((categoria_id, grupo_id))
+    if not info:
+        return None
+
+    servicios = servicios_de_categoria(categoria_id)
+    subgrupos: dict[str, dict] = {}
+    for sgid, sg in info.items():
+        items = [servicios[sid] for sid in sg["ids"] if sid in servicios]
+        if items:
+            subgrupos[sgid] = {"label": sg["label"], "servicios": items}
+    return subgrupos or None
 
 
 def obtener_servicio(categoria_id: str, servicio_id: str) -> Optional[dict]:

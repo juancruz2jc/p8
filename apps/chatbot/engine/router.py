@@ -63,7 +63,7 @@ SUGERENCIA_COTIZAR_DESDE_RAG = (
 OPCION_COTIZAR_DESDE_RAG = {"label": "Quiero cotizar", "value": "Quiero cotizar"}
 
 _ESTADO_FIELDS = (
-    "en_arbol", "arbol_paso", "arbol_categoria", "arbol_grupo",
+    "en_arbol", "arbol_paso", "arbol_categoria", "arbol_grupo", "arbol_subgrupo",
     "arbol_candidatos", "arbol_resultado", "arbol_historial",
     "en_contacto", "indice_contacto", "datos",
     "finalizada", "reintentos_campo_actual",
@@ -78,6 +78,7 @@ def _cargar_sesion_fsm(session) -> SesionChat:
     sesion.arbol_paso = data.get("arbol_paso", "categoria")
     sesion.arbol_categoria = data.get("arbol_categoria")
     sesion.arbol_grupo = data.get("arbol_grupo")
+    sesion.arbol_subgrupo = data.get("arbol_subgrupo")
     sesion.arbol_candidatos = list(data.get("arbol_candidatos") or [])
     sesion.arbol_resultado = data.get("arbol_resultado")
     sesion.arbol_historial = list(data.get("arbol_historial") or [])

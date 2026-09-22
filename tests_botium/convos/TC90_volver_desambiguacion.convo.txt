@@ -1,4 +1,4 @@
-TC90 - Volver desde la desambiguación regresa al menú de servicios del grupo
+TC90 - Volver desde la desambiguación regresa al menú de servicios del subgrupo
 
 #me
 Quiero solicitar una cotización para un proyecto
@@ -14,6 +14,12 @@ ajusta
 
 #me
 2
+
+#bot
+ajusta
+
+#me
+preparacion
 
 #bot
 específico

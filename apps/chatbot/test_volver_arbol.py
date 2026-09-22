@@ -80,7 +80,9 @@ class TestPresenciaDelBoton:
 
     @pytest.mark.parametrize("ruta, paso_esperado", [
         (["pisos_paredes_pintura"], "grupo"),
-        (["pisos_paredes_pintura", "2"], "servicio"),
+        (["pisos_paredes_pintura", "1"], "servicio"),
+        (["pisos_paredes_pintura", "2"], "subgrupo"),
+        (["pisos_paredes_pintura", "2", "preparacion"], "servicio"),
         (["carpinteria"], "servicio"),
         (["construccion_nueva", "estructura"], "servicio"),
     ])
@@ -93,7 +95,7 @@ class TestPresenciaDelBoton:
 
     def test_desambiguacion_tiene_volver(self):
         c = Chat()
-        c.varios("quiero cotizar", "pisos_paredes_pintura", "2", "repello")
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "2", "preparacion", "repello")
         assert c.st["arbol_paso"] == "desambiguacion"
         assert VOLVER in c.valores()
 
@@ -141,16 +143,42 @@ class TestRetrocesoNivelPorNivel:
         c.varios("quiero cotizar", "carpinteria", VOLVER)
         assert c.st["arbol_paso"] == "categoria"
 
-    def test_de_desambiguacion_al_menu_de_servicios_del_mismo_grupo(self):
+    def test_de_servicio_con_subgrupo_al_subgrupo_al_grupo_a_categorias(self):
+        # Cadena completa de "Volver" a través del nivel de subgrupo
+        # (adición de la Ley de Miller para "Paredes, repello y estuco",
+        # grupo "2" de pisos_paredes_pintura): servicio -> subgrupo ->
+        # grupo -> categorías.
         c = Chat()
-        c.varios("quiero cotizar", "pisos_paredes_pintura", "2", "repello")
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "2", "preparacion")
+        assert c.st["arbol_paso"] == "servicio"
+        assert c.st["arbol_subgrupo"] == "preparacion"
+
+        c.di(VOLVER)
+        assert c.st["arbol_paso"] == "subgrupo"
+        assert c.st["arbol_grupo"] == "2"
+        assert c.st["arbol_subgrupo"] is None
+        assert "preparacion" in c.valores() and "acabado_estuco" in c.valores()
+
+        c.di(VOLVER)
+        assert c.st["arbol_paso"] == "grupo"
+        assert c.st["arbol_grupo"] is None
+        assert "1" in c.valores() and "2" in c.valores()
+
+        c.di(VOLVER)
+        assert c.st["arbol_paso"] == "categoria"
+        assert c.st["arbol_categoria"] is None
+
+    def test_de_desambiguacion_al_menu_de_servicios_del_mismo_subgrupo(self):
+        c = Chat()
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "2", "preparacion", "repello")
         assert c.st["arbol_paso"] == "desambiguacion"
         c.di(VOLVER)
         assert c.st["arbol_paso"] == "servicio"
         assert c.st["arbol_categoria"] == "pisos_paredes_pintura"
         assert c.st["arbol_grupo"] == "2"
+        assert c.st["arbol_subgrupo"] == "preparacion"
         assert c.st["arbol_candidatos"] == []
-        assert len(c.valores()) == 8 + 2  # 8 servicios del grupo + asesor + volver
+        assert len(c.valores()) == 4 + 2  # 4 servicios del subgrupo + asesor + volver
 
     def test_del_area_al_menu_de_servicio_descarta_el_servicio_resuelto(self):
         c = Chat()

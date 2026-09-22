@@ -1,4 +1,4 @@
-TC89 - Volver desde el menú de servicios regresa al menú de grupos, no al inicio
+TC89 - Volver desde el menú de servicios regresa al subgrupo/grupo correcto, no al inicio
 
 #me
 Quiero solicitar una cotización para un proyecto
@@ -16,13 +16,25 @@ ajusta
 2
 
 #bot
+ajusta
+
+#me
+preparacion
+
+#bot
 específico
 
 #me
 __volver__
 
 #bot
-un paso atrás
+ajusta
+
+#me
+__volver__
+
+#bot
+ajusta
 
 #me
 1

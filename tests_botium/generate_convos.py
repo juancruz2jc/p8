@@ -19,7 +19,7 @@ FAQs, off-topic, "no estoy seguro") se escriben a mano en
 del que derivarlos.
 
 Uso (desde Web_p8/, con el venv activado):
-    ./venv/Scripts/python.exe ../tests_botium/generate_convos.py
+    ./venv/Scripts/python.exe tests_botium/generate_convos.py
 
 Vuelve a correr este script cada vez que arbol_servicios.json cambie de
 forma que afecte a los servicios elegidos aquí (ver `CASOS_*`/listas más
@@ -38,7 +38,7 @@ import os
 import re
 import sys
 
-WEB_P8 = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Web_p8"))
+WEB_P8 = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, WEB_P8)
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
 import django  # noqa: E402
@@ -92,14 +92,23 @@ def render(titulo: str, turnos: list) -> str:
 
 
 def grupo_de_servicio(categoria: str, servicio_id: str):
-    """Devuelve (grupo_id, grupo_info) si la categoría agrupa en submenús y
-    el servicio pertenece a uno, o (None, None) si la categoría no agrupa."""
+    """Devuelve (grupo_id, subgrupo_id): `grupo_id` es None si la categoría
+    no agrupa en submenús; `subgrupo_id` es None salvo que el grupo
+    encontrado tenga, a su vez, un nivel adicional de submenú (ver
+    `servicios_catalogo.SUBGRUPOS_GRUPO` — hoy solo "Paredes, repello y
+    estuco", grupo "2" de pisos_paredes_pintura)."""
     grupos = catalogo.grupos_de_categoria(categoria)
     if not grupos:
         return None, None
     for gid, info in grupos.items():
         if any(s["id"] == servicio_id for s in info["servicios"]):
-            return gid, info
+            subgrupos = catalogo.subgrupos_de_grupo(categoria, gid)
+            if not subgrupos:
+                return gid, None
+            for sgid, sginfo in subgrupos.items():
+                if any(s["id"] == servicio_id for s in sginfo["servicios"]):
+                    return gid, sgid
+            raise ValueError(f"Servicio {servicio_id} no encontrado en ningún subgrupo de {categoria}/{gid}")
     raise ValueError(f"Servicio {servicio_id} no encontrado en ningún grupo de {categoria}")
 
 
@@ -160,10 +169,13 @@ def construir_navegacion(categoria: str, servicio_id: str, area=None, preferenci
 
     turnos = [("me", INICIO), ("bot", "proyecto"), ("me", categoria)]
 
-    grupo_id, _ = grupo_de_servicio(categoria, servicio_id)
+    grupo_id, subgrupo_id = grupo_de_servicio(categoria, servicio_id)
     if grupo_id:
         turnos.append(("bot", "ajusta"))
         turnos.append(("me", grupo_id))
+    if subgrupo_id:
+        turnos.append(("bot", "ajusta"))
+        turnos.append(("me", subgrupo_id))
     turnos.append(("bot", "específico"))
     turnos.append(("me", servicio_id))
 
@@ -290,11 +302,14 @@ DESAMBIGUACION = [
 def generar_desambiguacion(n):
     generados = []
     for categoria, token, resolver_id in DESAMBIGUACION:
-        grupo_id, _ = grupo_de_servicio(categoria, resolver_id)
+        grupo_id, subgrupo_id = grupo_de_servicio(categoria, resolver_id)
         turnos = [("me", INICIO), ("bot", "proyecto"), ("me", categoria)]
         if grupo_id:
             turnos.append(("bot", "ajusta"))
             turnos.append(("me", grupo_id))
+        if subgrupo_id:
+            turnos.append(("bot", "ajusta"))
+            turnos.append(("me", subgrupo_id))
         turnos.append(("bot", "específico"))
         turnos.append(("me", token))
         turnos.append(("bot", "varias opciones"))
@@ -872,32 +887,51 @@ def generar_volver(n):
         archivos.append(nombre)
         n += 1
 
-    servicios_g2 = catalogo.grupos_de_categoria("pisos_paredes_pintura")["2"]["servicios"]
-    primero_g2 = servicios_g2[0]["id"]
+    # Grupo "2" (Paredes, repello y estuco) tiene, a su vez, un nivel
+    # adicional de submenú (ver `servicios_catalogo.SUBGRUPOS_GRUPO`): 8
+    # servicios reales seguía por encima de la Ley de Miller incluso como
+    # submenú de sección, así que se partió en "preparacion" (demolición +
+    # repello) y "acabado_estuco" (estuco). "repello" (bloque b) matcha
+    # varios servicios SOLO dentro de "preparacion".
+    subgrupos_g2 = catalogo.subgrupos_de_grupo("pisos_paredes_pintura", "2")
+    servicios_prep = subgrupos_g2["preparacion"]["servicios"]
+    primero_g2 = servicios_prep[0]["id"]
     serv_1 = catalogo.obtener_servicio("pisos_paredes_pintura", "1")   # solo mano de obra, por m²
     serv_3 = catalogo.obtener_servicio("pisos_paredes_pintura", "3")   # dos niveles, por m²
     total_1 = multiplicar(serv_1["precio_solo_mano_obra"], 10)
     total_3_mo = multiplicar(serv_3["precio_solo_mano_obra"], 30)
 
-    # a) servicio -> Volver -> menú de grupos de la MISMA categoría (no el inicio):
-    #    se prueba eligiendo otro grupo a continuación.
-    emitir("volver_servicio_a_grupos", "Volver desde el menú de servicios regresa al menú de grupos, no al inicio", [
-        ("me", INICIO), ("bot", "proyecto"),
-        ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
-        ("me", "2"), ("bot", "específico"),
-        ("me", VOLVER), ("bot", FRASE_VOLVER),
-        ("me", "1"), ("bot", "específico"),
-    ])
+    # a) servicio (con subgrupo) -> Volver -> subgrupo -> Volver -> menú de
+    #    grupos de la MISMA categoría (no el inicio): se prueba eligiendo
+    #    otro grupo a continuación.
+    emitir(
+        "volver_servicio_a_grupos",
+        "Volver desde el menú de servicios regresa al subgrupo/grupo correcto, no al inicio",
+        [
+            ("me", INICIO), ("bot", "proyecto"),
+            ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
+            ("me", "2"), ("bot", "ajusta"),
+            ("me", "preparacion"), ("bot", "específico"),
+            ("me", VOLVER), ("bot", "ajusta"),
+            ("me", VOLVER), ("bot", "ajusta"),
+            ("me", "1"), ("bot", "específico"),
+        ],
+    )
 
-    # b) desambiguación -> Volver -> menú de servicios del grupo
-    emitir("volver_desambiguacion", "Volver desde la desambiguación regresa al menú de servicios del grupo", [
-        ("me", INICIO), ("bot", "proyecto"),
-        ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
-        ("me", "2"), ("bot", "específico"),
-        ("me", "repello"), ("bot", "varias opciones"),
-        ("me", VOLVER), ("bot", FRASE_VOLVER),
-        ("me", primero_g2), ("bot", "Perfecto"),
-    ])
+    # b) desambiguación -> Volver -> menú de servicios del subgrupo
+    emitir(
+        "volver_desambiguacion",
+        "Volver desde la desambiguación regresa al menú de servicios del subgrupo",
+        [
+            ("me", INICIO), ("bot", "proyecto"),
+            ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
+            ("me", "2"), ("bot", "ajusta"),
+            ("me", "preparacion"), ("bot", "específico"),
+            ("me", "repello"), ("bot", "varias opciones"),
+            ("me", VOLVER), ("bot", FRASE_VOLVER),
+            ("me", primero_g2), ("bot", "Perfecto"),
+        ],
+    )
 
     # c) preferencia -> Volver -> área -> Volver -> servicio -> otro servicio:
     #    el total mostrado es el del servicio NUEVO (nada del anterior).
