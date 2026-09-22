@@ -172,6 +172,34 @@ def _es_peticion_volver(valor: str) -> bool:
 PREFERENCIA_SOLO_MANO_OBRA = "solo_mano_obra"
 PREFERENCIA_CON_MATERIALES = "con_materiales"
 
+# (categoria, id) de los 9 servicios (de los 10 totales en
+# arbol_servicios.json con `precio_con_materiales` null) donde la fuente
+# original dice literalmente "N/A" en la columna de materiales:
+# demoliciones/desmontes (pisos_paredes_pintura 1, 5, 9; construccion_nueva
+# 2), instalación con material del cliente (pisos_paredes_pintura 10e) y
+# aparatos sanitarios que el cliente aporta aparte (plomeria_electricidad
+# 13a-13d). Para estos, `_formatear_precio_resultado` agrega un aviso
+# explicando por qué no hay un segundo nivel de precio. Se incluye la
+# categoría (no solo el id) porque varios ids se repiten entre categorías
+# con servicios distintos (ej. "1", "2", "5", "9" existen tanto en
+# pisos_paredes_pintura como en construccion_nueva).
+# Se excluye deliberadamente "7c" (estuco acrílico, pisos_paredes_pintura):
+# su advertencia en el JSON señala que el dato es ambiguo (sobrecosto sin
+# distinguir mano de obra vs. total, asignado a `precio_solo_mano_obra` solo
+# por convención del parser) y sigue pendiente de revisión manual — no
+# lleva este aviso todavía.
+SERVICIOS_SOLO_MANO_OBRA_CONFIRMADOS = frozenset({
+    ("pisos_paredes_pintura", "1"),
+    ("pisos_paredes_pintura", "5"),
+    ("pisos_paredes_pintura", "9"),
+    ("pisos_paredes_pintura", "10e"),
+    ("plomeria_electricidad", "13a"),
+    ("plomeria_electricidad", "13b"),
+    ("plomeria_electricidad", "13c"),
+    ("plomeria_electricidad", "13d"),
+    ("construccion_nueva", "2"),
+})
+
 
 @dataclass
 class SesionChat:
@@ -182,9 +210,13 @@ class SesionChat:
 
     # --- Fase 1/2: árbol de servicios ---
     en_arbol: bool = False
-    arbol_paso: str = "categoria"  # "categoria" | "grupo" | "servicio" | "desambiguacion"
+    arbol_paso: str = "categoria"  # "categoria" | "grupo" | "subgrupo" | "servicio" | "desambiguacion"
     arbol_categoria: Optional[str] = None
     arbol_grupo: Optional[str] = None
+    # Solo se usa cuando el grupo elegido tiene un nivel adicional de
+    # submenú (ver `servicios_catalogo.SUBGRUPOS_GRUPO`) — la gran mayoría
+    # de grupos no lo necesitan y esto se queda en None.
+    arbol_subgrupo: Optional[str] = None
     arbol_candidatos: list = field(default_factory=list)
     arbol_resultado: Optional[dict] = None  # servicio resuelto + roles + precio, listo para Fase 3
     # Pila de estados previos del árbol para el botón "Volver": cada avance
@@ -286,6 +318,7 @@ class ConversationManager:
         sesion.arbol_paso = "categoria"
         sesion.arbol_categoria = None
         sesion.arbol_grupo = None
+        sesion.arbol_subgrupo = None
         sesion.arbol_candidatos = []
         sesion.arbol_resultado = None
         sesion.arbol_historial = []
@@ -345,6 +378,7 @@ class ConversationManager:
         sesion.arbol_paso = "categoria"
         sesion.arbol_categoria = None
         sesion.arbol_grupo = None
+        sesion.arbol_subgrupo = None
         sesion.arbol_candidatos = []
         sesion.arbol_resultado = None
         sesion.arbol_historial = []
@@ -456,6 +490,8 @@ class ConversationManager:
     def _render_menu_actual(self, sesion: SesionChat) -> tuple[str, Optional[list]]:
         if sesion.arbol_paso == "grupo" and sesion.arbol_categoria:
             return self._texto_menu_grupo(sesion), self._opciones_grupo(sesion)
+        if sesion.arbol_paso == "subgrupo" and sesion.arbol_categoria and sesion.arbol_grupo:
+            return self._texto_menu_subgrupo(sesion), self._opciones_subgrupo(sesion)
         if sesion.arbol_paso in ("servicio", "desambiguacion") and sesion.arbol_categoria:
             return self._texto_menu_servicio(sesion), self._opciones_servicio(sesion)
         if sesion.arbol_paso == "area" and sesion.arbol_resultado:
@@ -501,10 +537,25 @@ class ConversationManager:
         opciones.append(_opcion_volver())
         return opciones
 
+    def _texto_menu_subgrupo(self, sesion: SesionChat) -> str:
+        grupos = catalogo.grupos_de_categoria(sesion.arbol_categoria) or {}
+        nombre_grupo = grupos.get(sesion.arbol_grupo, {}).get("label", "")
+        return f"Dentro de \"{nombre_grupo}\", ¿cuál de estas opciones se ajusta más a lo que necesitas?"
+
+    def _opciones_subgrupo(self, sesion: SesionChat) -> list:
+        subgrupos = catalogo.subgrupos_de_grupo(sesion.arbol_categoria, sesion.arbol_grupo) or {}
+        opciones = [{"label": sg["label"], "value": sgid} for sgid, sg in subgrupos.items()]
+        opciones.append(_opcion_ir_a_rag())
+        opciones.append(_opcion_volver())
+        return opciones
+
     def _texto_menu_servicio(self, sesion: SesionChat) -> str:
         return "Elige la opción que mejor describa el trabajo específico:"
 
     def _servicios_del_menu_actual(self, sesion: SesionChat) -> list:
+        if sesion.arbol_subgrupo:
+            subgrupos = catalogo.subgrupos_de_grupo(sesion.arbol_categoria, sesion.arbol_grupo) or {}
+            return subgrupos.get(sesion.arbol_subgrupo, {}).get("servicios", [])
         grupos = catalogo.grupos_de_categoria(sesion.arbol_categoria)
         if grupos:
             return grupos.get(sesion.arbol_grupo, {}).get("servicios", [])
@@ -537,6 +588,7 @@ class ConversationManager:
             "paso": sesion.arbol_paso,
             "categoria": sesion.arbol_categoria,
             "grupo": sesion.arbol_grupo,
+            "subgrupo": sesion.arbol_subgrupo,
             "candidatos": list(sesion.arbol_candidatos),
             "resultado": copy.deepcopy(sesion.arbol_resultado),
         })
@@ -546,6 +598,9 @@ class ConversationManager:
         sesion.arbol_paso = snap["paso"]
         sesion.arbol_categoria = snap["categoria"]
         sesion.arbol_grupo = snap["grupo"]
+        # `.get`: compatibilidad con snapshots guardados antes de que
+        # existiera el nivel de subgrupo (ver `SUBGRUPOS_GRUPO`).
+        sesion.arbol_subgrupo = snap.get("subgrupo")
         sesion.arbol_candidatos = list(snap["candidatos"])
         sesion.arbol_resultado = snap["resultado"]
         sesion.en_arbol = True
@@ -604,6 +659,7 @@ class ConversationManager:
             sesion.arbol_paso = "categoria"
             sesion.arbol_categoria = None
             sesion.arbol_grupo = None
+            sesion.arbol_subgrupo = None
             sesion.arbol_candidatos = []
             sesion.arbol_resultado = None
             sesion.en_arbol = True
@@ -653,6 +709,8 @@ class ConversationManager:
             return self._avanzar_arbol_categoria(sesion, valor)
         if sesion.arbol_paso == "grupo":
             return self._avanzar_arbol_grupo(sesion, valor)
+        if sesion.arbol_paso == "subgrupo":
+            return self._avanzar_arbol_subgrupo(sesion, valor)
         if sesion.arbol_paso == "area":
             return self._avanzar_arbol_area(sesion, valor)
         if sesion.arbol_paso == "preferencia_precio":
@@ -691,6 +749,21 @@ class ConversationManager:
 
         self._apilar_estado(sesion)
         sesion.arbol_grupo = valor
+        sesion.arbol_subgrupo = None
+        tiene_subgrupos = catalogo.subgrupos_de_grupo(sesion.arbol_categoria, valor)
+        sesion.arbol_paso = "subgrupo" if tiene_subgrupos else "servicio"
+        texto, opciones = self._render_menu_actual(sesion)
+        return {"respuesta": texto, "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+
+    def _avanzar_arbol_subgrupo(self, sesion: SesionChat, valor: str) -> dict:
+        subgrupos = catalogo.subgrupos_de_grupo(sesion.arbol_categoria, sesion.arbol_grupo) or {}
+        if valor not in subgrupos:
+            texto, opciones = self._render_menu_actual(sesion)
+            return {"respuesta": "No reconocí esa opción. " + texto,
+                    "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+
+        self._apilar_estado(sesion)
+        sesion.arbol_subgrupo = valor
         sesion.arbol_paso = "servicio"
         texto, opciones = self._render_menu_actual(sesion)
         return {"respuesta": texto, "estado": "arbol", "ficha_proyecto": None, "options": opciones}
@@ -959,6 +1032,16 @@ class ConversationManager:
                     f"• Mano de obra + materiales: {rv.formatear_cop(con_materiales['min'])} – "
                     f"{rv.formatear_cop(con_materiales['max'])}{sufijo_unidad}"
                 )
+
+        if (
+            con_materiales is None
+            and (resultado.get("categoria"), resultado.get("servicio_id"))
+            in SERVICIOS_SOLO_MANO_OBRA_CONFIRMADOS
+        ):
+            lineas.append(
+                "\n_Este servicio se cotiza únicamente como mano de obra: no maneja "
+                "un segundo nivel de precio con materiales._"
+            )
 
         lineas.append("\n_Precio de referencia; se confirma tras la visita de inspección gratuita._")
         return "\n".join(lineas)

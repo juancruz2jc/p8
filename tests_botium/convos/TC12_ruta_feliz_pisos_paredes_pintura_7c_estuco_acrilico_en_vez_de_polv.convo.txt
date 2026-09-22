@@ -16,6 +16,12 @@ ajusta
 2
 
 #bot
+ajusta
+
+#me
+acabado_estuco
+
+#bot
 específico
 
 #me

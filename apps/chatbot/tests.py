@@ -511,6 +511,81 @@ class TestArbolServicios(unittest.TestCase):
         self.assertNotEqual(sesion.arbol_paso, "preferencia_precio")
         self.assertIn("150.000", r["respuesta"])
 
+    def test_aviso_solo_mano_obra_aparece_en_servicios_confirmados(self):
+        # Addendum: los 9 servicios confirmados contra arbol_servicios.json
+        # (precio_con_materiales null porque la fuente dice "N/A") muestran
+        # un aviso explicando por qué no hay segundo nivel de precio. Se
+        # prueban 3 rutas distintas: con pregunta de área (m²), sin ella
+        # (unidad), y desde una categoría distinta (construccion_nueva).
+        aviso = "no maneja un segundo nivel de precio con materiales"
+
+        # "1" — Levantamiento de cerámica (pisos_paredes_pintura, grupo "1", m²).
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "pisos_paredes_pintura")
+        cm.procesar_mensaje(sesion, "1")
+        r = cm.procesar_mensaje(sesion, "1")
+        self.assertEqual(sesion.arbol_paso, "area")
+        r = cm.procesar_mensaje(sesion, "20 m2")
+        self.assertEqual(r["estado"], "contacto")
+        self.assertIn(aviso, r["respuesta"])
+
+        # "13b" — Instalación de lavamanos (plomeria_electricidad, sin grupo, unidad).
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "plomeria_electricidad")
+        r = cm.procesar_mensaje(sesion, "13b")
+        self.assertEqual(r["estado"], "contacto")
+        self.assertIn(aviso, r["respuesta"])
+
+        # "2" — Descapote y limpieza del terreno (construccion_nueva, grupo "terreno", m²).
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "construccion_nueva")
+        cm.procesar_mensaje(sesion, "terreno")
+        r = cm.procesar_mensaje(sesion, "2")
+        self.assertEqual(sesion.arbol_paso, "area")
+        r = cm.procesar_mensaje(sesion, "50 m2")
+        self.assertEqual(r["estado"], "contacto")
+        self.assertIn(aviso, r["respuesta"])
+
+    def test_aviso_solo_mano_obra_no_aparece_en_servicio_con_ambos_niveles(self):
+        # El aviso es exclusivo de los 9 servicios confirmados: un servicio
+        # con ambos niveles de precio (ej. servicio "3") nunca debe traerlo,
+        # sin importar qué preferencia elija el cliente.
+        aviso = "no maneja un segundo nivel de precio con materiales"
+        for preferencia in ("solo_mano_obra", "con_materiales"):
+            cm = ConversationManager()
+            sesion = SesionChat()
+            cm.procesar_mensaje(sesion, "quiero cotizar")
+            cm.procesar_mensaje(sesion, "pisos_paredes_pintura")
+            cm.procesar_mensaje(sesion, "1")
+            cm.procesar_mensaje(sesion, "3")
+            cm.procesar_mensaje(sesion, "30 m2")
+            r = cm.procesar_mensaje(sesion, preferencia)
+            self.assertEqual(r["estado"], "contacto")
+            self.assertNotIn(aviso, r["respuesta"])
+
+    def test_aviso_solo_mano_obra_no_aparece_en_7c_ambiguo(self):
+        # "7c" (estuco acrílico) también tiene precio_con_materiales null,
+        # pero su dato es AMBIGUO (advertencia en el JSON: el parser lo
+        # asignó a precio_solo_mano_obra por convención, sin distinguir
+        # mano de obra vs. total) y sigue pendiente de revisión manual —
+        # no debe llevar el aviso todavía.
+        aviso = "no maneja un segundo nivel de precio con materiales"
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "pisos_paredes_pintura")
+        cm.procesar_mensaje(sesion, "2")  # grupo "Paredes — repello y estuco"
+        cm.procesar_mensaje(sesion, "acabado_estuco")  # subgrupo "Estuco (acabado final)"
+        r = cm.procesar_mensaje(sesion, "7c")
+        self.assertEqual(r["estado"], "contacto")
+        self.assertNotIn(aviso, r["respuesta"])
+
     def test_cotizacion_total_por_longitud_servicio_ml(self):
         # Servicio 11 (Cambio de tubería de agua potable): MO 18.000-28.000,
         # con materiales 35.000-55.000, por ml. Longitud de prueba: 20 ml.
