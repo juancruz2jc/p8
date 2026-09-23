@@ -43,13 +43,67 @@ class ProjectInquiryAdmin(admin.ModelAdmin):
     list_editable = ['estado']
     readonly_fields = [
         'session', 'conversacion_chatbot', 'creado_por_ip', 'fecha_creacion', 'fecha_actualizacion',
-        'servicio_ids', 'categoria_servicio', 'roles_identificados',
+        'servicio_ids', 'categoria_servicio', 'roles_identificados', 'servicios_detalle',
         'precio_solo_mano_obra', 'precio_con_materiales',
         'area_o_longitud', 'precio_total_solo_mano_obra', 'precio_total_con_materiales',
         'cotizacion_tras_visita', 'aplica_viaticos', 'urgencia_detectada',
         'apu_acciones',
     ]
     ordering = ['-fecha_creacion']
+
+    # Addendum (selección de múltiples servicios): sin `fieldsets`, Django
+    # simplemente listaba los campos en orden de declaración del modelo, y
+    # el trío heredado (`precio_solo_mano_obra`, `precio_con_materiales`,
+    # `area_o_longitud` — solo el PRIMER servicio) quedaba mezclado entre
+    # los demás campos con un `verbose_name` largo como única advertencia,
+    # fácil de pasar por alto para alguien que entra a revisar rápido. Se
+    # aísla en su propia sección con encabezado explícito, después de
+    # "Servicios (desglose)" para que "arriba" en la descripción tenga
+    # sentido en el orden real de la página.
+    fieldsets = [
+        ('Cliente', {
+            'fields': ['cliente_nombre', 'cliente_email', 'cliente_telefono'],
+        }),
+        ('Proyecto', {
+            'fields': [
+                'tipo_proyecto', 'descripcion', 'area_m2', 'presupuesto_cliente',
+                'plazo_dias', 'observaciones',
+            ],
+        }),
+        ('Ubicación', {
+            'fields': ['ubicacion_municipio', 'ubicacion_zona', 'aplica_viaticos'],
+        }),
+        ('Gestión interna', {
+            'fields': ['estado', 'urgencia_detectada', 'notas_internas', 'apu_acciones'],
+        }),
+        ('Servicios identificados', {
+            'fields': ['servicio_ids', 'categoria_servicio', 'roles_identificados'],
+        }),
+        ('Servicios (desglose)', {
+            'fields': ['servicios_detalle'],
+            'description': 'Un ítem por cada servicio acumulado en la solicitud — '
+                            'fuente autoritativa para cualquier cantidad de servicios.',
+        }),
+        ('Datos heredados — solo el primer servicio', {
+            'fields': ['precio_solo_mano_obra', 'precio_con_materiales', 'area_o_longitud'],
+            'description': 'Estos tres campos resumen ÚNICAMENTE el primer servicio de la '
+                            'solicitud, por compatibilidad con lecturas antiguas. Si la '
+                            'solicitud combina varios servicios, revisa "Servicios (desglose)" '
+                            'arriba para el detalle completo de cada uno.',
+        }),
+        ('Estimado total (todos los servicios)', {
+            'fields': [
+                'precio_total_solo_mano_obra', 'precio_total_con_materiales',
+                'cotizacion_tras_visita',
+            ],
+        }),
+        ('Metadatos', {
+            'fields': [
+                'session', 'conversacion_chatbot', 'creado_por_ip',
+                'fecha_creacion', 'fecha_actualizacion',
+            ],
+        }),
+    ]
 
     @admin.display(description='Notas internas')
     def notas_internas_corta(self, obj: ProjectInquiry) -> str:

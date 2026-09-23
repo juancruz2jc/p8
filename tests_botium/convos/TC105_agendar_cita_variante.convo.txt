@@ -1,0 +1,7 @@
+TC105 - Variante 'agendar cita' (sin la palabra 'visita') también entra al árbol
+
+#me
+agendar cita
+
+#bot
+tipo de proyecto

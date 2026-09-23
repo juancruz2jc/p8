@@ -557,6 +557,22 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
                           "idea mejor.",
         )
 
+    # "preferencia_horario": texto libre guiado (2-3 momentos que le
+    # funcionen al cliente para la visita) — a diferencia de "observaciones",
+    # una negación ("no sé", "no tengo idea") NO es una respuesta útil aquí
+    # (no hay noción de "sin preferencia de horario" como sí la hay de "sin
+    # observaciones"), así que dispara la política de reintentos con
+    # gracia como cualquier otro campo. Nunca se intenta parsear una fecha
+    # real de acá — se guarda tal cual la escribió el cliente.
+    if campo == "preferencia_horario":
+        if texto and not es_negacion(texto) and len(texto) >= 3:
+            return ResultadoValidacion(True, texto)
+        return ResultadoValidacion(
+            False,
+            mensaje_error="Cuéntame un par de momentos que te funcionen — por ejemplo: "
+                          "'lunes en la mañana' o 'martes a las 3pm'.",
+        )
+
     if campo == "ubicacion_municipio":
         municipio = extraer_municipio(texto) or (texto.title() if len(texto) >= 3 else None)
         if municipio:

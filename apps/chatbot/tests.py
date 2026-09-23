@@ -13,8 +13,20 @@ from apps.chatbot.engine.rules import regex_validators as rv
 from apps.chatbot.engine.rules import servicios_catalogo as catalogo
 from apps.chatbot.engine.rules.nlp_engine import clasificar_intencion
 from apps.chatbot.engine.rules.conversation_manager import (
-    CAMPOS_CONTACTO, ConversationManager, SesionChat,
+    CAMPOS_CONTACTO, SENTINEL_IR_COTIZACION, SENTINEL_SEGUIMOS,
+    ConversationManager, SesionChat,
 )
+
+
+def _ir_a_cotizacion(cm: ConversationManager, sesion: SesionChat) -> dict:
+    """Addendum (selección de múltiples servicios): tras resolver un
+    servicio, el árbol ya no pasa directo a Fase 3 — pregunta "¿más
+    información o seguimos?" y luego "¿agregar otro servicio o ir a la
+    cotización?". Este helper avanza esas dos preguntas con la ruta más
+    corta (Seguimos -> Ir a la cotización), para los tests que solo les
+    interesa un único servicio y llegar a Fase 3 como antes."""
+    cm.procesar_mensaje(sesion, SENTINEL_SEGUIMOS)
+    return cm.procesar_mensaje(sesion, SENTINEL_IR_COTIZACION)
 
 
 class TestRegexValidators(unittest.TestCase):
@@ -55,6 +67,22 @@ class TestRegexValidators(unittest.TestCase):
         resultado = rv.validar_y_normalizar("observaciones", "no")
         self.assertTrue(resultado.valido)
         self.assertEqual(resultado.valor_normalizado, "")
+
+    def test_preferencia_horario_acepta_texto_libre_tal_cual(self):
+        texto = "Lunes en la mañana, martes a las 3pm, o cualquier día de esta semana en la tarde"
+        resultado = rv.validar_y_normalizar("preferencia_horario", texto)
+        self.assertTrue(resultado.valido)
+        self.assertEqual(resultado.valor_normalizado, texto)  # tal cual, sin parsear fechas/horas
+
+    def test_preferencia_horario_rechaza_negacion_a_diferencia_de_observaciones(self):
+        # A diferencia de "observaciones", acá "no"/"no sé" NO es una
+        # respuesta útil (no hay noción de "sin preferencia de horario") —
+        # debe rechazarse para disparar la política de reintentos con gracia.
+        for texto in ("no", "no sé", "no tengo idea", "", "   "):
+            with self.subTest(texto=texto):
+                resultado = rv.validar_y_normalizar("preferencia_horario", texto)
+                self.assertFalse(resultado.valido)
+                self.assertIsNotNone(resultado.mensaje_error)
 
     def test_area_m2(self):
         self.assertEqual(rv.extraer_area_m2("tengo 45 m2"), 45.0)
@@ -187,6 +215,43 @@ class TestNlpEngine(unittest.TestCase):
         )
         self.assertEqual(intent.nombre, "respuesta_campo")
 
+    def test_intencion_de_agendar_entra_al_arbol(self):
+        # Incidente reportado por Juanito: "quisiera agendar una visita"
+        # debe arrancar la entrevista (mismo camino que "quiero cotizar"),
+        # nunca escalar al RAG — ver `_es_intencion_agendar`. Cubre formas
+        # conjugadas/con pronombre clítico y "cita" como sinónimo de
+        # "visita", que la versión anterior del patrón dejaba fuera.
+        frases = [
+            "quisiera agendar una visita",
+            "quiero agendar una visita",
+            "agendar cita",
+            "quisiera programar una visita tecnica",
+            "podrian agendarme una visita",
+            "quiero que me agenden una visita",
+            "agendame una visita",
+            "quisiera agendarla",
+            "quiero agendar eso",
+            "programar una cita",
+            "necesito coordinar una visita",
+        ]
+        for frase in frases:
+            with self.subTest(frase=frase):
+                self.assertEqual(clasificar_intencion(frase).nombre, "iniciar_entrevista")
+
+    def test_verbos_ambiguos_sin_objeto_de_visita_no_disparan_agendar(self):
+        # "programar"/"coordinar" son más ambiguos en español general que
+        # "agendar" (programar un pago, coordinar con alguien) — solo deben
+        # disparar la entrevista si aparecen cerca de un sustantivo de
+        # visita/cita (o una referencia vaga a ella). Sin este límite,
+        # cualquier mención de "programar" escalaría al árbol sin sentido.
+        frases = [
+            "cuanto cuesta programar el software de la casa inteligente",
+            "quisiera coordinar con mi jefe antes de decidir",
+        ]
+        for frase in frases:
+            with self.subTest(frase=frase):
+                self.assertNotEqual(clasificar_intencion(frase).nombre, "iniciar_entrevista")
+
 
 class TestDetectarCategoriaEnTexto(unittest.TestCase):
     """`servicios_catalogo.detectar_categoria_en_texto` — el detector
@@ -241,13 +306,18 @@ class TestArbolServicios(unittest.TestCase):
         self.assertIn("13a", servicio_valores)
 
         r = cm.procesar_mensaje(sesion, "13a")
-        self.assertEqual(r["estado"], "contacto")
+        self.assertEqual(r["estado"], "arbol")
         self.assertIn("150.000", r["respuesta"])  # precio_solo_mano_obra de 13a
+        self.assertIn("más información", r["respuesta"].lower())
+
+        r = _ir_a_cotizacion(cm, sesion)
+        self.assertEqual(r["estado"], "contacto")
 
         # Popayán + urbana: caso "sin aviso" de la política de viáticos.
         pasos = [
             "Popayán", "urbana", "80 m2", "2 meses",
-            "no", "Ana Torres", "3109876543", "ana@correo.com",
+            "no", "Lunes en la mañana o martes a las 3pm",
+            "Ana Torres", "3109876543", "ana@correo.com",
         ]
         resultado = None
         for paso in pasos:
@@ -283,7 +353,8 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "1")  # grupo "Pisos"
         cm.procesar_mensaje(sesion, "3")  # pide área
         cm.procesar_mensaje(sesion, "30 m2")
-        r = cm.procesar_mensaje(sesion, "con_materiales")  # cierra Fase 1/2, entra a Fase 3
+        cm.procesar_mensaje(sesion, "con_materiales")  # resuelve el servicio
+        r = _ir_a_cotizacion(cm, sesion)  # cierra Fase 1/2, entra a Fase 3
         self.assertEqual(r["estado"], "contacto")
         # La primera pregunta de Fase 3 debe ser ubicación, NO área — el
         # dato ya se tiene.
@@ -291,7 +362,7 @@ class TestArbolServicios(unittest.TestCase):
         self.assertEqual(sesion.datos.get("area_m2"), 30.0)
 
         pasos = ["Popayán", "urbana", "20 millones", "2 meses", "no",
-                 "Ana Torres", "3109876543", "ana@correo.com"]
+                 "Martes en la tarde", "Ana Torres", "3109876543", "ana@correo.com"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -308,13 +379,15 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "quiero cotizar")
         cm.procesar_mensaje(sesion, "plomeria_electricidad")
         cm.procesar_mensaje(sesion, "13a")
+        _ir_a_cotizacion(cm, sesion)
 
         r = cm.procesar_mensaje(sesion, "Cali")  # ubicacion_municipio
         r = cm.procesar_mensaje(sesion, "urbana")  # ubicacion_zona -> dispara el aviso
         self.assertIn("no cobramos una tarifa fija de visita", r["respuesta"])
         self.assertIn("caso a caso", r["respuesta"])
 
-        pasos = ["80 m2", "20 millones", "2 meses", "no", "Carlos Ruiz", "3201234567", "carlos@correo.com"]
+        pasos = ["80 m2", "20 millones", "2 meses", "no", "Cualquier día en la tarde",
+                 "Carlos Ruiz", "3201234567", "carlos@correo.com"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -332,12 +405,14 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "quiero cotizar")
         cm.procesar_mensaje(sesion, "plomeria_electricidad")
         cm.procesar_mensaje(sesion, "13a")
+        _ir_a_cotizacion(cm, sesion)
 
         cm.procesar_mensaje(sesion, "Popayán")  # ubicacion_municipio
         r = cm.procesar_mensaje(sesion, "rural")  # ubicacion_zona -> dispara el aviso
         self.assertIn("no cobramos una tarifa fija de visita", r["respuesta"])
 
-        pasos = ["80 m2", "20 millones", "2 meses", "no", "Laura Gil", "3157654321", "laura@correo.com"]
+        pasos = ["80 m2", "20 millones", "2 meses", "no", "Cualquier día en la tarde",
+                 "Laura Gil", "3157654321", "laura@correo.com"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -357,9 +432,13 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "construccion_nueva")
         cm.procesar_mensaje(sesion, "estructura")
         r = cm.procesar_mensaje(sesion, "9")
-        self.assertEqual(r["estado"], "contacto")
+        self.assertEqual(r["estado"], "arbol")
         self.assertIn("visita técnica", r["respuesta"])
         self.assertNotIn("$", r["respuesta"])
+
+        r = _ir_a_cotizacion(cm, sesion)
+        self.assertEqual(r["estado"], "contacto")
+        self.assertIn("se cotiza en la visita técnica", r["respuesta"])
 
     def test_incluido_sin_costo_no_se_confunde_con_sin_dato(self):
         cm = ConversationManager()
@@ -398,7 +477,8 @@ class TestArbolServicios(unittest.TestCase):
         self.assertEqual(r["estado"], "arbol")
         self.assertEqual(sesion.arbol_paso, "preferencia_precio")
 
-        r = cm.procesar_mensaje(sesion, "con_materiales")
+        cm.procesar_mensaje(sesion, "con_materiales")
+        r = _ir_a_cotizacion(cm, sesion)
         self.assertEqual(r["estado"], "contacto")
 
     def test_boton_ir_a_rag_preserva_punto_del_arbol_para_reanudar(self):
@@ -463,7 +543,7 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "30 m2")
 
         r = cm.procesar_mensaje(sesion, "solo_mano_obra")
-        self.assertEqual(r["estado"], "contacto")
+        self.assertEqual(r["estado"], "arbol")
         # 45.000 x 30 = 1.350.000 | 60.000 x 30 = 1.800.000
         self.assertIn("1.350.000", r["respuesta"])
         self.assertIn("1.800.000", r["respuesta"])
@@ -480,7 +560,7 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "30 m2")
 
         r = cm.procesar_mensaje(sesion, "con_materiales")
-        self.assertEqual(r["estado"], "contacto")
+        self.assertEqual(r["estado"], "arbol")
         # 80.000 x 30 = 2.400.000 | 110.000 x 30 = 3.300.000
         self.assertIn("2.400.000", r["respuesta"])
         self.assertIn("3.300.000", r["respuesta"])
@@ -509,7 +589,7 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "quiero cotizar")
         cm.procesar_mensaje(sesion, "plomeria_electricidad")
         r = cm.procesar_mensaje(sesion, "13a")
-        self.assertEqual(r["estado"], "contacto")
+        self.assertEqual(r["estado"], "arbol")
         self.assertNotEqual(sesion.arbol_paso, "preferencia_precio")
         self.assertIn("150.000", r["respuesta"])
 
@@ -530,7 +610,7 @@ class TestArbolServicios(unittest.TestCase):
         r = cm.procesar_mensaje(sesion, "1")
         self.assertEqual(sesion.arbol_paso, "area")
         r = cm.procesar_mensaje(sesion, "20 m2")
-        self.assertEqual(r["estado"], "contacto")
+        self.assertEqual(r["estado"], "arbol")
         self.assertIn(aviso, r["respuesta"])
 
         # "13b" — Instalación de lavamanos (plomeria_electricidad, sin grupo, unidad).
@@ -539,7 +619,7 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "quiero cotizar")
         cm.procesar_mensaje(sesion, "plomeria_electricidad")
         r = cm.procesar_mensaje(sesion, "13b")
-        self.assertEqual(r["estado"], "contacto")
+        self.assertEqual(r["estado"], "arbol")
         self.assertIn(aviso, r["respuesta"])
 
         # "2" — Descapote y limpieza del terreno (construccion_nueva, grupo "terreno", m²).
@@ -551,7 +631,7 @@ class TestArbolServicios(unittest.TestCase):
         r = cm.procesar_mensaje(sesion, "2")
         self.assertEqual(sesion.arbol_paso, "area")
         r = cm.procesar_mensaje(sesion, "50 m2")
-        self.assertEqual(r["estado"], "contacto")
+        self.assertEqual(r["estado"], "arbol")
         self.assertIn(aviso, r["respuesta"])
 
     def test_aviso_solo_mano_obra_no_aparece_en_servicio_con_ambos_niveles(self):
@@ -568,7 +648,7 @@ class TestArbolServicios(unittest.TestCase):
             cm.procesar_mensaje(sesion, "3")
             cm.procesar_mensaje(sesion, "30 m2")
             r = cm.procesar_mensaje(sesion, preferencia)
-            self.assertEqual(r["estado"], "contacto")
+            self.assertEqual(r["estado"], "arbol")
             self.assertNotIn(aviso, r["respuesta"])
 
     def test_aviso_solo_mano_obra_no_aparece_en_7c_ambiguo(self):
@@ -585,7 +665,7 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "2")  # grupo "Paredes — repello y estuco"
         cm.procesar_mensaje(sesion, "acabado_estuco")  # subgrupo "Estuco (acabado final)"
         r = cm.procesar_mensaje(sesion, "7c")
-        self.assertEqual(r["estado"], "contacto")
+        self.assertEqual(r["estado"], "arbol")
         self.assertNotIn(aviso, r["respuesta"])
 
     def test_cotizacion_total_por_longitud_servicio_ml(self):
@@ -605,7 +685,7 @@ class TestArbolServicios(unittest.TestCase):
         self.assertEqual(sesion.arbol_paso, "preferencia_precio")
 
         r = cm.procesar_mensaje(sesion, "solo_mano_obra")
-        self.assertEqual(r["estado"], "contacto")
+        self.assertEqual(r["estado"], "arbol")
         # 18.000 x 20 = 360.000 | 28.000 x 20 = 560.000
         self.assertIn("360.000", r["respuesta"])
         self.assertIn("560.000", r["respuesta"])
@@ -621,7 +701,7 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "quiero cotizar")
         cm.procesar_mensaje(sesion, "plomeria_electricidad")
         r = cm.procesar_mensaje(sesion, "13a")
-        self.assertEqual(r["estado"], "contacto")
+        self.assertEqual(r["estado"], "arbol")
         self.assertNotEqual(sesion.arbol_paso, "area")
 
     def test_cancelar_arbol(self):
@@ -641,6 +721,7 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "quiero cotizar")
         cm.procesar_mensaje(sesion, "plomeria_electricidad")
         cm.procesar_mensaje(sesion, "13a")
+        _ir_a_cotizacion(cm, sesion)
         cm.procesar_mensaje(sesion, "Popayán")
         cm.procesar_mensaje(sesion, "urbana")
         cm.procesar_mensaje(sesion, "80 m2")
@@ -650,7 +731,7 @@ class TestArbolServicios(unittest.TestCase):
         r = cm.procesar_mensaje(sesion, "se rompió un tubo y hay una fuga de agua")
         self.assertIn("urgente", r["respuesta"].lower())
 
-        pasos = ["Ana Torres", "3109876543", "ana@correo.com"]
+        pasos = ["Lunes en la mañana", "Ana Torres", "3109876543", "ana@correo.com"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -663,6 +744,7 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "quiero cotizar")
         cm.procesar_mensaje(sesion, "plomeria_electricidad")
         cm.procesar_mensaje(sesion, "13a")
+        _ir_a_cotizacion(cm, sesion)
         cm.procesar_mensaje(sesion, "Popayán")
         cm.procesar_mensaje(sesion, "urbana")
         cm.procesar_mensaje(sesion, "80 m2")
@@ -672,7 +754,7 @@ class TestArbolServicios(unittest.TestCase):
         r = cm.procesar_mensaje(sesion, "no, nada más")
         self.assertNotIn("urgente", r["respuesta"].lower())
 
-        pasos = ["Ana Torres", "3109876543", "ana@correo.com"]
+        pasos = ["Lunes en la mañana", "Ana Torres", "3109876543", "ana@correo.com"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -690,6 +772,178 @@ class TestArbolServicios(unittest.TestCase):
             texto = rv.normalizar(f"{campo} {pregunta}")
             for termino in terminos_prohibidos:
                 self.assertNotIn(rv.normalizar(termino), texto)
+
+    def test_preferencia_horario_va_justo_despues_de_observaciones(self):
+        # Addendum (preferencias de horario): cierra la parte de PROYECTO
+        # (igual que "observaciones") antes de pasar a los datos de
+        # contacto personal — ver el comentario junto a CAMPOS_CONTACTO.
+        nombres_campos = [c[0] for c in CAMPOS_CONTACTO]
+        idx_obs = nombres_campos.index("observaciones")
+        idx_pref = nombres_campos.index("preferencia_horario")
+        idx_nombre = nombres_campos.index("nombre")
+        self.assertEqual(idx_pref, idx_obs + 1)
+        self.assertEqual(idx_nombre, idx_pref + 1)
+
+
+class TestSeleccionMultipleServicios(unittest.TestCase):
+    """Selección de múltiples servicios (addendum): "¿más información o
+    seguimos?" y "¿agregar otro servicio o ir a la cotización?" tras
+    resolver cada servicio, acumulando varios en una sola solicitud con
+    Fase 3 una sola vez al final."""
+
+    def test_tres_servicios_de_categorias_distintas_resumen_y_total(self):
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+
+        # Servicio A: "1" (pisos_paredes_pintura, grupo "1", m²), solo mano
+        # de obra 8.000-15.000/m², área 10 -> total 80.000-150.000.
+        cm.procesar_mensaje(sesion, "pisos_paredes_pintura")
+        cm.procesar_mensaje(sesion, "1")
+        cm.procesar_mensaje(sesion, "1")
+        r = cm.procesar_mensaje(sesion, "10 m2")
+        self.assertEqual(r["estado"], "arbol")
+        self.assertEqual(sesion.arbol_paso, "mas_info")
+        self.assertEqual(len(sesion.servicios_acumulados), 1)
+
+        r = cm.procesar_mensaje(sesion, "seguimos")  # no es un sentinel exacto: prueba "No reconocí"
+        self.assertIn("No reconocí", r["respuesta"])
+        r = cm.procesar_mensaje(sesion, "__seguimos__")
+        self.assertEqual(sesion.arbol_paso, "agregar_servicio")
+        self.assertIn("1 servicio", r["respuesta"])
+
+        r = cm.procesar_mensaje(sesion, "__agregar_servicio__")
+        self.assertEqual(r["estado"], "arbol")
+        self.assertEqual(sesion.arbol_paso, "categoria")
+        self.assertEqual(len(sesion.servicios_acumulados), 1)  # sigue acumulado
+
+        # Servicio B: "13a" (plomeria_electricidad), sin grupo, por unidad,
+        # solo mano de obra 150.000-250.000 (ya es el total, sin área).
+        cm.procesar_mensaje(sesion, "plomeria_electricidad")
+        r = cm.procesar_mensaje(sesion, "13a")
+        self.assertEqual(sesion.arbol_paso, "mas_info")
+        self.assertEqual(len(sesion.servicios_acumulados), 2)
+        r = cm.procesar_mensaje(sesion, "__seguimos__")
+        self.assertIn("2 servicios", r["respuesta"])
+        cm.procesar_mensaje(sesion, "__agregar_servicio__")
+
+        # Servicio C: "27" (carpinteria), sin grupo, m², dos niveles ->
+        # pregunta preferencia; "con_materiales" 500.000-950.000/m², área 2
+        # -> total 1.000.000-1.900.000.
+        cm.procesar_mensaje(sesion, "carpinteria")
+        r = cm.procesar_mensaje(sesion, "27")
+        self.assertEqual(sesion.arbol_paso, "area")
+        cm.procesar_mensaje(sesion, "2 m2")
+        self.assertEqual(sesion.arbol_paso, "preferencia_precio")
+        r = cm.procesar_mensaje(sesion, "con_materiales")
+        self.assertEqual(sesion.arbol_paso, "mas_info")
+        self.assertEqual(len(sesion.servicios_acumulados), 3)
+
+        cm.procesar_mensaje(sesion, "__seguimos__")
+        r = cm.procesar_mensaje(sesion, "__ir_cotizacion__")
+        self.assertEqual(r["estado"], "contacto")
+
+        respuesta = r["respuesta"]
+        self.assertIn("Resumen de tu solicitud", respuesta)
+        self.assertIn("Levantamiento de cerámica", respuesta)
+        self.assertIn("80.000", respuesta)
+        self.assertIn("150.000", respuesta)
+        self.assertIn("Instalación de sanitario", respuesta)
+        self.assertIn("250.000", respuesta)
+        self.assertIn("Closets y muebles a medida", respuesta)
+        self.assertIn("1.000.000", respuesta)
+        self.assertIn("1.900.000", respuesta)
+        # Total: (80.000+150.000+1.000.000) - (150.000+250.000+1.900.000)
+        self.assertIn("1.230.000", respuesta)
+        self.assertIn("2.300.000", respuesta)
+
+        pasos = ["Popayán", "urbana", "50 m2", "2 meses", "no",
+                 "Lunes en la mañana", "Marcela Ríos", "3111234567", "marcela@correo.com"]
+        resultado = None
+        for paso in pasos:
+            resultado = cm.procesar_mensaje(sesion, paso)
+
+        ficha = resultado["ficha_proyecto"]
+        self.assertEqual(ficha["servicio_ids"], ["1", "13a", "27"])
+        self.assertEqual(
+            ficha["categoria_servicio"],
+            "pisos_paredes_pintura, plomeria_electricidad, carpinteria",
+        )
+        self.assertEqual(len(ficha["servicios_detalle"]), 3)
+        # precio_total_solo_mano_obra suma la mano de obra de LOS 3
+        # servicios, sin importar la preferencia elegida para "27" (ese
+        # campo siempre guarda ambos totales por separado, uso interno):
+        # A 80.000-150.000 + B 150.000-250.000 + C(mo) 240.000-400.000.
+        self.assertEqual(ficha["precio_total_solo_mano_obra"], {"min": 470000, "max": 800000})
+        # precio_total_con_materiales: solo "27" tiene ese campo -> 1.000.000-1.900.000.
+        self.assertEqual(ficha["precio_total_con_materiales"], {"min": 1000000, "max": 1900000})
+        self.assertFalse(ficha["cotizacion_tras_visita"])
+        # area_m2 SÍ se pregunta (2+ servicios: no se adivina cuál área
+        # "representa" el proyecto completo).
+        self.assertIn("area_m2", ficha)
+
+    def test_un_servicio_sin_precio_en_el_resumen_y_aclaracion_al_pie(self):
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+
+        # Servicio con precio: "13a".
+        cm.procesar_mensaje(sesion, "plomeria_electricidad")
+        cm.procesar_mensaje(sesion, "13a")
+        cm.procesar_mensaje(sesion, "__seguimos__")
+        cm.procesar_mensaje(sesion, "__agregar_servicio__")
+
+        # Servicio sin precio: "9" (construcción mixta) -> fallback honesto.
+        cm.procesar_mensaje(sesion, "construccion_nueva")
+        cm.procesar_mensaje(sesion, "estructura")
+        r = cm.procesar_mensaje(sesion, "9")
+        self.assertIn("visita técnica", r["respuesta"])
+        cm.procesar_mensaje(sesion, "__seguimos__")
+        r = cm.procesar_mensaje(sesion, "__ir_cotizacion__")
+
+        respuesta = r["respuesta"]
+        self.assertIn("Instalación de sanitario", respuesta)
+        self.assertIn("150.000", respuesta)
+        self.assertIn("Construcción mixta", respuesta)
+        self.assertIn("se cotiza en la visita técnica", respuesta)
+        # Aclaración UNA sola vez, al pie del resumen (no por línea).
+        self.assertEqual(respuesta.count("se cotizan directamente en"), 1)
+        # El total solo suma el servicio CON precio.
+        self.assertIn("150.000", respuesta)
+        self.assertIn("250.000", respuesta)
+
+        pasos = ["Popayán", "urbana", "80 m2", "2 meses", "no", "Martes en la tarde",
+                 "Juan Diaz", "3007654321", "juan@correo.com"]
+        resultado = None
+        for paso in pasos:
+            resultado = cm.procesar_mensaje(sesion, paso)
+        ficha = resultado["ficha_proyecto"]
+        self.assertTrue(ficha["cotizacion_tras_visita"])  # al menos uno sin precio
+        self.assertEqual(ficha["precio_total_solo_mano_obra"], {"min": 150000, "max": 250000})
+
+    def test_mas_informacion_es_senal_para_el_router_y_no_altera_el_estado(self):
+        # A nivel de conversation_manager (sin RAG real): pedir "más
+        # información" devuelve la señal "mas_info_rag" para que router.py
+        # la resuelva — no cambia paso ni duplica el servicio acumulado,
+        # sin importar cuántas veces se pida seguido.
+        cm = ConversationManager()
+        sesion = SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "plomeria_electricidad")
+        cm.procesar_mensaje(sesion, "13a")
+
+        for _ in range(3):
+            r = cm.procesar_mensaje(sesion, "__mas_info__")
+            self.assertEqual(r["estado"], "mas_info_rag")
+            self.assertIsNone(r["respuesta"])
+            self.assertEqual(r["mas_info_categoria"], "plomeria_electricidad")
+            self.assertIn("sanitario", r["mas_info_nombre"].lower())
+            self.assertEqual(sesion.arbol_paso, "mas_info")
+            self.assertEqual(len(sesion.servicios_acumulados), 1)
+
+        continuacion = cm.continuar_tras_mas_info(sesion)
+        self.assertIn("¿Quieres más información sobre este servicio, o seguimos?", continuacion["respuesta"])
+        self.assertEqual(sesion.arbol_paso, "mas_info")
 
 
 class TestGlosarioEducativo(unittest.TestCase):

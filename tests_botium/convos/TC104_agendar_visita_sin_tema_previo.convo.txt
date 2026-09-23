@@ -1,0 +1,7 @@
+TC104 - 'quiero agendar una visita' sin tema previo cae al menú normal de categorías
+
+#me
+quiero agendar una visita
+
+#bot
+tipo de proyecto

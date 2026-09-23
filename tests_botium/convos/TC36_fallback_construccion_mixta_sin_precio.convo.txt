@@ -23,3 +23,15 @@ específico
 
 #bot
 visita técnica
+
+#me
+__seguimos__
+
+#bot
+cotización
+
+#me
+__ir_cotizacion__
+
+#bot
+municipio

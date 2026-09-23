@@ -1,0 +1,73 @@
+TC109 - Validación Fase 3: preferencia de horario sin respuesta útil se salta con gracia
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+plomeria_electricidad
+
+#bot
+específico
+
+#me
+13a
+
+#bot
+más información
+
+#me
+__seguimos__
+
+#bot
+cotización
+
+#me
+__ir_cotizacion__
+
+#bot
+municipio
+
+#me
+Popayán
+
+#bot
+urbana
+
+#me
+urbana
+
+#bot
+aproximada del proyecto
+
+#me
+60 m2
+
+#bot
+tener listo el proyecto
+
+#me
+2 meses
+
+#bot
+detalle
+
+#me
+no
+
+#bot
+coordinar la visita técnica
+
+#me
+no sé
+
+#bot
+Cuéntame un par de momentos
+
+#me
+no tengo idea
+
+#bot
+seguimos con el resto

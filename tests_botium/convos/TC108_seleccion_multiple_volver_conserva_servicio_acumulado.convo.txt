@@ -1,0 +1,37 @@
+TC108 - Volver desde 'agregar_servicio' regresa a 'más información' del servicio recién resuelto, que SIGUE acumulado (no se descarta con un solo Volver)
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+plomeria_electricidad
+
+#bot
+específico
+
+#me
+13a
+
+#bot
+más información
+
+#me
+__seguimos__
+
+#bot
+cotización
+
+#me
+__volver__
+
+#bot
+más información
+
+#me
+__volver__
+
+#bot
+específico

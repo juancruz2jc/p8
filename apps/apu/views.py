@@ -106,14 +106,23 @@ class APUCreateView(PanelViewMixin, CreateView):
 
 
 def _crear_item_sugerido_desde_solicitud(apu: APU, inquiry: ProjectInquiry) -> None:
-    """Pre-llena la primera línea del APU con lo que el árbol del chatbot
-    ya resolvió (servicio + roles) — un punto de partida EDITABLE, nunca un
-    dato final: queda como una línea libre normal, que el admin puede
-    corregir/borrar igual que cualquier otra (ver APUItemEditRowView/
-    APUItemDeleteView). Best-effort: si la solicitud no tiene ni servicio
-    ni roles identificados (ej. el cliente abandonó antes de que el árbol
-    resolviera un servicio), no crea nada — no tiene sentido inventar una
-    línea vacía."""
+    """Pre-llena el APU con lo que el árbol del chatbot ya resolvió — un
+    punto de partida EDITABLE, nunca un dato final: cada línea queda como
+    una línea libre normal, que el admin puede corregir/borrar igual que
+    cualquier otra (ver APUItemEditRowView/APUItemDeleteView).
+
+    Addendum (selección de múltiples servicios): si la solicitud tiene
+    `servicios_detalle` (una solicitud armada con el árbol nuevo, sea de
+    uno o varios servicios), crea UNA línea POR servicio ahí listado, cada
+    una con su propio precio/cantidad/roles. Si `servicios_detalle` viene
+    vacío (solicitudes de antes de este addendum, o creadas a mano), cae
+    al comportamiento anterior: una sola línea armada con los campos
+    "unitarios" de la solicitud."""
+    if inquiry.servicios_detalle:
+        for detalle in inquiry.servicios_detalle:
+            _crear_item_desde_detalle(apu, detalle)
+        return
+
     if not inquiry.descripcion and not inquiry.roles_identificados:
         return
 
@@ -137,6 +146,60 @@ def _crear_item_sugerido_desde_solicitud(apu: APU, inquiry: ProjectInquiry) -> N
         precio_unitario_snapshot=precio_sugerido,
         tipo_snapshot=CatalogItem.TipoItem.MANO_DE_OBRA,
     )
+
+
+def _crear_item_desde_detalle(apu: APU, detalle: dict) -> None:
+    """Una línea de APU a partir de UN ítem de `ProjectInquiry.servicios_detalle`
+    — mismo criterio que la línea única legacy (`_crear_item_sugerido_desde_solicitud`),
+    aplicado por servicio: precio sugerido = punto medio del rango "elegido"
+    (respeta la preferencia de precio que haya dado el cliente para ESE
+    servicio), cantidad = su área/longitud si tenía, si no 1."""
+    nombre = detalle.get('nombre') or 'Servicio identificado por el chatbot'
+    descripcion = nombre
+    roles = detalle.get('roles') or []
+    if roles:
+        descripcion += f" — mano de obra sugerida: {', '.join(roles)}"
+
+    rango = _rango_elegido_detalle(detalle)
+    precio_sugerido = _precio_medio(rango)
+    if precio_sugerido is None:
+        descripcion += ' (sin precio de referencia — completar)'
+        precio_sugerido = Decimal('0.00')
+
+    cantidad = Decimal('1')
+    area = detalle.get('area_o_longitud')
+    if area:
+        cantidad = Decimal(str(area)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    APUItem.objects.create(
+        apu=apu,
+        descripcion_libre=descripcion[:255],
+        cantidad=cantidad,
+        precio_unitario_snapshot=precio_sugerido,
+        tipo_snapshot=CatalogItem.TipoItem.MANO_DE_OBRA,
+    )
+
+
+def _rango_elegido_detalle(detalle: dict) -> dict | None:
+    """El rango de precio "elegido" de un ítem de `servicios_detalle`: si
+    tenía área/longitud usa el total ya multiplicado, si no la tarifa
+    base; prioriza el campo de la preferencia que dio el cliente para ESE
+    servicio, y si no se preguntó (un solo nivel disponible) usa el que
+    exista. Mismo criterio que `ConversationManager._rango_elegido_servicio`."""
+    if detalle.get('incluido_sin_costo'):
+        return None
+    preferencia = detalle.get('preferencia_precio')
+    if detalle.get('area_o_longitud'):
+        mo = detalle.get('precio_total_solo_mano_obra')
+        cm = detalle.get('precio_total_con_materiales')
+    else:
+        mo = detalle.get('precio_solo_mano_obra')
+        cm = detalle.get('precio_con_materiales')
+    if preferencia == 'con_materiales':
+        return cm
+    if preferencia == 'solo_mano_obra':
+        return mo
+    return mo or cm
 
 
 def _precio_medio(rango) -> Decimal | None:

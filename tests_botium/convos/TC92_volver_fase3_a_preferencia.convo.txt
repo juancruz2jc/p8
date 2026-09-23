@@ -34,7 +34,31 @@ Prefieres
 con_materiales
 
 #bot
+más información
+
+#me
+__seguimos__
+
+#bot
+cotización
+
+#me
+__ir_cotizacion__
+
+#bot
 municipio
+
+#me
+__volver__
+
+#bot
+agregar
+
+#me
+__volver__
+
+#bot
+más información
 
 #me
 __volver__

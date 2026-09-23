@@ -1,0 +1,67 @@
+TC107 - Dos servicios de categorías distintas: el resumen final trae el desglose de cada uno + el total sumado
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+pisos_paredes_pintura
+
+#bot
+ajusta
+
+#me
+1
+
+#bot
+específico
+
+#me
+1
+
+#bot
+Perfecto
+
+#me
+10 m2
+
+#bot
+más información
+
+#me
+__seguimos__
+
+#bot
+1 servicio
+
+#me
+__agregar_servicio__
+
+#bot
+proyecto
+
+#me
+plomeria_electricidad
+
+#bot
+específico
+
+#me
+13a
+
+#bot
+más información
+
+#me
+__seguimos__
+
+#bot
+2 servicios
+
+#me
+__ir_cotizacion__
+
+#bot
+Resumen de tu solicitud

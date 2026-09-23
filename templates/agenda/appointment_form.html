@@ -13,6 +13,16 @@
     {% if object %}Editar cita{% else %}Nueva cita{% endif %}
   </h1>
 
+  {% if object.preferencia_horario_cliente %}
+  <div class="rounded-2xl border p-4 mb-4" style="background:#FFF7ED; border-color:#FDBA74;">
+    <p class="text-xs font-700 uppercase tracking-wide mb-1" style="color:#C2410C;">
+      <i data-lucide="clock" class="w-3.5 h-3.5 inline-block align-text-bottom"></i>
+      Horarios que le funcionan al cliente
+    </p>
+    <p class="text-sm text-gray-800 whitespace-pre-wrap">{{ object.preferencia_horario_cliente }}</p>
+  </div>
+  {% endif %}
+
   <form method="post" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
     {% csrf_token %}
     {% for field in form %}

@@ -28,6 +28,18 @@ Prefieres
 con_materiales
 
 #bot
+más información
+
+#me
+__seguimos__
+
+#bot
+cotización
+
+#me
+__ir_cotizacion__
+
+#bot
 municipio
 
 #me
@@ -50,6 +62,12 @@ detalle
 
 #me
 No tengo observaciones adicionales
+
+#bot
+coordinar la visita técnica
+
+#me
+Lunes en la mañana o martes a las 3pm
 
 #bot
 nombre

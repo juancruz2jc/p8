@@ -37,6 +37,18 @@ con_materiales
 $440.000
 
 #me
+__seguimos__
+
+#bot
+cotización
+
+#me
+__ir_cotizacion__
+
+#bot
+municipio
+
+#me
 Popayán
 
 #bot
@@ -56,6 +68,12 @@ detalle
 
 #me
 No tengo observaciones adicionales
+
+#bot
+coordinar la visita técnica
+
+#me
+Lunes en la mañana o martes a las 3pm
 
 #bot
 nombre

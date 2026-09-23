@@ -65,7 +65,7 @@ OPCION_COTIZAR_DESDE_RAG = {"label": "Quiero cotizar", "value": "Quiero cotizar"
 
 _ESTADO_FIELDS = (
     "en_arbol", "arbol_paso", "arbol_categoria", "arbol_grupo", "arbol_subgrupo",
-    "arbol_candidatos", "arbol_resultado", "arbol_historial",
+    "arbol_candidatos", "arbol_resultado", "servicios_acumulados", "arbol_historial",
     "en_contacto", "indice_contacto", "datos",
     "finalizada", "reintentos_campo_actual",
     "tema_sesion", "contador_turnos", "confirmando_tema",
@@ -82,6 +82,7 @@ def _cargar_sesion_fsm(session) -> SesionChat:
     sesion.arbol_subgrupo = data.get("arbol_subgrupo")
     sesion.arbol_candidatos = list(data.get("arbol_candidatos") or [])
     sesion.arbol_resultado = data.get("arbol_resultado")
+    sesion.servicios_acumulados = list(data.get("servicios_acumulados") or [])
     sesion.arbol_historial = list(data.get("arbol_historial") or [])
     sesion.en_contacto = data.get("en_contacto", False)
     sesion.indice_contacto = data.get("indice_contacto", 0)
@@ -206,6 +207,41 @@ def handle_message(session, message: str) -> dict:
         intencion_nombre = "arbol_en_curso"
         categoria_previa = sesion.arbol_categoria
         resultado = _manager.procesar_mensaje(sesion, message)
+
+        if resultado.get("estado") == "mas_info_rag":
+            # Selección de múltiples servicios, botón "Más información":
+            # este turno SÍ necesita al asesor RAG, pero sin escalar la
+            # sesión a modo IA ni perder el punto del árbol — se responde
+            # con la aclaración del RAG pegada a la misma pregunta "¿más
+            # información o seguimos?", todo en un solo turno (ver
+            # ConversationManager._avanzar_arbol_mas_info /
+            # .continuar_tras_mas_info). La instrucción de longitud (1-3
+            # oraciones) va en la pregunta misma, no en el prompt de
+            # sistema compartido por TODAS las respuestas del RAG — así no
+            # afecta al resto de la conversación con el asesor.
+            nombre_servicio = resultado.get("mas_info_nombre") or "este servicio"
+            hint = catalogo.hint_busqueda_categoria(resultado.get("mas_info_categoria"))
+            pregunta_rag = (
+                f'Dame información breve y útil sobre el servicio "{nombre_servicio}" '
+                "(qué incluye, para qué sirve, o algún detalle relevante que no sea el "
+                "precio). Responde en máximo 1 a 3 oraciones — quiero una aclaración "
+                "rápida, no la explicación completa."
+            )
+            respuesta_rag = glosario.resaltar_terminos(
+                adapter.get_response(pregunta_rag, hint_busqueda=hint)
+            )
+            continuacion = _manager.continuar_tras_mas_info(sesion)
+            _guardar_sesion_fsm(session, sesion)
+            session.mode = "intake"
+            resultado_router = {
+                "reply": respuesta_rag + "\n\n" + continuacion["respuesta"],
+                "mode": "intake",
+                "ficha_proyecto": None,
+                "options": continuacion.get("options"),
+            }
+            _log_turno(intencion_nombre, modo_previo, "intake")
+            return resultado_router
+
         # Elegir una categoría en el árbol es la señal de tema más fuerte: se
         # recuerda igual que una mención al asesor, para que el hint y la
         # confirmación de tema no se queden con un tema anterior más viejo.

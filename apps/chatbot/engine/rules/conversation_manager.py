@@ -71,6 +71,17 @@ CAMPOS_CONTACTO = [
     ("plazo_dias", "¿En cuánto tiempo esperas tener listo el proyecto? "
                     "Por ejemplo, '2 meses' o '15 días'."),
     ("observaciones", "¿Hay algún detalle adicional de tu proyecto que debamos tener en cuenta? (si no, escribe 'no')"),
+    # Addendum (preferencias de horario): cierra la parte de PROYECTO antes
+    # de pasar a los datos de contacto personal, igual que "observaciones"
+    # — texto libre guiado, sin parsear fechas/horas estructuradas (ver
+    # `rv.validar_y_normalizar`, caso "preferencia_horario"). Se guarda tal
+    # cual en `Appointment.preferencia_horario_cliente` al crear la cita
+    # automática (ver `apps/chatbot/views.py`), solo como contexto para que
+    # el admin elija mejor la fecha real — nunca un compromiso del sistema.
+    ("preferencia_horario",
+     "Para coordinar la visita técnica, cuéntanos 2 o 3 momentos que te funcionen "
+     "(puedes poner más si quieres) — por ejemplo: Lunes en la mañana, martes a las "
+     "3pm, cualquier día de esta semana en la tarde."),
     ("nombre", "Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?"),
     ("celular", "¿Cuál es tu número de celular de contacto?"),
     ("email", "Por último, ¿cuál es tu correo electrónico?"),
@@ -172,6 +183,14 @@ def _es_peticion_volver(valor: str) -> bool:
 PREFERENCIA_SOLO_MANO_OBRA = "solo_mano_obra"
 PREFERENCIA_CON_MATERIALES = "con_materiales"
 
+# Selección de múltiples servicios (addendum): dos decisiones secuenciales
+# tras resolver cada servicio — ver `_cerrar_servicio_y_preguntar_mas_info`,
+# `_avanzar_arbol_mas_info` y `_avanzar_arbol_agregar_servicio`.
+SENTINEL_MAS_INFO = "__mas_info__"
+SENTINEL_SEGUIMOS = "__seguimos__"
+SENTINEL_AGREGAR_SERVICIO = "__agregar_servicio__"
+SENTINEL_IR_COTIZACION = "__ir_cotizacion__"
+
 # (categoria, id) de los 9 servicios (de los 10 totales en
 # arbol_servicios.json con `precio_con_materiales` null) donde la fuente
 # original dice literalmente "N/A" en la columna de materiales:
@@ -210,7 +229,9 @@ class SesionChat:
 
     # --- Fase 1/2: árbol de servicios ---
     en_arbol: bool = False
-    arbol_paso: str = "categoria"  # "categoria" | "grupo" | "subgrupo" | "servicio" | "desambiguacion"
+    # "categoria" | "grupo" | "subgrupo" | "servicio" | "desambiguacion" |
+    # "area" | "preferencia_precio" | "mas_info" | "agregar_servicio"
+    arbol_paso: str = "categoria"
     arbol_categoria: Optional[str] = None
     arbol_grupo: Optional[str] = None
     # Solo se usa cuando el grupo elegido tiene un nivel adicional de
@@ -219,6 +240,12 @@ class SesionChat:
     arbol_subgrupo: Optional[str] = None
     arbol_candidatos: list = field(default_factory=list)
     arbol_resultado: Optional[dict] = None  # servicio resuelto + roles + precio, listo para Fase 3
+    # Selección de múltiples servicios (addendum): cada servicio resuelto
+    # se acumula aquí (mismo shape que `arbol_resultado`) al llegar al paso
+    # "mas_info" — ver `_cerrar_servicio_y_preguntar_mas_info`. Fase 3 solo
+    # arranca una vez, cuando el cliente elige "Ir a la cotización" en el
+    # paso "agregar_servicio", cubriendo TODOS los servicios acumulados.
+    servicios_acumulados: list = field(default_factory=list)
     # Pila de estados previos del árbol para el botón "Volver": cada avance
     # apila un snapshot del estado desde el que se avanzó (ver
     # `_apilar_estado`); volver desapila y restaura (ver `_volver`).
@@ -321,6 +348,7 @@ class ConversationManager:
         sesion.arbol_subgrupo = None
         sesion.arbol_candidatos = []
         sesion.arbol_resultado = None
+        sesion.servicios_acumulados = []
         sesion.arbol_historial = []
         sesion.en_contacto = False
         sesion.indice_contacto = 0
@@ -381,6 +409,7 @@ class ConversationManager:
         sesion.arbol_subgrupo = None
         sesion.arbol_candidatos = []
         sesion.arbol_resultado = None
+        sesion.servicios_acumulados = []
         sesion.arbol_historial = []
         texto, opciones = self._render_menu_actual(sesion)
         return {
@@ -498,6 +527,10 @@ class ConversationManager:
             return self._texto_pregunta_area(sesion), [_opcion_volver()]
         if sesion.arbol_paso == "preferencia_precio" and sesion.arbol_resultado:
             return self._texto_pregunta_preferencia_precio(), self._opciones_preferencia_precio()
+        if sesion.arbol_paso == "mas_info" and sesion.arbol_resultado:
+            return self._texto_pregunta_mas_info(), self._opciones_mas_info()
+        if sesion.arbol_paso == "agregar_servicio":
+            return self._texto_pregunta_agregar_servicio(sesion), self._opciones_agregar_servicio()
         return self._texto_menu_categoria(), self._opciones_categoria()
 
     # Etiquetas cortas de una sola línea para los BOTONES del menú de
@@ -591,6 +624,7 @@ class ConversationManager:
             "subgrupo": sesion.arbol_subgrupo,
             "candidatos": list(sesion.arbol_candidatos),
             "resultado": copy.deepcopy(sesion.arbol_resultado),
+            "servicios_acumulados": copy.deepcopy(sesion.servicios_acumulados),
         })
 
     def _restaurar_estado(self, sesion: SesionChat) -> None:
@@ -599,10 +633,12 @@ class ConversationManager:
         sesion.arbol_categoria = snap["categoria"]
         sesion.arbol_grupo = snap["grupo"]
         # `.get`: compatibilidad con snapshots guardados antes de que
-        # existiera el nivel de subgrupo (ver `SUBGRUPOS_GRUPO`).
+        # existiera el nivel de subgrupo (ver `SUBGRUPOS_GRUPO`) o la
+        # selección de múltiples servicios.
         sesion.arbol_subgrupo = snap.get("subgrupo")
         sesion.arbol_candidatos = list(snap["candidatos"])
         sesion.arbol_resultado = snap["resultado"]
+        sesion.servicios_acumulados = list(snap.get("servicios_acumulados") or [])
         sesion.en_arbol = True
 
     def _volver(self, sesion: SesionChat) -> dict:
@@ -662,6 +698,7 @@ class ConversationManager:
             sesion.arbol_subgrupo = None
             sesion.arbol_candidatos = []
             sesion.arbol_resultado = None
+            sesion.servicios_acumulados = []
             sesion.en_arbol = True
             prefijo = "Volvamos al inicio del menú. "
         texto, opciones = self._render_menu_actual(sesion)
@@ -715,6 +752,10 @@ class ConversationManager:
             return self._avanzar_arbol_area(sesion, valor)
         if sesion.arbol_paso == "preferencia_precio":
             return self._avanzar_arbol_preferencia_precio(sesion, valor)
+        if sesion.arbol_paso == "mas_info":
+            return self._avanzar_arbol_mas_info(sesion, valor)
+        if sesion.arbol_paso == "agregar_servicio":
+            return self._avanzar_arbol_agregar_servicio(sesion, valor)
         # "servicio" o "desambiguacion"
         return self._avanzar_arbol_servicio(sesion, valor)
 
@@ -905,10 +946,10 @@ class ConversationManager:
 
     def _resolver_precio_o_continuar(self, sesion: SesionChat) -> dict:
         """Cierra Fase 1/2 y decide si hace falta preguntar preferencia de
-        modelo de precio antes de pasar a Fase 3: solo cuando el servicio
-        resuelto tiene AMBOS niveles disponibles (addendum). Si solo tiene
-        uno, sigue directo a contacto con el único total posible, como ya
-        funcionaba antes de este cambio."""
+        modelo de precio antes de preguntar "¿más información o
+        seguimos?": solo cuando el servicio resuelto tiene AMBOS niveles
+        disponibles (addendum). Si solo tiene uno, sigue directo a esa
+        pregunta con el único total posible."""
         if self._tiene_ambos_niveles(sesion.arbol_resultado):
             sesion.en_arbol = True
             sesion.arbol_paso = "preferencia_precio"
@@ -922,7 +963,7 @@ class ConversationManager:
                 "estado": "arbol", "ficha_proyecto": None,
                 "options": self._opciones_preferencia_precio(),
             }
-        return self._cerrar_fase1_e_iniciar_contacto(sesion)
+        return self._cerrar_servicio_y_preguntar_mas_info(sesion)
 
     def _avanzar_arbol_preferencia_precio(self, sesion: SesionChat, valor: str) -> dict:
         if valor not in (PREFERENCIA_SOLO_MANO_OBRA, PREFERENCIA_CON_MATERIALES):
@@ -933,22 +974,189 @@ class ConversationManager:
             }
         self._apilar_estado(sesion)
         sesion.arbol_resultado["preferencia_precio"] = valor
-        return self._cerrar_fase1_e_iniciar_contacto(sesion)
+        return self._cerrar_servicio_y_preguntar_mas_info(sesion)
+
+    # ------------------------------------------------------------------
+    # Selección de múltiples servicios (addendum): tras resolver CADA
+    # servicio (con su área/preferencia si aplica), dos preguntas
+    # secuenciales antes de Fase 3 — ver el diseño en el docstring del
+    # módulo/PR. "← Volver" en ambas usa el mismo mecanismo de snapshot que
+    # el resto del árbol (`servicios_acumulados` ahora forma parte del
+    # snapshot — ver `_apilar_estado`/`_restaurar_estado`), así que la
+    # semántica sale correcta sin casos especiales:
+    #   - Volver desde "agregar_servicio" -> vuelve a "mas_info" del
+    #     servicio recién resuelto, que SIGUE en la lista acumulada (solo
+    #     se deshace la decisión "Seguimos", no la resolución del servicio).
+    #   - Un Volver ADICIONAL desde "mas_info" sí descarta ese servicio —
+    #     misma semántica que ya existía para volver desde área/preferencia.
+    # ------------------------------------------------------------------
+    def _texto_pregunta_mas_info(self) -> str:
+        return "¿Quieres más información sobre este servicio, o seguimos?"
+
+    def _opciones_mas_info(self) -> list:
+        return [
+            {"label": "Más información", "value": SENTINEL_MAS_INFO},
+            {"label": "Seguimos", "value": SENTINEL_SEGUIMOS},
+            _opcion_volver(),
+        ]
+
+    def _cerrar_servicio_y_preguntar_mas_info(self, sesion: SesionChat) -> dict:
+        """Cierra Fase 1/2 de ESTE servicio: lo acumula en la lista de la
+        solicitud y pregunta si el cliente quiere más información o seguir
+        (agregar otro servicio / ir a la cotización) — Fase 3 (contacto) ya
+        no arranca aquí directamente, solo cuando el cliente elige "Ir a la
+        cotización" en el paso siguiente (ver `_avanzar_arbol_agregar_servicio`)."""
+        sesion.en_arbol = True
+        sesion.arbol_paso = "mas_info"
+        sesion.servicios_acumulados.append(copy.deepcopy(sesion.arbol_resultado))
+        respuesta = f"{self._formatear_precio_resultado(sesion.arbol_resultado)}\n\n{self._texto_pregunta_mas_info()}"
+        return {"respuesta": respuesta, "estado": "arbol", "ficha_proyecto": None,
+                "options": self._opciones_mas_info()}
+
+    def _avanzar_arbol_mas_info(self, sesion: SesionChat, valor: str) -> dict:
+        if valor == SENTINEL_SEGUIMOS:
+            self._apilar_estado(sesion)
+            sesion.arbol_paso = "agregar_servicio"
+            return {
+                "respuesta": self._texto_pregunta_agregar_servicio(sesion),
+                "estado": "arbol", "ficha_proyecto": None,
+                "options": self._opciones_agregar_servicio(),
+            }
+        if valor == SENTINEL_MAS_INFO:
+            # Señal especial: este turno lo resuelve `router.py` (necesita
+            # invocar al asesor RAG, algo que este módulo no hace — ver
+            # docstring de arriba). `router.py` llama a `adapter.get_response`
+            # con estos datos y luego a `continuar_tras_mas_info` para volver
+            # a mostrar esta misma pregunta pegado a la respuesta del RAG,
+            # todo en UN solo turno — así "no rompe el ritmo" de la charla.
+            servicio = sesion.arbol_resultado or {}
+            return {
+                "respuesta": None, "estado": "mas_info_rag",
+                "ficha_proyecto": None, "options": None,
+                "mas_info_categoria": servicio.get("categoria"),
+                "mas_info_nombre": servicio.get("nombre"),
+            }
+        texto, opciones = self._render_menu_actual(sesion)
+        return {"respuesta": "No reconocí esa opción. " + texto,
+                "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+
+    def continuar_tras_mas_info(self, sesion: SesionChat) -> dict:
+        """Vuelve a mostrar la pregunta "¿más información o seguimos?" tras
+        la respuesta del RAG — llamado por `router.py`, no cambia ningún
+        estado (ya se apiló/acumuló todo en `_cerrar_servicio_y_preguntar_mas_info`)."""
+        return {
+            "respuesta": self._texto_pregunta_mas_info(),
+            "estado": "arbol", "ficha_proyecto": None,
+            "options": self._opciones_mas_info(),
+        }
+
+    def _texto_pregunta_agregar_servicio(self, sesion: SesionChat) -> str:
+        n = len(sesion.servicios_acumulados)
+        plural = "servicio" if n == 1 else "servicios"
+        return (
+            f"Por ahora tienes {n} {plural} en tu solicitud. ¿Quieres agregar otro "
+            "servicio, o vamos a la cotización?"
+        )
+
+    def _opciones_agregar_servicio(self) -> list:
+        return [
+            {"label": "Agregar otro servicio", "value": SENTINEL_AGREGAR_SERVICIO},
+            {"label": "Ir a la cotización", "value": SENTINEL_IR_COTIZACION},
+            _opcion_volver(),
+        ]
+
+    def _avanzar_arbol_agregar_servicio(self, sesion: SesionChat, valor: str) -> dict:
+        if valor == SENTINEL_AGREGAR_SERVICIO:
+            self._apilar_estado(sesion)
+            sesion.arbol_paso = "categoria"
+            sesion.arbol_categoria = None
+            sesion.arbol_grupo = None
+            sesion.arbol_subgrupo = None
+            sesion.arbol_resultado = None
+            texto, opciones = self._render_menu_actual(sesion)
+            return {"respuesta": "¡Perfecto! " + texto, "estado": "arbol",
+                    "ficha_proyecto": None, "options": opciones}
+        if valor == SENTINEL_IR_COTIZACION:
+            self._apilar_estado(sesion)
+            return self._cerrar_fase1_e_iniciar_contacto(sesion)
+        texto, opciones = self._render_menu_actual(sesion)
+        return {"respuesta": "No reconocí esa opción. " + texto,
+                "estado": "arbol", "ficha_proyecto": None, "options": opciones}
 
     def _campos_contacto_efectivos(self, sesion: SesionChat) -> list:
         """Filtra `CAMPOS_CONTACTO` según lo que ya se sabe de la sesión.
-        Hoy la única condicional es "area_m2": si el servicio resuelto en
-        Fase 1/2 se cobra por m²/ml y ya se le preguntó la cantidad al
-        cliente (`arbol_resultado['area_o_longitud']`), no tiene sentido
-        volver a preguntar el área del proyecto en Fase 3 — ese mismo valor
-        ya se copió a `sesion.datos['area_m2']` al cerrar Fase 1/2 (ver
-        `_cerrar_fase1_e_iniciar_contacto`). Si el servicio es por unidad/
-        paquete (no se preguntó área para la cotización), la pregunta se
-        mantiene."""
-        resultado = sesion.arbol_resultado or {}
-        if resultado.get("area_o_longitud") is not None:
+        Hoy la única condicional es "area_m2": si la solicitud tiene
+        EXACTAMENTE un servicio, se cobra por m²/ml y ya se le preguntó la
+        cantidad al cliente (`area_o_longitud`), no tiene sentido volver a
+        preguntar el área del proyecto en Fase 3 — ese mismo valor ya se
+        copió a `sesion.datos['area_m2']` al cerrar Fase 1/2 (ver
+        `_cerrar_fase1_e_iniciar_contacto`). Con 2+ servicios acumulados no
+        se intenta adivinar cuál área "representa" el proyecto completo —
+        la pregunta se mantiene, igual que si el servicio es por unidad/
+        paquete (no se preguntó área para la cotización)."""
+        servicios = sesion.servicios_acumulados
+        if len(servicios) == 1 and servicios[0].get("area_o_longitud") is not None:
             return [c for c in CAMPOS_CONTACTO if c[0] != CAMPO_AREA_CONDICIONAL]
         return CAMPOS_CONTACTO
+
+    def _rango_elegido_servicio(self, resultado: dict) -> Optional[dict]:
+        """El rango de precio que aplica a ESTE servicio acumulado: ya
+        resuelta la preferencia (si tenía ambos niveles) y ya multiplicado
+        por área/longitud si aplicaba — el mismo número que se le mostró al
+        cliente al resolver el servicio. None si no tiene precio (cae al
+        fallback de "se cotiza en la visita técnica")."""
+        if resultado.get("incluido_sin_costo"):
+            return None
+        preferencia = resultado.get("preferencia_precio")
+        if resultado.get("area_o_longitud"):
+            mo = resultado.get("precio_total_solo_mano_obra")
+            cm = resultado.get("precio_total_con_materiales")
+        else:
+            mo = resultado.get("precio_solo_mano_obra")
+            cm = resultado.get("precio_con_materiales")
+        if preferencia == PREFERENCIA_CON_MATERIALES:
+            return cm
+        if preferencia == PREFERENCIA_SOLO_MANO_OBRA:
+            return mo
+        return mo or cm
+
+    def _formatear_resumen_servicios(self, sesion: SesionChat) -> str:
+        """Resumen de TODOS los servicios acumulados en la solicitud, con
+        desglose individual + total sumado — reemplaza el mensaje de un
+        solo servicio (`_formatear_precio_resultado`) al cerrar Fase 1/2 e
+        iniciar Fase 3, sin importar si hay uno o varios servicios (el
+        precio de cada uno ya se mostró una vez al resolverlo — ver
+        `_cerrar_servicio_y_preguntar_mas_info` — esto es el recap final
+        antes de pedir los datos de contacto)."""
+        lineas = ["Resumen de tu solicitud:", ""]
+        total_min = total_max = 0
+        hay_con_precio = False
+        hay_sin_precio = False
+        for resultado in sesion.servicios_acumulados:
+            nombre = resultado.get("nombre", "")
+            if resultado.get("incluido_sin_costo"):
+                lineas.append(f"• {nombre}: incluido, sin costo adicional")
+                continue
+            rango = self._rango_elegido_servicio(resultado)
+            if rango:
+                hay_con_precio = True
+                total_min += rango["min"]
+                total_max += rango["max"]
+                lineas.append(f"• {nombre}: {rv.formatear_cop(rango['min'])} – {rv.formatear_cop(rango['max'])}")
+            else:
+                hay_sin_precio = True
+                lineas.append(f"• {nombre}: se cotiza en la visita técnica")
+
+        if hay_con_precio:
+            lineas.append("")
+            lineas.append(f"Total estimado: {rv.formatear_cop(total_min)} – {rv.formatear_cop(total_max)}")
+        if hay_sin_precio:
+            lineas.append(
+                "\n_Uno o más servicios de tu solicitud se cotizan directamente en "
+                "la visita técnica gratuita — no están incluidos en el total de arriba._"
+            )
+        lineas.append("\n_Precio de referencia; se confirma tras la visita de inspección gratuita._")
+        return "\n".join(lineas)
 
     def _cerrar_fase1_e_iniciar_contacto(self, sesion: SesionChat) -> dict:
         sesion.en_arbol = False
@@ -956,15 +1164,18 @@ class ConversationManager:
         sesion.indice_contacto = 0
         sesion.reintentos_campo_actual = 0
 
-        # Reutiliza el área/longitud ya capturada en Fase 1/2 (servicios por
-        # m²/ml) en vez de volver a preguntarla — ver `_campos_contacto_efectivos`.
-        area_conocida = (sesion.arbol_resultado or {}).get("area_o_longitud")
-        if area_conocida is not None:
-            sesion.datos[CAMPO_AREA_CONDICIONAL] = area_conocida
+        # Reutiliza el área/longitud ya capturada en Fase 1/2 (un solo
+        # servicio, cobrado por m²/ml) en vez de volver a preguntarla — ver
+        # `_campos_contacto_efectivos`.
+        servicios = sesion.servicios_acumulados
+        if len(servicios) == 1:
+            area_conocida = servicios[0].get("area_o_longitud")
+            if area_conocida is not None:
+                sesion.datos[CAMPO_AREA_CONDICIONAL] = area_conocida
 
         primer_campo, primera_pregunta = self._campos_contacto_efectivos(sesion)[0]
         respuesta = (
-            f"{self._formatear_precio_resultado(sesion.arbol_resultado)}\n\n"
+            f"{self._formatear_resumen_servicios(sesion)}\n\n"
             "Para que nuestro equipo revise tu solicitud y te contacte, "
             + primera_pregunta
         )
@@ -1116,47 +1327,112 @@ class ConversationManager:
                 "ficha_proyecto": None, "options": self._opciones_contacto(siguiente_campo)}
 
     # ------------------------------------------------------------------
+    def _monto_mo(self, resultado: dict) -> Optional[dict]:
+        """Monto de "solo mano de obra" de ESTE servicio (total si tenía
+        área/longitud, tarifa base si no) — independiente de cuál
+        preferencia haya elegido el cliente, igual que ya guardaba
+        `arbol_resultado` para uso interno del equipo."""
+        if resultado.get("area_o_longitud"):
+            return resultado.get("precio_total_solo_mano_obra")
+        return resultado.get("precio_solo_mano_obra")
+
+    def _monto_cm(self, resultado: dict) -> Optional[dict]:
+        if resultado.get("area_o_longitud"):
+            return resultado.get("precio_total_con_materiales")
+        return resultado.get("precio_con_materiales")
+
+    def _sumar_rangos(self, rangos: list) -> Optional[dict]:
+        rangos = [r for r in rangos if r]
+        if not rangos:
+            return None
+        return {"min": sum(r["min"] for r in rangos), "max": sum(r["max"] for r in rangos)}
+
+    def _tipo_proyecto_de(self, resultado: dict) -> str:
+        doc = resultado.get("documento_fuente", "") or ""
+        if doc.startswith("Servicios_Remodelacion"):
+            return "remodelacion"
+        if doc.startswith("Servicios_Construccion"):
+            return "obra_nueva"
+        return "otro"
+
     def _generar_ficha_proyecto(self, sesion: SesionChat) -> dict:
-        """Consolida lo levantado por el árbol + Fase 3, lista para
-        persistir vía `ProjectInquiry` (ver `apps/portal/models.py`)."""
+        """Consolida lo levantado por el árbol (uno o varios servicios
+        acumulados) + Fase 3, lista para persistir vía `ProjectInquiry`
+        (ver `apps/portal/models.py`).
+
+        Los campos "unitarios" legacy (`precio_solo_mano_obra`,
+        `precio_con_materiales`, `area_o_longitud`) quedan con los datos
+        del PRIMER servicio acumulado — comportamiento idéntico a antes
+        cuando hay uno solo, y un punto de partida razonable para quien
+        todavía los lea así (ej. el pre-llenado de APU, ver
+        `apps/apu/views.py`) cuando hay varios. `servicios_detalle` es la
+        fuente completa y autoritativa para CUALQUIER cantidad de
+        servicios — ver el nuevo campo en el modelo."""
         datos = sesion.datos
-        resultado = sesion.arbol_resultado or {}
-
-        sin_precio = (
-            bool(resultado)
-            and not resultado.get("incluido_sin_costo")
-            and resultado.get("precio_solo_mano_obra") is None
-            and resultado.get("precio_con_materiales") is None
+        servicios = sesion.servicios_acumulados or (
+            [sesion.arbol_resultado] if sesion.arbol_resultado else []
         )
+        primero = servicios[0] if servicios else {}
 
-        tipo_proyecto = "otro"
-        if resultado.get("documento_fuente", "").startswith("Servicios_Remodelacion"):
-            tipo_proyecto = "remodelacion"
-        elif resultado.get("documento_fuente", "").startswith("Servicios_Construccion"):
-            tipo_proyecto = "obra_nueva"
+        servicios_detalle = []
+        algun_sin_precio = False
+        for resultado in servicios:
+            sin_precio_este = (
+                not resultado.get("incluido_sin_costo")
+                and resultado.get("precio_solo_mano_obra") is None
+                and resultado.get("precio_con_materiales") is None
+            )
+            algun_sin_precio = algun_sin_precio or sin_precio_este
+            servicios_detalle.append({
+                "servicio_id": resultado.get("servicio_id"),
+                "nombre": resultado.get("nombre"),
+                "categoria": resultado.get("categoria"),
+                "unidad_cobro": resultado.get("unidad_cobro"),
+                "area_o_longitud": resultado.get("area_o_longitud"),
+                "preferencia_precio": resultado.get("preferencia_precio"),
+                "roles": resultado.get("roles") or [],
+                "incluido_sin_costo": bool(resultado.get("incluido_sin_costo")),
+                "precio_solo_mano_obra": resultado.get("precio_solo_mano_obra"),
+                "precio_con_materiales": resultado.get("precio_con_materiales"),
+                "precio_total_solo_mano_obra": resultado.get("precio_total_solo_mano_obra"),
+                "precio_total_con_materiales": resultado.get("precio_total_con_materiales"),
+                "cotizacion_tras_visita": sin_precio_este,
+            })
+
+        categorias_unicas = []
+        roles_unicos = []
+        for resultado in servicios:
+            cat = resultado.get("categoria")
+            if cat and cat not in categorias_unicas:
+                categorias_unicas.append(cat)
+            for rol in resultado.get("roles") or []:
+                if rol not in roles_unicos:
+                    roles_unicos.append(rol)
 
         return {
             "cliente_nombre": datos.get("nombre"),
             "cliente_email": datos.get("email"),
             "cliente_telefono": datos.get("celular"),
             "observaciones": datos.get("observaciones") or "",
+            "preferencia_horario": datos.get("preferencia_horario") or "",
             "area_m2": datos.get("area_m2"),
             "plazo_dias": datos.get("plazo_dias"),
             "ubicacion_municipio": datos.get("ubicacion_municipio") or "",
             "ubicacion_zona": datos.get("ubicacion_zona"),
             "aplica_viaticos": bool(datos.get("aplica_viaticos")),
-            "tipo_proyecto": tipo_proyecto,
-            "descripcion": resultado.get("nombre") or "",
-            "servicio_ids": [resultado["servicio_id"]] if resultado.get("servicio_id") else [],
-            "categoria_servicio": resultado.get("categoria") or "",
-            "roles_identificados": resultado.get("roles") or [],
-            "precio_solo_mano_obra": resultado.get("precio_solo_mano_obra"),
-            "precio_con_materiales": resultado.get("precio_con_materiales"),
-            "area_o_longitud": resultado.get("area_o_longitud"),
-            "precio_total_solo_mano_obra": resultado.get("precio_total_solo_mano_obra"),
-            "precio_total_con_materiales": resultado.get("precio_total_con_materiales"),
-            "cotizacion_tras_visita": sin_precio,
+            "tipo_proyecto": self._tipo_proyecto_de(primero),
+            "descripcion": "; ".join(r.get("nombre") or "" for r in servicios),
+            "servicio_ids": [r["servicio_id"] for r in servicios if r.get("servicio_id")],
+            "categoria_servicio": ", ".join(categorias_unicas)[:60],
+            "roles_identificados": roles_unicos,
+            "precio_solo_mano_obra": primero.get("precio_solo_mano_obra"),
+            "precio_con_materiales": primero.get("precio_con_materiales"),
+            "area_o_longitud": primero.get("area_o_longitud"),
+            "precio_total_solo_mano_obra": self._sumar_rangos([self._monto_mo(r) for r in servicios]),
+            "precio_total_con_materiales": self._sumar_rangos([self._monto_cm(r) for r in servicios]),
+            "cotizacion_tras_visita": algun_sin_precio,
             "urgencia_detectada": datos.get("urgencia_detectada") or rv.URGENCIA_NORMAL,
+            "servicios_detalle": servicios_detalle,
         }
 
 

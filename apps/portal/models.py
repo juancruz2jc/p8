@@ -74,23 +74,43 @@ class ProjectInquiry(models.Model):
     # vez de un solo valor: el árbol resuelve un servicio por pasada, pero
     # el dato no debe asumir que nunca habrá más de uno.
     servicio_ids = models.JSONField(default=list, blank=True, verbose_name='Servicios identificados')
+    # Categorías del árbol involucradas, unidas por ", " si la solicitud
+    # combina varios servicios de categorías distintas (addendum:
+    # selección de múltiples servicios).
     categoria_servicio = models.CharField(max_length=60, blank=True, default='', verbose_name='Categoría del árbol')
     # Roles identificados en Fase 2 — uso interno del equipo, nunca se le
-    # muestra al cliente como pregunta (ver conversation_manager.py).
+    # muestra al cliente como pregunta (ver conversation_manager.py). Unión
+    # de los roles de TODOS los servicios acumulados, sin duplicados.
     roles_identificados = models.JSONField(default=list, blank=True, verbose_name='Roles identificados')
-    # Tarifa UNITARIA (por m²/ml/unidad, tal como está en el dato).
-    precio_solo_mano_obra = models.JSONField(null=True, blank=True, verbose_name='Precio solo mano de obra (unitario)')
-    precio_con_materiales = models.JSONField(null=True, blank=True, verbose_name='Precio con materiales (unitario)')
-    # Área o longitud aproximada que dio el cliente (solo aplica a
-    # servicios cobrados por m²/ml) y el TOTAL resultante de multiplicar la
-    # tarifa unitaria de arriba por esta cantidad — addendum del Paso 3:
-    # el cliente necesita "cuánto se le va a ir la obra", no solo la tarifa.
-    area_o_longitud = models.FloatField(null=True, blank=True, verbose_name='Área/longitud aproximada informada')
-    precio_total_solo_mano_obra = models.JSONField(null=True, blank=True, verbose_name='Total estimado solo mano de obra')
-    precio_total_con_materiales = models.JSONField(null=True, blank=True, verbose_name='Total estimado con materiales')
-    # True cuando el servicio resuelto no tenía precio en el dato (ej.
-    # construcción mixta) y se le avisó al cliente que se cotiza tras
-    # visita/planos, en vez de inventar un rango.
+    # Addendum (selección de múltiples servicios): desglose completo de
+    # CADA servicio acumulado en la solicitud (nombre, categoría, unidad,
+    # área, precios propios) — ver
+    # `ConversationManager._generar_ficha_proyecto`. Es la fuente
+    # autoritativa para cualquier cantidad de servicios; los campos de
+    # abajo (`precio_solo_mano_obra`, `area_o_longitud`, etc.) resumen solo
+    # el PRIMER servicio, por compatibilidad con lecturas existentes.
+    servicios_detalle = models.JSONField(
+        default=list, blank=True, verbose_name='Desglose por servicio',
+        help_text='Un ítem por cada servicio acumulado en la solicitud '
+                  '(nombre, categoría, precios y área propios).',
+    )
+    # Tarifa UNITARIA del PRIMER servicio acumulado (por m²/ml/unidad, tal
+    # como está en el dato) — ver `servicios_detalle` para el resto.
+    precio_solo_mano_obra = models.JSONField(null=True, blank=True, verbose_name='Precio solo mano de obra (unitario, 1er servicio)')
+    precio_con_materiales = models.JSONField(null=True, blank=True, verbose_name='Precio con materiales (unitario, 1er servicio)')
+    # Área o longitud aproximada del PRIMER servicio acumulado (solo aplica
+    # a servicios cobrados por m²/ml) — ver `servicios_detalle` para el
+    # resto. El TOTAL de abajo, en cambio, SÍ es la suma de TODOS los
+    # servicios acumulados (adición estimada de mano de obra por
+    # separado, y de mano de obra + materiales por separado) — addendum
+    # del Paso 3: el cliente necesita "cuánto se le va a ir la obra", no
+    # solo la tarifa.
+    area_o_longitud = models.FloatField(null=True, blank=True, verbose_name='Área/longitud aproximada informada (1er servicio)')
+    precio_total_solo_mano_obra = models.JSONField(null=True, blank=True, verbose_name='Total estimado solo mano de obra (suma)')
+    precio_total_con_materiales = models.JSONField(null=True, blank=True, verbose_name='Total estimado con materiales (suma)')
+    # True cuando AL MENOS UNO de los servicios acumulados no tenía precio
+    # en el dato (ej. construcción mixta) y se le avisó al cliente que se
+    # cotiza tras visita/planos, en vez de inventar un rango.
     cotizacion_tras_visita = models.BooleanField(default=False, verbose_name='Cotización tras visita técnica')
 
     conversacion_chatbot = models.JSONField(default=list, blank=True)

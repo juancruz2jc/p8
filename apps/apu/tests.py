@@ -186,3 +186,65 @@ class APUDesdeSolicitudTests(TestCase):
         apu = APU.objects.get(nombre_proyecto='Proyecto manual')
         self.assertIsNone(apu.proyecto_inquiry)
         self.assertEqual(apu.items.count(), 0)  # sin solicitud, no hay nada que sugerir
+
+    def test_solicitud_con_varios_servicios_precarga_una_linea_por_servicio(self):
+        # Addendum (selección de múltiples servicios): con
+        # `servicios_detalle` poblado, se crea UNA línea de APU POR
+        # servicio (no una sola línea genérica) — cada una con su propio
+        # precio "elegido" (respeta `preferencia_precio` de ESE servicio) y
+        # su propia cantidad (su área, o 1 si es por unidad/paquete).
+        inquiry = ProjectInquiry.objects.create(
+            cliente_nombre='Marcela Ríos',
+            descripcion='Levantamiento de cerámica; Instalación de sanitario (inodoro); Closets y muebles a medida',
+            servicios_detalle=[
+                {
+                    'servicio_id': '1', 'nombre': 'Levantamiento de cerámica',
+                    'categoria': 'pisos_paredes_pintura', 'unidad_cobro': 'm²',
+                    'area_o_longitud': 10.0, 'preferencia_precio': None, 'roles': ['Ayudante'],
+                    'incluido_sin_costo': False,
+                    'precio_solo_mano_obra': {'min': 8000, 'max': 15000}, 'precio_con_materiales': None,
+                    'precio_total_solo_mano_obra': {'min': 80000, 'max': 150000},
+                    'precio_total_con_materiales': None, 'cotizacion_tras_visita': False,
+                },
+                {
+                    'servicio_id': '13a', 'nombre': 'Instalación de sanitario (inodoro)',
+                    'categoria': 'plomeria_electricidad', 'unidad_cobro': 'unidad',
+                    'area_o_longitud': None, 'preferencia_precio': None, 'roles': ['Plomero'],
+                    'incluido_sin_costo': False,
+                    'precio_solo_mano_obra': {'min': 150000, 'max': 250000}, 'precio_con_materiales': None,
+                    'precio_total_solo_mano_obra': None, 'precio_total_con_materiales': None,
+                    'cotizacion_tras_visita': False,
+                },
+                {
+                    'servicio_id': '9', 'nombre': 'Construcción mixta (tradicional + liviana)',
+                    'categoria': 'construccion_nueva', 'unidad_cobro': 'Paquete combinado',
+                    'area_o_longitud': None, 'preferencia_precio': None, 'roles': [],
+                    'incluido_sin_costo': False,
+                    'precio_solo_mano_obra': None, 'precio_con_materiales': None,
+                    'precio_total_solo_mano_obra': None, 'precio_total_con_materiales': None,
+                    'cotizacion_tras_visita': True,
+                },
+            ],
+        )
+        r = self.ct.post(f'/admin-p8/apu/nuevo/?solicitud={inquiry.pk}', {
+            'nombre_proyecto': inquiry.descripcion, 'cliente_nombre': inquiry.cliente_nombre,
+            'cliente_telefono': '', 'solicitud': inquiry.pk,
+        })
+        self.assertEqual(r.status_code, 302)
+        apu = APU.objects.get(proyecto_inquiry=inquiry)
+
+        self.assertEqual(apu.items.count(), 3)
+        items = list(apu.items.order_by('id'))
+
+        self.assertIn('Levantamiento de cerámica', items[0].descripcion_libre)
+        self.assertIn('Ayudante', items[0].descripcion_libre)
+        self.assertEqual(items[0].cantidad, Decimal('10.00'))
+        self.assertEqual(items[0].precio_unitario_snapshot, Decimal('115000.00'))  # medio de 80.000-150.000
+
+        self.assertIn('Instalación de sanitario', items[1].descripcion_libre)
+        self.assertEqual(items[1].cantidad, Decimal('1'))  # sin área -> 1
+        self.assertEqual(items[1].precio_unitario_snapshot, Decimal('200000.00'))  # medio de 150.000-250.000
+
+        self.assertIn('Construcción mixta', items[2].descripcion_libre)
+        self.assertIn('completar', items[2].descripcion_libre)  # sin precio de referencia
+        self.assertEqual(items[2].precio_unitario_snapshot, Decimal('0.00'))

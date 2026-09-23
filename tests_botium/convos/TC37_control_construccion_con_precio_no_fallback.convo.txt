@@ -29,3 +29,15 @@ Perfecto
 
 #bot
 $200.000
+
+#me
+__seguimos__
+
+#bot
+cotización
+
+#me
+__ir_cotizacion__
+
+#bot
+municipio

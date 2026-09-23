@@ -16,6 +16,18 @@ específico
 13a
 
 #bot
+más información
+
+#me
+__seguimos__
+
+#bot
+cotización
+
+#me
+__ir_cotizacion__
+
+#bot
 municipio
 
 #me

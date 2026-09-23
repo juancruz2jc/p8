@@ -83,10 +83,34 @@ INTENCION_AVANZAR_SIN_CATEGORIA_REGEX = re.compile(
 # es capturar la solicitud igual que con una cotización, para que el equipo
 # la evalúe después — sin esto, "quiero agendar una visita en Cali" caía en
 # "desconocido" y se escalaba a la IA, que respondía de forma defensiva.
-AGENDAR_VISITA_REGEX = re.compile(
-    r"\b(agendar|programar|coordinar|quiero)\s+(una\s+|la\s+)?"
-    r"(visita|inspeccion|diagnostico)\b"
-)
+#
+# Addendum (incidente reportado por Juanito: el RAG inventó fechas y horas
+# concretas cuando le pidieron "agendar una visita" — ver `prompts.py` para
+# la regla de seguridad agregada al prompt del RAG como red adicional).
+# La versión anterior de este patrón exigía el verbo EXACTO ("agendar",
+# no "agendarme"/"agenden"/"agéndame") pegado directamente a "visita",
+# "inspección" o "diagnóstico" — dejaba fuera formas conjugadas o con
+# pronombre clítico ("podrían agendarme una visita", "quiero que me
+# agenden una cita") y la palabra "cita" (sinónimo natural de "visita"
+# que ningún usuario dudaría en usar). "agend*" por sí solo ya es
+# suficiente en este dominio: aquí "agendar" SIEMPRE es agendar una
+# visita, nunca otra cosa — no hace falta que aparezca ningún sustantivo
+# cerca. "programar"/"coordinar" sí son más ambiguos en español general
+# (programar un pago, coordinar con alguien), así que para esos dos se
+# sigue exigiendo un sustantivo de visita/cita cerca, o una referencia
+# vaga a ella (mismo criterio que `INTENCION_AVANZAR_SIN_CATEGORIA_REGEX`
+# para "cotizarlo").
+AGENDAR_VERBO_REGEX = re.compile(r"\b(agend\w*|programa\w*|coordin\w*)\b")
+AGENDAR_OBJETO_REGEX = re.compile(r"\b(visita|cita|inspeccion|diagnostico|eso|esto|ello|lo)\b")
+
+
+def _es_intencion_agendar(texto_norm: str) -> bool:
+    m = AGENDAR_VERBO_REGEX.search(texto_norm)
+    if not m:
+        return False
+    if m.group(1).startswith("agend"):
+        return True
+    return bool(AGENDAR_OBJETO_REGEX.search(texto_norm))
 
 CANCELAR_REGEX = re.compile(r"\b(cancelar|salir|detener|ya no quiero|olvidalo)\b")
 
@@ -191,7 +215,7 @@ def clasificar_intencion(texto: str, modo_estructurado: bool = False) -> Intenci
     # explícita en el mismo mensaje debe tratarse como la petición.
     if (
         INICIAR_INTERVIEW_REGEX.search(texto_norm)
-        or AGENDAR_VISITA_REGEX.search(texto_norm)
+        or _es_intencion_agendar(texto_norm)
         or INTENCION_AVANZAR_SIN_CATEGORIA_REGEX.search(texto_norm)
     ):
         return Intencion(nombre="iniciar_entrevista", confianza=0.9)

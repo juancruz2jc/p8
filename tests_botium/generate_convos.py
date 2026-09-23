@@ -46,6 +46,9 @@ django.setup()  # noqa: E402
 
 from apps.chatbot.engine.rules import servicios_catalogo as catalogo  # noqa: E402
 from apps.chatbot.engine.rules import regex_validators as rv  # noqa: E402
+from apps.chatbot.engine.rules.conversation_manager import (  # noqa: E402
+    SENTINEL_IR_COTIZACION, SENTINEL_SEGUIMOS,
+)
 
 CONVOS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "convos")
 
@@ -61,6 +64,9 @@ ZONA_NEUTRA = "urbana"
 AREA_M2_NEUTRA = "60 m2"
 PLAZO_NEUTRO = "2 meses"
 OBSERVACIONES_NEUTRAS = "No tengo observaciones adicionales"
+# Addendum (preferencias de horario): va justo después de "observaciones",
+# antes de los datos de contacto personal — ver CAMPOS_CONTACTO.
+PREFERENCIA_HORARIO_NEUTRA = "Lunes en la mañana o martes a las 3pm"
 
 
 def slug_archivo(texto: str, largo: int = 30) -> str:
@@ -191,6 +197,16 @@ def construir_navegacion(categoria: str, servicio_id: str, area=None, preferenci
         turnos.append(("bot", "Prefieres"))
         turnos.append(("me", preferencia))
 
+    # Addendum (selección de múltiples servicios): resolver el servicio ya
+    # NO pasa directo a Fase 3 — pregunta "¿más información o seguimos?" y
+    # luego "¿agregar otro servicio o ir a la cotización?". Ruta más corta
+    # (Seguimos -> Ir a la cotización) para los casos que solo les
+    # interesa UN servicio y llegar a Fase 3, igual que antes.
+    turnos.append(("bot", "más información"))
+    turnos.append(("me", SENTINEL_SEGUIMOS))
+    turnos.append(("bot", "cotización"))
+    turnos.append(("me", SENTINEL_IR_COTIZACION))
+
     turnos.append(("bot", "municipio"))
     return turnos, meta
 
@@ -198,7 +214,9 @@ def construir_navegacion(categoria: str, servicio_id: str, area=None, preferenci
 def construir_fase3(turnos: list, municipio=MUNICIPIO_NEUTRO, zona=ZONA_NEUTRA,
                      area_ya_conocida=False, area_m2=AREA_M2_NEUTRA,
                      plazo=PLAZO_NEUTRO,
-                     observaciones=OBSERVACIONES_NEUTRAS, nombre="Carlos Ramírez",
+                     observaciones=OBSERVACIONES_NEUTRAS,
+                     preferencia_horario=PREFERENCIA_HORARIO_NEUTRA,
+                     nombre="Carlos Ramírez",
                      celular="3001234567", correo="carlos@correo.com"):
     """`area_ya_conocida`: True cuando `construir_navegacion` ya le preguntó
     el área/longitud al cliente en Fase 1/2 (servicio cobrado por m²/ml) —
@@ -215,6 +233,9 @@ def construir_fase3(turnos: list, municipio=MUNICIPIO_NEUTRO, zona=ZONA_NEUTRA,
     turnos.append(("me", plazo))
     turnos.append(("bot", "detalle"))
     turnos.append(("me", observaciones))
+    # Addendum (preferencias de horario): entre "observaciones" y "nombre".
+    turnos.append(("bot", "coordinar la visita técnica"))
+    turnos.append(("me", preferencia_horario))
     turnos.append(("bot", "nombre"))
     turnos.append(("me", nombre))
     turnos.append(("bot", "celular"))
@@ -320,7 +341,10 @@ def generar_desambiguacion(n):
         elif clasificar(servicio) == "dos_niveles":
             turnos.append(("bot", "Prefieres"))
         else:
-            turnos.append(("bot", "municipio"))
+            # Addendum (selección de múltiples servicios): resolver un
+            # servicio de un solo nivel y sin área ya no pasa directo a
+            # Fase 3 — pregunta "¿más información o seguimos?".
+            turnos.append(("bot", "más información"))
         nombre_archivo = f"TC{n:02d}_desambiguacion_{categoria}_{token}.convo.txt"
         titulo = f"TC{n:02d} - Desambiguación Fase 2: '{token}' en {categoria} calza con varios servicios"
         escribir(nombre_archivo, render(titulo, turnos))
@@ -338,7 +362,10 @@ def generar_fallback(n):
 
     # 3.1: servicio 9 (construcción mixta) -> sin precio, fallback honesto.
     turnos, _ = construir_navegacion("construccion_nueva", "9")
-    turnos[-1] = ("bot", "visita técnica")  # el mensaje de fallback + la pregunta de municipio vienen juntos
+    # El mensaje de fallback viaja junto a "¿más información o seguimos?"
+    # (turnos[-5]; ver el addendum en `construir_navegacion`), no junto a
+    # "municipio" (turnos[-1], varios turnos después ahora).
+    turnos[-5] = ("bot", "visita técnica")
     titulo = f"TC{n:02d} - Fallback sin precio: construcción mixta remite a visita técnica"
     nombre_archivo = f"TC{n:02d}_fallback_construccion_mixta_sin_precio.convo.txt"
     escribir(nombre_archivo, render(titulo, turnos))
@@ -351,7 +378,7 @@ def generar_fallback(n):
     # el mensaje de fallback nunca trae una cifra en pesos).
     turnos2, meta2 = construir_navegacion("construccion_nueva", "2", area=50)
     total = meta2["total_mo"]
-    turnos2[-1] = ("bot", rv.formatear_cop(total["min"]))
+    turnos2[-5] = ("bot", rv.formatear_cop(total["min"]))  # ver nota de turnos[-5] arriba
     titulo2 = f"TC{n:02d} - Control: servicio de construcción CON precio no cae en el fallback"
     nombre_archivo2 = f"TC{n:02d}_control_construccion_con_precio_no_fallback.convo.txt"
     escribir(nombre_archivo2, render(titulo2, turnos2))
@@ -378,7 +405,7 @@ def generar_preferencia(n):
         turnos, meta = construir_navegacion(categoria, servicio_id, area=area, preferencia=preferencia)
         construir_fase3(turnos, area_ya_conocida=meta["area_ya_conocida"])
 
-        idx_precio = next(i for i, (rol, texto) in enumerate(turnos) if rol == "bot" and texto == "municipio")
+        idx_precio = next(i for i, (rol, texto) in enumerate(turnos) if rol == "bot" and texto == "más información")
 
         if tipo == "dos_niveles":
             elegido = meta["total_mo"] if preferencia == "solo_mano_obra" else meta["total_cm"]
@@ -415,7 +442,7 @@ def generar_area(n):
         turnos, meta = construir_navegacion(categoria, servicio_id, area=area, preferencia=preferencia)
         construir_fase3(turnos, area_ya_conocida=meta["area_ya_conocida"])
 
-        idx_precio = next(i for i, (rol, texto) in enumerate(turnos) if rol == "bot" and texto == "municipio")
+        idx_precio = next(i for i, (rol, texto) in enumerate(turnos) if rol == "bot" and texto == "más información")
 
         if area is not None:
             elegido = meta["total_mo"] if preferencia == "solo_mano_obra" else meta["total_cm"]
@@ -461,6 +488,8 @@ def generar_viaticos(n):
         turnos.append(("me", PLAZO_NEUTRO))
         turnos.append(("bot", "detalle"))
         turnos.append(("me", OBSERVACIONES_NEUTRAS))
+        turnos.append(("bot", "coordinar la visita técnica"))
+        turnos.append(("me", PREFERENCIA_HORARIO_NEUTRA))
         turnos.append(("bot", "nombre"))
         turnos.append(("me", "Marcela Díaz"))
         turnos.append(("bot", "celular"))
@@ -492,6 +521,8 @@ def generar_validaciones(n):
     turnos += turnos_area_presupuesto_plazo()
     turnos.append(("bot", "detalle"))
     turnos.append(("me", "no"))
+    turnos.append(("bot", "coordinar la visita técnica"))
+    turnos.append(("me", PREFERENCIA_HORARIO_NEUTRA))
     turnos.append(("bot", "nombre"))
     turnos.append(("me", "juan perez"))
     turnos.append(("bot", "celular"))
@@ -508,6 +539,8 @@ def generar_validaciones(n):
     turnos += turnos_area_presupuesto_plazo()
     turnos.append(("bot", "detalle"))
     turnos.append(("me", "no"))
+    turnos.append(("bot", "coordinar la visita técnica"))
+    turnos.append(("me", PREFERENCIA_HORARIO_NEUTRA))
     turnos.append(("bot", "nombre"))
     turnos.append(("me", "Ana Martínez"))
     turnos.append(("bot", "celular"))
@@ -528,6 +561,8 @@ def generar_validaciones(n):
     turnos += turnos_area_presupuesto_plazo()  # "22" es "paquete" -> también pregunta area_m2
     turnos.append(("bot", "detalle"))
     turnos.append(("me", "no"))
+    turnos.append(("bot", "coordinar la visita técnica"))
+    turnos.append(("me", PREFERENCIA_HORARIO_NEUTRA))
     turnos.append(("bot", "nombre"))
     turnos.append(("me", "Juan Pérez"))
     turnos.append(("bot", "celular"))
@@ -857,7 +892,7 @@ def generar_consistencia(n):
 def generar_control_servicio_8b(n):
     servicio = catalogo.obtener_servicio("pisos_paredes_pintura", "8b")
     turnos, meta = construir_navegacion("pisos_paredes_pintura", "8b", area=1, preferencia="solo_mano_obra")
-    idx_precio = next(i for i, (rol, texto) in enumerate(turnos) if rol == "bot" and texto == "municipio")
+    idx_precio = next(i for i, (rol, texto) in enumerate(turnos) if rol == "bot" and texto == "más información")
     total_mo = meta["total_mo"]
     turnos[idx_precio] = ("bot", rv.formatear_cop(total_mo["min"]))
     titulo = (
@@ -947,15 +982,25 @@ def generar_volver(n):
         ("me", "10 m2"), ("bot", rv.formatear_cop(total_1["min"])),
     ])
 
-    # d) Fase 3 (primera pregunta) -> Volver -> preferencia; se cambia la
-    #    preferencia y el total se recalcula (solo mano de obra, no el previo).
+    # d) Fase 3 (primera pregunta) -> Volver -> agregar_servicio -> Volver ->
+    #    mas_info -> Volver -> preferencia (recién ahí se descarta el
+    #    servicio); se cambia la preferencia y el total se recalcula (solo
+    #    mano de obra, no el previo). Addendum (selección de múltiples
+    #    servicios): Volver desde Fase 3 ya NO salta directo a
+    #    "preferencia_precio" — primero pasa por "agregar_servicio" y
+    #    "mas_info" (el servicio recién resuelto sigue acumulado en esos
+    #    dos pasos), 2 Volver más que antes del addendum.
     emitir("volver_fase3_a_preferencia", "Volver desde Fase 3 regresa a la preferencia y recalcula el total", [
         ("me", INICIO), ("bot", "proyecto"),
         ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
         ("me", "1"), ("bot", "específico"),
         ("me", "3"), ("bot", "área"),
         ("me", "30 m2"), ("bot", "Prefieres"),
-        ("me", "con_materiales"), ("bot", "municipio"),
+        ("me", "con_materiales"), ("bot", "más información"),
+        ("me", SENTINEL_SEGUIMOS), ("bot", "cotización"),
+        ("me", SENTINEL_IR_COTIZACION), ("bot", "municipio"),
+        ("me", VOLVER), ("bot", "agregar"),
+        ("me", VOLVER), ("bot", "más información"),
         ("me", VOLVER), ("bot", "Prefieres"),
         ("me", "solo_mano_obra"), ("bot", rv.formatear_cop(total_3_mo["min"])),
     ])
@@ -973,7 +1018,9 @@ def generar_volver(n):
     emitir("volver_dentro_de_fase3", "Volver dentro de Fase 3 regresa a la pregunta anterior", [
         ("me", INICIO), ("bot", "proyecto"),
         ("me", "plomeria_electricidad"), ("bot", "específico"),
-        ("me", "13a"), ("bot", "municipio"),
+        ("me", "13a"), ("bot", "más información"),
+        ("me", SENTINEL_SEGUIMOS), ("bot", "cotización"),
+        ("me", SENTINEL_IR_COTIZACION), ("bot", "municipio"),
         ("me", "Popayán"), ("bot", "urbana o rural"),
         ("me", VOLVER), ("bot", "pregunta anterior"),
         ("me", "Cali"), ("bot", "urbana o rural"),
@@ -1064,6 +1111,145 @@ def generar_tema_sesion(n):
     return n, archivos
 
 
+# ===========================================================================
+# 18) INTENCIÓN DE AGENDAR (incidente: el RAG inventó fechas/horas al pedirle
+#     agendar una visita) — "agendar" debe entrar al árbol como "quiero
+#     cotizar", nunca quedarse en modo IA inventando una respuesta. Ver
+#     `nlp_engine._es_intencion_agendar` y la REGLA DE AGENDAMIENTO agregada
+#     al prompt del RAG (`chatbot_p8/src/prompts.py`) como red de seguridad
+#     adicional para frases que este punto no capture — esa red se valida a
+#     mano (depende de texto generado por el LLM, demasiado no-determinista
+#     para una aserción de Botium confiable; mismo criterio que TC83-87).
+# ===========================================================================
+def generar_agendar(n):
+    archivos = []
+
+    def emitir(slug, titulo, turnos):
+        nonlocal n
+        nombre = f"TC{n:02d}_{slug}.convo.txt"
+        escribir(nombre, render(f"TC{n:02d} - {titulo}", turnos))
+        archivos.append(nombre)
+        n += 1
+
+    emitir(
+        "agendar_visita_tras_rag_no_alucina",
+        "Reproduce el incidente: tras preguntar por cubierta/techo al RAG, "
+        "'agendar una visita' entra al árbol en vez de inventar fechas",
+        [
+            # "cubierta"/"techo" no mapean a ninguna categoría real del
+            # árbol (ver HINT_BUSQUEDA_RAG), así que esta pregunta no deja
+            # tema recordado — no se afirma nada sobre el texto que
+            # responda el RAG aquí (LLM, no determinista); lo que se
+            # prueba es el turno siguiente.
+            ("me", "qué tipos de cubierta o techo manejan"), ("bot", ""),
+            ("me", "quisiera agendar una visita"), ("bot", "tipo de proyecto"),
+        ],
+    )
+    emitir(
+        "agendar_visita_sin_tema_previo",
+        "'quiero agendar una visita' sin tema previo cae al menú normal de categorías",
+        [
+            ("me", "quiero agendar una visita"), ("bot", "tipo de proyecto"),
+        ],
+    )
+    emitir(
+        "agendar_cita_variante",
+        "Variante 'agendar cita' (sin la palabra 'visita') también entra al árbol",
+        [
+            ("me", "agendar cita"), ("bot", "tipo de proyecto"),
+        ],
+    )
+    emitir(
+        "agendar_programar_visita_tecnica_variante",
+        "Variante 'quisiera programar una visita técnica' también entra al árbol",
+        [
+            ("me", "quisiera programar una visita técnica"), ("bot", "tipo de proyecto"),
+        ],
+    )
+    return n, archivos
+
+
+# ===========================================================================
+# 19) SELECCIÓN DE MÚLTIPLES SERVICIOS (addendum): "¿más información o
+#     seguimos?" y "¿agregar otro servicio o ir a la cotización?" tras
+#     resolver cada servicio; Fase 3 una sola vez, con el resumen de TODOS
+#     los servicios acumulados. El botón "Más información" en sí (necesita
+#     al RAG) se deja fuera de Botium por lo mismo que TC81-87: depende de
+#     texto generado por el LLM, demasiado no-determinista para una
+#     aserción confiable — se valida a mano (ver resumen de la tarea) y con
+#     un test de router mockeado (test_routing_normalizacion.py).
+# ===========================================================================
+def generar_seleccion_multiple(n):
+    archivos = []
+
+    def emitir(slug, titulo, turnos):
+        nonlocal n
+        nombre = f"TC{n:02d}_{slug}.convo.txt"
+        escribir(nombre, render(f"TC{n:02d} - {titulo}", turnos))
+        archivos.append(nombre)
+        n += 1
+
+    emitir(
+        "seleccion_multiple_dos_servicios_resumen_y_total",
+        "Dos servicios de categorías distintas: el resumen final trae el desglose de cada uno + el total sumado",
+        [
+            ("me", INICIO), ("bot", "proyecto"),
+            ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
+            ("me", "1"), ("bot", "específico"),
+            ("me", "1"), ("bot", "Perfecto"),
+            ("me", "10 m2"), ("bot", "más información"),
+            ("me", SENTINEL_SEGUIMOS), ("bot", "1 servicio"),
+            ("me", "__agregar_servicio__"), ("bot", "proyecto"),
+            ("me", "plomeria_electricidad"), ("bot", "específico"),
+            ("me", "13a"), ("bot", "más información"),
+            ("me", SENTINEL_SEGUIMOS), ("bot", "2 servicios"),
+            ("me", SENTINEL_IR_COTIZACION), ("bot", "Resumen de tu solicitud"),
+        ],
+    )
+
+    emitir(
+        "seleccion_multiple_volver_conserva_servicio_acumulado",
+        "Volver desde 'agregar_servicio' regresa a 'más información' del servicio recién "
+        "resuelto, que SIGUE acumulado (no se descarta con un solo Volver)",
+        [
+            ("me", INICIO), ("bot", "proyecto"),
+            ("me", "plomeria_electricidad"), ("bot", "específico"),
+            ("me", "13a"), ("bot", "más información"),
+            ("me", SENTINEL_SEGUIMOS), ("bot", "cotización"),
+            ("me", VOLVER), ("bot", "más información"),
+            ("me", VOLVER), ("bot", "específico"),
+        ],
+    )
+    return n, archivos
+
+
+# ===========================================================================
+# 20) PREFERENCIA DE HORARIO (addendum): pregunta nueva de Fase 3, justo
+#     después de "observaciones" — texto libre guiado, sin parsear fechas
+#     estructuradas. Aquí solo el caso "sin respuesta útil" (a diferencia
+#     de "observaciones", una negación NO es válida — ver
+#     regex_validators.validar_y_normalizar); el caso feliz ya lo cubren
+#     TODOS los TC que llegan a Fase 3 vía `construir_fase3`/`generar_viaticos`.
+# ===========================================================================
+def generar_preferencia_horario(n):
+    turnos, _ = construir_navegacion("plomeria_electricidad", "13a")
+    turnos.append(("me", MUNICIPIO_NEUTRO))
+    turnos.append(("bot", "urbana"))
+    turnos.append(("me", ZONA_NEUTRA))
+    turnos += turnos_area_presupuesto_plazo()
+    turnos.append(("bot", "detalle"))
+    turnos.append(("me", "no"))
+    turnos.append(("bot", "coordinar la visita técnica"))
+    turnos.append(("me", "no sé"))  # 1er intento no útil -> repregunta, no salta todavía
+    turnos.append(("bot", "Cuéntame un par de momentos"))
+    turnos.append(("me", "no tengo idea"))  # 2do intento no útil -> salta con gracia
+    turnos.append(("bot", "seguimos con el resto"))
+    titulo = f"TC{n:02d} - Validación Fase 3: preferencia de horario sin respuesta útil se salta con gracia"
+    nombre_archivo = f"TC{n:02d}_validacion_preferencia_horario_sin_respuesta.convo.txt"
+    escribir(nombre_archivo, render(titulo, turnos))
+    return n + 1, [nombre_archivo]
+
+
 if __name__ == "__main__":
     n = 11
     todos = []
@@ -1086,6 +1272,9 @@ if __name__ == "__main__":
     n, gen = generar_volver(n); todos += gen
     n, gen = generar_boton_cotizar(n); todos += gen
     n, gen = generar_tema_sesion(n); todos += gen
+    n, gen = generar_agendar(n); todos += gen
+    n, gen = generar_seleccion_multiple(n); todos += gen
+    n, gen = generar_preferencia_horario(n); todos += gen
 
     print(f"Generados {len(todos)} archivos, próximo número libre: TC{n:02d}")
     for g in todos:

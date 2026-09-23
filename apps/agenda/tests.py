@@ -188,3 +188,24 @@ class AppointmentConfirmTests(TestCase):
         self.cita_manual.refresh_from_db()
         self.assertEqual(self.cita_manual.estado, Appointment.Estado.CANCELADA)
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_preferencia_de_horario_se_ve_destacada_en_la_edicion(self):
+        # Addendum (preferencias de horario), validación 3: el admin debe
+        # verla clara y destacada AL MOMENTO de asignar fecha/confirmar —
+        # en la misma página de edición, no en otro lado.
+        self.cita_bot.preferencia_horario_cliente = 'Lunes en la mañana o martes a las 3pm'
+        self.cita_bot.save(update_fields=['preferencia_horario_cliente'])
+
+        r = self.ct.get(f'/admin-p8/agenda/{self.cita_bot.pk}/editar/')
+        self.assertEqual(r.status_code, 200)
+        content = r.content.decode('utf-8')
+        self.assertIn('Horarios que le funcionan al cliente', content)
+        self.assertIn('Lunes en la mañana o martes a las 3pm', content)
+
+    def test_sin_preferencia_de_horario_no_muestra_el_bloque_destacado(self):
+        # Cita manual (sin ProjectInquiry de origen): el campo queda vacío
+        # y el bloque destacado simplemente no aparece — no rompe nada.
+        r = self.ct.get(f'/admin-p8/agenda/{self.cita_manual.pk}/editar/')
+        self.assertEqual(r.status_code, 200)
+        content = r.content.decode('utf-8')
+        self.assertNotIn('Horarios que le funcionan al cliente', content)

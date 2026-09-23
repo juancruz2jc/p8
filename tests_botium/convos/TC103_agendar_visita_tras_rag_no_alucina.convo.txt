@@ -1,0 +1,13 @@
+TC103 - Reproduce el incidente: tras preguntar por cubierta/techo al RAG, 'agendar una visita' entra al árbol en vez de inventar fechas
+
+#me
+qué tipos de cubierta o techo manejan
+
+#bot
+
+
+#me
+quisiera agendar una visita
+
+#bot
+tipo de proyecto

@@ -86,10 +86,11 @@ class ChatMessageView(View):
                 precio_total_solo_mano_obra=ficha.get('precio_total_solo_mano_obra'),
                 precio_total_con_materiales=ficha.get('precio_total_con_materiales'),
                 cotizacion_tras_visita=bool(ficha.get('cotizacion_tras_visita')),
+                servicios_detalle=ficha.get('servicios_detalle') or [],
                 conversacion_chatbot=session.get_history(),
                 creado_por_ip=_get_client_ip(request),
             )
-            self._crear_cita_y_notificar(request, inquiry)
+            self._crear_cita_y_notificar(request, inquiry, ficha.get('preferencia_horario') or '')
 
         return JsonResponse({
             'reply': reply,
@@ -101,7 +102,7 @@ class ChatMessageView(View):
             'options': resultado.get('options'),
         })
 
-    def _crear_cita_y_notificar(self, request, inquiry: ProjectInquiry) -> None:
+    def _crear_cita_y_notificar(self, request, inquiry: ProjectInquiry, preferencia_horario: str = '') -> None:
         """Addendum Paso 2 (vínculo Agenda <-> Solicitudes): toda
         `ProjectInquiry` que crea el chatbot genera automáticamente una
         `Appointment` vinculada, sin fecha/hora todavía (el admin la asigna
@@ -109,17 +110,28 @@ class ChatMessageView(View):
         considera agendada en firme hasta que el admin la confirme
         explícitamente desde el panel (ver AppointmentConfirmView).
 
+        `preferencia_horario`: momentos que el cliente dijo que le
+        funcionan para la visita (Fase 3, texto libre tal cual lo escribió
+        — ver conversation_manager.CAMPOS_CONTACTO) — solo contexto para
+        que el admin elija mejor la fecha real, nunca un compromiso.
+
         La notificación por correo al equipo es best-effort: si el envío
         falla (SMTP mal configurado, etc.) no debe tumbar la respuesta al
         cliente que sí completó su solicitud — se registra en el log y
         listo, la cita ya quedó creada de todas formas."""
+        # `descripcion` puede ser la unión de varios servicios (addendum:
+        # selección de múltiples servicios) — se recorta defensivamente
+        # para no exceder `Appointment.titulo` (CharField(200)), que en
+        # Postgres (producción) sí se hace respetar a nivel de base de datos.
+        titulo = f"Visita técnica — {inquiry.descripcion or inquiry.get_tipo_proyecto_display()}"
         appointment = Appointment.objects.create(
             proyecto_inquiry=inquiry,
-            titulo=f"Visita técnica — {inquiry.descripcion or inquiry.get_tipo_proyecto_display()}",
+            titulo=titulo[:200],
             ubicacion=inquiry.ubicacion_municipio or 'Por definir',
             cliente_nombre=inquiry.cliente_nombre or '',
             cliente_telefono=inquiry.cliente_telefono or '',
             cliente_email=inquiry.cliente_email or '',
+            preferencia_horario_cliente=preferencia_horario,
             notas=f"Generada automáticamente desde la solicitud #{inquiry.pk} del chatbot.",
         )
         try:

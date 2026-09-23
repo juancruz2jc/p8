@@ -1,0 +1,7 @@
+TC106 - Variante 'quisiera programar una visita técnica' también entra al árbol
+
+#me
+quisiera programar una visita técnica
+
+#bot
+tipo de proyecto

@@ -36,6 +36,16 @@ class Appointment(models.Model):
     # confirmación (ver apps/agenda/email.py) funciona igual para una cita
     # sin solicitud de origen, si el admin lo llena a mano.
     cliente_email = models.EmailField(blank=True, default='')
+    # Addendum (preferencias de horario): momentos que el cliente dijo que
+    # le funcionan para la visita, capturados TAL CUAL los escribió en
+    # Fase 3 del chatbot (texto libre, sin parsear fechas/horas
+    # estructuradas — ver conversation_manager.CAMPOS_CONTACTO). Solo
+    # contexto para que el admin elija mejor la fecha real; nunca un
+    # compromiso del sistema. Queda vacío en una cita creada a mano desde
+    # el panel (sin `proyecto_inquiry` de origen) — ver AppointmentCreateView.
+    preferencia_horario_cliente = models.TextField(
+        blank=True, default='', verbose_name='Preferencia de horario del cliente',
+    )
     notas = models.TextField(blank=True, null=True)
     # Nullable: una cita creada por el chatbot no tiene un usuario humano
     # detrás — solo las creadas a mano desde el panel (AppointmentCreateView)

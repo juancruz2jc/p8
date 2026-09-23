@@ -18,7 +18,9 @@ from unittest.mock import patch
 import pytest
 
 from apps.chatbot.engine import router as chatbot_router
-from apps.chatbot.engine.rules.conversation_manager import _es_peticion_volver
+from apps.chatbot.engine.rules.conversation_manager import (
+    SENTINEL_IR_COTIZACION, SENTINEL_SEGUIMOS, _es_peticion_volver,
+)
 
 VOLVER = "__volver__"
 
@@ -58,11 +60,21 @@ class Chat:
         return [o["value"] for o in (self.ultimo.get("options") or [])]
 
 
+def _ir_a_cotizacion(chat: Chat) -> dict:
+    """Addendum (selección de múltiples servicios): tras resolver un
+    servicio, el árbol pregunta "¿más información o seguimos?" y luego
+    "¿agregar otro servicio o ir a la cotización?" antes de Fase 3 — ver
+    conversation_manager.py. Ruta más corta para los tests de Volver que
+    solo les interesa un único servicio."""
+    chat.di(SENTINEL_SEGUIMOS)
+    return chat.di(SENTINEL_IR_COTIZACION)
+
+
 def _completar_fase3(chat: Chat, *, con_area: bool = False) -> None:
     respuestas = ["Popayán", "urbana"]
     if not con_area:
         respuestas.append("40 m2")
-    respuestas += ["2 meses", "no", "Juan Perez", "3001234567", "juan@correo.com"]
+    respuestas += ["2 meses", "no", "Lunes en la mañana", "Juan Perez", "3001234567", "juan@correo.com"]
     chat.varios(*respuestas)
 
 
@@ -111,6 +123,7 @@ class TestPresenciaDelBoton:
     def test_cada_paso_de_fase3_tiene_volver(self):
         c = Chat()
         c.varios("quiero cotizar", "plomeria_electricidad", "13a")
+        _ir_a_cotizacion(c)
         assert c.st["en_contacto"] is True
         assert VOLVER in c.valores()          # municipio (texto libre)
         c.di("Popayán")
@@ -258,21 +271,41 @@ class TestFase3YFicha:
         assert c.st["arbol_resultado"] is None
         assert c.st["datos"] == {}
 
-    def test_desde_fase3_con_area_vuelve_a_preferencia_y_descarta_area_copiada(self):
+    def test_desde_fase3_vuelve_a_agregar_servicio_y_encadenando_llega_a_preferencia(self):
+        # Addendum (selección de múltiples servicios): Volver desde la
+        # primera pregunta de Fase 3 ya NO salta directo a "preferencia_precio"
+        # — primero pasa por "agregar_servicio" y "mas_info" (el servicio
+        # recién resuelto SIGUE acumulado en esos dos pasos, ver
+        # investigación del addendum); solo un Volver adicional desde
+        # "mas_info" descarta el servicio, igual que la semántica que ya
+        # existía para área/preferencia.
         c = Chat()
         c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "30 m2", "con_materiales")
+        _ir_a_cotizacion(c)
         assert c.st["en_contacto"] is True
         assert c.st["datos"]["area_m2"] == 30
-        c.di(VOLVER)
-        assert c.st["arbol_paso"] == "preferencia_precio"
+
+        c.di(VOLVER)  # 1: primera pregunta de Fase 3 -> "agregar servicio?"
+        assert c.st["arbol_paso"] == "agregar_servicio"
         assert c.st["en_contacto"] is False
         assert c.st["datos"] == {}
+        assert len(c.st["servicios_acumulados"]) == 1  # sigue acumulado, no se descartó
+
+        c.di(VOLVER)  # 2: "más información/seguimos" del servicio recién resuelto
+        assert c.st["arbol_paso"] == "mas_info"
+        assert len(c.st["servicios_acumulados"]) == 1
+
+        c.di(VOLVER)  # 3: recién ahora se descarta el servicio, vuelve a preferencia
+        assert c.st["arbol_paso"] == "preferencia_precio"
+        assert c.st["servicios_acumulados"] == []
         assert c.st["arbol_resultado"]["preferencia_precio"] is None
         assert c.st["arbol_resultado"]["area_o_longitud"] == 30  # el área del árbol se conserva
 
     def test_dentro_de_fase3_descarta_solo_la_respuesta_a_la_que_se_vuelve(self):
         c = Chat()
-        c.varios("quiero cotizar", "plomeria_electricidad", "13a", "Cali", "rural")
+        c.varios("quiero cotizar", "plomeria_electricidad", "13a")
+        _ir_a_cotizacion(c)
+        c.varios("Cali", "rural")
         assert c.st["datos"]["aplica_viaticos"] is True
         assert c.st["indice_contacto"] == 2
         c.di(VOLVER)                               # vuelve a la zona
@@ -286,8 +319,9 @@ class TestFase3YFicha:
 
     def test_volver_desde_observaciones_descarta_urgencia(self):
         c = Chat()
-        c.varios("quiero cotizar", "plomeria_electricidad", "13a", "Popayán", "urbana", "40 m2",
-                 "2 meses", "es urgente, hay una fuga")
+        c.varios("quiero cotizar", "plomeria_electricidad", "13a")
+        _ir_a_cotizacion(c)
+        c.varios("Popayán", "urbana", "40 m2", "2 meses", "es urgente, hay una fuga")
         assert c.st["datos"]["urgencia_detectada"] != "normal"
         c.di(VOLVER)  # vuelve a observaciones
         assert "observaciones" not in c.st["datos"]
@@ -296,20 +330,33 @@ class TestFase3YFicha:
     def test_cambiar_de_servicio_tras_retroceder_desde_fase3_no_deja_datos_huerfanos(self):
         c = Chat()
         # Servicio A: por m² con área, preferencia y varias respuestas de Fase 3.
-        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "30 m2", "con_materiales",
-                 "Cali", "rural", "2 meses")
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "30 m2", "con_materiales")
+        _ir_a_cotizacion(c)
+        c.varios("Cali", "rural", "2 meses")
         assert c.st["datos"]["plazo_dias"] is not None
-        # Retrocede toda la Fase 3 y todo el árbol, hasta las categorías.
+        # Retrocede toda la Fase 3 (los campos en sí no cambiaron con el
+        # addendum de múltiples servicios) hasta salir de Fase 3.
         for _ in range(4):        # observaciones→plazo→zona→municipio→sale de Fase 3
             c.di(VOLVER)
         assert c.st["en_contacto"] is False
+        # Addendum: salir de Fase 3 ahora aterriza en "agregar_servicio" (el
+        # servicio recién resuelto sigue acumulado), no directo en
+        # "preferencia_precio" — hacen falta 2 Volver más para descartarlo.
+        assert c.st["arbol_paso"] == "agregar_servicio"
+        assert len(c.st["servicios_acumulados"]) == 1
+        c.di(VOLVER)  # agregar_servicio -> mas_info
+        assert c.st["arbol_paso"] == "mas_info"
+        c.di(VOLVER)  # mas_info -> preferencia_precio (recién ahora se descarta)
         assert c.st["arbol_paso"] == "preferencia_precio"
+        assert c.st["servicios_acumulados"] == []
+
         c.varios(VOLVER, VOLVER, VOLVER, VOLVER)  # pref→area→... hasta categorías
         assert c.st["arbol_paso"] == "categoria"
         assert c.st["arbol_resultado"] is None and c.st["datos"] == {}
 
         # Servicio B, otra categoría, por unidad y sin área en el árbol.
         c.varios("plomeria_electricidad", "13a")
+        _ir_a_cotizacion(c)
         assert c.st["en_contacto"] is True
         _completar_fase3(c, con_area=False)
 
@@ -317,9 +364,15 @@ class TestFase3YFicha:
         assert ficha is not None
         assert ficha["servicio_ids"] == ["13a"]
         assert ficha["categoria_servicio"] == "plomeria_electricidad"
-        # Nada del servicio A: ni área del árbol, ni totales, ni preferencia.
+        # Nada del servicio A: ni área del árbol, ni preferencia.
         assert ficha["area_o_longitud"] is None
-        assert ficha["precio_total_solo_mano_obra"] is None
+        # Addendum (selección de múltiples servicios): el total sumado ahora
+        # SÍ se llena para un servicio por unidad sin área — para ese caso
+        # la tarifa base YA ES el total (no hay cantidad que multiplicar),
+        # así que la suma de "totales" lo incluye tal cual (antes del
+        # addendum este campo se dejaba en None salvo que hubiera pasado
+        # por el paso de área — ver `_monto_mo`/`_monto_cm`).
+        assert ficha["precio_total_solo_mano_obra"] == {"min": 150000, "max": 250000}
         assert ficha["precio_total_con_materiales"] is None
         assert ficha["precio_con_materiales"] is None  # 13a solo tiene mano de obra
         # Los datos de Fase 3 son los de la SEGUNDA vuelta (área preguntada en Fase 3 = 40).
@@ -332,11 +385,15 @@ class TestFase3YFicha:
         c = Chat()
         # Servicio "3" (dos niveles de precio): área 30 → preferencia → Fase 3.
         c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "30 m2", "solo_mano_obra")
+        _ir_a_cotizacion(c)
         assert c.st["datos"]["area_m2"] == 30
-        c.varios(VOLVER, VOLVER, VOLVER)  # Fase 3 → preferencia → área → menú de servicios
+        # Fase 3 → agregar_servicio → mas_info → preferencia → área → menú de servicios
+        # (2 pasos más que antes del addendum de múltiples servicios).
+        c.varios(VOLVER, VOLVER, VOLVER, VOLVER, VOLVER)
         assert c.st["arbol_paso"] == "servicio" and c.st["arbol_grupo"] == "1"
         # Servicio "1" (solo mano de obra): sin pregunta de preferencia.
         c.varios("1", "10 m2")
+        _ir_a_cotizacion(c)
         assert c.st["en_contacto"] is True and c.st["datos"]["area_m2"] == 10
         _completar_fase3(c, con_area=True)
         ficha = c.ficha
@@ -368,13 +425,16 @@ class TestPersistencia:
 
     def test_estado_reconstruido_en_fase3_incluye_volver_y_botones_del_campo(self):
         c = Chat()
-        c.varios("quiero cotizar", "plomeria_electricidad", "13a", "Popayán")
+        c.varios("quiero cotizar", "plomeria_electricidad", "13a")
+        _ir_a_cotizacion(c)
+        c.di("Popayán")
         estado = chatbot_router.obtener_estado_actual(c.session)
         assert [o["value"] for o in estado["options"]] == ["urbana", "rural", VOLVER]
 
     def test_estado_reconstruido_no_muestra_botones_tras_finalizar(self):
         c = Chat()
         c.varios("quiero cotizar", "plomeria_electricidad", "13a")
+        _ir_a_cotizacion(c)
         _completar_fase3(c)
         assert c.st["finalizada"] is True
         assert chatbot_router.obtener_estado_actual(c.session)["options"] is None
@@ -388,6 +448,7 @@ class TestPersistencia:
     def test_sesion_previa_sin_historial_en_fase3_vuelve_al_menu_inicial(self):
         c = Chat()
         c.varios("quiero cotizar", "plomeria_electricidad", "13a")
+        _ir_a_cotizacion(c)
         c.st["arbol_historial"] = []               # simula una sesión creada antes de esta función
         c.di(VOLVER)
         assert c.st["en_arbol"] is True and c.st["arbol_paso"] == "categoria"

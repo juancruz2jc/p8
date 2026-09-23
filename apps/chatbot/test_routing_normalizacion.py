@@ -24,6 +24,9 @@ from unittest.mock import patch
 import pytest
 
 from apps.chatbot.engine import router as chatbot_router
+from apps.chatbot.engine.rules.conversation_manager import (
+    SENTINEL_IR_COTIZACION, SENTINEL_MAS_INFO, SENTINEL_SEGUIMOS,
+)
 from apps.chatbot.engine.router import (
     HANDOFF_IA_REGEX, OPCION_COTIZAR_DESDE_RAG, SUGERENCIA_COTIZAR_DESDE_RAG,
 )
@@ -158,6 +161,10 @@ class TestRouterHandleMessage:
             "27",  # Closets y muebles a medida (se cobra por m² -> pide área)
             "5 m2",
             "solo_mano_obra",  # tiene ambos niveles de precio -> pregunta preferencia
+            # Addendum (selección de múltiples servicios): ruta más corta
+            # tras resolver el servicio, para llegar a Fase 3 con uno solo.
+            SENTINEL_SEGUIMOS,
+            SENTINEL_IR_COTIZACION,
             "Popayán",  # ubicacion_municipio
             "urbana",  # ubicacion_zona
             # área NO se repregunta acá: ya se capturó arriba ("5 m2") para
@@ -165,6 +172,7 @@ class TestRouterHandleMessage:
             # conversation_manager._campos_contacto_efectivos.
             "2 meses",  # plazo_dias
             "no",  # observaciones
+            "Lunes en la mañana",  # preferencia_horario
             "Ana Torres",
             "3109876543",
             "ana@correo.com",
@@ -251,3 +259,52 @@ class TestSugerenciaCotizarDesdeRAG:
         r = chatbot_router.handle_message(session, r["options"][0]["value"])
         assert "Retomamos donde quedamos" in r["reply"]
         assert session.intake_state["arbol_categoria"] == "carpinteria"
+
+
+# ---------------------------------------------------------------------------
+# 6. Selección de múltiples servicios: botón "Más información" (addendum)
+# ---------------------------------------------------------------------------
+
+class TestMasInfoRouterIntegration:
+    """El botón "Más información" (ver conversation_manager._avanzar_arbol_mas_info)
+    necesita al asesor RAG para ESTE turno sin escalar la sesión a modo IA
+    — router.py es quien de verdad llama a `adapter.get_response` y pega la
+    respuesta con la pregunta "¿más información o seguimos?" repetida, todo
+    en un solo turno."""
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Incluye sellado con silicona alrededor de la base.')
+    def test_mas_informacion_llama_al_rag_y_repite_la_pregunta_sin_escalar(self, mock_ia):
+        session = FakeSession()
+        for paso in ("quiero cotizar", "plomeria_electricidad", "13a"):
+            chatbot_router.handle_message(session, paso)
+        assert session.intake_state["arbol_paso"] == "mas_info"
+
+        r = chatbot_router.handle_message(session, SENTINEL_MAS_INFO)
+        assert mock_ia.call_count == 1
+        assert r["mode"] == "intake" and session.mode == "intake"
+        assert "Incluye sellado con silicona alrededor de la base." in r["reply"]
+        assert "¿Quieres más información sobre este servicio, o seguimos?" in r["reply"]
+        # La sesión sigue exactamente en el mismo punto del árbol.
+        assert session.intake_state["arbol_paso"] == "mas_info"
+        assert session.intake_state["en_arbol"] is True
+        assert len(session.intake_state["servicios_acumulados"]) == 1
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta breve del asesor.')
+    def test_mas_informacion_repetida_no_duplica_el_servicio_acumulado(self, mock_ia):
+        session = FakeSession()
+        for paso in ("quiero cotizar", "plomeria_electricidad", "13a"):
+            chatbot_router.handle_message(session, paso)
+
+        chatbot_router.handle_message(session, SENTINEL_MAS_INFO)
+        chatbot_router.handle_message(session, SENTINEL_MAS_INFO)
+        r = chatbot_router.handle_message(session, SENTINEL_MAS_INFO)
+        assert mock_ia.call_count == 3
+        assert session.intake_state["arbol_paso"] == "mas_info"
+        assert len(session.intake_state["servicios_acumulados"]) == 1
+        assert "¿Quieres más información sobre este servicio, o seguimos?" in r["reply"]
+
+        # Y "Seguimos" después de pedir información varias veces sigue
+        # funcionando con normalidad.
+        r = chatbot_router.handle_message(session, SENTINEL_SEGUIMOS)
+        assert session.intake_state["arbol_paso"] == "agregar_servicio"
+        assert mock_ia.call_count == 3  # "Seguimos" no vuelve a llamar al RAG
