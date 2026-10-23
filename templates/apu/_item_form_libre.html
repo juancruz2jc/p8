@@ -1,21 +1,15 @@
-<form hx-post="{% url 'admin_panel:apu_item_agregar_libre' apu.pk %}" hx-target="#apu-item-libre-slot" hx-swap="innerHTML"
+<form data-autofocus hx-post="{% url 'admin_panel:apu_item_agregar_libre' apu.pk %}" hx-target="#apu-item-libre-slot" hx-swap="innerHTML"
+      aria-labelledby="apu-libre-titulo"
       class="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-start">
+  <h3 id="apu-libre-titulo" class="font-heading font-700 text-dark text-sm sm:col-span-2 lg:col-span-4">Línea libre (sin ítem del catálogo)</h3>
   {% csrf_token %}
-  <div class="lg:col-span-2">
-    {{ form.descripcion_libre }}
-    {% if form.descripcion_libre.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.descripcion_libre.errors.0 }}</p>{% endif %}
-  </div>
-  <div>{{ form.tipo_snapshot }}</div>
-  <div>
-    {{ form.cantidad }}
-    {% if form.cantidad.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.cantidad.errors.0 }}</p>{% endif %}
-  </div>
-  <div class="lg:col-span-2">
-    {{ form.precio_unitario_snapshot }}
-    {% if form.precio_unitario_snapshot.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.precio_unitario_snapshot.errors.0 }}</p>{% endif %}
-  </div>
-  <div class="flex gap-2 lg:col-span-2">
-    <button type="submit" class="btn-primary text-xs px-4 py-2 justify-center">Guardar línea</button>
-    <button type="button" hx-get="{% url 'admin_panel:apu_item_agregar_libre_cancelar' apu.pk %}" hx-target="#apu-item-libre-slot" hx-swap="innerHTML" class="btn-secondary text-xs px-4 py-2 justify-center">Cancelar</button>
+  <input type="hidden" name="servicio" value="{{ servicio }}">
+  {% include "admin_panel/_campo.html" with campo=form.descripcion_libre clase="sm:col-span-2" %}
+  {% include "admin_panel/_campo.html" with campo=form.tipo_snapshot %}
+  {% include "admin_panel/_campo.html" with campo=form.cantidad %}
+  {% include "admin_panel/_campo.html" with campo=form.precio_unitario_snapshot clase="sm:col-span-2" %}
+  <div class="flex gap-2 sm:col-span-2 lg:pt-5">
+    <button type="submit" class="btn-primary text-xs px-4 py-2.5 justify-center">Guardar línea</button>
+    <button type="button" hx-get="{% url 'admin_panel:apu_item_agregar_libre_cancelar' apu.pk %}?servicio={{ servicio|urlencode }}" hx-target="#apu-item-libre-slot" hx-swap="innerHTML" class="btn-secondary text-xs px-4 py-2.5 justify-center">Cancelar</button>
   </div>
 </form>

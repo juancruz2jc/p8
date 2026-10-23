@@ -1,0 +1,26 @@
+{% load solicitudes %}
+{% comment %}
+Cuerpo de la tabla de líneas. Si el APU tiene 2 o más servicios y hay líneas
+de varios, se agrupan con un subtítulo por servicio. `items` llega
+ordenado por servicio.
+{% endcomment %}
+<tbody id="apu-items-tbody"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% regroup items by servicio as grupos %}
+  {% for grupo in grupos %}
+    {% if agrupar and grupos|length > 1 %}
+    <tr class="bg-gray-50/80 border-b border-gray-100">
+      <th scope="rowgroup" colspan="6" class="px-4 py-2 text-left text-xs font-800 uppercase tracking-wide text-primary-dark">
+        {{ grupo.grouper|default:"Líneas sin servicio asignado" }}
+        <span class="font-600 normal-case tracking-normal text-gray-600">· {{ grupo.list|length }} línea{{ grupo.list|length|pluralize }}</span>
+      </th>
+    </tr>
+    {% endif %}
+    {% for item in grupo.list %}
+      {% include "apu/_item_row.html" with item=item %}
+    {% endfor %}
+  {% empty %}
+    <tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">
+      Sin líneas todavía. Agrégalas abajo: elige el servicio y toca un material recomendado, o búscalo en el catálogo.
+    </td></tr>
+  {% endfor %}
+</tbody>

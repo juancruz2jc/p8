@@ -4,7 +4,7 @@ from django.contrib.auth.models import Group, User
 from django.test import TestCase
 
 from apps.apu.calculo import calcular_totales
-from apps.apu.models import APU, APUCostParameter, APUItem
+from apps.apu.models import APU, APUCostParameter, APUItem, APUMedicion
 from apps.catalog.models import CatalogItem, CostParameter
 from apps.portal.models import ProjectInquiry
 
@@ -141,6 +141,16 @@ class APUDesdeSolicitudTests(TestCase):
         self.assertEqual(r.status_code, 302)
         apu = APU.objects.get(proyecto_inquiry=inquiry)
 
+        # El APU nace vacío: la referencia del chatbot se muestra aparte.
+        self.assertEqual(apu.items.count(), 0)
+        r = self.ct.get(f'/admin-p8/apu/{apu.pk}/')
+        self.assertContains(r, 'Referencia del chatbot')
+        self.assertContains(r, 'Agregar al APU')
+
+        agregar = f'/admin-p8/apu/{apu.pk}/items/agregar-sugerencia/'
+        r = self.ct.post(agregar, {'indice': '0'})
+        self.assertContains(r, 'Agregada al APU')
+        self.ct.post(agregar, {'indice': '0'})  # un segundo clic no la duplica
         self.assertEqual(apu.items.count(), 1)
         item = apu.items.first()
         self.assertIn('Cambio de cerámica sobre repello', item.descripcion_libre)
@@ -173,10 +183,31 @@ class APUDesdeSolicitudTests(TestCase):
         })
         self.assertEqual(r.status_code, 302)
         apu = APU.objects.get(proyecto_inquiry=inquiry)
+        self.assertEqual(apu.items.count(), 0)
+        self.ct.post(f'/admin-p8/apu/{apu.pk}/items/agregar-sugerencia/', {'indice': '0'})
         item = apu.items.first()
         self.assertEqual(item.precio_unitario_snapshot, Decimal('0.00'))
         self.assertEqual(item.cantidad, Decimal('1'))
         self.assertIn('completar', item.descripcion_libre)
+
+    def test_la_cantidad_sugerida_usa_lo_medido_en_la_visita(self):
+        inquiry = ProjectInquiry.objects.create(
+            cliente_nombre='Luis', descripcion='Pintura',
+            servicios_detalle=[{
+                'nombre': 'Pintura de paredes', 'unidad_cobro': 'm² (pared)', 'area_o_longitud': 30.0,
+                'precio_solo_mano_obra': {'min': 10000, 'max': 20000}, 'precio_con_materiales': None,
+            }],
+        )
+        self.ct.post(f'/admin-p8/apu/nuevo/?solicitud={inquiry.pk}', {
+            'nombre_proyecto': 'Pintura', 'cliente_nombre': 'Luis', 'cliente_telefono': '', 'solicitud': inquiry.pk,
+        })
+        apu = APU.objects.get(proyecto_inquiry=inquiry)
+        APUMedicion.objects.create(apu=apu, servicio='Pintura de paredes', tipo='superficie', valores={},
+                                   resultado=Decimal('42.50'), unidad='m2')
+        self.ct.post(f'/admin-p8/apu/{apu.pk}/items/agregar-sugerencia/', {'indice': '0'})
+        item = apu.items.get()
+        self.assertEqual(item.cantidad, Decimal('42.50'))
+        self.assertEqual(item.precio_unitario_snapshot, Decimal('15000.00'))
 
     def test_apu_sin_solicitud_de_origen_funciona_igual_que_antes(self):
         r = self.ct.post('/admin-p8/apu/nuevo/', {
@@ -232,6 +263,9 @@ class APUDesdeSolicitudTests(TestCase):
         })
         self.assertEqual(r.status_code, 302)
         apu = APU.objects.get(proyecto_inquiry=inquiry)
+        self.assertEqual(apu.items.count(), 0)
+        for indice in range(3):
+            self.ct.post(f'/admin-p8/apu/{apu.pk}/items/agregar-sugerencia/', {'indice': str(indice)})
 
         self.assertEqual(apu.items.count(), 3)
         items = list(apu.items.order_by('id'))
@@ -239,7 +273,10 @@ class APUDesdeSolicitudTests(TestCase):
         self.assertIn('Levantamiento de cerámica', items[0].descripcion_libre)
         self.assertIn('Ayudante', items[0].descripcion_libre)
         self.assertEqual(items[0].cantidad, Decimal('10.00'))
-        self.assertEqual(items[0].precio_unitario_snapshot, Decimal('115000.00'))  # medio de 80.000-150.000
+        # Tarifa POR m² (medio de 8.000-15.000) × 10 m²; el total del
+        # chatbot (80.000-150.000) ya viene multiplicado y no es precio unitario.
+        self.assertEqual(items[0].precio_unitario_snapshot, Decimal('11500.00'))
+        self.assertEqual(items[0].servicio, 'Levantamiento de cerámica')
 
         self.assertIn('Instalación de sanitario', items[1].descripcion_libre)
         self.assertEqual(items[1].cantidad, Decimal('1'))  # sin área -> 1
@@ -248,3 +285,384 @@ class APUDesdeSolicitudTests(TestCase):
         self.assertIn('Construcción mixta', items[2].descripcion_libre)
         self.assertIn('completar', items[2].descripcion_libre)  # sin precio de referencia
         self.assertEqual(items[2].precio_unitario_snapshot, Decimal('0.00'))
+
+
+class LineasEnLaTablaTests(TestCase):
+    """Agregar/eliminar líneas reemplaza el <tbody> completo (envuelto en
+    <template>, ver apu/views._render_items_tbody): antes la fila nueva
+    viajaba suelta y el navegador la mostraba como texto debajo del
+    formulario, fuera de la tabla."""
+
+    def setUp(self):
+        from apps.catalog.models import CategoriaItem
+        self.user = User.objects.create_user('u_lineas', password='pass12345')
+        self.user.groups.add(Group.objects.get(name='Trabajador'))
+        self.client.login(username='u_lineas', password='pass12345')
+        self.apu = APU.objects.create(creado_por=self.user, nombre_proyecto='Baño', cliente_nombre='Ana')
+        categoria = CategoriaItem.objects.create(nombre='Pisos')
+        self.item = CatalogItem.objects.create(
+            nombre='Porcelanato', unidad_medida='m2', tipo='material', categoria=categoria,
+            precio_base=Decimal('12000'),
+        )
+
+    def _agregar(self, cantidad):
+        return self.client.post(f'/admin-p8/apu/{self.apu.pk}/items/agregar-catalogo/',
+                                {'catalog_item': self.item.pk, 'cantidad': cantidad})
+
+    def test_la_respuesta_trae_la_tabla_completa_dentro_de_template(self):
+        r = self._agregar('12')
+        html = r.content.decode()
+        inicio = html.index('<template>')
+        self.assertLess(inicio, html.index('<tbody id="apu-items-tbody" hx-swap-oob="true">'))
+        self.assertIn('Porcelanato', html)
+        self.assertNotIn('Sin líneas todavía', html)
+
+    def test_el_mismo_item_suma_la_cantidad_en_vez_de_repetir_la_linea(self):
+        self._agregar('12')
+        self._agregar('3')
+        self.assertEqual(self.apu.items.count(), 1)
+        self.assertEqual(self.apu.items.get().cantidad, Decimal('15'))
+
+    def test_si_el_precio_del_catalogo_cambio_va_en_otra_linea(self):
+        self._agregar('12')
+        self.item.precio_base = Decimal('15000')
+        self.item.save()
+        self._agregar('3')
+        self.assertEqual(self.apu.items.count(), 2)
+
+    def test_al_borrar_la_ultima_linea_vuelve_el_mensaje_de_tabla_vacia(self):
+        self._agregar('5')
+        linea = self.apu.items.get()
+        r = self.client.post(f'/admin-p8/apu/items/{linea.pk}/eliminar/')
+        self.assertIn('Sin líneas todavía', r.content.decode())
+
+
+class ListadoAPUTests(TestCase):
+    """Búsqueda, orden y botón "Ver" (ícono de ojo) del listado de APU."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user('admin_lista_apu', password='pass12345')
+        self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
+        self.client.login(username='admin_lista_apu', password='pass12345')
+        self.bano = APU.objects.create(creado_por=self.admin, nombre_proyecto='Baño principal', cliente_nombre='Zoila')
+        self.cocina = APU.objects.create(creado_por=self.admin, nombre_proyecto='Cocina integral', cliente_nombre='Andrés')
+
+    def _proyectos(self, url):
+        return [a.nombre_proyecto for a in self.client.get(url).context['apus']]
+
+    def test_busca_por_proyecto_o_cliente(self):
+        self.assertEqual(self._proyectos('/admin-p8/apu/?q=cocina'), ['Cocina integral'])
+        self.assertEqual(self._proyectos('/admin-p8/apu/?q=zoila'), ['Baño principal'])
+
+    def test_ordena_por_proyecto_y_cliente(self):
+        self.assertEqual(self._proyectos('/admin-p8/apu/?orden=proyecto'), ['Baño principal', 'Cocina integral'])
+        self.assertEqual(self._proyectos('/admin-p8/apu/?orden=cliente'), ['Cocina integral', 'Baño principal'])
+
+    def test_cada_fila_tiene_boton_ver(self):
+        r = self.client.get('/admin-p8/apu/')
+        self.assertContains(r, 'data-lucide="eye"', count=2)
+        self.assertContains(r, f'href="/admin-p8/apu/{self.bano.pk}/"')
+
+
+class RecomendacionesTests(TestCase):
+    """apps/apu/recomendaciones.py: qué ítems del catálogo se sugieren para
+    un servicio, y por qué."""
+
+    def setUp(self):
+        from apps.catalog.models import CategoriaItem
+        self.user = User.objects.create_user('u_reco', password='x')
+        pinturas = CategoriaItem.objects.create(nombre='Pinturas')
+        pisos = CategoriaItem.objects.create(nombre='Pisos')
+
+        def crear(nombre, cat, **kw):
+            return CatalogItem.objects.create(nombre=nombre, categoria=cat, tipo='material',
+                                              unidad_medida='unidad', precio_base=Decimal('1000'), **kw)
+        self.vinilo = crear('Pinturas Viniltex tipo 1', pinturas)
+        self.rodillo = crear('Rodillo felpa 9 pulgadas', pinturas)
+        self.lija = crear('Lija de agua 150', pinturas)
+        self.porcelanato = crear('Porcelanato 60x60', pisos)
+        self.pegante = crear('Pegante para cerámica', pisos)
+        self.cinta = crear('Cinta de enmascarar', pinturas, palabras_clave='pintura, paredes')
+        self.inactivo = crear('Pintura vieja', pinturas, activo=False)
+
+    def _nombres(self, servicio, **kw):
+        from apps.apu.recomendaciones import recomendar
+        return [r.item.nombre for r in recomendar(servicio, **kw)]
+
+    def test_pintura_trae_pinturas_aunque_este_en_plural_y_sus_herramientas(self):
+        nombres = self._nombres('Pintura — 2ª mano (acumulado)')
+        self.assertIn(nombres[0], ('Pinturas Viniltex tipo 1', 'Cinta de enmascarar'))  # coincidencia directa
+        for esperado in ('Pinturas Viniltex tipo 1', 'Rodillo felpa 9 pulgadas', 'Lija de agua 150',
+                         'Cinta de enmascarar'):
+            self.assertIn(esperado, nombres)
+        self.assertNotIn('Porcelanato 60x60', nombres)
+        self.assertNotIn('Pintura vieja', nombres)  # inactivo
+
+    def test_ceramica_trae_porcelanato_y_pegante_no_pintura(self):
+        nombres = self._nombres('Cambio de cerámica sobre repello en buen estado')
+        self.assertIn('Porcelanato 60x60', nombres)
+        self.assertIn('Pegante para cerámica', nombres)
+        self.assertNotIn('Rodillo felpa 9 pulgadas', nombres)
+
+    def test_palabras_clave_del_catalogo_cuentan(self):
+        # Nada en el nombre relaciona un tapete con una fachada: solo su palabra clave.
+        from apps.catalog.models import CategoriaItem
+        varios = CategoriaItem.objects.create(nombre='Varios')
+        tapete = CatalogItem.objects.create(nombre='Tapete protector', categoria=varios,
+                                            tipo='material', unidad_medida='unidad', precio_base=Decimal('1000'))
+        self.assertNotIn('Tapete protector', self._nombres('Remodelación de fachadas'))
+        tapete.palabras_clave = 'fachada, andamio'
+        tapete.save()
+        self.assertIn('Tapete protector', self._nombres('Remodelación de fachadas'))
+
+    def test_el_historial_pesa_mas_que_las_palabras(self):
+        servicio = 'Pintura — 2ª mano (acumulado)'
+        for i in range(3):
+            apu = APU.objects.create(creado_por=self.user, nombre_proyecto=f'P{i}', cliente_nombre='C')
+            APUItem.objects.create(apu=apu, catalog_item=self.lija, cantidad=1, precio_unitario_snapshot=1000,
+                                   tipo_snapshot='material', servicio=servicio)
+        from apps.apu.recomendaciones import recomendar
+        primera = recomendar(servicio)[0]
+        self.assertEqual(primera.item, self.lija)
+        self.assertIn('Usado en 3 APU de este servicio', primera.motivos)
+
+    def test_servicio_sin_relacion_no_inventa_recomendaciones(self):
+        self.assertEqual(self._nombres('Instalación de calentador de agua'), [])
+        self.assertEqual(self._nombres(''), [])
+
+    def test_marca_los_que_ya_estan_en_el_apu(self):
+        from apps.apu.recomendaciones import recomendar
+        recs = {r.item.pk: r for r in recomendar('Pintura', ya_en_el_apu={self.rodillo.pk})}
+        self.assertTrue(recs[self.rodillo.pk].ya_en_el_apu)
+        self.assertFalse(recs[self.vinilo.pk].ya_en_el_apu)
+
+
+class SelectorPorServicioTests(TestCase):
+    """Agregar líneas paso a paso: servicio -> recomendados / buscar."""
+
+    def setUp(self):
+        from apps.catalog.models import CategoriaItem
+        self.admin = User.objects.create_user('admin_sel', password='pass12345')
+        self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
+        self.client.login(username='admin_sel', password='pass12345')
+        self.pintura = 'Pintura — 2ª mano (acumulado)'
+        self.ceramica = 'Cambio de cerámica sobre repello en buen estado'
+        inquiry = ProjectInquiry.objects.create(cliente_nombre='Ana', servicios_detalle=[
+            {'nombre': self.pintura}, {'nombre': self.ceramica},
+        ])
+        self.apu = APU.objects.create(creado_por=self.admin, proyecto_inquiry=inquiry,
+                                      nombre_proyecto='Casa Ana', cliente_nombre='Ana')
+        pinturas = CategoriaItem.objects.create(nombre='Pinturas')
+        pisos = CategoriaItem.objects.create(nombre='Pisos')
+        self.vinilo = CatalogItem.objects.create(nombre='Vinilo blanco', categoria=pinturas, tipo='material',
+                                                 unidad_medida='unidad', precio_base=Decimal('50000'))
+        self.porcelanato = CatalogItem.objects.create(nombre='Porcelanato 60x60', categoria=pisos, tipo='material',
+                                                      unidad_medida='m2', precio_base=Decimal('40000'))
+
+    def test_la_pagina_muestra_los_servicios_y_las_recomendaciones_del_primero(self):
+        r = self.client.get(f'/admin-p8/apu/{self.apu.pk}/')
+        self.assertContains(r, '¿Para qué servicio es?')
+        self.assertContains(r, 'Cambio de cerámica sobre repello')
+        self.assertEqual([x.item for x in r.context['recomendaciones']], [self.vinilo])
+
+    def test_cambiar_de_servicio_cambia_las_recomendaciones(self):
+        r = self.client.get(f'/admin-p8/apu/{self.apu.pk}/selector/', {'servicio': self.ceramica})
+        self.assertEqual([x.item for x in r.context['recomendaciones']], [self.porcelanato])
+
+    def test_buscar_por_categoria_y_texto(self):
+        url = f'/admin-p8/apu/{self.apu.pk}/selector/'
+        r = self.client.get(url, {'solo': 'resultados', 'categoria': self.porcelanato.categoria_id})
+        self.assertEqual(list(r.context['resultados']), [self.porcelanato])
+        r = self.client.get(url, {'solo': 'resultados', 'q': 'vinil'})
+        self.assertEqual(list(r.context['resultados']), [self.vinilo])
+
+    def test_la_linea_queda_en_su_servicio_y_la_tabla_se_agrupa(self):
+        url = f'/admin-p8/apu/{self.apu.pk}/items/agregar-catalogo/'
+        self.client.post(url, {'catalog_item': self.vinilo.pk, 'cantidad': '2', 'servicio': self.pintura})
+        r = self.client.post(url, {'catalog_item': self.porcelanato.pk, 'cantidad': '20', 'servicio': self.ceramica})
+        self.assertEqual(self.apu.items.get(catalog_item=self.vinilo).servicio, self.pintura)
+        self.assertEqual(self.apu.items.get(catalog_item=self.porcelanato).servicio, self.ceramica)
+        html = r.content.decode()
+        self.assertIn('scope="rowgroup"', html)  # subtítulo por servicio en la tabla
+        self.assertIn('Agregado', html)
+
+    def test_cantidad_invalida_muestra_el_error_junto_al_item(self):
+        r = self.client.post(f'/admin-p8/apu/{self.apu.pk}/items/agregar-catalogo/',
+                             {'catalog_item': self.vinilo.pk, 'cantidad': '0', 'servicio': self.pintura})
+        self.assertContains(r, 'aria-invalid="true"')
+        self.assertFalse(self.apu.items.exists())
+
+    def test_servicio_manipulado_cae_en_el_primero(self):
+        self.client.post(f'/admin-p8/apu/{self.apu.pk}/items/agregar-catalogo/',
+                         {'catalog_item': self.vinilo.pk, 'cantidad': '1', 'servicio': 'otro inventado'})
+        self.assertEqual(self.apu.items.get().servicio, self.pintura)
+
+
+class PaginacionYUnidadesTests(TestCase):
+    """Recomendados de a 4, buscador de a 6, y cantidades enteras para los
+    ítems que se cuentan por unidades."""
+
+    def setUp(self):
+        from apps.catalog.models import CategoriaItem
+        self.admin = User.objects.create_user('admin_pag', password='pass12345')
+        self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
+        self.client.login(username='admin_pag', password='pass12345')
+        self.apu = APU.objects.create(creado_por=self.admin, nombre_proyecto='Pintura de fachada',
+                                      cliente_nombre='Ana')
+        self.cat = CategoriaItem.objects.create(nombre='Pinturas')
+        self.items = [
+            CatalogItem.objects.create(nombre=f'Pintura tipo {i:02d}', categoria=self.cat, tipo='material',
+                                       unidad_medida='unidad', precio_base=Decimal('1000'))
+            for i in range(1, 11)
+        ]
+        self.malla = CatalogItem.objects.create(nombre='Malla', categoria=self.cat, tipo='material',
+                                                unidad_medida='m2', precio_base=Decimal('500'))
+        self.url = f'/admin-p8/apu/{self.apu.pk}/selector/'
+
+    def test_recomendados_de_a_4_con_paginas(self):
+        r = self.client.get(f'/admin-p8/apu/{self.apu.pk}/')
+        pagina = r.context['recomendaciones']
+        self.assertEqual(len(pagina.object_list), 4)
+        self.assertEqual(pagina.paginator.count, 11)  # todo lo de la categoría «Pinturas» coincide
+        r = self.client.get(self.url, {'solo': 'recomendados', 'pag_rec': 3})
+        self.assertEqual(len(r.context['recomendaciones'].object_list), 3)
+        self.assertContains(r, '9–11 de 11 recomendados')
+
+    def test_buscador_de_a_6_con_paginas(self):
+        r = self.client.get(self.url, {'solo': 'resultados', 'categoria': self.cat.pk})
+        self.assertEqual(len(r.context['resultados'].object_list), 6)
+        self.assertContains(r, 'Página 1 de 2 · 11 ítems')
+        r = self.client.get(self.url, {'solo': 'resultados', 'categoria': self.cat.pk, 'pag': 2})
+        self.assertEqual(len(r.context['resultados'].object_list), 5)
+        r = self.client.get(self.url, {'solo': 'resultados', 'categoria': self.cat.pk, 'pag': 'x'})
+        self.assertEqual(r.context['resultados'].number, 1)  # página inválida: la primera
+
+    def test_campo_cantidad_entero_para_unidades_y_decimal_para_m2(self):
+        r = self.client.get(self.url, {'solo': 'resultados', 'q': 'pintura tipo 01'})
+        self.assertContains(r, 'min="1" step="1"')
+        r = self.client.get(self.url, {'solo': 'resultados', 'q': 'malla'})
+        self.assertContains(r, 'min="0.01" step="0.01"')
+
+    def test_no_acepta_media_unidad(self):
+        agregar = f'/admin-p8/apu/{self.apu.pk}/items/agregar-catalogo/'
+        r = self.client.post(agregar, {'catalog_item': self.items[0].pk, 'cantidad': '2.5'})
+        self.assertContains(r, 'usa un número entero')
+        self.assertFalse(self.apu.items.exists())
+        self.client.post(agregar, {'catalog_item': self.items[0].pk, 'cantidad': '3'})
+        self.client.post(agregar, {'catalog_item': self.malla.pk, 'cantidad': '12.5'})
+        self.assertEqual(self.apu.items.count(), 2)
+
+    def test_editar_una_linea_por_unidades_tampoco_acepta_decimales(self):
+        linea = APUItem.objects.create(apu=self.apu, catalog_item=self.items[0], cantidad=2,
+                                       precio_unitario_snapshot=1000, tipo_snapshot='material')
+        r = self.client.get(f'/admin-p8/apu/items/{linea.pk}/editar/')
+        self.assertContains(r, 'step="1"')
+        r = self.client.post(f'/admin-p8/apu/items/{linea.pk}/editar/', {'cantidad': '1.5'})
+        self.assertContains(r, 'usa un número entero')
+        linea.refresh_from_db()
+        self.assertEqual(linea.cantidad, 2)
+
+
+class MedicionesCalculoTests(TestCase):
+    """apps/apu/mediciones.py: fórmulas, validación y tipo sugerido."""
+
+    def _calc(self, tipo, **datos):
+        from apps.apu.mediciones import calcular
+        return calcular(tipo, {k: str(v) for k, v in datos.items()})
+
+    def test_formulas(self):
+        self.assertEqual(self._calc('superficie', largo='4', ancho='3')[1], Decimal('12.00'))
+        self.assertEqual(self._calc('paredes', largo='14', alto='2.4', descontar='3.6')[1], Decimal('30.00'))
+        self.assertEqual(self._calc('paredes', largo='10', alto='2,5')[1], Decimal('25.00'))  # coma decimal, sin vanos
+        self.assertEqual(self._calc('lineal', longitud='18.5')[1:3], (Decimal('18.50'), 'ml'))
+        self.assertEqual(self._calc('vanos', ancho='1.2', alto='1', cantidad='3')[1], Decimal('3.60'))
+        self.assertEqual(self._calc('volumen', largo='2', ancho='1', profundidad='0.5')[1:3], (Decimal('1.00'), 'm3'))
+        self.assertEqual(self._calc('conteo', cantidad='2')[1:3], (Decimal('2.00'), 'unidad'))
+
+    def test_errores(self):
+        self.assertIn('ancho', self._calc('superficie', largo='4')[3])
+        self.assertIn('largo', self._calc('superficie', largo='abc', ancho='2')[3])
+        self.assertIn('cantidad', self._calc('vanos', ancho='1', alto='1', cantidad='1.5')[3])
+        self.assertIn('descontar', self._calc('paredes', largo='2', alto='2', descontar='9')[3])
+        errores = self._calc('libre', valor='3')[3]
+        self.assertIn('nombre', errores)
+        self.assertIn('unidad', errores)
+
+    def test_tipo_sugerido_por_servicio(self):
+        from apps.apu.mediciones import tipo_sugerido
+        self.assertEqual(tipo_sugerido('Pintura — 2ª mano', {'categoria': 'pisos_paredes_pintura', 'servicio_id': '8b'}), 'paredes')
+        self.assertEqual(tipo_sugerido('Cambio de tubería', {'categoria': 'plomeria_electricidad', 'servicio_id': '11'}), 'lineal')
+        self.assertEqual(tipo_sugerido('Inodoro', {'categoria': 'plomeria_electricidad', 'servicio_id': '13a',
+                                                   'unidad_cobro': 'unidad'}), 'conteo')
+        self.assertEqual(tipo_sugerido('Porcelanato en la sala'), 'superficie')    # escrito a mano
+        self.assertEqual(tipo_sugerido('Cimentación de la casa'), 'volumen')
+        self.assertIsNone(tipo_sugerido('Asesoría general'))
+
+
+class MedidasEnElAPUTests(TestCase):
+
+    def setUp(self):
+        from apps.catalog.models import CategoriaItem
+        self.admin = User.objects.create_user('admin_med', password='pass12345')
+        self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
+        self.client.login(username='admin_med', password='pass12345')
+        self.pintura = 'Pintura — 2ª mano (acumulado)'
+        inquiry = ProjectInquiry.objects.create(cliente_nombre='Ana', servicios_detalle=[
+            {'nombre': self.pintura, 'categoria': 'pisos_paredes_pintura', 'servicio_id': '8b',
+             'unidad_cobro': 'm²', 'area_o_longitud': 30},
+        ])
+        self.apu = APU.objects.create(creado_por=self.admin, proyecto_inquiry=inquiry,
+                                      nombre_proyecto='Casa Ana', cliente_nombre='Ana')
+        cat = CategoriaItem.objects.create(nombre='Pinturas')
+        self.vinilo = CatalogItem.objects.create(nombre='Pintura vinilo por m2', categoria=cat, tipo='material',
+                                                 unidad_medida='m2', precio_base=Decimal('3000'))
+        self.brocha = CatalogItem.objects.create(nombre='Brocha para pintura', categoria=cat, tipo='material',
+                                                 unidad_medida='unidad', precio_base=Decimal('12000'))
+        self.agregar = f'/admin-p8/apu/{self.apu.pk}/medidas/agregar/'
+
+    def test_la_pagina_propone_el_tipo_del_servicio_y_muestra_lo_que_estimo_el_cliente(self):
+        r = self.client.get(f'/admin-p8/apu/{self.apu.pk}/')
+        self.assertContains(r, 'Medidas de la visita')
+        self.assertEqual(r.context['bloques_medidas'][0]['form']['tipo'], 'paredes')
+        self.assertContains(r, 'El cliente estimó ≈ 30 m²')
+
+    def test_guardar_medidas_suma_y_rellena_la_cantidad_de_los_items_en_m2(self):
+        self.client.post(self.agregar, {'servicio': self.pintura, 'tipo': 'paredes', 'espacio': 'Habitación 1',
+                                        'largo': '14', 'alto': '2.4', 'descontar': '3.6'})
+        r = self.client.post(self.agregar, {'servicio': self.pintura, 'tipo': 'superficie', 'espacio': 'Techo sala',
+                                            'largo': '4', 'ancho': '3'})
+        self.assertEqual(self.apu.mediciones.count(), 2)
+        html = r.content.decode()
+        self.assertIn('Total medido: 42', html)
+        self.assertIn('Habitación 1', html)
+        self.assertIn('hx-swap-oob="true"', html)  # el panel "Agregar línea" se refresca
+        recs = {x.item.pk: x.item for x in r.context['recomendaciones']}
+        self.assertEqual(recs[self.vinilo.pk].cantidad_sugerida, Decimal('42.00'))  # m²: se rellena
+        self.assertIsNone(recs[self.brocha.pk].cantidad_sugerida)                  # unidad: no
+        self.assertIn('value="42.00"', html)
+
+    def test_errores_se_muestran_sin_guardar(self):
+        r = self.client.post(self.agregar, {'servicio': self.pintura, 'tipo': 'paredes', 'largo': '14'})
+        self.assertContains(r, 'Falta este dato.')
+        self.assertFalse(self.apu.mediciones.exists())
+
+    def test_cambiar_el_tipo_trae_sus_campos(self):
+        r = self.client.get(f'/admin-p8/apu/{self.apu.pk}/medidas/campos/', {'tipo': 'vanos', 'indice': 0})
+        self.assertContains(r, 'Cuántos iguales')
+        self.assertContains(r, 'id="medida-campos-0"')
+
+    def test_borrar_una_medida(self):
+        self.client.post(self.agregar, {'servicio': self.pintura, 'tipo': 'lineal', 'longitud': '5'})
+        medida = self.apu.mediciones.get()
+        self.client.post(f'/admin-p8/apu/medidas/{medida.pk}/eliminar/')
+        self.assertFalse(self.apu.mediciones.exists())
+
+    def test_apu_completo_muestra_las_medidas_sin_editarlas(self):
+        self.client.post(self.agregar, {'servicio': self.pintura, 'tipo': 'lineal', 'longitud': '5'})
+        self.apu.estado = 'completo'
+        self.apu.save()
+        r = self.client.get(f'/admin-p8/apu/{self.apu.pk}/')
+        self.assertContains(r, 'Total medido: 5')
+        self.assertNotContains(r, 'Guardar medida')
+        r = self.client.post(self.agregar, {'servicio': self.pintura, 'tipo': 'lineal', 'longitud': '5'})
+        self.assertEqual(r.status_code, 403)

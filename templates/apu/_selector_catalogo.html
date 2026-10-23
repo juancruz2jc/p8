@@ -1,0 +1,66 @@
+{% comment %}
+COMPONENTE: "Agregar línea" del APU, paso a paso (ver apps/apu/views._contexto_selector):
+  1. servicio del APU al que va la línea (si hay varios),
+  2. ítems del catálogo recomendados para ese servicio (apps/apu/recomendaciones.py),
+  3. buscar en el catálogo por categoría o nombre,
+  y como último recurso, una línea libre.
+{% endcomment %}
+<div id="apu-selector" class="space-y-5"{% if oob %} hx-swap-oob="true"{% endif %}>
+
+  <!-- 1. Servicio -->
+  {% if servicios|length > 1 %}
+  <div>
+    <p class="text-xs font-800 uppercase tracking-wide text-gray-600 mb-2"><span class="text-primary">1.</span> ¿Para qué servicio es?</p>
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Servicio del APU">
+      {% for s in servicios %}
+      <button type="button" hx-get="{% url 'admin_panel:apu_selector' apu.pk %}?servicio={{ s|urlencode }}" hx-target="#apu-selector" hx-swap="outerHTML"
+              aria-pressed="{% if s == servicio %}true{% else %}false{% endif %}"
+              class="text-left text-sm font-600 px-3.5 py-2 rounded-lg border-[1.5px] transition max-w-full {% if s == servicio %}border-transparent text-white bg-gradient-to-br from-primary-dark to-primary shadow-sm{% else %}border-gray-200 bg-white text-gray-800 hover:border-primary{% endif %}">
+        {{ s }}
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <p class="text-xs text-gray-600">Agregando líneas a <strong class="text-dark">{{ servicio }}</strong>.</p>
+  {% endif %}
+
+  <!-- 2. Recomendados -->
+  <div>
+    <p class="text-xs font-800 uppercase tracking-wide text-gray-600 mb-2 flex items-center gap-1.5">
+      <span class="text-primary">{% if servicios|length > 1 %}2.{% else %}1.{% endif %}</span>
+      <i data-lucide="sparkles" class="w-3.5 h-3.5 text-primary" aria-hidden="true"></i>
+      Recomendados para este servicio
+    </p>
+    <div id="apu-recomendados" aria-live="polite">
+      {% include "apu/_selector_recomendados.html" %}
+    </div>
+  </div>
+
+  <!-- 3. Buscar en el catálogo -->
+  {% if hay_catalogo %}
+  <div>
+    <p class="text-xs font-800 uppercase tracking-wide text-gray-600 mb-2"><span class="text-primary">{% if servicios|length > 1 %}3.{% else %}2.{% endif %}</span> Buscar en el catálogo</p>
+    <form hx-get="{% url 'admin_panel:apu_selector' apu.pk %}" hx-target="#apu-resultados" hx-swap="innerHTML"
+          hx-trigger="input changed delay:350ms from:#apu-buscar-q, submit" role="search" class="mb-3" data-busqueda-viva>
+      <input type="hidden" name="solo" value="resultados">
+      <input type="hidden" name="servicio" value="{{ servicio }}">
+      <input type="hidden" id="apu-buscar-categoria" name="categoria" value="{{ categoria }}">
+      <label for="apu-buscar-q" class="sr-only">Buscar material, mano de obra o servicio</label>
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+        <input id="apu-buscar-q" type="search" name="q" value="{{ q }}" autocomplete="off" placeholder="Buscar por nombre o palabra clave…"
+               class="w-full border border-gray-200 rounded-lg pl-10 pr-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-primary transition">
+      </div>
+    </form>
+    <div id="apu-resultados" aria-live="polite">
+      {% include "apu/_selector_resultados.html" %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Último recurso: línea libre -->
+  <div id="apu-item-libre-slot">
+    {% include "apu/_item_libre_trigger.html" %}
+  </div>
+</div>

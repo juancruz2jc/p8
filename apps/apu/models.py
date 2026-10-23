@@ -65,6 +65,10 @@ class APUItem(models.Model):
     )
     precio_unitario_snapshot = models.DecimalField(max_digits=12, decimal_places=2)
     tipo_snapshot = models.CharField(max_length=20, choices=CatalogItem.TipoItem.choices)
+    # A qué servicio del APU pertenece la línea (p. ej. "Pintura — 2ª mano"):
+    # agrupa la tabla por servicio y alimenta el historial de las
+    # recomendaciones (apps/apu/recomendaciones.py). Vacío en líneas viejas.
+    servicio = models.CharField(max_length=200, blank=True, default='')
 
     class Meta:
         ordering = ['id']
@@ -109,3 +113,25 @@ class APUCostParameter(models.Model):
 
     def __str__(self):
         return self.nombre_snapshot
+
+
+class APUMedicion(models.Model):
+    """Una medida real tomada en la visita técnica, para un servicio del APU
+    ("Habitación 1: 4 × 3 m = 12 m²"). El tipo define qué campos se piden y
+    cómo se calcula el resultado — ver apps/apu/mediciones.py."""
+
+    apu = models.ForeignKey(APU, on_delete=models.CASCADE, related_name='mediciones')
+    servicio = models.CharField(max_length=200, blank=True, default='')
+    tipo = models.CharField(max_length=20)
+    espacio = models.CharField(max_length=100, blank=True, default='', verbose_name='Espacio o elemento')
+    valores = models.JSONField(default=dict)
+    resultado = models.DecimalField(max_digits=12, decimal_places=2)
+    unidad = models.CharField(max_length=10)
+
+    class Meta:
+        ordering = ['id']
+        verbose_name = 'Medida de la visita'
+        verbose_name_plural = 'Medidas de la visita'
+
+    def __str__(self):
+        return f'{self.servicio} — {self.espacio or self.tipo}: {self.resultado} {self.unidad}'

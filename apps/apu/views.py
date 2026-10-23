@@ -1,5 +1,8 @@
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.db.models import Q
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
@@ -7,16 +10,194 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
+from apps.admin_panel.listados import BuscarOrdenarMixin
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
 from apps.admin_panel.roles import is_admin_principal
 from apps.apu.calculo import calcular_totales
 from apps.apu.forms import APUForm, APUItemCantidadForm, APUItemCatalogoForm, APUItemLibreForm
-from apps.apu.models import APU, APUCostParameter, APUItem
-from apps.catalog.models import CatalogItem, CostParameter
+from apps.apu.mediciones import TIPOS, UNIDADES, UNIDADES_LIBRE, calcular, describir, tipo_sugerido
+from apps.apu.models import APU, APUCostParameter, APUItem, APUMedicion
+from apps.apu.recomendaciones import recomendar
+from apps.apu.sugerencias import agregar_sugerencia, sugerencias_chatbot
+from apps.catalog.models import CatalogItem, CategoriaItem, CostParameter
 from apps.portal.models import ProjectInquiry
+from apps.quotations.forms import QuotationEmailForm
+from apps.quotations.models import Quotation
+from apps.quotations.services import crear_o_regenerar_cotizacion
+from apps.quotations.views import aprobar_y_enviar
+from apps.requests_mgmt.flujo import flujo_de_solicitud
 
-ITEMS_TBODY_ID = 'apu-items-tbody'
-BLOQUEADO_MSG = 'Este APU está marcado como completo — volvé a borrador para editarlo.'
+BLOQUEADO_MSG = 'Este APU está marcado como completo — vuelve a borrador para editarlo.'
+
+
+def _render_items_tbody(apu, request) -> str:
+    """El cuerpo completo de la tabla de líneas, para reemplazarlo con
+    hx-swap-oob al agregar o eliminar una línea. Va dentro de <template>: un
+    <tbody>/<tr> suelto en una respuesta HTMX se interpreta fuera de una
+    tabla y el navegador le quita las etiquetas de fila y celda (las líneas
+    nuevas aparecían como texto suelto debajo del formulario). htmx 2 saca
+    el contenido del <template> antes de hacer el swap."""
+    html = render_to_string(
+        'apu/_items_tbody.html',
+        {'items': apu.items.select_related('catalog_item').order_by('servicio', 'id'), 'apu': apu, 'oob': True,
+         'agrupar': len(servicios_del_apu(apu)) > 1},
+        request=request,
+    )
+    return f'<template>{html}</template>'
+
+
+def servicios_del_apu(apu) -> list[str]:
+    """Los "proyectos" del APU entre los que se reparten las líneas: los
+    servicios que el cliente pidió en el chatbot (uno o varios), más los
+    que ya tengan líneas; si no hay ninguno (APU a mano), el nombre del
+    proyecto. Sin repetir y en orden."""
+    nombres = []
+    inquiry = apu.proyecto_inquiry
+    if inquiry and inquiry.servicios_detalle:
+        nombres += [d.get('nombre') for d in inquiry.servicios_detalle if d.get('nombre')]
+    elif inquiry and inquiry.descripcion:
+        nombres.append(inquiry.descripcion)
+    nombres += list(apu.items.exclude(servicio='').order_by('id').values_list('servicio', flat=True))
+    if not nombres:
+        nombres.append(apu.nombre_proyecto)
+    vistos, unicos = set(), []
+    for nombre in nombres:
+        nombre = nombre[:200]
+        if nombre.lower() not in vistos:
+            vistos.add(nombre.lower())
+            unicos.append(nombre)
+    return unicos
+
+
+def _servicio_valido(apu, valor: str) -> str:
+    """El servicio pedido si es uno del APU; si no, el primero."""
+    servicios = servicios_del_apu(apu)
+    return valor if valor in servicios else servicios[0]
+
+
+# Tarjetas por página: pocas, para que el APU no se alargue a medida que
+# crece el catálogo (lo más relevante de las recomendaciones va primero).
+RECOMENDADOS_POR_PAGINA = 4
+RESULTADOS_POR_PAGINA = 6
+
+
+def _contexto_selector(apu, servicio='', categoria='', q='', pag_rec=1, pag=1, error=None, agregado=None,
+                       oob=False) -> dict:
+    """Paso a paso para agregar líneas: 1) servicio del APU, 2) ítems
+    recomendados para ese servicio, 3) búsqueda por categoría/texto."""
+    servicio = _servicio_valido(apu, servicio)
+    ya = set(apu.items.filter(servicio=servicio, catalog_item__isnull=False).values_list('catalog_item_id', flat=True))
+    categorias = list(CategoriaItem.objects.filter(activo=True, items__activo=True).distinct().order_by('nombre'))
+    categoria = categoria if categoria in {str(c.pk) for c in categorias} else ''
+    resultados = None
+    if categoria or q:
+        qs = CatalogItem.objects.filter(activo=True).select_related('categoria')
+        if categoria:
+            qs = qs.filter(categoria_id=categoria)
+        if q:
+            qs = qs.filter(Q(nombre__icontains=q) | Q(palabras_clave__icontains=q) | Q(categoria__nombre__icontains=q))
+        resultados = Paginator(qs.order_by('nombre'), RESULTADOS_POR_PAGINA).get_page(pag)
+    recomendaciones = Paginator(recomendar(servicio, ya), RECOMENDADOS_POR_PAGINA).get_page(pag_rec)
+    # Lo medido en la visita (m² o ml) pre-llena la cantidad de los ítems
+    # que se cobran en esa misma unidad.
+    medido = totales_medidos(apu, servicio)
+    for item in [r.item for r in recomendaciones] + (list(resultados) if resultados else []):
+        item.cantidad_sugerida = medido.get(item.unidad_medida) if item.unidad_medida in ('m2', 'ml') else None
+    return {
+        'apu': apu,
+        'servicios': servicios_del_apu(apu),
+        'servicio': servicio,
+        'recomendaciones': recomendaciones,
+        'categorias': categorias,
+        'categoria': categoria,
+        'q': q,
+        'resultados': resultados,
+        'pag_resultados': resultados.number if resultados else 1,
+        'ya_en_el_servicio': ya,
+        'error': error,
+        'agregado': agregado,
+        'hay_catalogo': CatalogItem.objects.filter(activo=True).exists(),
+        'oob': oob,
+    }
+
+
+# ── Medidas de la visita ────────────────────────────────────────────────
+
+def _detalle_de_servicio(apu, servicio: str) -> dict | None:
+    """El ítem de `servicios_detalle` (lo que el cliente pidió en el chatbot)
+    que corresponde a `servicio`, para sugerir el tipo de medida y mostrar
+    la estimación que dio el cliente."""
+    inquiry = apu.proyecto_inquiry
+    for detalle in (inquiry.servicios_detalle if inquiry else None) or []:
+        if (detalle.get('nombre') or '')[:200] == servicio:
+            return detalle
+    return None
+
+
+def totales_medidos(apu, servicio: str) -> dict:
+    """{unidad: total} de las medidas de un servicio ('m2' -> 42.50)."""
+    totales = {}
+    for m in apu.mediciones.filter(servicio=servicio):
+        totales[m.unidad] = totales.get(m.unidad, Decimal('0')) + m.resultado
+    return totales
+
+
+def _contexto_medidas(apu, formularios=None) -> dict:
+    """Un bloque por servicio del APU: sus medidas, el total y el formulario
+    para agregar otra (con el tipo sugerido, o el que se esté usando)."""
+    formularios = formularios or {}
+    bloques = []
+    for indice, servicio in enumerate(servicios_del_apu(apu)):
+        detalle = _detalle_de_servicio(apu, servicio)
+        mediciones = list(apu.mediciones.filter(servicio=servicio))
+        for m in mediciones:
+            m.detalle = describir(m)
+            m.unidad_legible = UNIDADES.get(m.unidad, m.unidad)
+        estimado = None
+        if detalle and detalle.get('area_o_longitud'):
+            unidad = 'ml' if (detalle.get('unidad_cobro') or '').startswith('ml') else 'm²'
+            estimado = f"{Decimal(str(detalle['area_o_longitud'])).normalize():f} {unidad}".replace('.', ',')
+        form = formularios.get(indice, {})
+        tipo = form.get('tipo') or (mediciones[-1].tipo if mediciones else None) \
+            or tipo_sugerido(servicio, detalle) or 'superficie'
+        bloques.append({
+            'indice': indice,
+            'servicio': servicio,
+            'mediciones': mediciones,
+            'totales': [(UNIDADES.get(u, u), t) for u, t in totales_medidos(apu, servicio).items()],
+            'estimado_cliente': estimado,
+            'form': {'tipo': tipo, 'definicion': TIPOS[tipo], 'datos': form.get('datos', {}),
+                     'errores': form.get('errores', {}), 'abierto': bool(form.get('errores'))},
+        })
+    return {'apu': apu, 'bloques_medidas': bloques, 'tipos_medida': [(k, v['titulo']) for k, v in TIPOS.items()],
+            'unidades_libre': [(u, UNIDADES[u]) for u in UNIDADES_LIBRE]}
+
+
+def _render_medidas(apu, request, formularios=None) -> str:
+    return render_to_string('apu/_medidas.html', _contexto_medidas(apu, formularios), request=request)
+
+
+def _render_sugerencias(apu, request, oob=False) -> str:
+    """El bloque "Referencia del chatbot" (vacío si no aplica). Va fuera de
+    banda junto a las respuestas que cambian lo que sugiere: agregar o
+    borrar una línea (se marca/desmarca "Agregada") y las medidas (cambian
+    la cantidad sugerida)."""
+    return render_to_string('apu/_sugerencias_chatbot.html', {
+        'apu': apu, 'sugerencias': sugerencias_chatbot(apu) if apu.es_editable else [], 'oob': oob,
+    }, request=request)
+
+
+def _estado_selector(datos) -> dict:
+    """Servicio, categoría, búsqueda y páginas en las que está el panel
+    "Agregar línea" (viajan en cada petición para no perder la posición)."""
+    return {
+        'servicio': datos.get('servicio', ''), 'categoria': datos.get('categoria', ''),
+        'q': datos.get('q', '').strip(), 'pag_rec': datos.get('pag_rec') or 1, 'pag': datos.get('pag') or 1,
+    }
+
+
+def _render_selector(apu, request, **estado) -> str:
+    return render_to_string('apu/_selector_catalogo.html', _contexto_selector(apu, **estado), request=request)
 
 
 def _render_totales(apu, request) -> str:
@@ -45,7 +226,7 @@ class APUAccessMixin(RoleRequiredMixin):
 # Páginas completas
 # ══════════════════════════════════════════════════════════════════════════
 
-class APUListView(PanelViewMixin, ListView):
+class APUListView(BuscarOrdenarMixin, PanelViewMixin, ListView):
     """Trabajador ve sus propios APUs; Administrador Principal ve todos —
     es solo el alcance del LISTADO. Confirmado explícitamente: cualquiera
     de los dos roles puede abrir/editar cualquier APU por URL directa, no
@@ -54,12 +235,20 @@ class APUListView(PanelViewMixin, ListView):
     template_name = 'apu/apu_list.html'
     context_object_name = 'apus'
     active_nav_key = 'apu'
+    campos_busqueda = ('nombre_proyecto', 'cliente_nombre', 'cliente_telefono', 'proyecto_inquiry__descripcion')
+    placeholder_busqueda = 'Buscar por proyecto, cliente o teléfono…'
+    ordenes = {
+        'recientes': ('Actualizados: más recientes', ('-fecha_actualizacion',)),
+        'antiguos': ('Actualizados: más antiguos', ('fecha_actualizacion',)),
+        'proyecto': ('Proyecto: A → Z', ('nombre_proyecto',)),
+        'cliente': ('Cliente: A → Z', ('cliente_nombre', '-fecha_actualizacion')),
+    }
 
     def get_queryset(self):
         qs = APU.objects.select_related('creado_por')
         if not is_admin_principal(self.request.user):
             qs = qs.filter(creado_por=self.request.user)
-        return qs
+        return self.buscar_y_ordenar(qs)
 
 
 class APUCreateView(PanelViewMixin, CreateView):
@@ -82,7 +271,7 @@ class APUCreateView(PanelViewMixin, CreateView):
     def get_initial(self):
         initial = super().get_initial()
         if self.inquiry:
-            initial['nombre_proyecto'] = self.inquiry.descripcion or ''
+            initial['nombre_proyecto'] = (self.inquiry.descripcion or '')[:200]
             initial['cliente_nombre'] = self.inquiry.cliente_nombre or ''
             initial['cliente_telefono'] = self.inquiry.cliente_telefono or ''
         return initial
@@ -96,122 +285,12 @@ class APUCreateView(PanelViewMixin, CreateView):
         form.instance.creado_por = self.request.user
         if self.inquiry:
             form.instance.proyecto_inquiry = self.inquiry
-        response = super().form_valid(form)
-        if self.inquiry:
-            _crear_item_sugerido_desde_solicitud(self.object, self.inquiry)
-        return response
+        # Nace vacío: la referencia del chatbot se muestra aparte y se agrega
+        # con un clic (ver apps/apu/sugerencias.py).
+        return super().form_valid(form)
 
     def get_success_url(self):
         return reverse('admin_panel:apu_detalle', args=[self.object.pk])
-
-
-def _crear_item_sugerido_desde_solicitud(apu: APU, inquiry: ProjectInquiry) -> None:
-    """Pre-llena el APU con lo que el árbol del chatbot ya resolvió — un
-    punto de partida EDITABLE, nunca un dato final: cada línea queda como
-    una línea libre normal, que el admin puede corregir/borrar igual que
-    cualquier otra (ver APUItemEditRowView/APUItemDeleteView).
-
-    Addendum (selección de múltiples servicios): si la solicitud tiene
-    `servicios_detalle` (una solicitud armada con el árbol nuevo, sea de
-    uno o varios servicios), crea UNA línea POR servicio ahí listado, cada
-    una con su propio precio/cantidad/roles. Si `servicios_detalle` viene
-    vacío (solicitudes de antes de este addendum, o creadas a mano), cae
-    al comportamiento anterior: una sola línea armada con los campos
-    "unitarios" de la solicitud."""
-    if inquiry.servicios_detalle:
-        for detalle in inquiry.servicios_detalle:
-            _crear_item_desde_detalle(apu, detalle)
-        return
-
-    if not inquiry.descripcion and not inquiry.roles_identificados:
-        return
-
-    descripcion = inquiry.descripcion or 'Servicio identificado por el chatbot'
-    if inquiry.roles_identificados:
-        descripcion += f" — mano de obra sugerida: {', '.join(inquiry.roles_identificados)}"
-
-    precio_sugerido = _precio_medio(inquiry.precio_solo_mano_obra)
-    if precio_sugerido is None:
-        descripcion += ' (sin precio de referencia — completar)'
-        precio_sugerido = Decimal('0.00')
-
-    cantidad = Decimal('1')
-    if inquiry.area_o_longitud:
-        cantidad = Decimal(str(inquiry.area_o_longitud)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-
-    APUItem.objects.create(
-        apu=apu,
-        descripcion_libre=descripcion[:255],
-        cantidad=cantidad,
-        precio_unitario_snapshot=precio_sugerido,
-        tipo_snapshot=CatalogItem.TipoItem.MANO_DE_OBRA,
-    )
-
-
-def _crear_item_desde_detalle(apu: APU, detalle: dict) -> None:
-    """Una línea de APU a partir de UN ítem de `ProjectInquiry.servicios_detalle`
-    — mismo criterio que la línea única legacy (`_crear_item_sugerido_desde_solicitud`),
-    aplicado por servicio: precio sugerido = punto medio del rango "elegido"
-    (respeta la preferencia de precio que haya dado el cliente para ESE
-    servicio), cantidad = su área/longitud si tenía, si no 1."""
-    nombre = detalle.get('nombre') or 'Servicio identificado por el chatbot'
-    descripcion = nombre
-    roles = detalle.get('roles') or []
-    if roles:
-        descripcion += f" — mano de obra sugerida: {', '.join(roles)}"
-
-    rango = _rango_elegido_detalle(detalle)
-    precio_sugerido = _precio_medio(rango)
-    if precio_sugerido is None:
-        descripcion += ' (sin precio de referencia — completar)'
-        precio_sugerido = Decimal('0.00')
-
-    cantidad = Decimal('1')
-    area = detalle.get('area_o_longitud')
-    if area:
-        cantidad = Decimal(str(area)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-
-    APUItem.objects.create(
-        apu=apu,
-        descripcion_libre=descripcion[:255],
-        cantidad=cantidad,
-        precio_unitario_snapshot=precio_sugerido,
-        tipo_snapshot=CatalogItem.TipoItem.MANO_DE_OBRA,
-    )
-
-
-def _rango_elegido_detalle(detalle: dict) -> dict | None:
-    """El rango de precio "elegido" de un ítem de `servicios_detalle`: si
-    tenía área/longitud usa el total ya multiplicado, si no la tarifa
-    base; prioriza el campo de la preferencia que dio el cliente para ESE
-    servicio, y si no se preguntó (un solo nivel disponible) usa el que
-    exista. Mismo criterio que `ConversationManager._rango_elegido_servicio`."""
-    if detalle.get('incluido_sin_costo'):
-        return None
-    preferencia = detalle.get('preferencia_precio')
-    if detalle.get('area_o_longitud'):
-        mo = detalle.get('precio_total_solo_mano_obra')
-        cm = detalle.get('precio_total_con_materiales')
-    else:
-        mo = detalle.get('precio_solo_mano_obra')
-        cm = detalle.get('precio_con_materiales')
-    if preferencia == 'con_materiales':
-        return cm
-    if preferencia == 'solo_mano_obra':
-        return mo
-    return mo or cm
-
-
-def _precio_medio(rango) -> Decimal | None:
-    """`rango` es el JSONField crudo de ProjectInquiry (`{"min": X, "max":
-    Y}` o None) — se sugiere el punto medio como precio unitario de
-    partida; el admin lo ajusta con el dato real de costos internos, que
-    el chatbot no conoce (esos precios son de referencia para el cliente,
-    no un análisis de costo)."""
-    if not rango or rango.get('min') is None or rango.get('max') is None:
-        return None
-    medio = (Decimal(str(rango['min'])) + Decimal(str(rango['max']))) / 2
-    return medio.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
 
 
 class APUBuildView(PanelViewMixin, TemplateView):
@@ -224,7 +303,9 @@ class APUBuildView(PanelViewMixin, TemplateView):
         apu = get_object_or_404(APU, pk=kwargs['pk'])
         marcados_ids = set(apu.parametros.values_list('cost_parameter_id', flat=True))
         ctx['apu'] = apu
-        ctx['items'] = apu.items.select_related('catalog_item').all()
+        ctx['items'] = apu.items.select_related('catalog_item').order_by('servicio', 'id')
+        # Subtítulos por servicio solo si el APU tiene varios (con uno solo, sobran).
+        ctx['agrupar'] = len(servicios_del_apu(apu)) > 1
         # Se combina acá (en vez de un filtro de template tipo `in`) para no
         # necesitar un template filter custom solo para esto.
         ctx['parametros_con_estado'] = [
@@ -232,7 +313,18 @@ class APUBuildView(PanelViewMixin, TemplateView):
             for p in CostParameter.objects.filter(activo=True)
         ]
         ctx['totales'] = calcular_totales(apu)
-        ctx['form_catalogo'] = APUItemCatalogoForm()
+        if apu.es_editable:
+            ctx.update(_contexto_selector(apu, servicio=self.request.GET.get('servicio', '')))
+        ctx.update(_contexto_medidas(apu))
+        ctx['sugerencias'] = sugerencias_chatbot(apu) if apu.es_editable else []
+        ctx['cotizacion'] = Quotation.objects.filter(apu=apu).first()
+        # "Enviar cotización" con el correo ya cargado: el de la cotización
+        # anterior (si se rechazó) o el que el cliente dejó en el chatbot.
+        correo = (ctx['cotizacion'].cliente_email if ctx['cotizacion'] else '') or (
+            apu.proyecto_inquiry.cliente_email if apu.proyecto_inquiry_id else '')
+        ctx['form_envio'] = QuotationEmailForm(initial={'cliente_email': correo})
+        # "Qué sigue": el flujo de la solicitud de origen (si viene del chatbot).
+        ctx['flujo'] = flujo_de_solicitud(apu.proyecto_inquiry_id, pagina='apu')
         return ctx
 
 
@@ -242,6 +334,46 @@ class APUMarcarCompletoView(APUAccessMixin, View):
         apu.estado = APU.Estado.COMPLETO
         apu.save(update_fields=['estado', 'fecha_actualizacion'])
         return redirect('admin_panel:apu_detalle', pk=apu.pk)
+
+
+class APUEnviarCotizacionView(APUAccessMixin, View):
+    """POST — "Enviar cotización", desde el propio APU: lo marca completo,
+    genera (o regenera, si la anterior fue rechazada) el PDF y:
+      - Administrador Principal + "Enviar al cliente": la aprueba y la envía
+        en el mismo paso. Antes eran 3 pantallas (marcar completo -> pedir
+        de nuevo el correo -> aprobar viendo otra vez los mismos totales).
+      - "Revisar el PDF primero" (admin), o un Trabajador: queda pendiente
+        de aprobación y se abre la cotización.
+    """
+
+    def post(self, request, pk):
+        apu = get_object_or_404(APU, pk=pk)
+        existente = Quotation.objects.filter(apu=apu).first()
+        if existente and existente.estado != Quotation.Estado.RECHAZADA:
+            return redirect('admin_panel:cotizacion_detalle', pk=existente.pk)
+        if not apu.items.exists():
+            messages.error(request, 'Agrega al menos una línea al presupuesto antes de enviar la cotización.')
+            return redirect('admin_panel:apu_detalle', pk=apu.pk)
+        form = QuotationEmailForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, 'Escribe un correo válido del cliente para enviarle la cotización.')
+            return redirect('admin_panel:apu_detalle', pk=apu.pk)
+
+        apu.estado = APU.Estado.COMPLETO
+        apu.save(update_fields=['estado', 'fecha_actualizacion'])
+        quotation = crear_o_regenerar_cotizacion(apu, form.cleaned_data['cliente_email'])
+
+        if request.POST.get('accion') == 'enviar' and is_admin_principal(request.user):
+            aprobar_y_enviar(request, quotation)
+        elif is_admin_principal(request.user):
+            messages.success(request, f'Cotización {quotation.numero_cotizacion} lista. Revisa el PDF y pulsa '
+                                      '«Aprobar y enviar».')
+            # Directo a la vista previa del PDF, con las acciones al lado.
+            return redirect(reverse('admin_panel:cotizacion_detalle', args=[quotation.pk]) + '#vista-previa')
+        else:
+            messages.success(request, f'Cotización {quotation.numero_cotizacion} generada y enviada a '
+                                      'aprobación: un Administrador Principal la revisa y se la manda al cliente.')
+        return redirect('admin_panel:cotizacion_detalle', pk=quotation.pk)
 
 
 class APUVolverBorradorView(APUAccessMixin, View):
@@ -265,41 +397,89 @@ class APUItemRowView(APUAccessMixin, View):
         return HttpResponse(html)
 
 
+class APUSelectorView(APUAccessMixin, View):
+    """GET — el panel "Agregar línea" para otro servicio, categoría o
+    búsqueda (lo pide htmx al tocar un servicio o una categoría, o al
+    escribir en el buscador)."""
+
+    def get(self, request, apu_pk):
+        apu = get_object_or_404(APU, pk=apu_pk)
+        if not apu.es_editable:
+            return HttpResponseForbidden(BLOQUEADO_MSG)
+        estado = _estado_selector(request.GET)
+        parcial = {
+            'resultados': 'apu/_selector_resultados.html',
+            'recomendados': 'apu/_selector_recomendados.html',
+        }.get(request.GET.get('solo'))
+        if parcial:
+            return HttpResponse(render_to_string(parcial, _contexto_selector(apu, **estado), request=request))
+        return HttpResponse(_render_selector(apu, request, **estado))
+
+
 class APUItemAddCatalogoView(APUAccessMixin, View):
-    """POST — agrega una línea desde el catálogo. El formulario de "agregar
-    desde catálogo" está siempre visible en la página (no usa el patrón
-    trigger/form/cancelar de Catálogo, es la acción principal acá) — al
-    guardar, se limpia solo y la nueva fila se inserta via hx-swap-oob."""
+    """POST — agrega un ítem del catálogo (recomendado o buscado) a un
+    servicio del APU. Responde el panel "Agregar línea" de nuevo (con el
+    mismo servicio/categoría/búsqueda y el ítem marcado como agregado) + la
+    tabla y los totales actualizados vía hx-swap-oob."""
 
     def post(self, request, apu_pk):
         apu = get_object_or_404(APU, pk=apu_pk)
         if not apu.es_editable:
             return HttpResponseForbidden(BLOQUEADO_MSG)
+        estado = _estado_selector(request.POST)
+        estado['servicio'] = _servicio_valido(apu, estado['servicio'])
 
         form = APUItemCatalogoForm(request.POST)
-        if form.is_valid():
-            catalog_item = form.cleaned_data['catalog_item']
-            item = APUItem.objects.create(
+        if not form.is_valid():
+            item_id = request.POST.get('catalog_item')
+            mensaje = form.errors.get('cantidad', form.errors.get('catalog_item', ['Revisa los datos.']))[0]
+            return HttpResponse(_render_selector(apu, request, error={'item': item_id, 'mensaje': mensaje}, **estado))
+
+        catalog_item = form.cleaned_data['catalog_item']
+        # El mismo ítem, al mismo precio y en el mismo servicio ya está en el
+        # APU: se suma la cantidad a esa línea en vez de repetirla (dos filas
+        # "Lozas de porcelanato" con 12 y 3 m² se leen peor que una con 15
+        # m²). Si el precio del catálogo cambió desde entonces, va en línea
+        # aparte para no alterar el precio ya congelado de la primera.
+        existente = apu.items.filter(
+            catalog_item=catalog_item, precio_unitario_snapshot=catalog_item.precio_base,
+            servicio=estado['servicio'],
+        ).first()
+        if existente:
+            existente.cantidad += form.cleaned_data['cantidad']
+            existente.save(update_fields=['cantidad'])
+        else:
+            APUItem.objects.create(
                 apu=apu,
                 catalog_item=catalog_item,
                 cantidad=form.cleaned_data['cantidad'],
                 precio_unitario_snapshot=catalog_item.precio_base,
                 tipo_snapshot=catalog_item.tipo,
+                servicio=estado['servicio'],
             )
-            row_html = render_to_string(
-                'apu/_item_row.html',
-                {'item': item, 'apu': apu, 'oob_target': ITEMS_TBODY_ID},
-                request=request,
-            )
-            form_html = render_to_string(
-                'apu/_item_form_catalogo.html',
-                {'form': APUItemCatalogoForm(), 'apu': apu},
-                request=request,
-            )
-            return HttpResponse(form_html + row_html + _render_totales(apu, request))
+        return HttpResponse(
+            _render_selector(apu, request, agregado=catalog_item.pk, **estado)
+            + _render_items_tbody(apu, request) + _render_totales(apu, request)
+        )
 
-        html = render_to_string('apu/_item_form_catalogo.html', {'form': form, 'apu': apu}, request=request)
-        return HttpResponse(html)
+
+class APUSugerenciaAgregarView(APUAccessMixin, View):
+    """POST — agrega al APU la línea que sugiere el chatbot para un servicio
+    (`indice` en apps/apu/sugerencias.sugerencias_chatbot). Responde el
+    bloque de sugerencias + la tabla y los totales vía hx-swap-oob."""
+
+    def post(self, request, apu_pk):
+        apu = get_object_or_404(APU, pk=apu_pk)
+        if not apu.es_editable:
+            return HttpResponseForbidden(BLOQUEADO_MSG)
+        try:
+            indice = int(request.POST.get('indice', ''))
+        except ValueError:
+            indice = -1
+        agregar_sugerencia(apu, indice)
+        return HttpResponse(
+            _render_sugerencias(apu, request) + _render_items_tbody(apu, request) + _render_totales(apu, request)
+        )
 
 
 class APUItemLibreTriggerView(APUAccessMixin, View):
@@ -307,7 +487,8 @@ class APUItemLibreTriggerView(APUAccessMixin, View):
 
     def get(self, request, apu_pk):
         apu = get_object_or_404(APU, pk=apu_pk)
-        html = render_to_string('apu/_item_libre_trigger.html', {'apu': apu}, request=request)
+        servicio = _servicio_valido(apu, request.GET.get('servicio', ''))
+        html = render_to_string('apu/_item_libre_trigger.html', {'apu': apu, 'servicio': servicio}, request=request)
         return HttpResponse(html)
 
 
@@ -334,24 +515,29 @@ class APUItemAddLibreView(APUAccessMixin, CreateView):
             return HttpResponseForbidden(BLOQUEADO_MSG)
         return super().post(request, *args, **kwargs)
 
+    def _servicio(self):
+        datos = self.request.POST if self.request.method == 'POST' else self.request.GET
+        return _servicio_valido(self.apu, datos.get('servicio', ''))
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx['apu'] = self.apu
+        ctx['servicio'] = self._servicio()
         return ctx
 
     def form_valid(self, form):
         form.instance.apu = self.apu
+        form.instance.servicio = self._servicio()
         self.object = form.save()
-        row_html = render_to_string(
-            'apu/_item_row.html',
-            {'item': self.object, 'apu': self.apu, 'oob_target': ITEMS_TBODY_ID},
-            request=self.request,
+        trigger_html = render_to_string('apu/_item_libre_trigger.html',
+                                        {'apu': self.apu, 'servicio': self._servicio()}, request=self.request)
+        return HttpResponse(
+            trigger_html + _render_items_tbody(self.apu, self.request) + _render_totales(self.apu, self.request)
         )
-        trigger_html = render_to_string('apu/_item_libre_trigger.html', {'apu': self.apu}, request=self.request)
-        return HttpResponse(trigger_html + row_html + _render_totales(self.apu, self.request))
 
     def form_invalid(self, form):
-        html = render_to_string(self.template_name, {'form': form, 'apu': self.apu}, request=self.request)
+        html = render_to_string(self.template_name, {'form': form, 'apu': self.apu, 'servicio': self._servicio()},
+                                request=self.request)
         return HttpResponse(html)
 
 
@@ -369,6 +555,11 @@ class APUItemEditRowView(APUAccessMixin, UpdateView):
 
     def get_form_class(self):
         return APUItemCantidadForm if self.object.catalog_item_id else APUItemLibreForm
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['auto_id'] = f'id_apuitem{self.object.pk}_%s'
+        return kwargs
 
     def get_template_names(self):
         if self.object.catalog_item_id:
@@ -397,9 +588,11 @@ class APUItemDeleteView(APUAccessMixin, View):
         if not apu.es_editable:
             return HttpResponseForbidden(BLOQUEADO_MSG)
         item.delete()
-        # Respuesta vacía de "contenido principal" (además de los totales,
-        # marcados oob) -> htmx swappea outerHTML vacío en la fila = la borra.
-        return HttpResponse(_render_totales(apu, request))
+        # Respuesta vacía de "contenido principal" (htmx swappea outerHTML
+        # vacío en la fila = la borra) + la tabla completa, para que al
+        # borrar la última línea vuelva a aparecer el mensaje de tabla vacía.
+        return HttpResponse(_render_items_tbody(apu, request) + _render_totales(apu, request)
+                            + _render_sugerencias(apu, request, oob=True))
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -438,3 +631,62 @@ class APUParametroToggleView(APUAccessMixin, View):
             request=request,
         )
         return HttpResponse(checkbox_html + _render_totales(apu, request))
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# Medidas de la visita (fragmentos HTMX)
+# ══════════════════════════════════════════════════════════════════════════
+
+class APUMedidaFormView(APUAccessMixin, View):
+    """GET — los campos del formulario de una medida para otro tipo (al
+    cambiar el desplegable "Tipo de medida")."""
+
+    def get(self, request, apu_pk):
+        apu = get_object_or_404(APU, pk=apu_pk)
+        tipo = request.GET.get('tipo') if request.GET.get('tipo') in TIPOS else 'superficie'
+        try:
+            indice = int(request.GET.get('indice', 0))
+        except ValueError:
+            indice = 0
+        bloque = {'indice': indice, 'form': {'tipo': tipo, 'definicion': TIPOS[tipo], 'datos': {}, 'errores': {}}}
+        return HttpResponse(render_to_string('apu/_medida_campos.html', {
+            'apu': apu, 'b': bloque, 'unidades_libre': [(u, UNIDADES[u]) for u in UNIDADES_LIBRE],
+        }, request=request))
+
+
+class APUMedidaAgregarView(APUAccessMixin, View):
+    """POST — guarda una medida y responde la sección de medidas + el panel
+    "Agregar línea" (fuera de banda), que ya rellena las cantidades con el
+    nuevo total de ese servicio."""
+
+    def post(self, request, apu_pk):
+        apu = get_object_or_404(APU, pk=apu_pk)
+        if not apu.es_editable:
+            return HttpResponseForbidden(BLOQUEADO_MSG)
+        servicio = _servicio_valido(apu, request.POST.get('servicio', ''))
+        indice = servicios_del_apu(apu).index(servicio)
+        tipo = request.POST.get('tipo') if request.POST.get('tipo') in TIPOS else 'superficie'
+        valores, resultado, unidad, errores = calcular(tipo, request.POST)
+        if errores:
+            formularios = {indice: {'tipo': tipo, 'datos': request.POST, 'errores': errores}}
+            return HttpResponse(_render_medidas(apu, request, formularios))
+        APUMedicion.objects.create(
+            apu=apu, servicio=servicio, tipo=tipo, espacio=request.POST.get('espacio', '').strip()[:100],
+            valores=valores, resultado=resultado, unidad=unidad,
+        )
+        return HttpResponse(_render_medidas(apu, request, {indice: {'tipo': tipo}})
+                            + _render_selector(apu, request, servicio=servicio, oob=True)
+                            + _render_sugerencias(apu, request, oob=True))
+
+
+class APUMedidaEliminarView(APUAccessMixin, View):
+    def post(self, request, pk):
+        medicion = get_object_or_404(APUMedicion, pk=pk)
+        apu = medicion.apu
+        if not apu.es_editable:
+            return HttpResponseForbidden(BLOQUEADO_MSG)
+        servicio = medicion.servicio
+        medicion.delete()
+        return HttpResponse(_render_medidas(apu, request)
+                            + _render_selector(apu, request, servicio=servicio, oob=True)
+                            + _render_sugerencias(apu, request, oob=True))

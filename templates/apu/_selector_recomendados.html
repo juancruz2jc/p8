@@ -1,0 +1,37 @@
+{% comment %}
+Recomendados para el servicio elegido, de a 4 por página (los más
+relevantes primero, ver apps/apu/recomendaciones.py). Al cambiar de página
+se reemplaza solo este bloque.
+{% endcomment %}
+{% if recomendaciones.object_list %}
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+  {% for r in recomendaciones %}
+    {% include "apu/_item_catalogo_card.html" with item=r.item motivos=r.motivos origen="rec" %}
+  {% endfor %}
+</div>
+{% if recomendaciones.has_other_pages %}
+<nav class="mt-3 flex items-center justify-between gap-3 text-sm" aria-label="Más recomendaciones">
+  <button type="button" {% if not recomendaciones.has_previous %}disabled{% endif %}
+          {% if recomendaciones.has_previous %}hx-get="{% url 'admin_panel:apu_selector' apu.pk %}?solo=recomendados&servicio={{ servicio|urlencode }}&categoria={{ categoria }}&q={{ q|urlencode }}&pag={{ pag_resultados }}&pag_rec={{ recomendaciones.previous_page_number }}"{% endif %}
+          hx-target="#apu-recomendados" hx-swap="innerHTML"
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 font-600 hover:border-primary hover:text-primary transition disabled:opacity-40 disabled:pointer-events-none">
+    <i data-lucide="chevron-left" class="w-4 h-4" aria-hidden="true"></i> Anteriores
+  </button>
+  <span class="text-xs text-gray-600">{{ recomendaciones.start_index }}–{{ recomendaciones.end_index }} de {{ recomendaciones.paginator.count }} recomendados</span>
+  <button type="button" {% if not recomendaciones.has_next %}disabled{% endif %}
+          {% if recomendaciones.has_next %}hx-get="{% url 'admin_panel:apu_selector' apu.pk %}?solo=recomendados&servicio={{ servicio|urlencode }}&categoria={{ categoria }}&q={{ q|urlencode }}&pag={{ pag_resultados }}&pag_rec={{ recomendaciones.next_page_number }}"{% endif %}
+          hx-target="#apu-recomendados" hx-swap="innerHTML"
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 font-600 hover:border-primary hover:text-primary transition disabled:opacity-40 disabled:pointer-events-none">
+    Más <i data-lucide="chevron-right" class="w-4 h-4" aria-hidden="true"></i>
+  </button>
+</nav>
+{% endif %}
+{% elif not hay_catalogo %}
+<p class="text-sm text-gray-600 bg-white border border-dashed border-gray-200 rounded-xl px-4 py-3">
+  El catálogo todavía está vacío. Cuando agregues materiales en el <a href="{% url 'admin_panel:catalogo' %}" class="text-primary font-600 hover:underline">Catálogo</a>, aquí aparecerán los que más le sirven a cada servicio.
+</p>
+{% else %}
+<p class="text-sm text-gray-600 bg-white border border-dashed border-gray-200 rounded-xl px-4 py-3">
+  Aún no hay recomendaciones para este servicio: búscalo abajo. Cada vez que agregues un ítem a este servicio, se recomendará en los próximos APU. También puedes ponerle <strong>palabras clave</strong> al ítem en el Catálogo (ej.: «pintura, paredes»).
+</p>
+{% endif %}

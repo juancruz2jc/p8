@@ -1,40 +1,41 @@
-<div id="apu-totales" hx-swap-oob="true" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 lg:sticky lg:top-4">
+{% load solicitudes %}
+<div id="apu-totales" hx-swap-oob="true" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
   <h2 class="font-heading font-700 text-dark mb-4">Totales</h2>
   <dl class="space-y-1.5 text-sm">
 
-    <div class="flex justify-between"><dt class="text-gray-500">Materiales</dt><dd class="text-dark">${{ totales.materiales.subtotal }}</dd></div>
+    <div class="flex justify-between gap-3"><dt class="text-gray-500">Materiales</dt><dd class="text-right whitespace-nowrap tabular-nums text-dark">{{ totales.materiales.subtotal|cop }}</dd></div>
     {% for r in totales.materiales.recargos %}
-    <div class="flex justify-between pl-3 text-xs text-gray-400">
-      <dt>{{ r.nombre }}{% if r.tipo == 'porcentaje' %} ({{ r.valor }}%){% endif %}</dt><dd>+${{ r.monto }}</dd>
+    <div class="flex justify-between gap-3 pl-3 text-xs text-gray-500">
+      <dt>{{ r.nombre }}{% if r.tipo == 'porcentaje' %} ({{ r.valor }}%){% endif %}</dt><dd class="text-right whitespace-nowrap tabular-nums">+{{ r.monto|cop }}</dd>
     </div>
     {% endfor %}
-    <div class="flex justify-between font-600 pb-1.5"><dt class="text-gray-600">Materiales c/recargo</dt><dd class="text-dark">${{ totales.materiales.con_recargo }}</dd></div>
+    <div class="flex justify-between gap-3 font-600 pb-1.5"><dt class="text-gray-600">Materiales c/recargo</dt><dd class="text-right whitespace-nowrap tabular-nums text-dark">{{ totales.materiales.con_recargo|cop }}</dd></div>
 
-    <div class="flex justify-between pt-1.5 border-t border-gray-100"><dt class="text-gray-500">Mano de obra</dt><dd class="text-dark">${{ totales.mano_obra.subtotal }}</dd></div>
+    <div class="flex justify-between gap-3 pt-1.5 border-t border-gray-100"><dt class="text-gray-500">Mano de obra</dt><dd class="text-right whitespace-nowrap tabular-nums text-dark">{{ totales.mano_obra.subtotal|cop }}</dd></div>
     {% for r in totales.mano_obra.recargos %}
-    <div class="flex justify-between pl-3 text-xs text-gray-400">
-      <dt>{{ r.nombre }}{% if r.tipo == 'porcentaje' %} ({{ r.valor }}%){% endif %}</dt><dd>+${{ r.monto }}</dd>
+    <div class="flex justify-between gap-3 pl-3 text-xs text-gray-500">
+      <dt>{{ r.nombre }}{% if r.tipo == 'porcentaje' %} ({{ r.valor }}%){% endif %}</dt><dd class="text-right whitespace-nowrap tabular-nums">+{{ r.monto|cop }}</dd>
     </div>
     {% endfor %}
-    <div class="flex justify-between font-600 pb-1.5"><dt class="text-gray-600">Mano de obra c/recargo</dt><dd class="text-dark">${{ totales.mano_obra.con_recargo }}</dd></div>
+    <div class="flex justify-between gap-3 font-600 pb-1.5"><dt class="text-gray-600">Mano de obra c/recargo</dt><dd class="text-right whitespace-nowrap tabular-nums text-dark">{{ totales.mano_obra.con_recargo|cop }}</dd></div>
 
-    <div class="flex justify-between pt-1.5 border-t border-gray-100"><dt class="text-gray-500">Servicios</dt><dd class="text-dark">${{ totales.servicios.subtotal }}</dd></div>
+    <div class="flex justify-between gap-3 pt-1.5 border-t border-gray-100"><dt class="text-gray-500">Servicios</dt><dd class="text-right whitespace-nowrap tabular-nums text-dark">{{ totales.servicios.subtotal|cop }}</dd></div>
     {% for r in totales.servicios.recargos %}
-    <div class="flex justify-between pl-3 text-xs text-gray-400">
-      <dt>{{ r.nombre }}{% if r.tipo == 'porcentaje' %} ({{ r.valor }}%){% endif %}</dt><dd>+${{ r.monto }}</dd>
+    <div class="flex justify-between gap-3 pl-3 text-xs text-gray-500">
+      <dt>{{ r.nombre }}{% if r.tipo == 'porcentaje' %} ({{ r.valor }}%){% endif %}</dt><dd class="text-right whitespace-nowrap tabular-nums">+{{ r.monto|cop }}</dd>
     </div>
     {% endfor %}
-    <div class="flex justify-between font-600"><dt class="text-gray-600">Servicios c/recargo</dt><dd class="text-dark">${{ totales.servicios.con_recargo }}</dd></div>
+    <div class="flex justify-between gap-3 font-600"><dt class="text-gray-600">Servicios c/recargo</dt><dd class="text-right whitespace-nowrap tabular-nums text-dark">{{ totales.servicios.con_recargo|cop }}</dd></div>
 
-    <div class="flex justify-between pt-3 border-t border-gray-200"><dt class="text-gray-600 font-600">Base total general</dt><dd class="text-dark font-600">${{ totales.base_total_general }}</dd></div>
+    <div class="flex justify-between gap-3 pt-3 border-t border-gray-200"><dt class="text-gray-600 font-600">Base total general</dt><dd class="text-right whitespace-nowrap tabular-nums text-dark font-600">{{ totales.base_total_general|cop }}</dd></div>
     {% for r in totales.recargos_total_general %}
-    <div class="flex justify-between pl-3 text-xs text-gray-400">
-      <dt>{{ r.nombre }}{% if r.tipo == 'porcentaje' %} ({{ r.valor }}%){% endif %}</dt><dd>+${{ r.monto }}</dd>
+    <div class="flex justify-between gap-3 pl-3 text-xs text-gray-500">
+      <dt>{{ r.nombre }}{% if r.tipo == 'porcentaje' %} ({{ r.valor }}%){% endif %}</dt><dd class="text-right whitespace-nowrap tabular-nums">+{{ r.monto|cop }}</dd>
     </div>
     {% endfor %}
   </dl>
-  <div class="flex justify-between items-center mt-4 pt-4 border-t-2 border-primary/20">
+  <div class="flex flex-wrap justify-between gap-x-3 items-center mt-4 pt-4 border-t-2 border-primary/20">
     <span class="font-heading font-700 text-dark">Total</span>
-    <span class="font-heading font-800 text-xl text-primary">${{ totales.total_final }}</span>
+    <span class="font-heading font-800 text-xl text-primary text-right tabular-nums break-words min-w-0">{{ totales.total_final|cop }}</span>
   </div>
 </div>

@@ -7,43 +7,55 @@
   <div>
     <span class="section-tag">APU</span>
     <h1 class="font-heading font-800 text-2xl text-dark mt-2">Análisis de Precios Unitarios</h1>
-    <p class="text-gray-500 text-sm mt-1">
+    <p class="text-gray-600 text-sm mt-1">
       {% if user_role == 'Administrador Principal' %}Todos los APU del equipo.{% else %}Tus APU.{% endif %}
+      Si el cliente llegó por el chatbot, crea el APU desde su <a href="{% url 'admin_panel:solicitudes' %}" class="text-primary font-600 hover:underline">solicitud</a> para precargar sus datos.
     </p>
   </div>
-  <a href="{% url 'admin_panel:apu_nuevo' %}" class="btn-primary text-sm">
+  <a href="{% url 'admin_panel:apu_nuevo' %}" class="btn-primary text-sm" title="Para un cliente del chatbot, crea el APU desde su solicitud: se precargan sus datos y servicios.">
     <i data-lucide="plus" class="w-4 h-4"></i> Nuevo APU
   </a>
 </div>
 
+{% include "admin_panel/_buscar_ordenar.html" with total=apus|length %}
+
 <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
   <table class="w-full text-sm">
     <thead>
-      <tr class="text-left text-gray-500 border-b border-gray-100">
-        <th class="px-4 py-3 font-600">Proyecto</th>
-        <th class="px-4 py-3 font-600">Cliente</th>
-        <th class="px-4 py-3 font-600">Estado</th>
-        <th class="px-4 py-3 font-600">Creado por</th>
-        <th class="px-4 py-3 font-600">Actualizado</th>
+      <tr class="text-left text-gray-600 border-b border-gray-100">
+        <th scope="col" class="px-4 py-3 font-600">Proyecto</th>
+        <th scope="col" class="px-4 py-3 font-600">Cliente</th>
+        <th scope="col" class="px-4 py-3 font-600">Estado</th>
+        <th scope="col" class="px-4 py-3 font-600">Creado por</th>
+        <th scope="col" class="px-4 py-3 font-600">Actualizado</th>
+        <th scope="col" class="px-4 py-3 font-600 text-right"><span class="sr-only">Acciones</span></th>
       </tr>
     </thead>
     <tbody>
       {% for apu in apus %}
-      <tr class="border-b border-gray-50 last:border-0 hover:bg-gray-50 cursor-pointer" onclick="window.location.href='{% url 'admin_panel:apu_detalle' apu.pk %}'">
-        <td class="px-4 py-3 text-dark">{{ apu.nombre_proyecto }}</td>
-        <td class="px-4 py-3 text-gray-500">{{ apu.cliente_nombre }}</td>
+      <tr class="border-b border-gray-50 last:border-0 hover:bg-gray-50">
+        <td class="px-4 py-3 text-dark">
+          <a href="{% url 'admin_panel:apu_detalle' apu.pk %}" class="font-600 hover:text-primary hover:underline">{{ apu.nombre_proyecto }}</a>
+          {% if apu.proyecto_inquiry_id %}<a href="{% url 'admin_panel:solicitud_detalle' apu.proyecto_inquiry_id %}" class="block text-xs text-gray-600 hover:text-primary">Solicitud #{{ apu.proyecto_inquiry_id }}</a>{% endif %}
+        </td>
+        <td class="px-4 py-3 text-gray-600">{{ apu.cliente_nombre }}</td>
         <td class="px-4 py-3">
           {% if apu.estado == 'completo' %}
           <span class="inline-block text-xs font-600 text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Completo</span>
           {% else %}
-          <span class="inline-block text-xs font-600 text-accent" style="background: rgba(240,96,0,0.10); padding: 0.125rem 0.5rem; border-radius: 9999px;">Borrador</span>
+          <span class="inline-block text-xs font-600 text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">Borrador</span>
           {% endif %}
         </td>
-        <td class="px-4 py-3 text-gray-500">{{ apu.creado_por.get_full_name|default:apu.creado_por.username }}</td>
-        <td class="px-4 py-3 text-gray-500">{{ apu.fecha_actualizacion|date:"d/m/Y H:i" }}</td>
+        <td class="px-4 py-3 text-gray-600">{{ apu.creado_por.get_full_name|default:apu.creado_por.username }}</td>
+        <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ apu.fecha_actualizacion|date:"d/m/Y H:i" }}</td>
+        <td class="px-4 py-3 text-right">
+          <a href="{% url 'admin_panel:apu_detalle' apu.pk %}" class="inline-flex items-center gap-1.5 text-xs font-700 px-3 py-2 rounded-lg border border-gray-200 text-dark hover:border-primary hover:text-primary transition" aria-label="Ver el APU {{ apu.nombre_proyecto }}" title="Ver el APU">
+            <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i> Ver
+          </a>
+        </td>
       </tr>
       {% empty %}
-      <tr><td colspan="5" class="px-4 py-6 text-center text-gray-400">No hay APU todavía.</td></tr>
+      <tr><td colspan="6" class="px-4 py-6 text-center text-gray-600">{% if q %}No hay APU que coincidan con «{{ q }}».{% else %}No hay APU todavía.{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>

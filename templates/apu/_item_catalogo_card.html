@@ -1,0 +1,44 @@
+{% load solicitudes %}
+{% comment %}
+COMPONENTE: un ítem del catálogo listo para agregar al APU (recomendado o
+encontrado en la búsqueda). Uso: include con item=... motivos=... (opcional)
+{% endcomment %}
+{% with item_id=item.pk|stringformat:"s" %}
+<form hx-post="{% url 'admin_panel:apu_item_agregar_catalogo' apu.pk %}" hx-target="#apu-selector" hx-swap="outerHTML"
+      class="rounded-xl border bg-white p-3 flex flex-col gap-2 {% if agregado == item.pk %}border-green-300 ring-2 ring-green-100{% else %}border-gray-200{% endif %}"
+      aria-label="Agregar {{ item.nombre }}">
+  {% csrf_token %}
+  <input type="hidden" name="catalog_item" value="{{ item.pk }}">
+  <input type="hidden" name="servicio" value="{{ servicio }}">
+  <input type="hidden" name="categoria" value="{{ categoria }}">
+  <input type="hidden" name="q" value="{{ q }}">
+  <input type="hidden" name="pag_rec" value="{{ recomendaciones.number }}">
+  <input type="hidden" name="pag" value="{{ pag_resultados }}">
+  <div class="flex items-start justify-between gap-2 min-w-0">
+    <div class="min-w-0">
+      <p class="font-700 text-dark text-sm leading-tight break-words">{{ item.nombre }}</p>
+      <p class="text-xs text-gray-600 mt-0.5">{{ item.categoria.nombre }} · {{ item.get_tipo_display }} · <span class="whitespace-nowrap">{{ item.precio_base|cop }} / {{ item.get_unidad_medida_display }}</span></p>
+    </div>
+    {% if agregado == item.pk %}
+    <span class="flex-shrink-0 inline-flex items-center gap-1 text-[11px] font-700 text-green-700 bg-green-50 px-2 py-0.5 rounded-full"><i data-lucide="check" class="w-3 h-3" aria-hidden="true"></i> Agregado</span>
+    {% elif item.pk in ya_en_el_servicio %}
+    <span class="flex-shrink-0 text-[11px] font-700 text-gray-600 bg-gray-100 px-2 py-0.5 rounded-full">Ya en el APU</span>
+    {% endif %}
+  </div>
+  {% if motivos %}<p class="text-[11px] text-primary-dark flex items-center gap-1"><i data-lucide="sparkles" class="w-3 h-3 flex-shrink-0" aria-hidden="true"></i> {{ motivos|join:" · " }}</p>{% endif %}
+  <div class="flex items-center gap-2">
+    <label class="sr-only" for="cant-{{ item.pk }}-{{ origen }}">Cantidad de {{ item.nombre }}</label>
+    {% comment %}Unidades y paquetes: enteros (sube de 1 en 1). m² y ml: decimales.{% endcomment %}
+    <input id="cant-{{ item.pk }}-{{ origen }}" type="number" name="cantidad" required
+           {% if item.se_cuenta_por_unidades %}min="1" step="1" inputmode="numeric" placeholder="Ej.: 3"{% else %}min="0.01" step="0.01" inputmode="decimal" placeholder="Ej.: 12,5"{% endif %} class="w-full min-w-0 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary transition"
+           {% if item.cantidad_sugerida %}value="{{ item.cantidad_sugerida|stringformat:'s' }}"{% endif %}
+           {% if error.item == item_id %}aria-invalid="true" aria-describedby="err-{{ item.pk }}-{{ origen }}"{% endif %}>
+    <span class="text-xs text-gray-600 whitespace-nowrap">{{ item.get_unidad_medida_display }}</span>
+    <button type="submit" class="btn-primary text-xs px-3 py-2 flex-shrink-0">
+      <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i> {% if item.pk in ya_en_el_servicio %}Sumar{% else %}Agregar{% endif %}
+    </button>
+  </div>
+  {% if item.cantidad_sugerida %}<p class="text-[11px] text-gray-600 -mt-1 flex items-center gap-1"><i data-lucide="ruler" class="w-3 h-3" aria-hidden="true"></i> Cantidad según las medidas de la visita</p>{% endif %}
+  {% if error.item == item_id %}<p id="err-{{ item.pk }}-{{ origen }}" class="text-xs" style="color:var(--color-error);">{{ error.mensaje }}</p>{% endif %}
+</form>
+{% endwith %}
