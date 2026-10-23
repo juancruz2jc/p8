@@ -1,4 +1,5 @@
 {% extends "admin_panel/_panel_base.html" %}
+{% load solicitudes %}
 
 {% block title %}{{ quotation.numero_cotizacion }} — Panel p8{% endblock %}
 
@@ -11,19 +12,35 @@
   <div>
     <span class="section-tag">{{ quotation.get_estado_display }}</span>
     <h1 class="font-heading font-800 text-2xl text-dark mt-2">{{ quotation.numero_cotizacion }}</h1>
-    <p class="text-gray-500 text-sm mt-1">{{ quotation.apu.nombre_proyecto }} — {{ quotation.cliente_nombre }}</p>
+    <p class="text-gray-600 text-sm mt-1">{{ quotation.apu.nombre_proyecto }} — {{ quotation.cliente_nombre }}</p>
+    <p class="text-sm mt-1 flex flex-wrap gap-x-4">
+      <a href="{% url 'admin_panel:apu_detalle' quotation.apu_id %}" class="text-primary font-600 hover:underline">Ver APU</a>
+      {% if quotation.apu.proyecto_inquiry_id %}<a href="{% url 'admin_panel:solicitud_detalle' quotation.apu.proyecto_inquiry_id %}" class="text-primary font-600 hover:underline">Ver solicitud #{{ quotation.apu.proyecto_inquiry_id }}</a>{% endif %}
+    </p>
   </div>
-  <div class="flex flex-wrap gap-2">
-    <a href="{{ quotation.pdf_file.url }}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-sm">
-      <i data-lucide="download" class="w-4 h-4"></i> Ver PDF
-    </a>
-    {% if whatsapp_url %}
-    <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="text-sm inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-white font-heading font-700" style="background:#25D366;">
-      <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
-    </a>
-    {% endif %}
-  </div>
+  <!-- Descargar va aparte: es para guardar el archivo, no para mandarlo. Los
+       envíos (correo y WhatsApp) están juntos en «Enviar al cliente». -->
+  <a href="{% url 'admin_panel:cotizacion_pdf' quotation.pk %}?descargar=1" class="btn-secondary text-sm self-start">
+    <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i> Descargar PDF
+  </a>
 </div>
+
+{% if flujo %}
+{% include "requests_mgmt/_flujo.html" %}
+{% elif quotation.estado == 'pendiente_aprobacion' or quotation.estado == 'aprobada' %}
+<!-- Cotización de un APU creado a mano: misma guía de "qué sigue". -->
+<div class="mb-6 rounded-xl px-4 py-4" style="background:#FFF7ED; border:1px solid #FED7AA;">
+  <p class="text-xs font-700 uppercase tracking-wide" style="color:#9A3412;">Siguiente paso</p>
+  {% if quotation.estado == 'aprobada' %}
+  <p class="font-700 text-dark">Reenviar el correo</p>
+  <p class="text-sm text-gray-700">La cotización ya está aprobada, pero el correo al cliente no salió. Pulsa «Reenviar por correo» (en «Enviar al cliente»).</p>
+  {% else %}
+  <p class="font-700 text-dark">Revisar el PDF y enviarlo</p>
+  <p class="text-sm text-gray-700">Revisa la vista previa del PDF y pulsa «Aprobar y enviar». Si algo no cuadra, «Volver a editar el APU».</p>
+  {% endif %}
+  {% if not can_write %}<p class="text-xs text-gray-600 mt-1">Solo un Administrador Principal puede aprobar y enviar cotizaciones: avísale que esta está lista.</p>{% endif %}
+</div>
+{% endif %}
 
 {% if quotation.ultimo_error_envio %}
 <div class="mb-6 px-4 py-3 rounded-lg text-sm" style="background: rgba(220,38,38,0.08); color: var(--color-error); border: 1px solid rgba(220,38,38,0.2);">
@@ -33,87 +50,136 @@
 
 {% if quotation.comentarios_admin and quotation.estado == 'rechazada' %}
 <div class="mb-6 px-4 py-3 rounded-lg text-sm" style="background: rgba(220,38,38,0.06); color:#374151; border: 1px solid rgba(220,38,38,0.15);">
-  <strong>Motivo del rechazo:</strong> {{ quotation.comentarios_admin }}
+  <strong>Motivo:</strong> {{ quotation.comentarios_admin }}
 </div>
 {% endif %}
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-  <div class="lg:col-span-2 space-y-6">
+  <div class="lg:col-span-2 space-y-6 min-w-0">
+
+    <!-- COMPONENTE: visor del PDF. Pendiente de aprobación se abre solo (es
+         lo que hay que revisar antes de enviar, sin pasar por otro botón);
+         en los demás estados queda plegado para consultarlo. -->
+    <section id="vista-previa" aria-labelledby="vista-previa-titulo" class="bg-white rounded-2xl border {% if quotation.estado == 'pendiente_aprobacion' %}border-primary/30{% else %}border-gray-100{% endif %} shadow-sm scroll-mt-32">
+      <details class="group" {% if quotation.estado == 'pendiente_aprobacion' %}open{% endif %}>
+        <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between gap-3 px-5 sm:px-6 py-4">
+          <span>
+            <span id="vista-previa-titulo" class="block font-heading font-700 text-dark">{% if quotation.estado == 'pendiente_aprobacion' %}Vista previa: así la va a recibir el cliente{% else %}Ver el PDF de la cotización{% endif %}</span>
+            <span class="block text-xs text-gray-600">{{ quotation.numero_cotizacion }} · {{ totales.total_final|cop }}</span>
+          </span>
+          <i data-lucide="chevron-down" class="w-5 h-5 text-gray-500 transition group-open:rotate-180" aria-hidden="true"></i>
+        </summary>
+        <div class="px-2 sm:px-4 pb-4">
+          <iframe src="{% url 'admin_panel:cotizacion_pdf' quotation.pk %}#view=FitH" title="PDF de la cotización {{ quotation.numero_cotizacion }}"
+                  class="w-full h-[70vh] min-h-[420px] rounded-lg border border-gray-100 bg-gray-50"></iframe>
+          <p class="mt-2 px-2 text-xs text-gray-600">¿No se ve? Algunos celulares no muestran el PDF aquí: <a href="{% url 'admin_panel:cotizacion_pdf' quotation.pk %}" target="_blank" rel="noopener noreferrer" class="text-primary font-600 hover:underline">ábrelo en otra pestaña</a>.</p>
+        </div>
+      </details>
+    </section>
 
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
       <h2 class="font-heading font-700 text-dark mb-4">Datos de la cotización</h2>
       <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-        <div><dt class="text-gray-400">Cliente</dt><dd class="text-dark">{{ quotation.cliente_nombre }}</dd></div>
-        <div><dt class="text-gray-400">Correo</dt><dd class="text-dark">{{ quotation.cliente_email }}</dd></div>
-        {% if quotation.cliente_telefono %}<div><dt class="text-gray-400">Teléfono</dt><dd class="text-dark">{{ quotation.cliente_telefono }}</dd></div>{% endif %}
-        <div><dt class="text-gray-400">Proyecto</dt><dd class="text-dark">{{ quotation.apu.nombre_proyecto }}</dd></div>
-        <div><dt class="text-gray-400">Creada</dt><dd class="text-dark">{{ quotation.fecha_creacion|date:"d/m/Y H:i" }}</dd></div>
-        {% if quotation.fecha_aprobacion %}<div><dt class="text-gray-400">Aprobada</dt><dd class="text-dark">{{ quotation.fecha_aprobacion|date:"d/m/Y H:i" }} — {{ quotation.aprobada_por.get_full_name|default:quotation.aprobada_por.username }}</dd></div>{% endif %}
-        {% if quotation.fecha_envio_cliente %}<div><dt class="text-gray-400">Enviada</dt><dd class="text-dark">{{ quotation.fecha_envio_cliente|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+        <div><dt class="text-gray-600">Cliente</dt><dd class="text-dark">{{ quotation.cliente_nombre }}</dd></div>
+        <div><dt class="text-gray-600">Correo</dt><dd class="text-dark break-all">{{ quotation.cliente_email }}</dd></div>
+        {% if quotation.cliente_telefono %}<div><dt class="text-gray-600">Teléfono</dt><dd class="text-dark">{{ quotation.cliente_telefono }}</dd></div>{% endif %}
+        <div><dt class="text-gray-600">Proyecto</dt><dd class="text-dark">{{ quotation.apu.nombre_proyecto }}</dd></div>
+        <div><dt class="text-gray-600">Creada</dt><dd class="text-dark">{{ quotation.fecha_creacion|date:"d/m/Y H:i" }}</dd></div>
+        {% if quotation.fecha_aprobacion %}<div><dt class="text-gray-600">Aprobada</dt><dd class="text-dark">{{ quotation.fecha_aprobacion|date:"d/m/Y H:i" }} — {{ quotation.aprobada_por.get_full_name|default:quotation.aprobada_por.username }}</dd></div>{% endif %}
+        {% if quotation.fecha_envio_cliente %}<div><dt class="text-gray-600">Enviada</dt><dd class="text-dark">{{ quotation.fecha_envio_cliente|date:"d/m/Y H:i" }}</dd></div>{% endif %}
       </dl>
     </div>
-
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-      <h2 class="font-heading font-700 text-dark mb-4">Totales</h2>
-      <dl class="space-y-1.5 text-sm">
-        <div class="flex justify-between"><dt class="text-gray-500">Materiales</dt><dd class="text-dark">${{ totales.materiales.con_recargo }}</dd></div>
-        <div class="flex justify-between"><dt class="text-gray-500">Mano de obra</dt><dd class="text-dark">${{ totales.mano_obra.con_recargo }}</dd></div>
-        <div class="flex justify-between"><dt class="text-gray-500">Servicios</dt><dd class="text-dark">${{ totales.servicios.con_recargo }}</dd></div>
-      </dl>
-      <div class="flex justify-between items-center mt-4 pt-4 border-t-2 border-primary/20">
-        <span class="font-heading font-700 text-dark">Total</span>
-        <span class="font-heading font-800 text-xl text-primary">${{ totales.total_final }}</span>
-      </div>
-    </div>
-
   </div>
 
-  <div class="lg:col-span-1">
-    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 lg:sticky lg:top-4">
-      <h2 class="font-heading font-700 text-dark mb-4">Acciones</h2>
+  <!-- Acciones junto al PDF (fijas al hacer scroll en pantallas anchas). -->
+  <div class="lg:col-span-1 min-w-0 -order-1 lg:order-none">
+    <div class="space-y-6 lg:sticky lg:top-28">
 
-      {% if not can_write %}
-      <p class="text-gray-400 text-sm">Solo un Administrador Principal puede aprobar, rechazar o reenviar esta cotización.</p>
-      {% else %}
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
         {% if quotation.estado == 'pendiente_aprobacion' %}
-        <form method="post" action="{% url 'admin_panel:cotizacion_aprobar' quotation.pk %}" class="mb-5">
-          {% csrf_token %}
-          <button type="submit" class="btn-primary w-full justify-center text-sm">
-            <i data-lucide="check-circle" class="w-4 h-4"></i> Aprobar y enviar
-          </button>
-        </form>
+        <h2 class="font-heading font-700 text-dark mb-1">¿Todo bien en el PDF?</h2>
+        <p class="text-xs text-gray-600 mb-4">{% if can_write %}Si está correcto, apruébala: le llega al correo {{ quotation.cliente_email }}.{% else %}Solo un Administrador Principal puede aprobarla y enviarla: avísale que está lista.{% endif %} Si algo no cuadra, vuelve a editar el APU.</p>
+        <div class="space-y-2">
+          {% if can_write %}
+          <form method="post" action="{% url 'admin_panel:cotizacion_aprobar' quotation.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-primary w-full justify-center text-sm">
+              <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i> Aprobar y enviar
+            </button>
+          </form>
+          {% endif %}
+          <form method="post" action="{% url 'admin_panel:cotizacion_volver_editar' quotation.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-secondary w-full justify-center text-sm">
+              <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i> Volver a editar el APU
+            </button>
+          </form>
+        </div>
 
-        <form method="post" action="{% url 'admin_panel:cotizacion_rechazar' quotation.pk %}" class="space-y-2 pt-5 border-t border-gray-100">
-          {% csrf_token %}
-          <label class="block text-xs font-600 text-gray-700">{{ reject_form.comentario.label }}</label>
-          {{ reject_form.comentario }}
-          {% if reject_form.comentario.errors %}<p class="text-xs" style="color:var(--color-error);">{{ reject_form.comentario.errors.0 }}</p>{% endif %}
-          <button type="submit" class="w-full justify-center text-sm inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-heading font-700 transition" style="background:white; color:var(--color-error); border:2px solid var(--color-error);">
-            <i data-lucide="x-circle" class="w-4 h-4"></i> Rechazar
-          </button>
-        </form>
+        {% if can_write %}
+        <!-- Rechazar con comentario: para la cotización que preparó otra
+             persona (un Trabajador) y que ella misma debe corregir. -->
+        <details class="mt-5 pt-4 border-t border-gray-100" {% if reject_form.comentario.errors %}open{% endif %}>
+          <summary class="cursor-pointer text-xs font-600 text-gray-600 hover:text-primary">Rechazar con un comentario para quien la preparó</summary>
+          <form method="post" action="{% url 'admin_panel:cotizacion_rechazar' quotation.pk %}" class="space-y-2 mt-3">
+            {% csrf_token %}
+            <label for="{{ reject_form.comentario.id_for_label }}" class="block text-xs font-600 text-gray-700">{{ reject_form.comentario.label }}</label>
+            {{ reject_form.comentario }}
+            {% if reject_form.comentario.errors %}<p class="text-xs" style="color:var(--color-error);">{{ reject_form.comentario.errors.0 }}</p>{% endif %}
+            <button type="submit" class="w-full justify-center text-sm inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-heading font-700 transition" style="background:white; color:var(--color-error); border:2px solid var(--color-error);">
+              <i data-lucide="x-circle" class="w-4 h-4" aria-hidden="true"></i> Rechazar
+            </button>
+          </form>
+        </details>
+        {% endif %}
 
-        {% elif quotation.estado == 'aprobada' %}
-        <form method="post" action="{% url 'admin_panel:cotizacion_reenviar' quotation.pk %}">
-          {% csrf_token %}
-          <button type="submit" class="btn-primary w-full justify-center text-sm">
-            <i data-lucide="send" class="w-4 h-4"></i> Reenviar correo
-          </button>
-        </form>
-
-        {% elif quotation.estado == 'enviada' %}
-        <p class="text-sm flex items-center gap-2 mb-3" style="color:#15803D;"><i data-lucide="check-circle" class="w-4 h-4"></i> Enviada al cliente.</p>
-        <form method="post" action="{% url 'admin_panel:cotizacion_reenviar' quotation.pk %}">
-          {% csrf_token %}
-          <button type="submit" class="btn-secondary w-full justify-center text-sm">
-            <i data-lucide="send" class="w-4 h-4"></i> Reenviar correo
-          </button>
-        </form>
+        {% elif quotation.estado == 'aprobada' or quotation.estado == 'enviada' %}
+        <!-- COMPONENTE: enviar al cliente. Correo y WhatsApp juntos: son las
+             dos formas de hacerle llegar la misma cotización. -->
+        <h2 class="font-heading font-700 text-dark mb-1">Enviar al cliente</h2>
+        {% if quotation.estado == 'enviada' %}
+        <p class="text-sm flex items-center gap-2 mb-1" style="color:#15803D;"><i data-lucide="check-circle" class="w-4 h-4" aria-hidden="true"></i> Ya se le envió por correo.</p>
+        <p class="text-xs text-gray-600 mb-4">Si no le llegó, reenvíasela por correo o mándale el enlace del PDF por WhatsApp.</p>
+        {% else %}
+        <p class="text-xs text-gray-600 mb-4">Está aprobada, pero el correo no salió. Reenvíalo, o mándale el enlace del PDF por WhatsApp.</p>
+        {% endif %}
+        <div class="space-y-2">
+          {% if can_write %}
+          <form method="post" action="{% url 'admin_panel:cotizacion_reenviar' quotation.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="{% if quotation.estado == 'aprobada' %}btn-primary{% else %}btn-secondary{% endif %} w-full justify-center text-sm">
+              <i data-lucide="mail" class="w-4 h-4" aria-hidden="true"></i> Reenviar por correo
+            </button>
+          </form>
+          {% endif %}
+          {% if whatsapp_url %}
+          <a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="w-full justify-center text-sm inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-white font-heading font-700" style="background:#128C4A;">
+            <i data-lucide="message-circle" class="w-4 h-4" aria-hidden="true"></i> Enviar por WhatsApp<span class="sr-only"> (abre en otra pestaña)</span>
+          </a>
+          {% endif %}
+        </div>
+        {% if not can_write %}<p class="text-xs text-gray-600 mt-3">Solo un Administrador Principal puede reenviar el correo.</p>{% endif %}
+        {% if not whatsapp_url %}<p class="text-xs text-gray-600 mt-3">Para enviarla por WhatsApp hace falta un celular válido del cliente en el APU.</p>{% endif %}
 
         {% elif quotation.estado == 'rechazada' %}
-        <p class="text-gray-500 text-sm">Cotización rechazada — el APU volvió a borrador. Corregilo y generá la cotización de nuevo desde <a href="{% url 'admin_panel:cotizaciones_nueva' %}" class="text-primary hover:underline">Nueva cotización</a>.</p>
+        <h2 class="font-heading font-700 text-dark mb-1">El APU volvió a borrador</h2>
+        <p class="text-gray-600 text-sm">Corrígelo y usa «Enviar cotización» en el APU: se genera de nuevo con el mismo número.</p>
+        <a href="{% url 'admin_panel:apu_detalle' quotation.apu_id %}" class="btn-primary w-full justify-center text-sm mt-4"><i data-lucide="calculator" class="w-4 h-4" aria-hidden="true"></i> Ir al APU</a>
         {% endif %}
-      {% endif %}
+      </div>
+
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <h2 class="font-heading font-700 text-dark mb-4">Totales</h2>
+        <dl class="space-y-1.5 text-sm">
+          <div class="flex justify-between"><dt class="text-gray-500">Materiales</dt><dd class="text-dark">{{ totales.materiales.con_recargo|cop }}</dd></div>
+          <div class="flex justify-between"><dt class="text-gray-500">Mano de obra</dt><dd class="text-dark">{{ totales.mano_obra.con_recargo|cop }}</dd></div>
+          <div class="flex justify-between"><dt class="text-gray-500">Servicios</dt><dd class="text-dark">{{ totales.servicios.con_recargo|cop }}</dd></div>
+        </dl>
+        <div class="flex justify-between items-center mt-4 pt-4 border-t-2 border-primary/20">
+          <span class="font-heading font-700 text-dark">Total</span>
+          <span class="font-heading font-800 text-xl text-primary">{{ totales.total_final|cop }}</span>
+        </div>
+      </div>
     </div>
   </div>
 </div>

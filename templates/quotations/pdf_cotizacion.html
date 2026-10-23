@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load solicitudes %}<!DOCTYPE html>
 <html lang="es-CO">
 <head>
 <meta charset="utf-8">
@@ -11,32 +11,34 @@
   */
   @page { size: A4; margin: 2cm 1.8cm; }
   * { box-sizing: border-box; }
-  body { font-family: 'Helvetica', 'Arial', sans-serif; color: #1A1A1A; font-size: 11px; line-height: 1.5; margin: 0; }
+  body { font-family: 'Helvetica', 'Arial', sans-serif; color: #1A1A1A; font-size: 13px; line-height: 1.5; margin: 0; }
 
   .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #D42200; padding-bottom: 12px; margin-bottom: 20px; }
-  .header img { height: 46px; }
-  .header .empresa { text-align: right; font-size: 9px; color: #6B7280; line-height: 1.6; }
+  .header img { height: 52px; }
+  .header .empresa { text-align: right; font-size: 11px; color: #6B7280; line-height: 1.6; }
 
-  h1 { font-size: 18px; color: #1A1A1A; margin: 0 0 6px; }
-  .badge { display: inline-block; background: #D42200; color: white; padding: 3px 10px; border-radius: 3px; font-weight: bold; font-size: 10px; }
+  h1 { font-size: 22px; color: #1A1A1A; margin: 0 0 6px; }
+  .badge { display: inline-block; background: #D42200; color: white; padding: 3px 10px; border-radius: 3px; font-weight: bold; font-size: 11.5px; }
 
-  .meta { display: flex; justify-content: space-between; margin: 16px 0 22px; font-size: 10px; color: #374151; }
+  .meta { display: flex; justify-content: space-between; margin: 16px 0 22px; font-size: 12px; color: #374151; }
   .meta strong { color: #1A1A1A; }
 
   table.items { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-  table.items th { background: #1A1A1A; color: white; text-align: left; padding: 6px 8px; font-size: 9.5px; }
-  table.items td { padding: 6px 8px; border-bottom: 1px solid #E5E7EB; font-size: 9.5px; }
+  table.items th { background: #1A1A1A; color: white; text-align: left; padding: 7px 8px; font-size: 11.5px; }
+  table.items td { padding: 7px 8px; border-bottom: 1px solid #E5E7EB; font-size: 11.5px; }
+  /* Cantidades y precios alineados a la derecha: las cifras se comparan mejor. */
+  table.items .num { text-align: right; white-space: nowrap; }
 
-  table.totales { width: 55%; margin-left: auto; border-collapse: collapse; }
-  table.totales td { padding: 4px 8px; font-size: 10px; }
-  table.totales td:last-child { text-align: right; }
-  table.totales .recargo td { color: #6B7280; font-size: 9px; padding-left: 16px; }
+  table.totales { width: 60%; margin-left: auto; border-collapse: collapse; }
+  table.totales td { padding: 5px 8px; font-size: 12px; }
+  table.totales td:last-child { text-align: right; white-space: nowrap; }
+  table.totales .recargo td { color: #6B7280; font-size: 11px; padding-left: 16px; }
   table.totales .subtotal td { font-weight: bold; border-bottom: 1px solid #E5E7EB; padding-bottom: 8px; }
-  table.totales .total-final td { font-size: 15px; font-weight: bold; color: #D42200; border-top: 2px solid #D42200; padding-top: 10px; }
+  table.totales .total-final td { font-size: 18px; font-weight: bold; color: #D42200; border-top: 2px solid #D42200; padding-top: 10px; }
 
-  .parametros { margin-top: 14px; font-size: 9.5px; color: #4B5563; }
+  .parametros { margin-top: 14px; font-size: 11.5px; color: #4B5563; }
 
-  .condiciones { margin-top: 34px; font-size: 8.5px; color: #6B7280; border-top: 1px solid #E5E7EB; padding-top: 12px; }
+  .condiciones { margin-top: 34px; font-size: 10.5px; color: #6B7280; border-top: 1px solid #E5E7EB; padding-top: 12px; }
   .condiciones strong { color: #374151; }
 </style>
 </head>
@@ -45,7 +47,7 @@
   <div class="header">
     <img src="{{ logo_data_uri }}" alt="p8">
     <div class="empresa">
-      <strong style="color:#1A1A1A; font-size:11px;">p8 Construcción &amp; Remodelación</strong><br>
+      <strong style="color:#1A1A1A; font-size:13px;">p8 Construcción &amp; Remodelación</strong><br>
       Popayán, Cauca, Colombia<br>
       Cobertura nacional
     </div>
@@ -68,30 +70,30 @@
 
   <table class="items">
     <thead>
-      <tr><th>Descripción</th><th>Tipo</th><th>Cantidad</th><th>Precio unit.</th><th>Subtotal</th></tr>
+      <tr><th>Descripción</th><th>Tipo</th><th class="num">Cantidad</th><th class="num">Precio unit.</th><th class="num">Subtotal</th></tr>
     </thead>
     <tbody>
       {% for item in items %}
       <tr>
         <td>{{ item.descripcion }}</td>
         <td>{{ item.get_tipo_snapshot_display }}</td>
-        <td>{{ item.cantidad }}</td>
-        <td>${{ item.precio_unitario_snapshot }}</td>
-        <td>${{ item.subtotal }}</td>
+        <td class="num">{{ item.cantidad|floatformat:"-2" }}</td>
+        <td class="num">{{ item.precio_unitario_snapshot|cop }}</td>
+        <td class="num">{{ item.subtotal|cop }}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 
   <table class="totales">
-    <tr class="subtotal"><td>Materiales</td><td>${{ totales.materiales.con_recargo }}</td></tr>
-    <tr class="subtotal"><td>Mano de obra</td><td>${{ totales.mano_obra.con_recargo }}</td></tr>
-    <tr class="subtotal"><td>Servicios</td><td>${{ totales.servicios.con_recargo }}</td></tr>
-    <tr><td style="padding-top:8px;"><strong>Base total general</strong></td><td style="padding-top:8px;"><strong>${{ totales.base_total_general }}</strong></td></tr>
+    <tr class="subtotal"><td>Materiales</td><td>{{ totales.materiales.con_recargo|cop }}</td></tr>
+    <tr class="subtotal"><td>Mano de obra</td><td>{{ totales.mano_obra.con_recargo|cop }}</td></tr>
+    <tr class="subtotal"><td>Servicios</td><td>{{ totales.servicios.con_recargo|cop }}</td></tr>
+    <tr><td style="padding-top:8px;"><strong>Base total general</strong></td><td style="padding-top:8px;"><strong>{{ totales.base_total_general|cop }}</strong></td></tr>
     {% for r in totales.recargos_total_general %}
-    <tr class="recargo"><td>{{ r.nombre }}{% if r.tipo == 'porcentaje' %} ({{ r.valor }}%){% endif %}</td><td>+${{ r.monto }}</td></tr>
+    <tr class="recargo"><td>{{ r.nombre }}{% if r.tipo == 'porcentaje' %} ({{ r.valor|floatformat:"-2" }}%){% endif %}</td><td>+{{ r.monto|cop }}</td></tr>
     {% endfor %}
-    <tr class="total-final"><td>Total</td><td>${{ totales.total_final }}</td></tr>
+    <tr class="total-final"><td>Total</td><td>{{ totales.total_final|cop }}</td></tr>
   </table>
 
   {% if parametros_aplicados %}

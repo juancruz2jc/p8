@@ -264,3 +264,30 @@ class QuotationFlowTests(TestCase):
         content = r.content.decode('utf-8')
         self.assertIn('wa.me/573001234567', content)
         self.assertIn(str(quotation.public_token), content)
+
+
+class ListadoCotizacionesTests(TestCase):
+    """Búsqueda, orden y botón "Ver" (ícono de ojo) del listado."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user('admin_lista_cot', password='pass12345')
+        self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
+        self.client.login(username='admin_lista_cot', password='pass12345')
+        for numero, proyecto, cliente in (('COT-T-1', 'Baño principal', 'Zoila'), ('COT-T-2', 'Fachada', 'Andrés')):
+            apu = APU.objects.create(creado_por=self.admin, nombre_proyecto=proyecto, cliente_nombre=cliente,
+                                     estado='completo')
+            Quotation.objects.create(numero_cotizacion=numero, apu=apu, cliente_email='x@correo.com', pdf_file='x.pdf')
+
+    def _numeros(self, url):
+        return [q.numero_cotizacion for q in self.client.get(url).context['cotizaciones']]
+
+    def test_busca_por_proyecto_cliente_o_numero(self):
+        self.assertEqual(self._numeros('/admin-p8/cotizaciones/?q=fachada'), ['COT-T-2'])
+        self.assertEqual(self._numeros('/admin-p8/cotizaciones/?q=zoila'), ['COT-T-1'])
+        self.assertEqual(self._numeros('/admin-p8/cotizaciones/?q=T-2'), ['COT-T-2'])
+
+    def test_ordena_por_cliente(self):
+        self.assertEqual(self._numeros('/admin-p8/cotizaciones/?orden=cliente'), ['COT-T-2', 'COT-T-1'])
+
+    def test_cada_fila_tiene_boton_ver(self):
+        self.assertContains(self.client.get('/admin-p8/cotizaciones/'), 'data-lucide="eye"', count=2)

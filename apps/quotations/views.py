@@ -5,9 +5,12 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.views import View
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.generic import FormView, ListView, TemplateView
 
+from apps.admin_panel.listados import BuscarOrdenarMixin
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
 from apps.admin_panel.roles import ADMIN_GROUP
 from apps.apu.calculo import calcular_totales
@@ -18,20 +21,29 @@ from apps.quotations.forms import QuotationEmailForm, QuotationRejectForm
 from apps.quotations.models import Quotation
 from apps.quotations.services import crear_o_regenerar_cotizacion
 from apps.quotations.telefono import formatear_telefono_whatsapp
+from apps.requests_mgmt.flujo import flujo_de_solicitud
 
 # Generar la cotización inicial: ambos roles (Anexo 1). Aprobar/rechazar/
 # reenviar: solo Administrador Principal — ver cada vista.
 ADMIN_ONLY = (ADMIN_GROUP,)
 
 
-class QuotationListView(PanelViewMixin, ListView):
+class QuotationListView(BuscarOrdenarMixin, PanelViewMixin, ListView):
     model = Quotation
     template_name = 'quotations/quotation_list.html'
     context_object_name = 'cotizaciones'
     active_nav_key = 'cotizaciones'
+    campos_busqueda = ('numero_cotizacion', 'apu__nombre_proyecto', 'apu__cliente_nombre', 'cliente_email')
+    placeholder_busqueda = 'Buscar por número, proyecto, cliente o correo…'
+    ordenes = {
+        'recientes': ('Más recientes primero', ('-fecha_creacion',)),
+        'antiguas': ('Más antiguas primero', ('fecha_creacion',)),
+        'proyecto': ('Proyecto: A → Z', ('apu__nombre_proyecto',)),
+        'cliente': ('Cliente: A → Z', ('apu__cliente_nombre', '-fecha_creacion')),
+    }
 
     def get_queryset(self):
-        return Quotation.objects.select_related('apu').all()
+        return self.buscar_y_ordenar(Quotation.objects.select_related('apu'))
 
 
 class QuotationApuSelectView(PanelViewMixin, TemplateView):
@@ -115,6 +127,7 @@ class QuotationDetailView(PanelViewMixin, TemplateView):
         ctx['quotation'] = quotation
         ctx['totales'] = calcular_totales(quotation.apu)
         ctx['reject_form'] = QuotationRejectForm()
+        ctx['flujo'] = flujo_de_solicitud(quotation.apu.proyecto_inquiry_id, pagina='cotizacion')
 
         whatsapp_url = None
         telefono = formatear_telefono_whatsapp(quotation.apu.cliente_telefono)
@@ -131,6 +144,53 @@ class QuotationDetailView(PanelViewMixin, TemplateView):
         return ctx
 
 
+@method_decorator(xframe_options_sameorigin, name='dispatch')
+class QuotationPdfView(RoleRequiredMixin, View):
+    """GET — el PDF de la cotización para el panel: en línea (lo muestra el
+    visor de la cotización dentro de un <iframe>, por eso SAMEORIGIN en vez
+    del DENY global) o como descarga con `?descargar=1`. Los archivos de
+    /media/ no sirven para el visor: llevan el X-Frame-Options: DENY."""
+
+    def get(self, request, pk):
+        quotation = get_object_or_404(Quotation, pk=pk)
+        if not quotation.pdf_file:
+            raise Http404()
+        response = FileResponse(
+            quotation.pdf_file.open('rb'),
+            content_type='application/pdf',
+            as_attachment=request.GET.get('descargar') == '1',
+            filename=f"{quotation.numero_cotizacion}.pdf",
+        )
+        # Al regenerarla (tras volver a editar el APU) la URL es la misma.
+        response['Cache-Control'] = 'private, no-cache'
+        return response
+
+
+class QuotationVolverEditarView(RoleRequiredMixin, View):
+    """POST — "Volver a editar el APU" desde la vista previa de una cotización
+    que todavía no se envió: la retira (queda como rechazada, para que al
+    generarla de nuevo conserve su número; ver crear_o_regenerar_cotizacion)
+    y reabre el APU en borrador. Ambos roles: quien la generó puede querer
+    corregirla antes de que se apruebe."""
+
+    def post(self, request, pk):
+        quotation = get_object_or_404(Quotation, pk=pk)
+        if quotation.estado != Quotation.Estado.PENDIENTE_APROBACION:
+            messages.error(request, 'Esta cotización ya se aprobó: no se puede volver a editar su APU.')
+            return redirect('admin_panel:cotizacion_detalle', pk=pk)
+
+        quotation.estado = Quotation.Estado.RECHAZADA
+        quotation.comentarios_admin = 'Se volvió a editar el APU antes de enviarla al cliente.'
+        quotation.save(update_fields=['estado', 'comentarios_admin'])
+        apu = quotation.apu
+        apu.estado = APU.Estado.BORRADOR
+        apu.save(update_fields=['estado', 'fecha_actualizacion'])
+
+        messages.success(request, f'El APU volvió a borrador. Corrígelo y usa «Enviar cotización» de nuevo: '
+                                  f'se genera otra vez con el mismo número ({quotation.numero_cotizacion}).')
+        return redirect('admin_panel:apu_detalle', pk=apu.pk)
+
+
 class QuotationApproveView(RoleRequiredMixin, View):
     allowed_groups = ADMIN_ONLY
 
@@ -140,14 +200,22 @@ class QuotationApproveView(RoleRequiredMixin, View):
             messages.error(request, 'Esta cotización no está pendiente de aprobación.')
             return redirect('admin_panel:cotizacion_detalle', pk=pk)
 
-        quotation.estado = Quotation.Estado.APROBADA
-        quotation.aprobada_por = request.user
-        quotation.fecha_aprobacion = timezone.now()
-        quotation.ultimo_error_envio = None
-        quotation.save(update_fields=['estado', 'aprobada_por', 'fecha_aprobacion', 'ultimo_error_envio'])
-
-        _intentar_enviar(request, quotation, mensaje_exito='Cotización aprobada y enviada al cliente.')
+        aprobar_y_enviar(request, quotation)
         return redirect('admin_panel:cotizacion_detalle', pk=pk)
+
+
+def aprobar_y_enviar(request, quotation: Quotation) -> None:
+    """Aprueba la cotización a nombre de `request.user` y la envía al
+    cliente. Lo usan "Aprobar y enviar" (cotización de un Trabajador que
+    espera aprobación) y "Enviar cotización" del APU, donde un Administrador
+    Principal genera y envía en un solo paso (ver
+    apps/apu/views.APUEnviarCotizacionView). El llamador valida el rol."""
+    quotation.estado = Quotation.Estado.APROBADA
+    quotation.aprobada_por = request.user
+    quotation.fecha_aprobacion = timezone.now()
+    quotation.ultimo_error_envio = None
+    quotation.save(update_fields=['estado', 'aprobada_por', 'fecha_aprobacion', 'ultimo_error_envio'])
+    _intentar_enviar(request, quotation, mensaje_exito='Cotización aprobada y enviada al cliente.')
 
 
 class QuotationResendView(RoleRequiredMixin, View):
