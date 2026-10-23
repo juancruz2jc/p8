@@ -1,21 +1,20 @@
-<form hx-post="{% url 'admin_panel:parametro_nuevo' %}" hx-target="#parametro-new-slot" hx-swap="innerHTML"
-      class="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-start">
+<form data-autofocus hx-post="{% url 'admin_panel:parametro_nuevo' %}" hx-target="#parametro-new-slot" hx-swap="innerHTML"
+      aria-labelledby="parametro-nuevo-titulo" data-parametro-form
+      class="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+  <h3 id="parametro-nuevo-titulo" class="font-heading font-700 text-dark text-sm sm:col-span-2 lg:col-span-4">Nuevo parámetro de costo</h3>
   {% csrf_token %}
-  <div class="lg:col-span-2">
-    {{ form.nombre }}
-    {% if form.nombre.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.nombre.errors.0 }}</p>{% endif %}
-  </div>
-  <div>{{ form.tipo }}</div>
-  <div>{{ form.aplica_a }}</div>
-  <div>
-    {{ form.valor }}
-    {% if form.valor.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.valor.errors.0 }}</p>{% endif %}
-  </div>
-  <label class="inline-flex items-center gap-2 text-sm text-gray-600">
-    {{ form.activo }} Activo
-  </label>
-  <div class="flex gap-2 lg:col-span-4">
-    <button type="submit" class="btn-primary text-xs px-4 py-2 justify-center">Guardar</button>
-    <button type="button" hx-get="{% url 'admin_panel:parametro_nuevo_cancelar' %}" hx-target="#parametro-new-slot" hx-swap="innerHTML" class="btn-secondary text-xs px-4 py-2 justify-center">Cancelar</button>
+  {% include "admin_panel/_campo.html" with campo=form.nombre clase="sm:col-span-2 lg:col-span-4" %}
+  {% include "admin_panel/_campo.html" with campo=form.tipo %}
+  {% include "admin_panel/_campo.html" with campo=form.aplica_a %}
+  {% include "admin_panel/_campo.html" with campo=form.valor %}
+  {% include "admin_panel/_campo.html" with campo=form.activo clase="lg:pt-5" %}
+  <!-- Vista previa en vivo (ver extra_js de parametros_costo_page.html):
+       dice en palabras cómo va a quedar aplicado, antes de guardar. -->
+  <p class="sm:col-span-2 lg:col-span-4 text-sm text-gray-700 bg-gray-50 rounded-lg px-3 py-2" data-parametro-preview aria-live="polite">
+    Completa tipo, "aplica a" y valor para ver cómo se aplicará.
+  </p>
+  <div class="flex gap-2 sm:col-span-2 lg:col-span-4">
+    <button type="submit" class="btn-primary text-xs px-4 py-2.5 justify-center">Guardar parámetro</button>
+    <button type="button" hx-get="{% url 'admin_panel:parametro_nuevo_cancelar' %}" hx-target="#parametro-new-slot" hx-swap="innerHTML" class="btn-secondary text-xs px-4 py-2.5 justify-center">Cancelar</button>
   </div>
 </form>

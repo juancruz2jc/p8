@@ -1,3 +1,7 @@
+from urllib.parse import urlencode
+
+from django.core.paginator import Paginator
+from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
@@ -72,6 +76,15 @@ class RowEditView(RowFragmentView, UpdateView):
     def get_template_names(self):
         return [self.form_template]
 
+    def get_form_kwargs(self):
+        # ids únicos por fila: sin esto, editar una fila con el formulario de
+        # alta abierto (o dos filas a la vez) repetía id="id_nombre" en la
+        # página — un <label for> o aria-describedby apuntaba al campo
+        # equivocado.
+        kwargs = super().get_form_kwargs()
+        kwargs['auto_id'] = f'id_{self.model._meta.model_name}{self.object.pk}_%s'
+        return kwargs
+
     def get_context_data(self, **kwargs):
         # UpdateView expone la instancia como "object" por defecto; los
         # templates de este módulo usan "obj" (mismo nombre que render_row())
@@ -98,11 +111,17 @@ class RowCreateView(RowFragmentView, CreateView):
     """GET .../nueva/ -> fragmento con formulario vacío (reemplaza el botón
     "+ Agregar").
     POST .../nueva/ -> si es válido, responde en un solo viaje DOS cosas:
-    (1) la fila nueva, marcada con hx-swap-oob para insertarse sola al final
-    de la tabla sin importar cuál era el hx-target original, y (2) el botón
-    "+ Agregar" de nuevo — que sí es el contenido "normal" de la respuesta,
-    así que reemplaza el formulario de alta en su hx-target de siempre.
-    Si no es válido, re-muestra el formulario con errores."""
+    (1) la fila nueva, que se inserta sola ARRIBA de la tabla (justo bajo el
+    formulario, que ahora está arriba) vía hx-swap-oob, y (2) el botón
+    "+ Agregar" de nuevo — el contenido "normal" de la respuesta, que
+    reemplaza el formulario de alta en su hx-target de siempre.
+    Si no es válido, re-muestra el formulario con errores.
+
+    La fila va dentro de <template><tbody hx-swap-oob="afterbegin:#...">:
+    con "afterbegin" htmx inserta el CONTENIDO del elemento marcado (aquí,
+    la <tr> completa), y el <template> evita que el navegador le quite las
+    etiquetas de fila/celda al leerla fuera de una tabla. Antes la <tr>
+    misma llevaba el hx-swap-oob y se insertaban solo sus celdas sueltas."""
     form_template = None
     trigger_template = None
     tbody_id = None
@@ -114,11 +133,12 @@ class RowCreateView(RowFragmentView, CreateView):
         self.object = form.save()
         row_html = render_to_string(
             self.row_template,
-            {self.row_context_object_name: self.object, 'can_write': True, 'oob_target': self.tbody_id},
+            {self.row_context_object_name: self.object, 'can_write': True},
             request=self.request,
         )
         trigger_html = render_to_string(self.trigger_template, {}, request=self.request)
-        return HttpResponse(row_html + trigger_html)
+        fila_oob = f'<template><tbody hx-swap-oob="afterbegin:#{self.tbody_id}">{row_html}</tbody></template>'
+        return HttpResponse(trigger_html + fila_oob)
 
     def form_invalid(self, form):
         html = render_to_string(self.form_template, {'form': form}, request=self.request)
@@ -251,26 +271,37 @@ class ParametroToggleActiveView(RowToggleActiveView):
 # capacidad de escritura dentro de él).
 # ══════════════════════════════════════════════════════════════════════════
 
+# Listas paginadas: con muchos ítems la página no debe crecer sin fin.
+CATEGORIAS_POR_PAGINA = 10
+ITEMS_POR_PAGINA = 15
+
+
 class CatalogPageView(PanelViewMixin, TemplateView):
     """Página "Catálogo": dos secciones — Categorías e Ítems del catálogo.
     El listado de ítems soporta búsqueda por nombre y filtro por categoría
-    vía query params normales (?q=...&categoria=<id>) — recarga de página,
-    no HTMX: la edición inline es el único flujo que necesita fragmentos."""
+    vía query params normales (?q=...&categoria=<id>). El formulario los pide
+    por htmx y reemplaza solo el bloque de ítems (hx-select), sin recargar."""
     template_name = 'catalog/catalog_page.html'
     active_nav_key = 'catalogo'
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx['categorias'] = CategoriaItem.objects.all()
+        get = self.request.GET
+        ctx['categorias'] = Paginator(CategoriaItem.objects.all(), CATEGORIAS_POR_PAGINA).get_page(get.get('pag_cat'))
 
         items = CatalogItem.objects.select_related('categoria').all()
-        query = self.request.GET.get('q', '').strip()
-        categoria_id = self.request.GET.get('categoria', '').strip()
+        query = get.get('q', '').strip()
+        categoria_id = get.get('categoria', '').strip()
         if query:
-            items = items.filter(nombre__icontains=query)
+            items = items.filter(Q(nombre__icontains=query) | Q(palabras_clave__icontains=query))
         if categoria_id:
             items = items.filter(categoria_id=categoria_id)
-        ctx['items'] = items
+        ctx['items'] = Paginator(items, ITEMS_POR_PAGINA).get_page(get.get('pag'))
+        # Cada paginación conserva la búsqueda y la página de la otra lista.
+        ctx['qs_para_categorias'] = urlencode({k: v for k, v in {
+            'q': query, 'categoria': categoria_id, 'pag': get.get('pag', '')}.items() if v})
+        ctx['qs_para_items'] = urlencode({k: v for k, v in {
+            'q': query, 'categoria': categoria_id, 'pag_cat': get.get('pag_cat', '')}.items() if v})
         ctx['search_query'] = query
         ctx['categoria_filtro'] = categoria_id
         ctx['todas_las_categorias'] = CategoriaItem.objects.filter(activo=True)

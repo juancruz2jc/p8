@@ -1,17 +1,14 @@
 <!-- A diferencia de _categoria_edit_row.html, esto vive en un <div> fuera de
      la tabla (#categoria-new-slot) — acá SÍ es válido usar <form>. -->
-<form hx-post="{% url 'admin_panel:categoria_nueva' %}" hx-target="#categoria-new-slot" hx-swap="innerHTML"
-      class="bg-white rounded-xl border border-gray-200 p-4 flex flex-col sm:flex-row gap-3 sm:items-start">
+<form data-autofocus hx-post="{% url 'admin_panel:categoria_nueva' %}" hx-target="#categoria-new-slot" hx-swap="innerHTML"
+      aria-labelledby="categoria-nueva-titulo"
+      class="bg-white rounded-xl border border-gray-200 p-4 flex flex-col sm:flex-row gap-3 sm:items-end">
+  <h3 id="categoria-nueva-titulo" class="sr-only">Nueva categoría</h3>
   {% csrf_token %}
-  <div class="flex-1 w-full">
-    {{ form.nombre }}
-    {% if form.nombre.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ form.nombre.errors.0 }}</p>{% endif %}
-  </div>
-  <label class="inline-flex items-center gap-2 text-sm text-gray-600 sm:pt-2 flex-shrink-0">
-    {{ form.activo }} Activo
-  </label>
+  {% include "admin_panel/_campo.html" with campo=form.nombre clase="flex-1 w-full" %}
+  {% include "admin_panel/_campo.html" with campo=form.activo clase="flex-shrink-0" %}
   <div class="flex gap-2 flex-shrink-0">
-    <button type="submit" class="btn-primary text-xs px-4 py-2 justify-center">Guardar</button>
-    <button type="button" hx-get="{% url 'admin_panel:categoria_nueva_cancelar' %}" hx-target="#categoria-new-slot" hx-swap="innerHTML" class="btn-secondary text-xs px-4 py-2 justify-center">Cancelar</button>
+    <button type="submit" class="btn-primary text-xs px-4 py-2.5 justify-center">Guardar</button>
+    <button type="button" hx-get="{% url 'admin_panel:categoria_nueva_cancelar' %}" hx-target="#categoria-new-slot" hx-swap="innerHTML" class="btn-secondary text-xs px-4 py-2.5 justify-center">Cancelar</button>
   </div>
 </form>

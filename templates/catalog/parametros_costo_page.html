@@ -1,31 +1,41 @@
 {% extends "admin_panel/_panel_base.html" %}
 
-{% block title %}Parámetros de Costo — Panel p8{% endblock %}
+{% block title %}Parámetros de costo — Panel p8{% endblock %}
 
 {% block panel_content %}
-<div class="mb-8">
-  <span class="section-tag">Parámetros</span>
-  <h1 class="font-heading font-800 text-2xl text-dark mt-2">Parámetros de Costo</h1>
-  <p class="text-gray-500 text-sm mt-1">Porcentajes y valores fijos aplicados sobre subtotales o el total general de un presupuesto.</p>
+<div class="mb-6">
+  <span class="section-tag">Configuración</span>
+  <h1 class="font-heading font-800 text-2xl text-dark mt-2">Parámetros de costo</h1>
+  <p class="text-gray-600 text-sm mt-1">Recargos que se pueden marcar en cada APU: porcentajes o valores fijos sobre un subtotal o sobre el total general.</p>
 </div>
+
+<details class="panel-card p-4 sm:p-5 mb-6 text-sm text-gray-700">
+  <summary class="font-600 text-dark cursor-pointer">¿Cómo se aplican y cuáles conviene tener?</summary>
+  <div class="mt-3 space-y-2">
+    <p><strong>Porcentaje</strong>: se calcula sobre la parte elegida en "Aplica a". <strong>Valor fijo</strong>: se suma tal cual, en pesos.</p>
+    <p>Orden del cálculo en el APU: primero cada subtotal (materiales, mano de obra, servicios) recibe sus recargos; luego se suman y, sobre esa base, se aplican los parámetros de "Total general".</p>
+    <p>En obra en Colombia lo habitual es manejar el <strong>AIU</strong> como tres parámetros separados sobre el total: <strong>Administración</strong>, <strong>Imprevistos</strong> y <strong>Utilidad</strong>. En contratos de construcción de inmuebles el <strong>IVA (19 %) se liquida sobre la utilidad</strong>, no sobre el total; consúltalo con el contador antes de crear un parámetro de IVA.</p>
+  </div>
+</details>
 
 <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
   <table class="w-full text-sm">
+    <caption class="sr-only">Parámetros de costo</caption>
     <thead>
-      <tr class="text-left text-gray-500 border-b border-gray-100">
-        <th class="px-4 py-3 font-600">Nombre</th>
-        <th class="px-4 py-3 font-600">Tipo</th>
-        <th class="px-4 py-3 font-600">Aplica a</th>
-        <th class="px-4 py-3 font-600">Valor</th>
-        <th class="px-4 py-3 font-600">Estado</th>
-        {% if can_write %}<th class="px-4 py-3 font-600 text-right">Acciones</th>{% endif %}
+      <tr class="text-left text-gray-600 border-b border-gray-100">
+        <th scope="col" class="px-4 py-3 font-600">Nombre</th>
+        <th scope="col" class="px-4 py-3 font-600">Tipo</th>
+        <th scope="col" class="px-4 py-3 font-600">Aplica a</th>
+        <th scope="col" class="px-4 py-3 font-600">Valor</th>
+        <th scope="col" class="px-4 py-3 font-600">Estado</th>
+        {% if can_write %}<th scope="col" class="px-4 py-3 font-600 text-right">Acciones</th>{% endif %}
       </tr>
     </thead>
     <tbody id="parametros-tbody">
       {% for parametro in parametros %}
         {% include "catalog/_parametro_row.html" with obj=parametro %}
       {% empty %}
-        <tr><td colspan="6" class="px-4 py-6 text-center text-gray-400">No hay parámetros de costo todavía.</td></tr>
+        <tr><td colspan="6" class="px-4 py-6 text-center text-gray-500">No hay parámetros de costo todavía.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -35,4 +45,39 @@
   {% include "catalog/_parametro_new_trigger.html" %}
 </div>
 {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+  // Vista previa del parámetro mientras se llena el formulario de alta
+  // (llega por HTMX, por eso se escucha en document y no en el form).
+  (function () {
+    const formato = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 });
+    function actualizar(form) {
+      const preview = form.querySelector('[data-parametro-preview]');
+      const tipo = form.querySelector('[name="tipo"]');
+      const aplica = form.querySelector('[name="aplica_a"]');
+      const valor = form.querySelector('[name="valor"]');
+      if (!preview || !tipo || !aplica || !valor) return;
+      const n = parseFloat(valor.value);
+      if (!tipo.value || !aplica.value || isNaN(n)) {
+        preview.textContent = 'Completa tipo, "aplica a" y valor para ver cómo se aplicará.';
+        return;
+      }
+      const sobre = aplica.options[aplica.selectedIndex].text.toLowerCase();
+      preview.textContent = tipo.value === 'porcentaje'
+        ? `Sumará el ${formato.format(n)} % del ${sobre} de cada APU donde se marque.`
+        : `Sumará $${formato.format(n)} fijos al ${sobre} de cada APU donde se marque.`;
+    }
+    document.addEventListener('input', (e) => {
+      const form = e.target.closest('[data-parametro-form]');
+      if (form) actualizar(form);
+    });
+    document.addEventListener('change', (e) => {
+      const form = e.target.closest('[data-parametro-form]');
+      if (form) actualizar(form);
+    });
+  })();
+</script>
 {% endblock %}

@@ -6,45 +6,65 @@
 <div class="mb-8">
   <span class="section-tag">Catálogo</span>
   <h1 class="font-heading font-800 text-2xl text-dark mt-2">Catálogo</h1>
-  <p class="text-gray-500 text-sm mt-1">Categorías e ítems disponibles para presupuestos y cotizaciones.</p>
+  <p class="text-gray-600 text-sm mt-1">Precios base de materiales, mano de obra y servicios. Cada vez que agregas un ítem del catálogo a un APU, su precio se copia en ese momento: cambiar el catálogo después no altera APU ya armados.</p>
 </div>
 
 <!-- Categorías -->
 <section class="mb-10">
-  <h2 class="font-heading font-700 text-lg text-dark mb-4">Categorías</h2>
+  <!-- El botón "Agregar" va junto al título (no al final de una lista larga);
+       al tocarlo, el formulario se abre aquí mismo, arriba de la tabla. -->
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <h2 class="font-heading font-700 text-lg text-dark">Categorías</h2>
+    {% if can_write %}
+    <div id="categoria-new-slot" class="has-[form]:basis-full">
+      {% include "catalog/_categoria_new_trigger.html" %}
+    </div>
+    {% endif %}
+  </div>
   <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
     <table class="w-full text-sm">
       <thead>
         <tr class="text-left text-gray-500 border-b border-gray-100">
-          <th class="px-4 py-3 font-600">Nombre</th>
-          <th class="px-4 py-3 font-600">Estado</th>
-          {% if can_write %}<th class="px-4 py-3 font-600 text-right">Acciones</th>{% endif %}
+          <th scope="col" class="px-4 py-3 font-600">Nombre</th>
+          <th scope="col" class="px-4 py-3 font-600">Estado</th>
+          {% if can_write %}<th scope="col" class="px-4 py-3 font-600 text-right">Acciones</th>{% endif %}
         </tr>
       </thead>
       <tbody id="categorias-tbody">
         {% for categoria in categorias %}
           {% include "catalog/_categoria_row.html" with obj=categoria %}
         {% empty %}
-          <tr><td colspan="3" class="px-4 py-6 text-center text-gray-400">No hay categorías todavía.</td></tr>
+          <tr><td colspan="3" class="px-4 py-6 text-center text-gray-500">No hay categorías todavía.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  {% if can_write %}
-  <div id="categoria-new-slot" class="mt-3">
-    {% include "catalog/_categoria_new_trigger.html" %}
-  </div>
-  {% endif %}
+  {% include "admin_panel/_paginacion.html" with pagina=categorias param="pag_cat" qs=qs_para_categorias etiqueta="categorías" %}
 </section>
 
 <!-- Ítems del catálogo -->
 <section>
-  <h2 class="font-heading font-700 text-lg text-dark mb-4">Ítems del catálogo</h2>
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <h2 class="font-heading font-700 text-lg text-dark">Ítems del catálogo</h2>
+    {% if can_write %}
+    <div id="item-new-slot" class="has-[form]:basis-full">
+      {% include "catalog/_item_new_trigger.html" %}
+    </div>
+    {% endif %}
+  </div>
 
-  <form method="get" class="flex flex-col sm:flex-row gap-3 mb-4">
-    <input type="text" name="q" value="{{ search_query }}" placeholder="Buscar por nombre…"
+  <!-- Filtra sin recargar (como el buscador del APU): htmx trae la página y
+       reemplaza solo #catalogo-items, así no se pierde el lugar. Sin JS, el
+       #catalogo-items del action hace que la recarga vuelva a este bloque. -->
+  <form method="get" action="{% url 'admin_panel:catalogo' %}#catalogo-items" class="flex flex-col sm:flex-row gap-3 mb-4" role="search"
+        hx-get="{% url 'admin_panel:catalogo' %}" hx-target="#catalogo-items" hx-select="#catalogo-items" hx-swap="outerHTML"
+        hx-push-url="true" hx-trigger="input changed delay:350ms from:#catalogo-q, change from:#catalogo-categoria, submit"
+        data-busqueda-viva>
+    <label for="catalogo-q" class="sr-only">Buscar ítems por nombre</label>
+    <input id="catalogo-q" type="search" name="q" value="{{ search_query }}" autocomplete="off" placeholder="Buscar por nombre o palabra clave…"
            class="flex-1 border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-primary transition">
-    <select name="categoria" class="border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-primary transition">
+    <label for="catalogo-categoria" class="sr-only">Filtrar por categoría</label>
+    <select id="catalogo-categoria" name="categoria" class="border border-gray-200 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:border-primary transition">
       <option value="">Todas las categorías</option>
       {% for cat in todas_las_categorias %}
       <option value="{{ cat.id }}" {% if categoria_filtro == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.nombre }}</option>
@@ -53,37 +73,38 @@
     <button type="submit" class="btn-secondary justify-center">
       <i data-lucide="search" class="w-4 h-4"></i> Filtrar
     </button>
-    {% if search_query or categoria_filtro %}
-    <a href="{% url 'admin_panel:catalogo' %}" class="text-sm text-gray-500 self-center hover:text-primary transition">Limpiar</a>
-    {% endif %}
   </form>
 
+  <div id="catalogo-items" class="scroll-mt-6" aria-live="polite">
+  {% if search_query or categoria_filtro %}
+  <p class="text-sm text-gray-600 mb-3">{{ items.paginator.count }} ítem{{ items.paginator.count|pluralize:"s" }} encontrado{{ items.paginator.count|pluralize:"s" }} ·
+    <a href="{% url 'admin_panel:catalogo' %}#catalogo-items" hx-get="{% url 'admin_panel:catalogo' %}" hx-target="#catalogo-items" hx-select="#catalogo-items" hx-swap="outerHTML" hx-push-url="true"
+       hx-on::after-request="const f=document.getElementById('catalogo-q'); if (f) { f.value=''; document.getElementById('catalogo-categoria').value=''; }"
+       class="text-primary font-600 hover:underline">Limpiar filtros</a></p>
+  {% endif %}
   <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
     <table class="w-full text-sm">
       <thead>
         <tr class="text-left text-gray-500 border-b border-gray-100">
-          <th class="px-4 py-3 font-600">Nombre</th>
-          <th class="px-4 py-3 font-600">Categoría</th>
-          <th class="px-4 py-3 font-600">Tipo</th>
-          <th class="px-4 py-3 font-600">Unidad</th>
-          <th class="px-4 py-3 font-600">Precio base</th>
-          <th class="px-4 py-3 font-600">Estado</th>
-          {% if can_write %}<th class="px-4 py-3 font-600 text-right">Acciones</th>{% endif %}
+          <th scope="col" class="px-4 py-3 font-600">Nombre</th>
+          <th scope="col" class="px-4 py-3 font-600">Categoría</th>
+          <th scope="col" class="px-4 py-3 font-600">Tipo</th>
+          <th scope="col" class="px-4 py-3 font-600">Unidad</th>
+          <th scope="col" class="px-4 py-3 font-600">Precio base</th>
+          <th scope="col" class="px-4 py-3 font-600">Estado</th>
+          {% if can_write %}<th scope="col" class="px-4 py-3 font-600 text-right">Acciones</th>{% endif %}
         </tr>
       </thead>
       <tbody id="items-tbody">
         {% for item in items %}
           {% include "catalog/_item_row.html" with obj=item %}
         {% empty %}
-          <tr><td colspan="7" class="px-4 py-6 text-center text-gray-400">Sin resultados.</td></tr>
+          <tr><td colspan="7" class="px-4 py-6 text-center text-gray-500">Sin resultados.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  {% if can_write %}
-  <div id="item-new-slot" class="mt-3">
-    {% include "catalog/_item_new_trigger.html" %}
+  {% include "admin_panel/_paginacion.html" with pagina=items param="pag" qs=qs_para_items etiqueta="ítems" htmx_target="#catalogo-items" %}
   </div>
-  {% endif %}
 </section>
 {% endblock %}

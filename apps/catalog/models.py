@@ -40,6 +40,13 @@ class CatalogItem(models.Model):
         max_digits=12, decimal_places=2,
         validators=[MinValueValidator(Decimal('0.01'), message='El precio debe ser mayor a 0.')],
     )
+    # Palabras sueltas para las recomendaciones del APU (ver
+    # apps/apu/recomendaciones.py): "pintura, paredes" hace que el ítem se
+    # sugiera en cualquier servicio de pintura aunque su nombre no lo diga.
+    palabras_clave = models.CharField(
+        max_length=255, blank=True, default='', verbose_name='Palabras clave',
+        help_text='Para recomendarlo en el APU. Ej.: pintura, paredes, fachada.',
+    )
     activo = models.BooleanField(default=True)
 
     class Meta:
@@ -49,6 +56,12 @@ class CatalogItem(models.Model):
 
     def __str__(self):
         return f"{self.nombre} ({self.get_unidad_medida_display()})"
+
+    @property
+    def se_cuenta_por_unidades(self) -> bool:
+        """Unidades y paquetes van en números enteros (1, 2, 3…); m² y ml
+        admiten decimales (12,5 m²). Lo usan los campos de cantidad del APU."""
+        return self.unidad_medida in (self.UnidadMedida.UNIDAD, self.UnidadMedida.PAQUETE)
 
 
 class PriceHistory(models.Model):
