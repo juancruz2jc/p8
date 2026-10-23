@@ -1,0 +1,12 @@
+{% comment %}
+COMPONENTE: campo dentro de una fila de tabla en edición (sin label visible
+— el nombre accesible viene del aria-label que pone StyledModelForm; la
+ayuda queda solo para lector de pantalla para no ensanchar la fila).
+{% endcomment %}
+{% if campo.widget_type == 'checkbox' %}
+<label for="{{ campo.id_for_label }}" class="inline-flex items-center gap-2 text-sm text-gray-700">{{ campo }} {{ campo.label }}</label>
+{% else %}
+{{ campo }}
+{% endif %}
+{% if campo.help_text %}<span id="{{ campo.auto_id }}_helptext" class="sr-only">{{ campo.help_text }}</span>{% endif %}
+{% if campo.errors %}<p id="{{ campo.auto_id }}_error" class="text-xs mt-1" style="color:var(--color-error);">{{ campo.errors.0 }}</p>{% endif %}

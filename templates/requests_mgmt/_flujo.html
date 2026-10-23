@@ -1,0 +1,115 @@
+<!-- COMPONENTE: flujo de la solicitud ("qué sigue")
+     Recibe `flujo` = apps.requests_mgmt.flujo.contexto_flujo(...). Se muestra
+     en la solicitud, la cita, el APU y la cotización, en dos partes:
+     1. Barra de pasos FIJA arriba (sticky): 1 Visita · 2 APU · 3 Envío, en qué
+        paso va el cliente, en cuál pantalla estás y a dónde lleva cada paso.
+        Así saltar de una pantalla a otra no desorienta.
+     2. Recuadro "Siguiente paso": lo único que hay que hacer ahora, con el
+        botón y a dónde te lleva. -->
+{% with s=flujo.solicitud actual=flujo.paso_actual total=flujo.pasos|length %}
+<nav aria-label="Pasos de la solicitud #{{ s.pk }}"
+     class="sticky top-14 lg:top-0 z-20 -mx-5 sm:-mx-8 lg:-mx-10 mb-6 px-5 sm:px-8 lg:px-10 py-2.5 bg-white/95 backdrop-blur border-y border-gray-200 shadow-sm">
+  <div class="flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-5">
+    <p class="min-w-0 lg:w-56 flex-shrink-0 flex items-baseline gap-2 lg:block text-xs">
+      {% if flujo.pagina == 'solicitud' %}
+      <span class="font-700 text-dark truncate lg:block lg:text-sm" aria-current="page">Solicitud #{{ s.pk }} · {{ s.cliente_nombre|default:"Cliente sin nombre" }}</span>
+      {% else %}
+      <a href="{% url 'admin_panel:solicitud_detalle' s.pk %}" class="font-700 text-dark truncate lg:block lg:text-sm hover:text-primary hover:underline"
+         title="Ver la solicitud completa">Solicitud #{{ s.pk }} · {{ s.cliente_nombre|default:"Cliente sin nombre" }}</a>
+      {% endif %}
+      <span class="text-gray-600 whitespace-nowrap">
+        {% if s.estado == 'descartado' %}Descartada{% elif flujo.numero_paso_actual %}va en el paso {{ flujo.numero_paso_actual }} de {{ total }}{% else %}Flujo completo{% endif %}
+      </span>
+    </p>
+
+    <ol class="grid grid-cols-3 gap-1.5 sm:gap-2 flex-1 min-w-0">
+      {% for paso in flujo.pasos %}
+      <li class="min-w-0">
+        {% if paso.clave == flujo.paso_de_pagina %}
+        <span class="flujo-paso border-dark bg-dark text-white" aria-current="step">
+        {% elif paso.url and paso.por_post %}
+        <form method="post" action="{{ paso.url }}" class="h-full">
+          {% csrf_token %}
+          <button type="submit" class="flujo-paso w-full text-left {% if paso.actual %}border-primary bg-primary/5 hover:bg-primary/10{% else %}border-gray-200 bg-white hover:border-primary{% endif %}"
+                  title="Te lleva a {{ paso.destino }}">
+        {% elif paso.url %}
+        <a href="{{ paso.url }}" class="flujo-paso {% if paso.actual %}border-primary bg-primary/5 hover:bg-primary/10{% elif paso.estado == 'hecho' %}border-green-200 bg-green-50/60 hover:border-green-400{% else %}border-gray-200 bg-white hover:border-primary{% endif %}"
+           title="Te lleva a {{ paso.destino }}">
+        {% else %}
+        <span class="flujo-paso border-dashed border-gray-200 bg-gray-50 text-gray-500" title="{{ paso.destino|capfirst }}">
+        {% endif %}
+          <span class="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-800
+                       {% if paso.clave == flujo.paso_de_pagina %}bg-white text-dark{% elif paso.estado == 'hecho' %}bg-green-600 text-white{% elif paso.actual %}bg-primary text-white{% elif paso.estado == 'en_curso' %}bg-amber-100 text-amber-800{% else %}bg-gray-100 text-gray-600{% endif %}">
+            {% if paso.estado == 'hecho' %}<i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i><span class="sr-only">Hecho:</span>{% else %}{{ forloop.counter }}{% endif %}
+          </span>
+          <span class="min-w-0">
+            <span class="block text-xs sm:text-sm font-700 leading-tight truncate {% if paso.clave != flujo.paso_de_pagina %}text-dark{% endif %}">
+              <span class="sm:hidden">{{ paso.titulo_corto }}</span><span class="hidden sm:inline">{{ paso.titulo }}</span>
+            </span>
+            <span class="block text-[11px] leading-tight truncate {% if paso.clave == flujo.paso_de_pagina %}text-white/80{% elif paso.estado == 'hecho' %}text-green-700{% elif paso.estado == 'en_curso' or paso.actual %}text-amber-800{% else %}text-gray-600{% endif %}">
+              {% if paso.clave == flujo.paso_de_pagina %}Estás aquí{% elif paso.estado == 'hecho' %}Hecho{% elif paso.clave == 'visita' and paso.estado == 'en_curso' %}Por confirmar{% elif paso.estado == 'en_curso' %}En curso{% elif paso.actual %}Siguiente{% else %}Pendiente{% endif %}
+            </span>
+            {% if paso.clave != flujo.paso_de_pagina %}
+            <span class="hidden md:block text-[11px] leading-tight truncate text-gray-500">{% if paso.url %}→ {{ paso.destino|capfirst }}{% else %}{{ paso.destino|capfirst }}{% endif %}</span>
+            {% endif %}
+          </span>
+        {% if paso.clave == flujo.paso_de_pagina %}</span>
+        {% elif paso.url and paso.por_post %}</button></form>
+        {% elif paso.url %}</a>
+        {% else %}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</nav>
+
+<section aria-label="Siguiente paso" class="mb-6">
+  {% if s.estado == 'descartado' %}
+  <p class="text-sm text-gray-700 bg-gray-50 rounded-lg px-4 py-3">Esta solicitud está descartada. Cambia su estado en "Gestión interna", en la ficha de la solicitud, si quieres retomarla.</p>
+  {% elif actual %}
+  <!-- Acción del paso actual: lo único que hay que hacer ahora -->
+  <div class="flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl px-4 py-4" style="background:#FFF7ED; border:1px solid #FED7AA;">
+    <div class="flex-1">
+      <p class="text-xs font-700 uppercase tracking-wide" style="color:#9A3412;">Siguiente paso · {{ flujo.numero_paso_actual }} de {{ total }}</p>
+      <p class="font-700 text-dark">{{ actual.titulo }}</p>
+      <p class="text-sm text-gray-700">{% if flujo.instruccion_en_pagina %}{{ flujo.instruccion_en_pagina }}{% else %}{{ actual.detalle }}{% endif %}</p>
+      {% if actual.clave == 'enviar' and flujo.cotizacion_por_enviar and not can_write %}
+      <p class="text-xs text-gray-600 mt-1">Solo un Administrador Principal puede aprobar y enviar cotizaciones: avísale que esta está lista.</p>
+      {% endif %}
+    </div>
+    {% if not flujo.instruccion_en_pagina %}
+    <div class="flex flex-col items-start sm:items-end gap-1.5">
+      {% if actual.clave == 'visita' %}
+        {% if flujo.cita %}
+        <a href="{% url 'admin_panel:cita_editar' flujo.cita.pk %}" class="btn-primary text-sm"><i data-lucide="calendar-check" class="w-4 h-4" aria-hidden="true"></i> {% if flujo.cita.fecha_hora %}Revisar y confirmar visita{% else %}Elegir horario{% endif %}</a>
+        {% else %}
+        <form method="post" action="{% url 'admin_panel:solicitud_agendar' s.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn-primary text-sm"><i data-lucide="calendar-plus" class="w-4 h-4" aria-hidden="true"></i> Elegir horario</button>
+        </form>
+        {% endif %}
+      {% elif actual.clave == 'apu' %}
+        {% if flujo.apu_borrador %}
+        <a href="{% url 'admin_panel:apu_detalle' flujo.apu_borrador.pk %}" class="btn-primary text-sm"><i data-lucide="calculator" class="w-4 h-4" aria-hidden="true"></i> Continuar APU</a>
+        {% else %}
+        <a href="{% url 'admin_panel:apu_nuevo' %}?solicitud={{ s.pk }}" class="btn-primary text-sm"><i data-lucide="calculator" class="w-4 h-4" aria-hidden="true"></i> Crear APU desde esta solicitud</a>
+        {% endif %}
+      {% elif actual.clave == 'enviar' %}
+        {% if flujo.cotizacion_por_enviar %}
+        <a href="{% url 'admin_panel:cotizacion_detalle' flujo.cotizacion_por_enviar.pk %}" class="btn-primary text-sm"><i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i> {% if flujo.cotizacion_por_enviar.estado == 'aprobada' %}Reenviar cotización{% else %}Revisar PDF y enviar cotización{% endif %}</a>
+        {% elif flujo.apu_para_cotizar %}
+        <a href="{% url 'admin_panel:apu_detalle' flujo.apu_para_cotizar.pk %}" class="btn-primary text-sm"><i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i> Ir al APU para enviarla</a>
+        {% endif %}
+      {% endif %}
+      {% if actual.url %}
+      <p class="text-xs text-gray-600"><i data-lucide="arrow-right" class="w-3 h-3 inline -mt-0.5" aria-hidden="true"></i> Te lleva a {% if actual.por_post %}crear la cita de la visita (paso 1){% else %}{{ actual.destino }} (paso {{ flujo.numero_paso_actual }}){% endif %}</p>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="text-sm text-green-800 bg-green-50 rounded-lg px-4 py-3 flex items-center gap-2"><i data-lucide="party-popper" class="w-4 h-4" aria-hidden="true"></i> Flujo completo: la cotización ya se envió al cliente.</p>
+  {% endif %}
+</section>
+{% endwith %}

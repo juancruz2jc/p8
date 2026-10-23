@@ -1,6 +1,6 @@
 from django.contrib.auth.views import LoginView as DjangoLoginView
 from django.contrib.auth.views import LogoutView as DjangoLogoutView
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.generic import TemplateView
 
@@ -8,7 +8,11 @@ from apps.admin_panel.mixins import PanelViewMixin
 from apps.agenda.models import Appointment
 from apps.apu.models import APU
 from apps.catalog.models import CatalogItem, CostParameter
+from apps.portal.models import ProjectInquiry
 from apps.quotations.models import Quotation
+from apps.requests_mgmt.flujo import (
+    CLAVES_PASOS, conteo_por_paso, solicitudes_con_relaciones, titulo_paso,
+)
 
 
 class PanelLoginView(DjangoLoginView):
@@ -63,12 +67,50 @@ class DashboardView(PanelViewMixin, TemplateView):
             estado=Appointment.Estado.CONFIRMADA, fecha_hora__gte=ahora,
         ).order_by('fecha_hora')[:5]
 
+        # ── Flujo: los mismos pasos de la ficha de cada solicitud ──────
+        # Cada tarjeta = cuántas solicitudes están detenidas en ese paso, y
+        # lleva al listado filtrado por él (?paso=). Los APU y cotizaciones
+        # creados a mano (sin solicitud) no tienen flujo de solicitud: se
+        # suman aparte en los pasos 4-6 para que no queden invisibles.
+        conteo = conteo_por_paso(
+            solicitudes_con_relaciones().exclude(estado=ProjectInquiry.EstadoSolicitud.DESCARTADO)
+        )
+        sin_solicitud = {
+            'apu': APU.objects.filter(proyecto_inquiry__isnull=True, estado=APU.Estado.BORRADOR).count(),
+            # Completos sin cotización (de antes de "Enviar cotización" en el
+            # APU) + cotizaciones esperando aprobación o con el correo fallido.
+            'enviar': APU.objects.filter(
+                proyecto_inquiry__isnull=True, estado=APU.Estado.COMPLETO, quotation__isnull=True,
+            ).count() + Quotation.objects.filter(
+                apu__proyecto_inquiry__isnull=True,
+                estado__in=[Quotation.Estado.PENDIENTE_APROBACION, Quotation.Estado.APROBADA],
+            ).count(),
+        }
+        enlaces_sin_solicitud = {'apu': 'admin_panel:apu', 'enviar': 'admin_panel:cotizaciones'}
+        ctx['pasos_flujo'] = [
+            {
+                'numero': i, 'clave': clave, 'titulo': titulo_paso(clave), 'conteo': conteo[clave],
+                'sin_solicitud': sin_solicitud.get(clave, 0),
+                'url_sin_solicitud': reverse(enlaces_sin_solicitud[clave]) if clave in enlaces_sin_solicitud else '',
+                'url': f"{reverse('admin_panel:solicitudes')}?paso={clave}",
+            }
+            for i, clave in enumerate(CLAVES_PASOS, start=1)
+        ]
+        pendientes = ProjectInquiry.objects.filter(estado=ProjectInquiry.EstadoSolicitud.PENDIENTE)
+        ctx['kpi_solicitudes_pendientes'] = pendientes.count()
+        ctx['solicitudes_recientes'] = pendientes.order_by('-fecha_creacion')[:5]
+        ctx['pendiente_visitas_por_agendar'] = Appointment.objects.filter(
+            estado=Appointment.Estado.PROPUESTA, fecha_hora__isnull=True,
+        ).count()
+
         # ── Acciones pendientes ───────────────────────────────────────────
-        # Los 3 conteos son estados/campos reales que ya existen — no se
+        # Los conteos son estados/campos reales que ya existen — no se
         # inventa ninguna categoría sin datos detrás.
         ctx['pendiente_cotizaciones'] = ctx['kpi_cotizaciones_pendientes']
+        # Con fecha ya asignada, solo falta el clic de "Confirmar" (las sin
+        # fecha se cuentan aparte, en "por agendar").
         ctx['pendiente_visitas_por_confirmar'] = Appointment.objects.filter(
-            estado=Appointment.Estado.PROPUESTA
+            estado=Appointment.Estado.PROPUESTA, fecha_hora__isnull=False,
         ).count()
         ctx['pendiente_envios_fallidos'] = Quotation.objects.filter(
             ultimo_error_envio__isnull=False

@@ -46,7 +46,9 @@
 
   <!-- ?v= por mtime — evita servir una copia cacheada vieja del CSS -->
   <link rel="stylesheet" href="{% static 'css/custom.css' %}?v={{ static_version }}">
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <!-- Versión fija (antes @latest): unpkg resolvía "latest" con una
+       redirección en cada carga y podía cambiar de versión sin aviso. -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- HTMX — primer uso real en el proyecto (Fase 2b, Catálogo/Parámetros de
        Costo: edición inline de filas). Misma versión ya pineada en
@@ -74,7 +76,13 @@
 
   {% block extra_head %}{% endblock %}
 </head>
-<body class="font-body bg-panel-bg text-gray-800">
+<body class="panel-shell font-body bg-panel-bg text-gray-800">
+  <a href="#panel-main" class="panel-skip-link">Saltar al contenido</a>
+  <div id="panel-progress" aria-hidden="true"></div>
+  <!-- Anuncios para lectores de pantalla (guardado / error de una acción
+       HTMX que no recarga la página). -->
+  <div id="panel-live" class="sr-only" role="status" aria-live="polite"></div>
+  <div id="panel-toast" class="hidden fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-sm z-50 px-4 py-3 rounded-lg text-sm shadow-lg bg-red-50 border border-red-200" style="color:var(--color-error);" role="alert"></div>
 
   {% block panel_body %}{% endblock %}
 
@@ -85,6 +93,102 @@
     // renderizar (el <i data-lucide="..."> se ve vacío).
     document.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); });
     document.addEventListener('htmx:afterSwap', () => { if (window.lucide) lucide.createIcons(); });
+
+    // ── Feedback de peticiones HTMX ─────────────────────────────────────
+    // El servidor responde en milisegundos, pero sin señal visual un clic
+    // en "Guardar" o en un checkbox de parámetro parecía no hacer nada, y
+    // el segundo clic duplicaba la acción (p. ej. marcar y desmarcar el
+    // mismo parámetro). Mientras dura la petición: barra de progreso,
+    // aria-busy, y los botones/inputs del formulario o fila deshabilitados.
+    (function () {
+      const progress = document.getElementById('panel-progress');
+      const live = document.getElementById('panel-live');
+      const toast = document.getElementById('panel-toast');
+      let pendientes = 0;
+      let toastTimer = null;
+
+      function contenedor(elt) {
+        return elt.closest('form, tr, label') || elt;
+      }
+      function controles(elt) {
+        const c = contenedor(elt);
+        // Buscadores que filtran mientras se escribe: deshabilitar el campo
+        // a mitad de palabra le quitaba el foco y se perdían letras.
+        if (c.hasAttribute('data-busqueda-viva')) return [];
+        return c.matches('button, input, select, textarea') ? [c] : [c, ...c.querySelectorAll('button, input, select, textarea')];
+      }
+      function anunciar(texto) {
+        live.textContent = '';
+        setTimeout(() => { live.textContent = texto; }, 50);
+      }
+      function mostrarError(texto) {
+        toast.textContent = texto;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add('hidden'), 6000);
+        anunciar(texto);
+      }
+
+      document.addEventListener('htmx:beforeRequest', (e) => {
+        pendientes += 1;
+        progress.classList.remove('fin');
+        progress.classList.add('activo');
+        const elt = e.detail.elt;
+        contenedor(elt).setAttribute('aria-busy', 'true');
+        // Se deshabilita DESPUÉS de que htmx ya juntó los valores del
+        // request (beforeRequest corre tras armar el body), así que los
+        // inputs deshabilitados igual viajan.
+        controles(elt).forEach((c) => { if (!c.disabled) { c.disabled = true; c.dataset.htmxDisabled = '1'; } });
+      });
+      document.addEventListener('htmx:afterRequest', (e) => {
+        pendientes = Math.max(0, pendientes - 1);
+        if (!pendientes) {
+          progress.classList.remove('activo');
+          progress.classList.add('fin');
+        }
+        const elt = e.detail.elt;
+        if (elt.isConnected) {
+          contenedor(elt).removeAttribute('aria-busy');
+          controles(elt).forEach((c) => { if (c.dataset.htmxDisabled) { c.disabled = false; delete c.dataset.htmxDisabled; } });
+        }
+        if (e.detail.successful) anunciar('Cambios guardados.');
+      });
+      document.addEventListener('htmx:responseError', (e) => {
+        const status = e.detail.xhr.status;
+        let texto = 'No se pudo completar la acción. Intenta de nuevo.';
+        if (status === 403) texto = e.detail.xhr.responseText.length < 200 ? e.detail.xhr.responseText : 'No tienes permiso para esta acción.';
+        else if (status >= 500) texto = 'Error del servidor al guardar. Recarga la página e intenta de nuevo.';
+        mostrarError(texto);
+      });
+      document.addEventListener('htmx:sendError', () => {
+        mostrarError('Sin conexión con el servidor. Revisa tu red e intenta de nuevo.');
+      });
+
+      // ── Teclado en filas editables / formularios que llegan por HTMX ──
+      // Las filas en edición no son un <form> (no es válido dentro de
+      // <tr>), así que Enter no enviaba nada: acá Enter = Guardar y
+      // Escape = Cancelar. Al aparecer una fila o formulario nuevo, el
+      // foco salta a su primer campo (antes quedaba en un botón que ya no
+      // existía y el teclado "se perdía").
+      document.addEventListener('keydown', (e) => {
+        const fila = e.target.closest && e.target.closest('[data-edit-row]');
+        if (!fila || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'Enter') { e.preventDefault(); fila.querySelector('[data-save]')?.click(); }
+        if (e.key === 'Escape') { e.preventDefault(); fila.querySelector('[data-cancel]')?.click(); }
+      });
+      const NUEVO = '[data-edit-row]:not([data-enfocado]), [data-autofocus]:not([data-enfocado])';
+      document.addEventListener('DOMContentLoaded', () => {
+        // Lo que ya venía en la página al cargar no roba el foco después.
+        document.querySelectorAll(NUEVO).forEach((el) => el.setAttribute('data-enfocado', '1'));
+      });
+      document.addEventListener('htmx:afterSettle', () => {
+        const nuevo = document.querySelector(NUEVO);
+        if (!nuevo) return;
+        nuevo.setAttribute('data-enfocado', '1');
+        const campo = nuevo.querySelector('[aria-invalid="true"], input:not([type=hidden]):not([type=checkbox]), select, textarea');
+        if (campo) campo.focus();
+      });
+    })();
   </script>
   {% block extra_js %}{% endblock %}
 </body>

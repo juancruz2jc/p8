@@ -1,9 +1,14 @@
 {% for item in nav_items %}
   {% ifchanged item.group %}
-  <p class="px-3 {% if not forloop.first %}mt-5{% endif %} mb-1.5 text-xs font-700 uppercase tracking-wider text-gray-500">{{ item.group }}</p>
+  <p class="px-3 {% if not forloop.first %}mt-5{% endif %} mb-1.5 text-xs font-700 uppercase tracking-wider text-gray-400">{{ item.group }}</p>
   {% endifchanged %}
-  <a href="{{ item.url }}" class="panel-nav-link {% if item.active %}active{% endif %}">
-    <i data-lucide="{{ item.icon }}" class="w-4 h-4 flex-shrink-0"></i>
-    {{ item.label }}
+  <a href="{{ item.url }}" class="panel-nav-link {% if item.active %}active{% endif %}"{% if item.active %} aria-current="page"{% endif %}>
+    <i data-lucide="{{ item.icon }}" class="w-4 h-4 flex-shrink-0" aria-hidden="true"></i>
+    <span class="flex-1">{{ item.label }}</span>
+    {% if item.badge_count %}
+    <span class="ml-auto min-w-[1.5rem] text-center text-xs font-700 leading-5 px-1.5 rounded-full {% if item.active %}bg-white text-primary{% else %}bg-primary text-white{% endif %}">
+      {{ item.badge_count }}<span class="sr-only"> por revisar</span>
+    </span>
+    {% endif %}
   </a>
 {% endfor %}

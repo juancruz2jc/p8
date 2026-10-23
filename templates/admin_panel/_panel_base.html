@@ -55,7 +55,7 @@
         <span class="block w-5 h-0.5 bg-white"></span>
       </button>
     </div>
-    <div id="panel-mobile-nav" class="overflow-hidden transition-all duration-300 max-h-0" aria-hidden="true">
+    <div id="panel-mobile-nav" class="overflow-hidden overscroll-contain transition-all duration-300 max-h-0" aria-hidden="true">
       <nav class="px-4 pb-3 space-y-1" aria-label="Navegación del panel (mobile)">
         {% include "admin_panel/_nav_links.html" %}
       </nav>
@@ -72,9 +72,9 @@
     </div>
   </header>
 
-  <main class="flex-1 min-w-0 p-5 sm:p-8 lg:p-10">
+  <main id="panel-main" tabindex="-1" class="flex-1 min-w-0 p-5 sm:p-8 lg:p-10">
     {% if messages %}
-    <div class="mb-6 space-y-2">
+    <div class="mb-6 space-y-2" role="status" aria-live="polite">
       {% for message in messages %}
       <div class="px-4 py-3 rounded-lg text-sm flex items-start gap-2
                   {% if message.tags == 'error' %}bg-red-50{% elif message.tags == 'warning' %}bg-orange-50{% else %}bg-green-50{% endif %}"
@@ -97,17 +97,35 @@
     const mobileNav = document.getElementById('panel-mobile-nav');
     if (!menuBtn || !mobileNav) return;
 
+    // El menú vive dentro del header sticky: si se abre más alto que la
+    // pantalla, el final (usuario, "Cerrar sesión") quedaba por debajo del
+    // borde inferior y no había forma de llegar a él. Se limita al alto
+    // visible bajo la barra y, si no cabe, scrollea por dentro.
+    const header = menuBtn.closest('header');
+    function altoDisponible() {
+      const barra = header ? header.firstElementChild.offsetHeight : 56;
+      return Math.max(0, window.innerHeight - barra);
+    }
+    function ajustarAlto() {
+      mobileNav.style.maxHeight = Math.min(mobileNav.scrollHeight, altoDisponible()) + 'px';
+      mobileNav.style.overflowY = mobileNav.scrollHeight > altoDisponible() ? 'auto' : 'hidden';
+    }
+
     menuBtn.addEventListener('click', () => {
-      const isOpen = mobileNav.style.maxHeight && mobileNav.style.maxHeight !== '0px';
+      const isOpen = menuBtn.getAttribute('aria-expanded') === 'true';
       if (isOpen) {
         mobileNav.style.maxHeight = '0px';
+        mobileNav.style.overflowY = 'hidden';
         mobileNav.setAttribute('aria-hidden', 'true');
         menuBtn.setAttribute('aria-expanded', 'false');
       } else {
-        mobileNav.style.maxHeight = mobileNav.scrollHeight + 'px';
+        ajustarAlto();
         mobileNav.setAttribute('aria-hidden', 'false');
         menuBtn.setAttribute('aria-expanded', 'true');
       }
+    });
+    window.addEventListener('resize', () => {
+      if (menuBtn.getAttribute('aria-expanded') === 'true') ajustarAlto();
     });
   });
 </script>

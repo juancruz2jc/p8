@@ -1,0 +1,22 @@
+{% comment %}
+COMPONENTE: paginación de una lista del panel con enlaces normales.
+Uso: {% include "admin_panel/_paginacion.html" with pagina=items param="pag" qs=qs_para_items etiqueta="ítems" %}
+`qs`: el resto de parámetros que hay que conservar (búsqueda, otra página).
+`htmx_target` (opcional): id del bloque de la lista (p. ej. "#catalogo-items");
+cambia de página reemplazando solo ese bloque, sin recargar ni subir al inicio.
+{% endcomment %}
+{% if pagina.has_other_pages %}
+<nav class="mt-3 flex items-center justify-between gap-3 text-sm" aria-label="Páginas de {{ etiqueta }}">
+  {% if pagina.has_previous %}
+  <a href="?{% if qs %}{{ qs }}&{% endif %}{{ param }}={{ pagina.previous_page_number }}{% if htmx_target %}{{ htmx_target }}{% endif %}"{% if htmx_target %} hx-get="?{% if qs %}{{ qs }}&{% endif %}{{ param }}={{ pagina.previous_page_number }}" hx-target="{{ htmx_target }}" hx-select="{{ htmx_target }}" hx-swap="outerHTML show:{{ htmx_target }}:top" hx-push-url="true"{% endif %} class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 font-600 hover:border-primary hover:text-primary transition">
+    <i data-lucide="chevron-left" class="w-4 h-4" aria-hidden="true"></i> Anterior
+  </a>
+  {% else %}<span></span>{% endif %}
+  <span class="text-xs text-gray-600">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} · {{ pagina.paginator.count }} {{ etiqueta }}</span>
+  {% if pagina.has_next %}
+  <a href="?{% if qs %}{{ qs }}&{% endif %}{{ param }}={{ pagina.next_page_number }}{% if htmx_target %}{{ htmx_target }}{% endif %}"{% if htmx_target %} hx-get="?{% if qs %}{{ qs }}&{% endif %}{{ param }}={{ pagina.next_page_number }}" hx-target="{{ htmx_target }}" hx-select="{{ htmx_target }}" hx-swap="outerHTML show:{{ htmx_target }}:top" hx-push-url="true"{% endif %} class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 font-600 hover:border-primary hover:text-primary transition">
+    Siguiente <i data-lucide="chevron-right" class="w-4 h-4" aria-hidden="true"></i>
+  </a>
+  {% else %}<span></span>{% endif %}
+</nav>
+{% endif %}

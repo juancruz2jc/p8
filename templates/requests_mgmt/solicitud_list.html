@@ -1,0 +1,122 @@
+{% extends "admin_panel/_panel_base.html" %}
+{% load solicitudes %}
+
+{% block title %}Solicitudes — Panel p8{% endblock %}
+
+{% block panel_content %}
+<div class="mb-6">
+  <span class="section-tag">Gestión</span>
+  <h1 class="font-heading font-800 text-2xl text-dark mt-2">Solicitudes del chatbot</h1>
+  <p class="text-gray-600 text-sm mt-1">Todo lo que los clientes dejan en el asistente del sitio llega aquí. Abre una solicitud para ver lo que contó y seguir su flujo hasta la cotización.</p>
+</div>
+
+{% if paso_filtro %}
+<div class="mb-4 flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl px-4 py-3" style="background:#FFF7ED; border:1px solid #FED7AA;">
+  <p class="flex-1 text-sm text-dark">
+    Mostrando las solicitudes detenidas en el <strong>paso {{ paso_filtro.numero }} de {{ paso_filtro.total }}: {{ paso_filtro.titulo }}</strong>.
+    Abre cada una para hacer ese paso.
+  </p>
+  <a href="{% url 'admin_panel:solicitudes' %}" class="text-sm text-primary font-600 hover:underline whitespace-nowrap">Quitar este filtro</a>
+</div>
+{% endif %}
+
+<!-- Filtros por estado (pestañas) -->
+<nav aria-label="Filtrar por estado" class="flex flex-wrap gap-2 mb-4">
+  {% for f in filtros_estado %}
+  <a href="?estado={{ f.clave }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if solo_criticas %}&urgencia=critica{% endif %}{% if paso_filtro %}&paso={{ request.GET.paso }}{% endif %}"
+     class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-600 border transition {% if f.clave == estado_filtro %}bg-dark text-white border-dark{% else %}bg-white text-gray-700 border-gray-200 hover:border-gray-400{% endif %}"
+     {% if f.clave == estado_filtro %}aria-current="page"{% endif %}>
+    {{ f.label }}
+    <span class="text-xs px-1.5 rounded-full {% if f.clave == estado_filtro %}bg-white/20{% else %}bg-gray-100{% endif %}">{{ f.conteo }}</span>
+  </a>
+  {% endfor %}
+</nav>
+
+<form method="get" class="flex flex-col sm:flex-row gap-3 mb-5" role="search">
+  <input type="hidden" name="estado" value="{{ estado_filtro }}">
+  {% if paso_filtro %}<input type="hidden" name="paso" value="{{ request.GET.paso }}">{% endif %}
+  <label for="solicitudes-q" class="sr-only">Buscar solicitudes</label>
+  <input id="solicitudes-q" type="search" name="q" value="{{ search_query }}" placeholder="Buscar por cliente, teléfono, correo, municipio o servicio…"
+         class="flex-1 border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-primary transition">
+  <label class="inline-flex items-center gap-2 text-sm text-gray-700 px-1">
+    <input type="checkbox" name="urgencia" value="critica" {% if solo_criticas %}checked{% endif %} class="w-4 h-4 rounded border-gray-300 text-primary">
+    Solo urgentes
+  </label>
+  <button type="submit" class="btn-secondary justify-center">
+    <i data-lucide="search" class="w-4 h-4" aria-hidden="true"></i> Buscar
+  </button>
+</form>
+
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm min-w-[660px]">
+    <caption class="sr-only">Solicitudes del chatbot</caption>
+    <thead>
+      <tr class="text-left text-gray-600 border-b border-gray-100">
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Recibida</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Cliente</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Servicio</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Ubicación</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Estimado (solo mano de obra)</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Siguiente paso</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in solicitudes %}
+      <tr class="border-b border-gray-50 last:border-0 hover:bg-gray-50 align-top">
+        <td class="px-3 xl:px-4 py-3 text-gray-600 whitespace-nowrap">
+          {{ s.fecha_creacion|date:"d/m/Y" }}<span class="block text-xs">{{ s.fecha_creacion|date:"H:i" }}</span>
+        </td>
+        <td class="px-3 xl:px-4 py-3">
+          <a href="{% url 'admin_panel:solicitud_detalle' s.pk %}" class="font-600 text-dark hover:text-primary hover:underline">
+            {{ s.cliente_nombre|default:"Sin nombre" }}
+          </a>
+          {% if s.urgencia_detectada == 'CRÍTICA' %}
+          <span class="ml-1 inline-flex items-center gap-1 text-xs font-700 text-red-700 bg-red-50 px-2 py-0.5 rounded-full"><i data-lucide="siren" class="w-3 h-3" aria-hidden="true"></i>Urgente</span>
+          {% endif %}
+          <span class="block text-xs text-gray-600">{{ s.cliente_telefono|default:"sin teléfono" }}</span>
+        </td>
+        <td class="px-3 xl:px-4 py-3 text-dark">
+          {{ s.descripcion|default:s.get_tipo_proyecto_display|truncatechars:60 }}
+          {% if s.servicios_detalle|length > 1 %}<span class="block text-xs text-gray-600">{{ s.servicios_detalle|length }} servicios</span>{% endif %}
+        </td>
+        <td class="px-3 xl:px-4 py-3 text-gray-600">
+          {{ s.ubicacion_municipio|default:"—" }}{% if s.ubicacion_zona %} <span class="text-xs">({{ s.get_ubicacion_zona_display|lower }})</span>{% endif %}
+        </td>
+        <td class="px-3 xl:px-4 py-3 text-gray-700 xl:whitespace-nowrap">
+          {% if s.cotizacion_tras_visita and not s.precio_total_solo_mano_obra %}<span class="text-xs text-gray-600">Tras visita</span>{% else %}{{ s.precio_total_solo_mano_obra|rango_cop }}{% endif %}
+        </td>
+        <td class="px-3 xl:px-4 py-3">
+          {% if s.estado == 'descartado' %}
+          <span class="text-xs font-600 text-gray-600">Descartada</span>
+          {% elif s.siguiente %}
+          <a href="{% url 'admin_panel:solicitud_detalle' s.pk %}" class="inline-flex items-center gap-1 text-xs font-700 text-primary hover:underline">
+            {{ s.siguiente.titulo }} <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </a>
+          {% else %}
+          <span class="inline-flex items-center gap-1 text-xs font-700 text-green-700"><i data-lucide="check-circle" class="w-3.5 h-3.5" aria-hidden="true"></i> Completada</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="px-4 py-10 text-center text-gray-600">
+        {% if paso_filtro %}No hay solicitudes detenidas en este paso.{% elif search_query or solo_criticas %}No hay solicitudes con esos filtros.{% else %}No hay solicitudes en este estado. Las nuevas llegan solas cuando un cliente completa el chatbot.{% endif %}
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if is_paginated %}
+<nav aria-label="Paginación" class="flex items-center justify-between mt-4 text-sm">
+  {% with base="?estado="|add:estado_filtro %}
+  {% if page_obj.has_previous %}
+  <a href="{{ base }}&page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if solo_criticas %}&urgencia=critica{% endif %}{% if paso_filtro %}&paso={{ request.GET.paso }}{% endif %}" class="btn-secondary text-sm">Anterior</a>
+  {% else %}<span></span>{% endif %}
+  <span class="text-gray-600">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}
+  <a href="{{ base }}&page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if solo_criticas %}&urgencia=critica{% endif %}{% if paso_filtro %}&paso={{ request.GET.paso }}{% endif %}" class="btn-secondary text-sm">Siguiente</a>
+  {% else %}<span></span>{% endif %}
+  {% endwith %}
+</nav>
+{% endif %}
+{% endblock %}

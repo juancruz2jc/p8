@@ -16,13 +16,18 @@ from apps.admin_panel.roles import ADMIN_GROUP, ALL_PANEL_GROUPS, WORKER_GROUP, 
 # `icon` es un nombre de icono de Lucide (ya cargado globalmente, ver
 # templates/base_admin.html) — reemplaza el martillo repetido que tenia cada
 # tarjeta del dashboard viejo.
+# Orden de "Gestión" = orden del flujo de trabajo (ver
+# apps/requests_mgmt/flujo.py): la solicitud llega del chatbot → se agenda la
+# visita → se arma el APU → se genera y envía la cotización. APU vive acá y no
+# en "Configuración": es trabajo diario por cliente, no un dato base.
 NAV_ITEMS = [
     {'key': 'dashboard', 'label': 'Inicio', 'url_name': 'admin_panel:dashboard', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'layout-dashboard'},
-    {'key': 'cotizaciones', 'label': 'Cotizaciones', 'url_name': 'admin_panel:cotizaciones', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'file-text'},
+    {'key': 'solicitudes', 'label': 'Solicitudes', 'url_name': 'admin_panel:solicitudes', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'inbox', 'badge': 'solicitudes_pendientes'},
     {'key': 'agenda', 'label': 'Agenda', 'url_name': 'admin_panel:agenda', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'calendar-days'},
+    {'key': 'apu', 'label': 'APU', 'url_name': 'admin_panel:apu', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'calculator'},
+    {'key': 'cotizaciones', 'label': 'Cotizaciones', 'url_name': 'admin_panel:cotizaciones', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'file-text'},
     {'key': 'catalogo', 'label': 'Catálogo', 'url_name': 'admin_panel:catalogo', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Configuración', 'icon': 'package'},
-    {'key': 'parametros_costo', 'label': 'Parámetros de Costos', 'url_name': 'admin_panel:parametros_costo', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Configuración', 'icon': 'sliders-horizontal'},
-    {'key': 'apu', 'label': 'APU', 'url_name': 'admin_panel:apu', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Configuración', 'icon': 'calculator'},
+    {'key': 'parametros_costo', 'label': 'Parámetros de costo', 'url_name': 'admin_panel:parametros_costo', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Configuración', 'icon': 'sliders-horizontal'},
 ]
 
 
@@ -65,8 +70,22 @@ class PanelContextMixin:
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
+        # Contador del menú (badge de "Solicitudes"): una sola query por
+        # página, para que una solicitud nueva del chatbot se note desde
+        # cualquier pantalla del panel, no solo desde el inicio.
+        from apps.portal.models import ProjectInquiry
+        badges = {
+            'solicitudes_pendientes': ProjectInquiry.objects.filter(
+                estado=ProjectInquiry.EstadoSolicitud.PENDIENTE
+            ).count(),
+        }
         ctx['nav_items'] = [
-            {**item, 'url': reverse(item['url_name']), 'active': item['key'] == self.active_nav_key}
+            {
+                **item,
+                'url': reverse(item['url_name']),
+                'active': item['key'] == self.active_nav_key,
+                'badge_count': badges.get(item.get('badge'), 0),
+            }
             for item in NAV_ITEMS
         ]
         ctx['user_role'] = self._get_user_role()

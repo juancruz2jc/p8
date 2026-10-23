@@ -1,0 +1,21 @@
+{% comment %}
+COMPONENTE: barra de búsqueda + orden de un listado del panel (ver
+apps/admin_panel/listados.BuscarOrdenarMixin). Uso: {% include "admin_panel/_buscar_ordenar.html" with total=... %}
+{% endcomment %}
+<form method="get" role="search" class="flex flex-col sm:flex-row gap-3 mb-4">
+  <label for="listado-q" class="sr-only">Buscar</label>
+  <div class="relative flex-1">
+    <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+    <input id="listado-q" type="search" name="q" value="{{ q }}" placeholder="{{ placeholder_busqueda }}"
+           class="w-full border border-gray-200 rounded-lg pl-10 pr-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-primary transition">
+  </div>
+  <label for="listado-orden" class="sr-only">Ordenar</label>
+  <select id="listado-orden" name="orden" onchange="this.form.submit()"
+          class="border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-primary transition">
+    {% for clave, etiqueta in ordenes %}<option value="{{ clave }}" {% if clave == orden %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="btn-secondary justify-center"><i data-lucide="search" class="w-4 h-4" aria-hidden="true"></i> Buscar</button>
+</form>
+{% if q %}
+<p class="text-sm text-gray-600 mb-4">{{ total }} resultado{{ total|pluralize }} para «{{ q }}» · <a href="?orden={{ orden }}" class="text-primary font-600 hover:underline">Quitar búsqueda</a></p>
+{% endif %}

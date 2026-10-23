@@ -1,0 +1,21 @@
+{% comment %}
+COMPONENTE: campo de formulario del panel (label visible + ayuda + error).
+Uso: {% include "admin_panel/_campo.html" with campo=form.nombre clase="lg:col-span-2" %}
+Los ids `<auto_id>_helptext` / `<auto_id>_error` son los que Django 5 ya
+pone en el aria-describedby del input — sin pintarlos acá, esa referencia
+quedaba rota y el lector de pantalla no leía ni la ayuda ni el error.
+{% endcomment %}
+<div class="{{ clase }}">
+  {% if campo.widget_type == 'checkbox' %}
+  <label for="{{ campo.id_for_label }}" class="inline-flex items-center gap-2 text-sm text-gray-700 min-h-[2.5rem]">
+    {{ campo }} {{ campo.label }}
+  </label>
+  {% else %}
+  <label for="{{ campo.id_for_label }}" class="block text-xs font-600 text-gray-700 mb-1">
+    {{ campo.label }}{% if not campo.field.required %} <span class="font-normal text-gray-500">(opcional)</span>{% endif %}
+  </label>
+  {{ campo }}
+  {% endif %}
+  {% if campo.help_text %}<p id="{{ campo.auto_id }}_helptext" class="panel-help">{{ campo.help_text }}</p>{% endif %}
+  {% if campo.errors %}<p id="{{ campo.auto_id }}_error" class="text-xs mt-1" style="color:var(--color-error);">{{ campo.errors.0 }}</p>{% endif %}
+</div>

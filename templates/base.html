@@ -111,8 +111,8 @@
     document.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); });
   </script>
 
-  <script src="{% static 'js/main.js' %}" defer></script>
-  <script src="{% static 'js/chat.js' %}" defer></script>
+  <script src="{% static 'js/main.js' %}?v={{ static_version }}" defer></script>
+  <script src="{% static 'js/chat.js' %}?v={{ static_version }}" defer></script>
 
   {% block extra_js %}{% endblock %}
 </body>

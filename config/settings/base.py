@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     'apps.apu',
     'apps.quotations',
     'apps.agenda',
+    'apps.requests_mgmt',
 ]
 
 MIDDLEWARE = [
