@@ -72,3 +72,15 @@ class Appointment(models.Model):
     @property
     def es_pasada(self) -> bool:
         return bool(self.fecha_hora) and self.fecha_hora < timezone.now()
+
+    @property
+    def visita_realizada(self) -> bool:
+        """Visita confirmada cuya solicitud ya tiene APU: si se está armando
+        el presupuesto es porque la visita se hizo, así que su horario ya no
+        se cambia ni se cancela (ver AppointmentForm.clean_franja y
+        AppointmentCancelView). Un APU sin la visita confirmada (cliente que
+        mandó medidas antes) no bloquea nada: la visita sigue por agendar."""
+        return bool(
+            self.pk and self.estado == self.Estado.CONFIRMADA and self.proyecto_inquiry_id
+            and self.proyecto_inquiry.apus.exists()
+        )

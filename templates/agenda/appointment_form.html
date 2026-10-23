@@ -1,61 +1,287 @@
 {% extends "admin_panel/_panel_base.html" %}
 
-{% block title %}{% if object %}Editar cita{% else %}Nueva cita{% endif %} — Panel p8{% endblock %}
+{% block title %}{% if object %}Visita de {{ object.cliente_nombre|default:"cliente" }}{% else %}Nueva cita{% endif %} — Panel p8{% endblock %}
 
 {% block panel_content %}
 <a href="{% url 'admin_panel:agenda' %}" class="inline-flex items-center gap-1.5 text-gray-500 text-sm hover:text-primary transition mb-4">
-  <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver a Agenda
+  <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i> Volver a Agenda
 </a>
 
-<div class="max-w-lg">
-  <span class="section-tag">Agenda</span>
-  <h1 class="font-heading font-800 text-2xl text-dark mt-2 mb-6">
-    {% if object %}Editar cita{% else %}Nueva cita{% endif %}
-  </h1>
-
-  {% if object.preferencia_horario_cliente %}
-  <div class="rounded-2xl border p-4 mb-4" style="background:#FFF7ED; border-color:#FDBA74;">
-    <p class="text-xs font-700 uppercase tracking-wide mb-1" style="color:#C2410C;">
-      <i data-lucide="clock" class="w-3.5 h-3.5 inline-block align-text-bottom"></i>
-      Horarios que le funcionan al cliente
-    </p>
-    <p class="text-sm text-gray-800 whitespace-pre-wrap">{{ object.preferencia_horario_cliente }}</p>
+<div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+  <div class="min-w-0">
+    <span class="section-tag">Agenda</span>
+    <h1 class="font-heading font-800 text-2xl text-dark mt-2 break-words">
+      {% if object %}{{ object.titulo }}{% else %}Nueva cita manual{% endif %}
+    </h1>
+    {% if object %}<p class="text-gray-600 text-sm mt-1">{{ object.cliente_nombre|default:"Cliente sin nombre" }}</p>{% endif %}
   </div>
-  {% endif %}
-
-  <form method="post" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
-    {% csrf_token %}
-    {% for field in form %}
-    <div>
-      <label class="block text-sm font-600 text-gray-700 mb-1.5">
-        {{ field.label }}{% if not field.field.required %} <span class="text-gray-400 font-normal">(opcional)</span>{% endif %}
-      </label>
-      {{ field }}
-      {% if field.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ field.errors.0 }}</p>{% endif %}
-    </div>
-    {% endfor %}
-    <button type="submit" class="btn-primary w-full justify-center">
-      <i data-lucide="check" class="w-4 h-4"></i> Guardar
-    </button>
-  </form>
-
   {% if object %}
-    {% if object.estado == 'propuesta' %}
-    <form method="post" action="{% url 'admin_panel:cita_confirmar' object.pk %}" class="mt-4"
-          onsubmit="return confirm('¿Confirmar esta cita? Se notificará al cliente y al equipo por correo.');">
-      {% csrf_token %}
-      <button type="submit" class="btn-secondary w-full justify-center" style="border-color:#16A34A; color:#16A34A;">
-        <i data-lucide="check-circle" class="w-4 h-4"></i> Confirmar cita
-      </button>
-    </form>
-    {% if not object.fecha_hora %}
-    <p class="text-xs text-gray-400 mt-2 text-center">Asigna fecha y hora arriba y guarda antes de confirmar.</p>
-    {% endif %}
-    {% elif object.estado == 'confirmada' %}
-    <p class="mt-4 text-sm text-green-700 flex items-center gap-1.5 justify-center">
-      <i data-lucide="check-circle" class="w-4 h-4"></i> Cita confirmada — se notificó al cliente y al equipo.
-    </p>
-    {% endif %}
+  <span class="self-start sm:self-auto text-xs font-700 px-3 py-1 rounded-full
+               {% if object.estado == 'confirmada' %}bg-green-50 text-green-700{% elif object.estado == 'cancelada' %}bg-red-50 text-red-700{% elif object.fecha_hora %}bg-amber-50 text-amber-800{% else %}bg-gray-100 text-gray-700{% endif %}">
+    {% if object.estado == 'confirmada' %}Confirmada{% elif object.estado == 'cancelada' %}Cancelada{% elif object.fecha_hora %}Por confirmar{% else %}Sin horario{% endif %}
+  </span>
   {% endif %}
 </div>
+
+{% if flujo %}
+{% include "requests_mgmt/_flujo.html" %}
+{% endif %}
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+  <!-- ═══ Columna principal: horario + datos ═══ -->
+  <form method="post" class="xl:col-span-2 space-y-6 min-w-0" novalidate>
+    {% csrf_token %}
+
+    <section id="horario" aria-labelledby="horario-titulo" class="panel-card p-5 sm:p-6 scroll-mt-44 lg:scroll-mt-28">
+      {% if plegar_visita %}
+      <!-- Visita confirmada y el flujo ya en el APU: plegado, a un clic. -->
+      <details class="group/visita" {% if form.franja.errors %}open{% endif %}>
+        <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between gap-3">
+          <span class="min-w-0">
+            <span id="horario-titulo" class="block font-heading font-700 text-lg text-dark">Horario de la visita</span>
+            <span class="block text-sm text-green-700"><i data-lucide="check" class="w-3.5 h-3.5 inline -mt-0.5" aria-hidden="true"></i> Confirmada · {{ horario_actual.dia }}, {{ horario_actual.horas }}</span>
+            <span class="block text-xs text-gray-600 mt-0.5">La solicitud ya va en el paso {{ flujo.numero_paso_actual|default:"3" }}. Ábrelo solo si hay que cambiar el horario.</span>
+          </span>
+          <i data-lucide="chevron-down" class="w-5 h-5 text-gray-500 flex-shrink-0 transition group-open/visita:rotate-180" aria-hidden="true"></i>
+        </summary>
+        <div class="mt-4">
+      {% else %}
+      <h2 id="horario-titulo" class="font-heading font-700 text-lg text-dark">Horario de la visita</h2>
+      {% endif %}
+      <p class="text-sm text-gray-600 mt-1">
+        {% if visita_realizada %}La visita ya se realizó: la solicitud está armando su APU, así que este horario queda como registro y ya no se puede cambiar ni cancelar.
+        {% elif object.estado == 'confirmada' %}La visita ya está confirmada. Si surge un inconveniente, edita el horario y después avísale al cliente del cambio.
+        {% elif object.fecha_hora and object.proyecto_inquiry_id %}El cliente eligió este horario en el chatbot. Si le sirve, confirma la visita; si no, cámbialo.
+        {% elif object.fecha_hora %}Cuando hables con el cliente, confirma la visita. Si el horario no le sirve, cámbialo.
+        {% else %}Las visitas son los lunes, en bloques de 2 horas. Elige un horario libre y guarda.{% endif %}
+      </p>
+
+      {% if horario_actual %}
+      <div class="mt-4 flex items-center gap-4 rounded-xl px-4 py-3 bg-gray-50 border border-gray-100">
+        <span class="w-12 h-12 rounded-xl flex flex-col items-center justify-center flex-shrink-0 {% if object.estado == 'confirmada' %}bg-green-600{% else %}bg-primary{% endif %} text-white">
+          <span class="text-[10px] font-700 uppercase leading-none">{{ object.fecha_hora|date:"M" }}</span>
+          <span class="text-lg font-800 leading-none mt-0.5">{{ object.fecha_hora|date:"d" }}</span>
+        </span>
+        <span class="min-w-0">
+          <span class="block text-xs font-700 uppercase tracking-wide text-gray-600">Horario actual</span>
+          <span class="block font-700 text-dark">{{ horario_actual.dia }}</span>
+          <span class="block text-sm text-gray-700">{{ horario_actual.horas }}</span>
+        </span>
+        {% if horario_guardado %}
+        <span class="ml-auto self-center inline-flex items-center gap-1.5 text-xs font-700 px-2.5 py-1 rounded-full bg-green-100 text-green-800 whitespace-nowrap">
+          <i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i> Guardado
+        </span>
+        {% elif visita_realizada %}
+        <span class="ml-auto self-center inline-flex items-center gap-1.5 text-xs font-700 px-2.5 py-1 rounded-full bg-gray-200 text-gray-700 whitespace-nowrap">
+          <i data-lucide="lock" class="w-3.5 h-3.5" aria-hidden="true"></i> Realizada
+        </span>
+        {% endif %}
+      </div>
+      {% if horario_guardado %}
+      <!-- Confirmación junto al horario (no solo arriba de la página, fuera de vista). -->
+      <p class="mt-3 text-sm rounded-xl px-4 py-3 flex items-start gap-2 bg-green-50 border border-green-200 text-green-800" role="status">
+        <i data-lucide="check-circle" class="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true"></i>
+        <span><strong>Cambio guardado.</strong> La visita quedó para el {{ horario_actual.dia|lower }}, {{ horario_actual.horas }}.
+          {% if object.estado == 'confirmada' %}Ahora avísale al cliente del cambio con «Avisar por WhatsApp» o «Avisar por correo», en el recuadro «Avísale del cambio de horario».{% elif object.estado == 'propuesta' %}Cuando hables con el cliente, pulsa «Confirmar visita».{% endif %}</span>
+      </p>
+      {% endif %}
+      {% elif object.preferencia_horario_cliente %}
+      <p class="mt-4 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+        <strong>El cliente prefiere:</strong> {{ object.preferencia_horario_cliente }}
+      </p>
+      {% endif %}
+
+      {% if form.franja.errors %}
+      <p class="mt-4 text-sm rounded-lg px-4 py-3" role="alert" style="color:var(--color-error); background:rgba(220,38,38,0.06); border:1px solid rgba(220,38,38,0.2);">{{ form.franja.errors.0 }}</p>
+      {% endif %}
+
+      {% if visita_realizada %}
+      <!-- Visita realizada (ya hay APU): sin selector; el horario viaja tal cual al guardar los datos. -->
+      <input type="hidden" name="franja" value="{{ form.valor_actual }}">
+      {% else %}
+      <!-- COMPONENTE: selector de franjas por lunes (radios con apariencia de botón).
+           Plegado cuando la visita ya tiene horario: solo se abre para
+           editarlo (o si al guardar hubo un error), en vez de dejar
+           decenas de opciones a la vista que ya no hacen falta. -->
+      <details class="group mt-5" {% if not object.fecha_hora or form.franja.errors %}open{% endif %}>
+        {% if object.fecha_hora %}
+        <summary class="list-none [&::-webkit-details-marker]:hidden inline-flex items-center gap-2 cursor-pointer text-sm font-700 px-4 py-2.5 rounded-lg border-[1.5px] border-gray-200 bg-white text-dark hover:border-primary hover:text-primary transition">
+          <i data-lucide="pencil" class="w-4 h-4 group-open:hidden" aria-hidden="true"></i>
+          <i data-lucide="x" class="w-4 h-4 hidden group-open:inline" aria-hidden="true"></i>
+          <span class="group-open:hidden">{% if object.estado == 'confirmada' %}Editar horario{% else %}Cambiar horario{% endif %}</span>
+          <span class="hidden group-open:inline">Cerrar sin cambiar el horario</span>
+        </summary>
+        {% else %}
+        <summary class="sr-only">Horarios disponibles</summary>
+        {% endif %}
+      <fieldset class="mt-5 space-y-4">
+        <legend class="sr-only">Elige el horario de la visita</legend>
+        {% with elegido=form.franja.value|default:form.valor_actual %}
+        {% if not object.fecha_hora %}
+        <label class="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+          <input type="radio" name="franja" value="" class="w-4 h-4 text-primary" {% if not elegido %}checked{% endif %}>
+          Sin horario por ahora
+        </label>
+        {% endif %}
+        {% for grupo in form.grupos_franjas %}
+        <div>
+          <p class="text-xs font-800 uppercase tracking-wide text-primary-dark mb-2">{{ grupo.dia }}</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            {% for f in grupo.franjas %}
+            <label class="relative {% if f.libre %}cursor-pointer{% else %}cursor-not-allowed{% endif %}">
+              <input type="radio" name="franja" value="{{ f.valor }}" class="peer sr-only"
+                     {% if not f.libre %}disabled{% endif %} {% if elegido == f.valor %}checked{% endif %}>
+              <span class="flex flex-col items-center justify-center text-center min-h-[52px] px-2 py-2 rounded-lg border-[1.5px] text-xs font-600 transition
+                           {% if f.libre %}border-gray-200 bg-white text-gray-800 hover:border-primary hover:text-primary-dark peer-checked:border-transparent peer-checked:text-white peer-checked:bg-gradient-to-br peer-checked:from-primary-dark peer-checked:to-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2{% else %}border-dashed border-gray-200 bg-gray-50 text-gray-400{% endif %}">
+                <span class="text-sm font-800 whitespace-nowrap">{{ f.hora_inicio }}</span>
+                <span class="text-[11px] font-500 opacity-80 whitespace-nowrap">{% if not f.libre %}Ocupado{% elif f.valor == form.valor_actual %}Horario actual{% else %}hasta {{ f.hora_fin }}{% endif %}</span>
+              </span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        {% empty %}
+        <p class="text-sm text-gray-600">No hay horarios disponibles en los próximos lunes.</p>
+        {% endfor %}
+        {% endwith %}
+      </fieldset>
+      </details>
+      {% endif %}
+      {% if plegar_visita %}
+        </div>
+      </details>
+      {% endif %}
+    </section>
+
+    <section aria-labelledby="datos-titulo" class="panel-card p-5 sm:p-6">
+      <details {% if not object or form.errors %}open{% endif %}>
+        <summary class="cursor-pointer font-heading font-700 text-lg text-dark" id="datos-titulo">Datos de la visita y del cliente</summary>
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {% for field in form.visible_fields %}
+            {% if field.name == 'titulo' or field.name == 'ubicacion' or field.name == 'notas' %}
+              {% include "admin_panel/_campo.html" with campo=field clase="sm:col-span-2" %}
+            {% else %}
+              {% include "admin_panel/_campo.html" with campo=field %}
+            {% endif %}
+          {% endfor %}
+        </div>
+      </details>
+    </section>
+
+    <div class="flex flex-col sm:flex-row gap-3">
+      <button type="submit" class="btn-primary justify-center">
+        <i data-lucide="save" class="w-4 h-4" aria-hidden="true"></i> {% if object %}Guardar cambios{% else %}Crear cita{% endif %}
+      </button>
+      <a href="{% url 'admin_panel:agenda' %}" class="btn-secondary justify-center">Cancelar</a>
+    </div>
+  </form>
+
+  <!-- ═══ Columna lateral: cliente, confirmar y avisar ═══ -->
+  {% if object %}
+  <aside class="space-y-6 min-w-0">
+
+    {% if object.estado == 'propuesta' %}
+    <section aria-labelledby="confirmar-titulo" class="panel-card p-5">
+      <h2 id="confirmar-titulo" class="font-heading font-700 text-dark">Confirmar la visita</h2>
+      {% if object.fecha_hora %}
+      <p class="text-sm text-gray-600 mt-1">Llama al cliente para confirmar que el horario le sirve. Al confirmar, se avisa al equipo y podrás avisarle al cliente por WhatsApp o correo.</p>
+      <form method="post" action="{% url 'admin_panel:cita_confirmar' object.pk %}" class="mt-4">
+        {% csrf_token %}
+        <button type="submit" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-white font-heading font-700 text-sm" style="background:#16A34A;">
+          <i data-lucide="calendar-check" class="w-4 h-4" aria-hidden="true"></i> Confirmar visita
+        </button>
+      </form>
+      {% else %}
+      <p class="text-sm text-gray-600 mt-1">Primero elige el horario en «Horario de la visita» y guarda; después podrás confirmarla.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if aviso and plegar_visita %}
+    <!-- Con la visita cerrada el aviso ya se dio: queda a un clic por si hay que repetirlo. -->
+    <details class="panel-card p-5 group/aviso">
+      <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between gap-3 text-sm font-700 text-dark">
+        <span class="inline-flex items-center gap-2"><i data-lucide="megaphone" class="w-4 h-4 text-primary" aria-hidden="true"></i> Volver a avisarle al cliente</span>
+        <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500 transition group-open/aviso:rotate-180" aria-hidden="true"></i>
+      </summary>
+    {% endif %}
+    {% if aviso %}
+    <section aria-labelledby="avisar-titulo" class="{% if plegar_visita %}mt-4{% else %}panel-card p-5{% endif %} {% if aviso_destacado %}ring-2 ring-primary ring-offset-2{% endif %}">
+      <h2 id="avisar-titulo" class="font-heading font-700 text-dark flex items-center gap-2">
+        <i data-lucide="megaphone" class="w-4 h-4 text-primary" aria-hidden="true"></i>
+        {% if aviso.tipo == 'reprogramada' %}Avísale del cambio de horario{% else %}Avísale al cliente{% endif %}
+      </h2>
+      <p class="text-xs text-gray-600 mt-1">Este es el mensaje que va a recibir:</p>
+      <blockquote class="mt-2 text-sm text-gray-800 bg-gray-50 border-l-4 border-primary/50 rounded-r-lg px-3 py-2">{{ aviso.mensaje }}</blockquote>
+      <div class="mt-4 space-y-2">
+        {% if aviso.whatsapp %}
+        <a href="{{ aviso.whatsapp }}" target="_blank" rel="noopener noreferrer"
+           class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-white font-heading font-700 text-sm" style="background:#128C4A;">
+          <i data-lucide="message-circle" class="w-4 h-4" aria-hidden="true"></i> Avisar por WhatsApp<span class="sr-only"> (abre en otra pestaña)</span>
+        </a>
+        {% endif %}
+        {% if aviso.correo %}
+        <form method="post" action="{% url 'admin_panel:cita_avisar_correo' object.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="tipo" value="{{ aviso.tipo }}">
+          <button type="submit" class="btn-secondary w-full justify-center text-sm">
+            <i data-lucide="mail" class="w-4 h-4" aria-hidden="true"></i> Avisar por correo
+          </button>
+        </form>
+        {% endif %}
+        {% if not aviso.whatsapp and not aviso.correo %}
+        <p class="text-sm text-gray-600">La cita no tiene celular ni correo del cliente: agrégalos en "Datos de la visita y del cliente".</p>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+    {% if aviso and plegar_visita %}</details>{% endif %}
+
+    <section aria-labelledby="cliente-titulo" class="panel-card p-5">
+      <h2 id="cliente-titulo" class="font-heading font-700 text-dark mb-3">Cliente</h2>
+      <dl class="space-y-2.5 text-sm">
+        <div><dt class="text-gray-600">Nombre</dt><dd class="text-dark">{{ object.cliente_nombre|default:"—" }}</dd></div>
+        <div><dt class="text-gray-600">Celular</dt><dd class="text-dark">{% if object.cliente_telefono %}<a href="tel:{{ object.cliente_telefono }}" class="hover:text-primary hover:underline">{{ object.cliente_telefono }}</a>{% else %}—{% endif %}</dd></div>
+        <div><dt class="text-gray-600">Correo</dt><dd class="text-dark break-all">{{ object.cliente_email|default:"—" }}</dd></div>
+        <div>
+          <dt class="text-gray-600">Dirección</dt>
+          <dd class="text-dark break-words">
+            {{ object.ubicacion|default:"—" }}
+            {% if object.ubicacion and object.ubicacion != 'Por definir' %}
+            <a href="https://www.google.com/maps/search/?api=1&amp;query={{ object.ubicacion|urlencode }}%2C%20Colombia" target="_blank" rel="noopener noreferrer"
+               class="mt-1 flex w-fit items-center gap-1 text-xs text-primary font-600 hover:underline">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5" aria-hidden="true"></i> Ver en el mapa
+            </a>
+            {% endif %}
+          </dd>
+        </div>
+        {% if solicitud %}
+        <div><dt class="text-gray-600">Solicitud</dt><dd><a href="{% url 'admin_panel:solicitud_detalle' solicitud.pk %}" class="text-primary font-600 hover:underline">#{{ solicitud.pk }} · {{ solicitud.descripcion|default:solicitud.get_tipo_proyecto_display|truncatechars:40 }}</a></dd></div>
+        {% endif %}
+      </dl>
+    </section>
+
+    {% if object.estado != 'cancelada' and not visita_realizada %}
+    <form method="post" action="{% url 'admin_panel:cita_cancelar' object.pk %}"
+          onsubmit="return confirm('¿Cancelar esta visita? El horario queda libre para otro cliente.');">
+      {% csrf_token %}
+      <button type="submit" class="w-full text-sm font-600 py-2 hover:underline" style="color:var(--color-error);">
+        Cancelar esta visita
+      </button>
+    </form>
+    {% endif %}
+  </aside>
+  {% endif %}
+</div>
+<script>
+  // "Cerrar sin cambiar el horario": si se eligió otra franja y se cierra el
+  // selector, vuelve a quedar marcada la actual (si no, "Guardar cambios"
+  // movería la visita sin que se note).
+  document.querySelectorAll('details.group').forEach((d) => {
+    d.addEventListener('toggle', () => {
+      if (!d.open) d.querySelectorAll('input[name="franja"]').forEach((i) => { i.checked = i.defaultChecked; });
+    });
+  });
+</script>
 {% endblock %}

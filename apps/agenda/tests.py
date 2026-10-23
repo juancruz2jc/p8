@@ -1,10 +1,12 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.contrib.auth.models import Group, User
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
+from apps.agenda.avisos import mensaje_aviso
+from apps.agenda.disponibilidad import franjas_para_panel
 from apps.agenda.models import Appointment
 from apps.portal.models import ProjectInquiry
 
@@ -150,22 +152,19 @@ class AppointmentConfirmTests(TestCase):
         self.assertEqual(self.cita_bot.estado, Appointment.Estado.PROPUESTA)
         self.assertEqual(len(mail.outbox), 0)
 
-    def test_confirmar_con_fecha_cambia_estado_y_envia_correo_dual(self):
+    def test_confirmar_cambia_estado_avisa_al_equipo_y_ofrece_avisar_al_cliente(self):
         self.cita_bot.fecha_hora = timezone.now() + timedelta(days=5)
         self.cita_bot.save(update_fields=['fecha_hora'])
 
         r = self.ct.post(f'/admin-p8/agenda/{self.cita_bot.pk}/confirmar/')
-        self.assertEqual(r.status_code, 302)
+        self.assertRedirects(r, f'/admin-p8/agenda/{self.cita_bot.pk}/editar/?aviso=confirmada',
+                             fetch_redirect_response=False)
         self.cita_bot.refresh_from_db()
         self.assertEqual(self.cita_bot.estado, Appointment.Estado.CONFIRMADA)
-
-        self.assertEqual(len(mail.outbox), 2)
-        destinatarios = {tuple(m.to) for m in mail.outbox}
-        self.assertIn(('equipo@p8.test',), destinatarios)
-        self.assertIn(('ana@correo.com',), destinatarios)
-        correo_cliente = next(m for m in mail.outbox if m.to == ['ana@correo.com'])
-        self.assertIn(self.cita_bot.fecha_hora.strftime('%d/%m/%Y'), correo_cliente.body)
-        self.assertIn('Ana Torres', correo_cliente.body)
+        # Solo el correo interno: al cliente se le avisa con los botones.
+        self.assertEqual([m.to for m in mail.outbox], [['equipo@p8.test']])
+        self.inquiry.refresh_from_db()
+        self.assertEqual(self.inquiry.estado, 'contactado')
 
     def test_confirmar_cita_sin_proyecto_inquiry_funciona_igual(self):
         # Cita manual, sin ProjectInquiry de origen y sin cliente_email ->
@@ -199,7 +198,7 @@ class AppointmentConfirmTests(TestCase):
         r = self.ct.get(f'/admin-p8/agenda/{self.cita_bot.pk}/editar/')
         self.assertEqual(r.status_code, 200)
         content = r.content.decode('utf-8')
-        self.assertIn('Horarios que le funcionan al cliente', content)
+        self.assertIn('El cliente prefiere', content)
         self.assertIn('Lunes en la mañana o martes a las 3pm', content)
 
     def test_sin_preferencia_de_horario_no_muestra_el_bloque_destacado(self):
@@ -208,4 +207,262 @@ class AppointmentConfirmTests(TestCase):
         r = self.ct.get(f'/admin-p8/agenda/{self.cita_manual.pk}/editar/')
         self.assertEqual(r.status_code, 200)
         content = r.content.decode('utf-8')
-        self.assertNotIn('Horarios que le funcionan al cliente', content)
+        self.assertNotIn('El cliente prefiere', content)
+
+
+class DisponibilidadTests(TestCase):
+    """Reglas de apps/agenda/disponibilidad.py: solo lunes, franjas de 2 h
+    entre 8 a. m. y 6 p. m. de inicio, sin el lunes de hoy, sin choques."""
+
+    def _aware(self, *args):
+        return timezone.make_aware(datetime(*args))
+
+    def test_proximos_lunes_excluye_hoy_aunque_sea_lunes(self):
+        from datetime import date
+        from apps.agenda.disponibilidad import proximos_lunes
+        self.assertEqual(proximos_lunes(date(2026, 10, 18))[0], date(2026, 10, 19))  # domingo
+        self.assertEqual(proximos_lunes(date(2026, 10, 19))[0], date(2026, 10, 26))  # lunes
+        self.assertEqual(len(proximos_lunes(date(2026, 10, 18))), 4)
+
+    def test_franjas_solo_lunes_de_8_a_18_cada_2_horas(self):
+        from apps.agenda.disponibilidad import franjas_disponibles
+        franjas = franjas_disponibles(ahora=self._aware(2026, 10, 18, 12, 0))
+        self.assertEqual(len(franjas), 20)
+        for f in franjas:
+            local = timezone.localtime(f)
+            self.assertEqual(local.weekday(), 0)
+            self.assertIn(local.hour, (8, 10, 12, 14, 16))
+            self.assertLessEqual(local.hour + 2, 19)  # termina a más tardar 6 p. m.
+
+    def test_cita_activa_bloquea_las_franjas_con_las_que_se_cruza(self):
+        from apps.agenda.disponibilidad import franjas_disponibles
+        ahora = self._aware(2026, 10, 18, 12, 0)
+        Appointment.objects.create(titulo='x', ubicacion='y', cliente_nombre='z',
+                                   fecha_hora=self._aware(2026, 10, 19, 11, 0))
+        Appointment.objects.create(titulo='x', ubicacion='y', cliente_nombre='z',
+                                   fecha_hora=self._aware(2026, 10, 19, 16, 0),
+                                   estado=Appointment.Estado.CANCELADA)
+        horas_lunes_19 = [timezone.localtime(f).hour for f in franjas_disponibles(ahora)
+                          if timezone.localtime(f).day == 19]
+        self.assertEqual(horas_lunes_19, [8, 14, 16])  # 11:00 tapa 10 y 12; la cancelada no tapa nada
+
+    def test_etiquetas_en_espanol(self):
+        from apps.agenda.disponibilidad import etiqueta_franja
+        self.assertEqual(etiqueta_franja(self._aware(2026, 10, 19, 10, 0)),
+                         'Lunes 19 de octubre, 10:00 a. m. – 12:00 m.')
+        self.assertEqual(etiqueta_franja(self._aware(2026, 10, 19, 16, 0)),
+                         'Lunes 19 de octubre, 4:00 p. m. – 6:00 p. m.')
+
+    def test_valor_de_franja_ida_y_vuelta_y_valores_invalidos(self):
+        from apps.agenda.disponibilidad import parsear_valor_franja, valor_franja
+        momento = self._aware(2026, 10, 19, 8, 0)
+        self.assertEqual(parsear_valor_franja(valor_franja(momento)), momento)
+        for malo in ('', 'lunes 8am', '__franja__mañana', '__franja__2026-13-40T08:00'):
+            self.assertIsNone(parsear_valor_franja(malo))
+
+    def test_reservable_rechaza_horas_fuera_de_franja_y_dias_no_lunes(self):
+        from apps.agenda.disponibilidad import AgendaChatbot
+        agenda = AgendaChatbot()
+        for valor in ('__franja__2030-01-08T08:00',   # martes
+                      '__franja__2030-01-07T09:00',   # lunes, no es inicio de franja
+                      '__franja__2030-01-07T18:00',   # lunes, se pasaría de las 7 p. m.
+                      '__franja__2020-01-06T08:00'):  # lunes pasado
+            self.assertIsNone(agenda.reservable(valor), valor)
+
+
+class AppointmentHorarioPorFranjasTests(TestCase):
+    """El panel solo agenda en franjas de lunes (la misma regla del
+    chatbot): se elige una franja libre de los próximos lunes y nunca dos
+    citas activas se cruzan."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user('admin_choque', password='pass12345')
+        self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
+        self.client.login(username='admin_choque', password='pass12345')
+        self.lunes = franjas_para_panel()[1]['franjas']  # un lunes futuro, con sus 5 franjas
+        self.existente = Appointment.objects.create(
+            titulo='Visita existente', ubicacion='Popayán', cliente_nombre='Cliente A',
+            fecha_hora=self.lunes[1]['inicio'], estado=Appointment.Estado.CONFIRMADA,
+            cliente_telefono='3001234567', cliente_email='a@correo.com',
+        )
+
+    def _datos(self, franja: str, **extra):
+        datos = {'titulo': 'Nueva', 'franja': franja, 'ubicacion': 'Cali',
+                 'cliente_nombre': 'Cliente B', 'cliente_telefono': '', 'cliente_email': '', 'notas': ''}
+        datos.update(extra)
+        return datos
+
+    def _crear(self, franja: str):
+        return self.client.post('/admin-p8/agenda/nueva/', self._datos(franja))
+
+    def test_la_franja_ocupada_se_muestra_deshabilitada(self):
+        r = self.client.get('/admin-p8/agenda/nueva/')
+        ocupada = [f for g in r.context['form'].grupos_franjas for f in g['franjas']
+                   if f['valor'] == self.lunes[1]['valor']][0]
+        self.assertFalse(ocupada['libre'])
+        self.assertContains(r, 'Ocupado')
+
+    def test_no_permite_tomar_una_franja_ocupada(self):
+        r = self._crear(self.lunes[1]['valor'])
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Elige uno de los horarios libres')
+        self.assertFalse(Appointment.objects.filter(titulo='Nueva').exists())
+
+    def test_no_acepta_horarios_fuera_de_las_franjas(self):
+        r = self._crear('__franja__2030-03-06T11:30')  # miércoles, hora suelta
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Appointment.objects.filter(titulo='Nueva').exists())
+
+    def test_crea_en_una_franja_libre(self):
+        r = self._crear(self.lunes[2]['valor'])
+        nueva = Appointment.objects.get(titulo='Nueva')
+        self.assertRedirects(r, f'/admin-p8/agenda/{nueva.pk}/editar/')
+        self.assertEqual(nueva.fecha_hora, self.lunes[2]['inicio'])
+
+    def test_cita_sin_horario_por_ahora(self):
+        self._crear('')
+        self.assertIsNone(Appointment.objects.get(titulo='Nueva').fecha_hora)
+
+    def test_guardar_sin_cambiar_conserva_el_horario(self):
+        r = self.client.post(f'/admin-p8/agenda/{self.existente.pk}/editar/', self._datos(
+            self.lunes[1]['valor'], titulo='Visita existente', cliente_nombre='Cliente A'))
+        self.assertRedirects(r, f'/admin-p8/agenda/{self.existente.pk}/editar/')
+        self.existente.refresh_from_db()
+        self.assertEqual(self.existente.fecha_hora, self.lunes[1]['inicio'])
+
+    def test_reprogramar_una_visita_confirmada_pide_avisar_al_cliente(self):
+        r = self.client.post(f'/admin-p8/agenda/{self.existente.pk}/editar/', self._datos(
+            self.lunes[3]['valor'], titulo='Visita existente', cliente_nombre='Cliente A',
+            cliente_telefono='3001234567', cliente_email='a@correo.com'))
+        self.assertRedirects(
+            r, f'/admin-p8/agenda/{self.existente.pk}/editar/?aviso=reprogramada&guardado=horario#horario',
+            fetch_redirect_response=False)
+        self.existente.refresh_from_db()
+        self.assertEqual(self.existente.fecha_hora, self.lunes[3]['inicio'])
+        r = self.client.get(f'/admin-p8/agenda/{self.existente.pk}/editar/?aviso=reprogramada&guardado=horario')
+        self.assertContains(r, 'Avísale del cambio de horario')
+        self.assertContains(r, 'Tuvimos que mover tu visita técnica')
+        self.assertContains(r, 'Cambio guardado.')
+
+    def test_horario_nuevo_se_confirma_junto_al_horario(self):
+        r = self.client.post(f'/admin-p8/agenda/{self.existente.pk}/editar/', self._datos(
+            self.lunes[3]['valor'], titulo='Visita existente', cliente_nombre='Cliente A'), follow=True)
+        self.assertContains(r, 'Cambio guardado.')
+        # Sin cambiar el horario no aparece la confirmación junto a él.
+        r = self.client.post(f'/admin-p8/agenda/{self.existente.pk}/editar/', self._datos(
+            self.lunes[3]['valor'], titulo='Visita existente', cliente_nombre='Cliente A'), follow=True)
+        self.assertNotContains(r, 'Cambio guardado.')
+        self.assertContains(r, 'Cita actualizada.')
+
+    def test_posponer_a_otro_lunes(self):
+        otro_lunes = franjas_para_panel()[2]['franjas'][0]
+        self.client.post(f'/admin-p8/agenda/{self.existente.pk}/editar/', self._datos(
+            otro_lunes['valor'], titulo='Visita existente', cliente_nombre='Cliente A'))
+        self.existente.refresh_from_db()
+        self.assertEqual(self.existente.fecha_hora, otro_lunes['inicio'])
+
+    def test_una_cita_cancelada_no_bloquea(self):
+        self.existente.estado = Appointment.Estado.CANCELADA
+        self.existente.save(update_fields=['estado'])
+        self.assertEqual(self._crear(self.lunes[1]['valor']).status_code, 302)
+
+    def test_no_confirma_una_cita_que_choca(self):
+        otra = Appointment.objects.create(
+            titulo='Otra', ubicacion='Cali', cliente_nombre='Cliente C',
+            fecha_hora=self.existente.fecha_hora + timedelta(minutes=30),
+        )
+        r = self.client.post(f'/admin-p8/agenda/{otra.pk}/confirmar/')
+        self.assertEqual(r.status_code, 302)
+        otra.refresh_from_db()
+        self.assertEqual(otra.estado, Appointment.Estado.PROPUESTA)
+
+
+class AvisosAlClienteTests(TestCase):
+    """El admin elige cómo avisarle al cliente de su horario: WhatsApp (enlace
+    con el mensaje ya escrito) o correo. Avisarle cuenta como contactarlo."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user('admin_aviso', password='pass12345')
+        self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
+        self.client.login(username='admin_aviso', password='pass12345')
+        self.inquiry = ProjectInquiry.objects.create(cliente_nombre='Ana Torres', descripcion='Baño')
+        self.cita = Appointment.objects.create(
+            proyecto_inquiry=self.inquiry, titulo='Visita técnica — Baño', ubicacion='Calle 5 # 1-2, Popayán',
+            cliente_nombre='Ana Torres', cliente_telefono='3001234567', cliente_email='ana@correo.com',
+            fecha_hora=franjas_para_panel()[0]['franjas'][0]['inicio'], estado=Appointment.Estado.CONFIRMADA,
+        )
+
+    def test_mensaje_con_dia_hora_y_direccion(self):
+        texto = mensaje_aviso(self.cita, 'confirmada')
+        self.assertIn('Hola Ana', texto)
+        self.assertIn('Confirmamos tu visita técnica para el lunes', texto)
+        self.assertIn('Calle 5 # 1-2, Popayán', texto)
+
+    def test_whatsapp_abre_el_mensaje_y_marca_contactada(self):
+        r = self.client.get(f'/admin-p8/agenda/{self.cita.pk}/avisar-whatsapp/?tipo=confirmada')
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r['Location'].startswith('https://wa.me/573001234567?text='))
+        self.inquiry.refresh_from_db()
+        self.assertEqual(self.inquiry.estado, 'contactado')
+
+    @override_settings(NOTIFICACIONES_ADMIN_EMAIL='equipo@p8.test')
+    def test_correo_al_cliente(self):
+        self.client.post(f'/admin-p8/agenda/{self.cita.pk}/avisar-correo/', {'tipo': 'reprogramada'})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['ana@correo.com'])
+        self.assertIn('Cambio de horario', mail.outbox[0].subject)
+        self.inquiry.refresh_from_db()
+        self.assertEqual(self.inquiry.estado, 'contactado')
+
+    def test_los_botones_solo_aparecen_con_la_visita_confirmada(self):
+        r = self.client.get(f'/admin-p8/agenda/{self.cita.pk}/editar/')
+        self.assertContains(r, 'Avisar por WhatsApp')
+        self.assertContains(r, 'Avisar por correo')
+        self.cita.estado = Appointment.Estado.PROPUESTA
+        self.cita.save(update_fields=['estado'])
+        r = self.client.get(f'/admin-p8/agenda/{self.cita.pk}/editar/')
+        self.assertNotContains(r, 'Avisar por WhatsApp')
+        self.assertContains(r, 'Confirmar visita')
+
+
+class ListadoAgendaTests(TestCase):
+
+    def setUp(self):
+        self.admin = User.objects.create_user('admin_lista', password='pass12345')
+        self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
+        self.client.login(username='admin_lista', password='pass12345')
+        franjas = franjas_para_panel()
+        Appointment.objects.create(titulo='Visita baño', ubicacion='Popayán', cliente_nombre='Zoila Pérez',
+                                   fecha_hora=franjas[0]['franjas'][0]['inicio'])
+        Appointment.objects.create(titulo='Visita fachada', ubicacion='Timbío', cliente_nombre='Andrés Gil',
+                                   fecha_hora=franjas[1]['franjas'][0]['inicio'], estado='confirmada')
+        Appointment.objects.create(titulo='Visita cocina', ubicacion='Popayán', cliente_nombre='Beto Ruiz')
+
+    def _nombres(self, r):
+        return [c.cliente_nombre for g in r.context['grupos'] for c in g['citas']]
+
+    def test_busca_por_proyecto_cliente_o_direccion(self):
+        self.assertEqual(self._nombres(self.client.get('/admin-p8/agenda/?q=fachada')), ['Andrés Gil'])
+        self.assertEqual(self._nombres(self.client.get('/admin-p8/agenda/?q=zoila')), ['Zoila Pérez'])
+        self.assertEqual(self._nombres(self.client.get('/admin-p8/agenda/?q=Timbío')), ['Andrés Gil'])
+
+    def test_ordena_por_fecha_y_por_nombre(self):
+        self.assertEqual(self._nombres(self.client.get('/admin-p8/agenda/?orden=fecha')),
+                         ['Beto Ruiz', 'Zoila Pérez', 'Andrés Gil'])  # sin horario primero
+        self.assertEqual(self._nombres(self.client.get('/admin-p8/agenda/?orden=-fecha')),
+                         ['Andrés Gil', 'Zoila Pérez', 'Beto Ruiz'])
+        self.assertEqual(self._nombres(self.client.get('/admin-p8/agenda/?orden=nombre')),
+                         ['Andrés Gil', 'Beto Ruiz', 'Zoila Pérez'])
+        self.assertEqual(self._nombres(self.client.get('/admin-p8/agenda/?orden=-nombre')),
+                         ['Zoila Pérez', 'Beto Ruiz', 'Andrés Gil'])
+
+    def test_filtra_por_estado(self):
+        self.assertEqual(self._nombres(self.client.get('/admin-p8/agenda/?estado=confirmadas')), ['Andrés Gil'])
+        self.assertEqual(self._nombres(self.client.get('/admin-p8/agenda/?estado=sin_horario')), ['Beto Ruiz'])
+        self.assertEqual(self._nombres(self.client.get('/admin-p8/agenda/?estado=por_confirmar')), ['Zoila Pérez'])
+
+    def test_agrupa_por_lunes_al_ordenar_por_fecha(self):
+        r = self.client.get('/admin-p8/agenda/')
+        titulos = [g['titulo'] for g in r.context['grupos']]
+        self.assertEqual(titulos[0], 'Sin horario asignado')
+        self.assertTrue(all(t.startswith('Lunes') for t in titulos[1:]))

@@ -3,83 +3,138 @@
 {% block title %}Agenda — Panel p8{% endblock %}
 
 {% block panel_content %}
-<div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-  <div>
+<div class="mb-6 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+  <div class="min-w-0">
     <span class="section-tag">Agenda</span>
     <h1 class="font-heading font-800 text-2xl text-dark mt-2">
-      {% if viendo_pasadas %}Citas pasadas y canceladas{% else %}Próximas citas{% endif %}
+      {% if viendo_pasadas %}Visitas pasadas y canceladas{% else %}Visitas técnicas{% endif %}
     </h1>
+    {% if not viendo_pasadas %}
+    <p class="text-gray-600 text-sm mt-1 max-w-2xl">Las visitas son los lunes, en bloques de 2 horas. Abre una visita para confirmarla, cambiarle el horario o avisarle al cliente por WhatsApp o correo.</p>
+    {% endif %}
   </div>
-  <div class="flex flex-wrap gap-2">
+  <div class="flex flex-wrap gap-2 lg:flex-nowrap lg:flex-shrink-0">
     {% if viendo_pasadas %}
     <a href="{% url 'admin_panel:agenda' %}" class="btn-secondary text-sm">
-      <i data-lucide="arrow-left" class="w-4 h-4"></i> Ver próximas
+      <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i> Ver próximas
     </a>
     {% else %}
     <a href="{% url 'admin_panel:agenda' %}?ver=pasadas" class="btn-secondary text-sm">
-      <i data-lucide="history" class="w-4 h-4"></i> Ver pasadas/canceladas
+      <i data-lucide="history" class="w-4 h-4" aria-hidden="true"></i> Pasadas y canceladas
     </a>
     {% endif %}
     <a href="{% url 'admin_panel:cita_nueva' %}" class="btn-primary text-sm">
-      <i data-lucide="plus" class="w-4 h-4"></i> Nueva cita
+      <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i> Nueva cita manual
     </a>
   </div>
 </div>
 
-<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
-  <table class="w-full text-sm">
-    <thead>
-      <tr class="text-left text-gray-500 border-b border-gray-100">
-        <th class="px-4 py-3 font-600">Fecha y hora</th>
-        <th class="px-4 py-3 font-600">Título</th>
-        <th class="px-4 py-3 font-600">Cliente</th>
-        <th class="px-4 py-3 font-600">Ubicación</th>
-        <th class="px-4 py-3 font-600">Estado</th>
-        <th class="px-4 py-3 font-600 text-right">Acciones</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for cita in citas %}
-      <tr class="border-b border-gray-50 last:border-0">
-        <td class="px-4 py-3 text-dark">
-          {% if cita.fecha_hora %}{{ cita.fecha_hora|date:"d/m/Y H:i" }}{% else %}<span class="text-gray-400 italic">Por definir</span>{% endif %}
-        </td>
-        <td class="px-4 py-3 text-dark">{{ cita.titulo }}</td>
-        <td class="px-4 py-3 text-gray-500">{{ cita.cliente_nombre }}</td>
-        <td class="px-4 py-3 text-gray-500">{{ cita.ubicacion }}</td>
-        <td class="px-4 py-3">
-          {% if cita.estado == 'cancelada' %}
-          <span class="inline-block text-xs font-600" style="color:var(--color-error); background: rgba(220,38,38,0.08); padding: 0.125rem 0.5rem; border-radius: 9999px;">Cancelada</span>
-          {% elif cita.es_pasada %}
-          <span class="inline-block text-xs font-600 text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">Pasada</span>
-          {% elif cita.estado == 'confirmada' %}
-          <span class="inline-block text-xs font-600 text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Confirmada</span>
-          {% else %}
-          <span class="inline-block text-xs font-600 text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Por confirmar</span>
-          {% endif %}
-        </td>
-        <td class="px-4 py-3 text-right whitespace-nowrap">
-          <a href="{% url 'admin_panel:cita_editar' cita.pk %}" class="text-primary text-xs font-600 hover:underline mr-3">Editar</a>
-          {% if cita.estado == 'propuesta' %}
-          <form method="post" action="{% url 'admin_panel:cita_confirmar' cita.pk %}" class="inline mr-3" onsubmit="return confirm('¿Confirmar esta cita? Se notificará al cliente y al equipo por correo.');">
-            {% csrf_token %}
-            <button type="submit" class="text-xs font-600 hover:underline text-green-700">Confirmar</button>
-          </form>
-          {% endif %}
-          {% if cita.estado != 'cancelada' %}
-          <form method="post" action="{% url 'admin_panel:cita_cancelar' cita.pk %}" class="inline" onsubmit="return confirm('¿Cancelar esta cita?');">
-            {% csrf_token %}
-            <button type="submit" class="text-xs font-600 hover:underline" style="color:var(--color-error);">Cancelar</button>
-          </form>
-          {% endif %}
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="6" class="px-4 py-6 text-center text-gray-400">
-        {% if viendo_pasadas %}No hay citas pasadas ni canceladas.{% else %}No hay próximas citas programadas.{% endif %}
-      </td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+{% if resumen %}
+<!-- Filtro por estado, con el conteo de cada uno -->
+<nav aria-label="Filtrar por estado" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+  {% for clave, etiqueta in filtros_estado %}
+  <a href="?estado={{ clave }}{% if q %}&q={{ q|urlencode }}{% endif %}&orden={{ orden }}"
+     class="panel-card px-4 py-3 block transition {% if clave == estado_filtro %}ring-2 ring-primary{% else %}hover:border-primary/40{% endif %}"
+     {% if clave == estado_filtro %}aria-current="page"{% endif %}>
+    <span class="block text-xs font-700 uppercase tracking-wide {% if clave == 'por_confirmar' %}text-amber-800{% elif clave == 'confirmadas' %}text-green-700{% else %}text-gray-600{% endif %}">{{ etiqueta }}</span>
+    <span class="block font-heading font-800 text-2xl text-dark">
+      {% if clave == 'todas' %}{{ resumen.sin_horario|add:resumen.por_confirmar|add:resumen.confirmadas }}{% elif clave == 'sin_horario' %}{{ resumen.sin_horario }}{% elif clave == 'por_confirmar' %}{{ resumen.por_confirmar }}{% else %}{{ resumen.confirmadas }}{% endif %}
+    </span>
+  </a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+<!-- Búsqueda + orden -->
+<form method="get" role="search" class="flex flex-col sm:flex-row gap-3 mb-6">
+  {% if viendo_pasadas %}<input type="hidden" name="ver" value="pasadas">{% else %}<input type="hidden" name="estado" value="{{ estado_filtro }}">{% endif %}
+  <label for="agenda-q" class="sr-only">Buscar visitas</label>
+  <div class="relative flex-1">
+    <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+    <input id="agenda-q" type="search" name="q" value="{{ q }}" placeholder="Buscar por cliente, proyecto, dirección o teléfono…"
+           class="w-full border border-gray-200 rounded-lg pl-10 pr-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-primary transition">
+  </div>
+  <label for="agenda-orden" class="sr-only">Ordenar</label>
+  <select id="agenda-orden" name="orden" onchange="this.form.submit()"
+          class="border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-primary transition">
+    {% for clave, etiqueta in ordenes %}<option value="{{ clave }}" {% if clave == orden %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="btn-secondary justify-center"><i data-lucide="search" class="w-4 h-4" aria-hidden="true"></i> Buscar</button>
+</form>
+
+{% if q %}
+<p class="text-sm text-gray-600 mb-4">{{ total_citas }} resultado{{ total_citas|pluralize }} para «{{ q }}» · <a href="?{% if viendo_pasadas %}ver=pasadas&{% endif %}orden={{ orden }}" class="text-primary font-600 hover:underline">Quitar búsqueda</a></p>
+{% endif %}
+
+{% for grupo in grupos %}
+<section class="mb-8" {% if grupo.titulo %}aria-label="{{ grupo.titulo }}"{% endif %}>
+  {% if grupo.titulo %}
+  <h2 class="font-heading font-700 text-dark mb-3 flex items-center gap-2">
+    <i data-lucide="{% if grupo.citas.0.fecha_hora %}calendar-days{% else %}calendar-x{% endif %}" class="w-4 h-4 text-primary" aria-hidden="true"></i>
+    {{ grupo.titulo }}
+    <span class="text-xs font-600 text-gray-500">· {{ grupo.citas|length }} visita{{ grupo.citas|length|pluralize }}</span>
+  </h2>
+  {% endif %}
+  <ul class="space-y-3">
+    {% for cita in grupo.citas %}
+    <li class="panel-card p-4 flex flex-col md:flex-row md:items-center gap-4 border-l-4
+               {% if cita.estado == 'cancelada' %}border-l-red-300{% elif cita.estado == 'confirmada' %}border-l-green-500{% elif cita.fecha_hora %}border-l-amber-400{% else %}border-l-gray-300{% endif %}">
+      <!-- Hora -->
+      <div class="md:w-52 flex-shrink-0">
+        {% if cita.fecha_hora %}
+        <p class="font-heading font-800 text-dark leading-tight whitespace-nowrap">{{ cita.rango_horas }}</p>
+        {% if not grupo.titulo %}<p class="text-xs text-gray-600">{{ cita.dia }}</p>{% endif %}
+        {% else %}
+        <p class="font-600 text-gray-500 italic">Sin horario</p>
+        {% if cita.preferencia_horario_cliente %}<p class="text-xs text-gray-600 truncate" title="{{ cita.preferencia_horario_cliente }}">Prefiere: {{ cita.preferencia_horario_cliente }}</p>{% endif %}
+        {% endif %}
+      </div>
+      <!-- Cliente y proyecto -->
+      <div class="flex-1 min-w-0">
+        <p class="font-700 text-dark truncate">{{ cita.cliente_nombre|default:"Cliente sin nombre" }}</p>
+        <p class="text-sm text-gray-700 truncate">{{ cita.titulo }}</p>
+        <p class="text-xs text-gray-600 truncate flex items-center gap-1 mt-0.5">
+          <i data-lucide="map-pin" class="w-3 h-3 flex-shrink-0" aria-hidden="true"></i> {{ cita.ubicacion|default:"Sin dirección" }}
+          {% if cita.cliente_telefono %}<span class="mx-1">·</span><i data-lucide="phone" class="w-3 h-3 flex-shrink-0" aria-hidden="true"></i> {{ cita.cliente_telefono }}{% endif %}
+        </p>
+      </div>
+      <!-- Estado + acciones -->
+      <div class="flex flex-wrap items-center gap-2 md:justify-end flex-shrink-0">
+        {% if cita.estado == 'cancelada' %}
+        <span class="text-xs font-700 text-red-700 bg-red-50 px-2.5 py-1 rounded-full">Cancelada</span>
+        {% elif cita.es_pasada %}
+        <span class="text-xs font-700 text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full">Pasada</span>
+        {% elif cita.estado == 'confirmada' %}
+        <span class="text-xs font-700 text-green-700 bg-green-50 px-2.5 py-1 rounded-full">Confirmada</span>
+        {% elif cita.fecha_hora %}
+        <span class="text-xs font-700 text-amber-800 bg-amber-50 px-2.5 py-1 rounded-full">Por confirmar</span>
+        {% else %}
+        <span class="text-xs font-700 text-gray-700 bg-gray-100 px-2.5 py-1 rounded-full">Sin horario</span>
+        {% endif %}
+        {% if cita.estado == 'propuesta' and cita.fecha_hora and not cita.es_pasada %}
+        <form method="post" action="{% url 'admin_panel:cita_confirmar' cita.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="inline-flex items-center gap-1.5 text-xs font-700 px-3 py-2 rounded-lg text-white" style="background:#16A34A;"
+                  aria-label="Confirmar la visita de {{ cita.cliente_nombre|default:'cliente sin nombre' }}">
+            <i data-lucide="check" class="w-3.5 h-3.5" aria-hidden="true"></i> Confirmar
+          </button>
+        </form>
+        {% endif %}
+        <a href="{% url 'admin_panel:cita_editar' cita.pk %}" class="inline-flex items-center gap-1.5 text-xs font-700 px-3 py-2 rounded-lg border border-gray-200 text-dark hover:border-primary hover:text-primary transition"
+           aria-label="Ver la visita de {{ cita.cliente_nombre|default:'cliente sin nombre' }}">
+          <i data-lucide="eye" class="w-3.5 h-3.5" aria-hidden="true"></i> {% if cita.fecha_hora %}Ver{% else %}Elegir horario{% endif %}
+        </a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% empty %}
+<div class="panel-card p-10 text-center">
+  <i data-lucide="calendar-search" class="w-8 h-8 text-gray-300 mx-auto" aria-hidden="true"></i>
+  <p class="text-gray-600 mt-2">
+    {% if q %}No hay visitas que coincidan con «{{ q }}».{% elif viendo_pasadas %}No hay visitas pasadas ni canceladas.{% elif estado_filtro != 'todas' %}No hay visitas en este estado.{% else %}No hay visitas próximas. Llegan solas cuando un cliente completa el chatbot.{% endif %}
+  </p>
 </div>
+{% endfor %}
 {% endblock %}
