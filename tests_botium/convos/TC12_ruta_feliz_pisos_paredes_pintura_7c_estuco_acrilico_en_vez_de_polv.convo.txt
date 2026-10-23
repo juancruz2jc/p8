@@ -52,6 +52,12 @@ urbana
 urbana
 
 #bot
+dirección exacta
+
+#me
+Carrera 9 # 4-35, barrio Valencia
+
+#bot
 aproximada del proyecto
 
 #me
@@ -70,12 +76,6 @@ detalle
 No tengo observaciones adicionales
 
 #bot
-coordinar la visita técnica
-
-#me
-Lunes en la mañana o martes a las 3pm
-
-#bot
 nombre
 
 #me
@@ -92,6 +92,18 @@ correo
 
 #me
 carlos@correo.com
+
+#bot
+lunes, entre las 8 a. m. y las 7 p. m.
+
+#me
+Prefiero que me llamen para acordarlo
+
+#bot
+menú de abajo
+
+#me
+Que me llamen, por favor
 
 #bot
 solicitud

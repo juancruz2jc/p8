@@ -39,7 +39,7 @@ class ProjectInquiryAdmin(admin.ModelAdmin):
         'estado', 'categoria_servicio', 'cotizacion_tras_visita', 'tipo_proyecto',
         'ubicacion_zona', 'aplica_viaticos', 'urgencia_detectada',
     ]
-    search_fields = ['cliente_nombre', 'cliente_email', 'cliente_telefono', 'ubicacion_municipio']
+    search_fields = ['cliente_nombre', 'cliente_email', 'cliente_telefono', 'ubicacion_municipio', 'direccion']
     list_editable = ['estado']
     readonly_fields = [
         'session', 'conversacion_chatbot', 'creado_por_ip', 'fecha_creacion', 'fecha_actualizacion',
@@ -71,7 +71,7 @@ class ProjectInquiryAdmin(admin.ModelAdmin):
             ],
         }),
         ('Ubicación', {
-            'fields': ['ubicacion_municipio', 'ubicacion_zona', 'aplica_viaticos'],
+            'fields': ['ubicacion_municipio', 'ubicacion_zona', 'direccion', 'aplica_viaticos'],
         }),
         ('Gestión interna', {
             'fields': ['estado', 'urgencia_detectada', 'notas_internas', 'apu_acciones'],
@@ -125,8 +125,10 @@ class ProjectInquiryAdmin(admin.ModelAdmin):
             return '—'
         crear_url = reverse('admin_panel:apu_nuevo') + f'?solicitud={obj.pk}'
         html = format_html(
+            '<a href="{}" target="_blank" rel="noopener"><strong>Abrir en el panel p8</strong></a> '
+            '(flujo completo: agendar, APU, cotización) · '
             '<a href="{}" target="_blank" rel="noopener">Crear APU desde esta solicitud</a>',
-            crear_url,
+            reverse('admin_panel:solicitud_detalle', args=[obj.pk]), crear_url,
         )
         existentes = list(obj.apus.all())
         if existentes:

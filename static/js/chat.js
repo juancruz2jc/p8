@@ -16,6 +16,7 @@ let chatState = {
   mode: 'intake',       // 'intake' (reglas) | 'ai' (RAG) — para detectar el escalamiento
   messages: [],        // [{role, content}]
   initialized: false,
+  enviando: false,     // hay un turno esperando respuesta (evita envíos dobles)
 };
 
 // ─── Restore session from sessionStorage ─────────────────────────────
@@ -96,6 +97,179 @@ function removeTyping() {
 // interno. El campo de texto libre sigue activo en paralelo siempre.
 function clearOptionButtons() {
   document.getElementById('chat-options-container')?.remove();
+  document.getElementById('chat-selector-container')?.remove();
+}
+
+// ─── Selector de horario de visita ────────────────────────────────────
+// Paso final de la solicitud: el backend manda `selector` = {placeholder,
+// groups: [{label: "Lunes 19 de octubre", options: [{label, value,
+// display}]}]} con las franjas de lunes que siguen libres en la agenda del
+// panel. Se muestra como un menú desplegable propio (no un <select>
+// nativo, que no se puede estilizar) que se expande DENTRO del área de
+// mensajes — un popover flotante quedaría recortado por el overflow del
+// panel. Elegir una franja no la envía sola: hay que tocar "Agendar
+// visita", para evitar reservas por un toque accidental.
+let selectorSeq = 0;
+
+function renderSelector(selector) {
+  document.getElementById('chat-selector-container')?.remove();
+  if (!selector || !Array.isArray(selector.groups) || selector.groups.length === 0) return;
+
+  const container = getMessagesContainer();
+  if (!container) return;
+
+  const uid = `chat-slot-${++selectorSeq}`;
+  const wrap = document.createElement('div');
+  wrap.id = 'chat-selector-container';
+  wrap.className = 'chat-slot-picker';
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'chat-slot-trigger';
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.setAttribute('aria-controls', `${uid}-list`);
+  trigger.innerHTML = `
+    <svg class="chat-slot-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span class="chat-slot-trigger-text"></span>
+    <svg class="chat-slot-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`;
+  const triggerText = trigger.querySelector('.chat-slot-trigger-text');
+  triggerText.textContent = selector.placeholder || 'Elige día y hora';
+
+  const list = document.createElement('div');
+  list.id = `${uid}-list`;
+  list.className = 'chat-slot-list';
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', 'Horarios disponibles para la visita');
+  list.hidden = true;
+
+  const optionEls = [];
+  let selected = null;
+
+  selector.groups.forEach((group, gi) => {
+    if (!group || !Array.isArray(group.options) || group.options.length === 0) return;
+    const groupEl = document.createElement('div');
+    groupEl.className = 'chat-slot-group';
+    groupEl.setAttribute('role', 'group');
+    const heading = document.createElement('p');
+    heading.className = 'chat-slot-day';
+    heading.id = `${uid}-g${gi}`;
+    heading.textContent = group.label;
+    groupEl.setAttribute('aria-labelledby', heading.id);
+    groupEl.appendChild(heading);
+
+    const grid = document.createElement('div');
+    grid.className = 'chat-slot-grid';
+    group.options.forEach(opt => {
+      if (!opt || typeof opt.value !== 'string') return;
+      const el = document.createElement('div');
+      el.className = 'chat-slot-option';
+      el.id = `${uid}-o${optionEls.length}`;
+      el.setAttribute('role', 'option');
+      el.setAttribute('aria-selected', 'false');
+      el.tabIndex = -1;
+      el.textContent = opt.label;
+      const index = optionEls.length;
+      el.addEventListener('click', () => choose(index));
+      grid.appendChild(el);
+      optionEls.push({ el, opt });
+    });
+    groupEl.appendChild(grid);
+    list.appendChild(groupEl);
+  });
+
+  if (optionEls.length === 0) return;
+
+  const confirmBtn = document.createElement('button');
+  confirmBtn.type = 'button';
+  confirmBtn.className = 'chat-slot-confirm';
+  confirmBtn.disabled = true;
+  confirmBtn.textContent = 'Agendar visita';
+  confirmBtn.addEventListener('click', () => {
+    if (!selected) return;
+    sendChatMessage(selected.value, selected.display || selected.label);
+  });
+
+  function setOpen(open) {
+    list.hidden = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+    wrap.classList.toggle('open', open);
+    if (open) {
+      // El menú se abre hacia abajo dentro del log de mensajes: se lleva
+      // el selector arriba del área visible para que se vea completo.
+      const log = getMessagesContainer();
+      if (log) log.scrollTop += wrap.getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
+      const idx = selected ? optionEls.findIndex(o => o.opt === selected) : 0;
+      focusOption(Math.max(idx, 0));
+    }
+  }
+
+  function focusOption(i) {
+    const item = optionEls[Math.min(Math.max(i, 0), optionEls.length - 1)];
+    item.el.focus({ preventScroll: true });
+    item.el.scrollIntoView({ block: 'nearest' });
+    list.setAttribute('aria-activedescendant', item.el.id);
+  }
+
+  function choose(i) {
+    const item = optionEls[i];
+    if (!item) return;
+    selected = item.opt;
+    optionEls.forEach(o => {
+      const isSel = o === item;
+      o.el.setAttribute('aria-selected', String(isSel));
+      o.el.classList.toggle('selected', isSel);
+    });
+    triggerText.textContent = selected.display || selected.label;
+    trigger.classList.add('has-value');
+    confirmBtn.disabled = false;
+    setOpen(false);
+    trigger.focus();
+  }
+
+  trigger.addEventListener('click', () => setOpen(list.hidden));
+  // Lo usa el Escape global (ver abajo): con el menú abierto, Escape solo
+  // cierra el menú, no el widget completo.
+  wrap.cerrarMenu = () => {
+    if (list.hidden) return false;
+    setOpen(false);
+    trigger.focus();
+    return true;
+  };
+
+  list.addEventListener('keydown', (e) => {
+    const current = optionEls.findIndex(o => o.el === document.activeElement);
+    const keys = {
+      ArrowDown: current + 1, ArrowRight: current + 1,
+      ArrowUp: current - 1, ArrowLeft: current - 1,
+      Home: 0, End: optionEls.length - 1,
+    };
+    if (e.key in keys) {
+      e.preventDefault();
+      focusOption(keys[e.key]);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      choose(current);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      wrap.cerrarMenu();
+    }
+  });
+
+  wrap.append(trigger, list, confirmBtn);
+
+  // Va antes de los botones (ej. "← Volver") del mismo turno.
+  const optionsWrap = document.getElementById('chat-options-container');
+  if (optionsWrap) container.insertBefore(wrap, optionsWrap);
+  else container.appendChild(wrap);
+  container.scrollTop = container.scrollHeight;
+}
+
+// Controles que acompañan la respuesta del bot en el turno actual.
+function renderTurnControls(data) {
+  renderOptions(data.options);
+  renderSelector(data.selector);
 }
 
 function renderOptions(options) {
@@ -194,7 +368,7 @@ async function syncStateFromServer() {
     if (ultimoMensaje && ultimoMensaje.role === 'user') {
       addBubble('system', STILL_PROCESSING_MESSAGE);
     } else {
-      renderOptions(data.options);
+      renderTurnControls(data);
     }
 
     saveSession();
@@ -227,6 +401,48 @@ async function asegurarSesion() {
   } catch (_) { /* sin conexión: el primer mensaje creará la sesión igual */ }
 }
 
+// ─── Tamaño del panel en celular ──────────────────────────────────────
+// En modo compacto (mismo media query que custom.css) el panel ocupa la
+// pantalla completa. Pero "pantalla completa" en CSS (100%, 100dvh) no
+// descuenta el teclado en iOS ni en varios Android: el panel quedaba más
+// alto que lo visible, el navegador desplazaba todo hacia arriba y el
+// header (con el botón de cerrar) se salía de la pantalla. visualViewport
+// sí mide el área realmente visible, así que el panel se ajusta a ella.
+const MEDIA_COMPACTO = window.matchMedia('(max-width: 640px), (max-height: 520px)');
+
+function esCompacto() {
+  return MEDIA_COMPACTO.matches;
+}
+
+function logEstaAlFinal(log) {
+  return log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+}
+
+function ajustarPanelAlViewport() {
+  const panel = document.getElementById('chat-panel');
+  if (!panel) return;
+  const vv = window.visualViewport;
+  if (!chatState.isOpen || !esCompacto() || !vv) {
+    panel.style.height = '';
+    panel.style.top = '';
+    return;
+  }
+  const log = getMessagesContainer();
+  const alFinal = log ? logEstaAlFinal(log) : false;
+  panel.style.height = `${vv.height}px`;
+  panel.style.top = `${vv.offsetTop}px`;
+  // Si el usuario estaba leyendo lo último (lo normal al abrir el
+  // teclado), se mantiene a la vista; si había subido a leer, no se mueve.
+  if (log && alFinal) log.scrollTop = log.scrollHeight;
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', ajustarPanelAlViewport);
+  window.visualViewport.addEventListener('scroll', ajustarPanelAlViewport);
+}
+window.addEventListener('resize', ajustarPanelAlViewport);
+MEDIA_COMPACTO.addEventListener?.('change', ajustarPanelAlViewport);
+
 // ─── Widget open/close ────────────────────────────────────────────────
 function openChatWidget() {
   const panel = document.getElementById('chat-panel');
@@ -235,6 +451,8 @@ function openChatWidget() {
   panel.classList.remove('hidden');
   panel.setAttribute('aria-hidden', 'false');
   chatState.isOpen = true;
+  document.documentElement.classList.add('chat-abierto');
+  ajustarPanelAlViewport();
 
   if (!chatState.initialized) {
     restoreSession();
@@ -247,16 +465,23 @@ function openChatWidget() {
     }
   }
 
+  // En celular NO se enfoca el campo al abrir: abriría el teclado de
+  // inmediato, tapando media pantalla antes de que la persona lea nada (y
+  // la mayoría del flujo es con botones).
   const input = document.getElementById('chat-input');
-  if (input) setTimeout(() => input.focus(), 300);
+  if (input && !esCompacto()) setTimeout(() => input.focus(), 300);
 }
 
 function closeChatWidget() {
   const panel = document.getElementById('chat-panel');
   if (!panel) return;
+  document.getElementById('chat-input')?.blur();  // cierra el teclado en celular
   panel.classList.add('hidden');
   panel.setAttribute('aria-hidden', 'true');
   chatState.isOpen = false;
+  document.documentElement.classList.remove('chat-abierto');
+  ajustarPanelAlViewport();
+  document.getElementById('chat-widget-btn')?.focus({ preventScroll: true });
 }
 
 function toggleChatWidget() {
@@ -271,9 +496,15 @@ function toggleChatWidget() {
 async function sendChatMessage(message, displayText) {
   const input = document.getElementById('chat-input');
   const sendBtn = document.getElementById('chat-send-btn');
-  if (!input || !sendBtn) return;
+  if (!input || !sendBtn || chatState.enviando) return;
+  chatState.enviando = true;
 
   const shown = (displayText !== undefined && displayText !== null) ? displayText : message;
+  // Al terminar se devuelve el foco al campo de texto solo si la persona
+  // estaba escribiendo (o en escritorio). Tras tocar un botón en celular,
+  // enfocar el campo abría el teclado sin que nadie lo pidiera y hacía
+  // saltar todo el panel.
+  const devolverFoco = document.activeElement === input || !esCompacto();
 
   // Cualquier menú visible queda obsoleto en cuanto el usuario responde,
   // sea con un botón o escribiendo texto libre por encima.
@@ -282,10 +513,12 @@ async function sendChatMessage(message, displayText) {
   addBubble('user', shown);
   chatState.messages.push({ role: 'user', content: shown });
 
-  // El campo de texto NUNCA se bloquea por haber botones visibles; solo se
-  // deshabilita brevemente mientras espera la respuesta del turno actual,
-  // igual que ya pasaba antes de este cambio.
-  input.disabled = true;
+  // El campo de texto NUNCA se bloquea por haber botones visibles; solo
+  // queda en solo-lectura mientras espera la respuesta del turno actual.
+  // readOnly y no disabled: disabled le quita el foco y, en celular, cierra
+  // y vuelve a abrir el teclado en cada mensaje.
+  input.readOnly = true;
+  input.setAttribute('aria-busy', 'true');
   sendBtn.disabled = true;
 
   showTyping();
@@ -334,7 +567,7 @@ async function sendChatMessage(message, displayText) {
     // `options`, se renderizan como botones debajo del último mensaje.
     // No se persisten en sessionStorage: son un affordance del turno
     // actual, no parte del historial de la conversación.
-    renderOptions(data.options);
+    renderTurnControls(data);
 
   } catch (err) {
     removeTyping();
@@ -343,15 +576,17 @@ async function sendChatMessage(message, displayText) {
       : 'Lo siento, el asistente no está disponible en este momento. Contáctanos por WhatsApp.';
     addBubble('bot', msg);
   } finally {
-    input.disabled = false;
+    input.readOnly = false;
+    input.removeAttribute('aria-busy');
     sendBtn.disabled = false;
-    input.focus();
+    chatState.enviando = false;
+    if (devolverFoco) input.focus({ preventScroll: true });
   }
 }
 
 async function sendMessage() {
   const input = document.getElementById('chat-input');
-  if (!input) return;
+  if (!input || chatState.enviando) return;  // no borra lo escrito si aún no llega la respuesta
 
   const message = input.value.trim();
   if (!message) return;
@@ -384,6 +619,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Close on Escape
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && chatState.isOpen) closeChatWidget();
+    if (e.key !== 'Escape' || !chatState.isOpen) return;
+    const picker = document.getElementById('chat-selector-container');
+    if (picker && picker.cerrarMenu && picker.cerrarMenu()) return;
+    closeChatWidget();
   });
 });

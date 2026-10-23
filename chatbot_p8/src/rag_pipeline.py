@@ -179,6 +179,11 @@ class ChatbotRAG:
             model=MODELO_LLM,
             temperature=0.0,
             num_ctx=4096,
+            # Tope de generación (~200 palabras): el prompt pide respuestas
+            # cortas y apps/chatbot/engine/respuesta_rag.py las recorta en
+            # una oración completa; esto además evita esperas largas cuando
+            # el modelo se extiende de más.
+            num_predict=320,
             base_url='http://localhost:11434'
         )
 

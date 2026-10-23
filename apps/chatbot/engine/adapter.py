@@ -4,7 +4,14 @@ import logging
 import threading
 from django.conf import settings
 
+from .respuesta_rag import acortar_respuesta, pide_detalle
+
 logger = logging.getLogger(__name__)
+
+MENSAJE_NO_DISPONIBLE = (
+    'Lo siento, el asistente no está disponible en este momento. '
+    'Por favor contáctanos directamente por WhatsApp para atención inmediata.'
+)
 
 # chatbot_p8's pipeline prints Unicode symbols (✓, ✗) to stdout/stderr.
 # On Windows, a redirected/non-UTF8 console defaults to cp1252 and raises
@@ -67,10 +74,8 @@ def get_response(message: str, hint_busqueda: str | None = None) -> str:
     try:
         chatbot = _get_chatbot()
         result = chatbot.consultar(message, hint_busqueda=hint_busqueda)
-        return result['respuesta']
+        # Límite duro de extensión: el modelo no siempre respeta el del prompt.
+        return acortar_respuesta(result['respuesta'], detallada=pide_detalle(message))
     except Exception as exc:
         logger.error('Chatbot error: %s', exc, exc_info=True)
-        return (
-            'Lo siento, el asistente no está disponible en este momento. '
-            'Por favor contáctanos directamente por WhatsApp para atención inmediata.'
-        )
+        return MENSAJE_NO_DISPONIBLE

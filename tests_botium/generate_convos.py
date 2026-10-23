@@ -59,14 +59,32 @@ INICIO = "Quiero solicitar una cotización para un proyecto"
 # específicamente la política de viáticos o las validaciones de Fase 3.
 MUNICIPIO_NEUTRO = "Popayán"
 ZONA_NEUTRA = "urbana"
+# Paso "direccion" de Fase 3 (va justo después de la zona).
+DIRECCION_NEUTRA = "Carrera 9 # 4-35, barrio Valencia"
+PREGUNTA_DIRECCION = "dirección exacta"
 # Addendum (reconstrucción Módulo 3): área/plazo, nuevos en Fase 3 — ver
 # conversation_manager.CAMPOS_CONTACTO. El presupuesto ya NO se pregunta.
 AREA_M2_NEUTRA = "60 m2"
 PLAZO_NEUTRO = "2 meses"
 OBSERVACIONES_NEUTRAS = "No tengo observaciones adicionales"
-# Addendum (preferencias de horario): va justo después de "observaciones",
-# antes de los datos de contacto personal — ver CAMPOS_CONTACTO.
-PREFERENCIA_HORARIO_NEUTRA = "Lunes en la mañana o martes a las 3pm"
+# Paso final de Fase 3 ("horario_visita"): el cliente elige una franja de
+# lunes en un menú desplegable cuyos valores dependen de la fecha actual y
+# de la agenda real, así que una conversación fija de Botium no puede
+# elegir una. Los TC que necesitan cerrar la solicitud escriben a mano dos
+# veces (el bot pide usar el menú y luego cierra sin fecha, con gracia);
+# la elección de una franja real la cubren los tests de Django
+# (apps/chatbot/test_appointment_integration.py).
+PREGUNTA_HORARIO = "lunes, entre las 8 a. m. y las 7 p. m."
+HORARIO_TEXTO_LIBRE = ("Prefiero que me llamen para acordarlo", "Que me llamen, por favor")
+
+
+def turnos_horario_sin_menu() -> list:
+    return [
+        ("bot", PREGUNTA_HORARIO),
+        ("me", HORARIO_TEXTO_LIBRE[0]),
+        ("bot", "menú de abajo"),
+        ("me", HORARIO_TEXTO_LIBRE[1]),
+    ]
 
 
 def slug_archivo(texto: str, largo: int = 30) -> str:
@@ -215,7 +233,6 @@ def construir_fase3(turnos: list, municipio=MUNICIPIO_NEUTRO, zona=ZONA_NEUTRA,
                      area_ya_conocida=False, area_m2=AREA_M2_NEUTRA,
                      plazo=PLAZO_NEUTRO,
                      observaciones=OBSERVACIONES_NEUTRAS,
-                     preferencia_horario=PREFERENCIA_HORARIO_NEUTRA,
                      nombre="Carlos Ramírez",
                      celular="3001234567", correo="carlos@correo.com"):
     """`area_ya_conocida`: True cuando `construir_navegacion` ya le preguntó
@@ -226,6 +243,8 @@ def construir_fase3(turnos: list, municipio=MUNICIPIO_NEUTRO, zona=ZONA_NEUTRA,
     turnos.append(("me", municipio))
     turnos.append(("bot", "urbana"))  # pregunta de zona (contiene "urbana o rural")
     turnos.append(("me", zona))
+    turnos.append(("bot", PREGUNTA_DIRECCION))
+    turnos.append(("me", DIRECCION_NEUTRA))
     if not area_ya_conocida:
         turnos.append(("bot", "aproximada del proyecto"))  # pregunta de area_m2 (Fase 3)
         turnos.append(("me", area_m2))
@@ -233,15 +252,13 @@ def construir_fase3(turnos: list, municipio=MUNICIPIO_NEUTRO, zona=ZONA_NEUTRA,
     turnos.append(("me", plazo))
     turnos.append(("bot", "detalle"))
     turnos.append(("me", observaciones))
-    # Addendum (preferencias de horario): entre "observaciones" y "nombre".
-    turnos.append(("bot", "coordinar la visita técnica"))
-    turnos.append(("me", preferencia_horario))
     turnos.append(("bot", "nombre"))
     turnos.append(("me", nombre))
     turnos.append(("bot", "celular"))
     turnos.append(("me", celular))
     turnos.append(("bot", "correo"))
     turnos.append(("me", correo))
+    turnos += turnos_horario_sin_menu()
     turnos.append(("bot", "solicitud"))
     return turnos
 
@@ -481,6 +498,7 @@ def generar_viaticos(n):
             turnos.append(("bot", "tarifa fija de visita"))
         else:
             turnos.append(("bot!", "tarifa fija de visita"))
+        turnos.append(("me", DIRECCION_NEUTRA))  # el aviso va con la pregunta de dirección
         # 13a es "por unidad" -> Fase 3 SÍ pregunta area_m2 (no se conoce por
         # el árbol, ver construir_fase3/_campos_contacto_efectivos).
         turnos.append(("me", AREA_M2_NEUTRA))
@@ -488,14 +506,13 @@ def generar_viaticos(n):
         turnos.append(("me", PLAZO_NEUTRO))
         turnos.append(("bot", "detalle"))
         turnos.append(("me", OBSERVACIONES_NEUTRAS))
-        turnos.append(("bot", "coordinar la visita técnica"))
-        turnos.append(("me", PREFERENCIA_HORARIO_NEUTRA))
         turnos.append(("bot", "nombre"))
         turnos.append(("me", "Marcela Díaz"))
         turnos.append(("bot", "celular"))
         turnos.append(("me", "3151234567"))
         turnos.append(("bot", "correo"))
         turnos.append(("me", "marcela@correo.com"))
+        turnos += turnos_horario_sin_menu()
         turnos.append(("bot", "solicitud"))
 
         titulo = f"TC{n:02d} - Política de viáticos: {municipio}/{zona} ({'con' if aplica else 'sin'} aviso)"
@@ -518,11 +535,11 @@ def generar_validaciones(n):
     turnos.append(("me", MUNICIPIO_NEUTRO))
     turnos.append(("bot", "urbana"))
     turnos.append(("me", ZONA_NEUTRA))
+    turnos.append(("bot", PREGUNTA_DIRECCION))
+    turnos.append(("me", DIRECCION_NEUTRA))
     turnos += turnos_area_presupuesto_plazo()
     turnos.append(("bot", "detalle"))
     turnos.append(("me", "no"))
-    turnos.append(("bot", "coordinar la visita técnica"))
-    turnos.append(("me", PREFERENCIA_HORARIO_NEUTRA))
     turnos.append(("bot", "nombre"))
     turnos.append(("me", "juan perez"))
     turnos.append(("bot", "celular"))
@@ -536,11 +553,11 @@ def generar_validaciones(n):
     turnos.append(("me", MUNICIPIO_NEUTRO))
     turnos.append(("bot", "urbana"))
     turnos.append(("me", ZONA_NEUTRA))
+    turnos.append(("bot", PREGUNTA_DIRECCION))
+    turnos.append(("me", DIRECCION_NEUTRA))
     turnos += turnos_area_presupuesto_plazo()
     turnos.append(("bot", "detalle"))
     turnos.append(("me", "no"))
-    turnos.append(("bot", "coordinar la visita técnica"))
-    turnos.append(("me", PREFERENCIA_HORARIO_NEUTRA))
     turnos.append(("bot", "nombre"))
     turnos.append(("me", "Ana Martínez"))
     turnos.append(("bot", "celular"))
@@ -558,11 +575,11 @@ def generar_validaciones(n):
     turnos.append(("me", MUNICIPIO_NEUTRO))
     turnos.append(("bot", "urbana"))
     turnos.append(("me", ZONA_NEUTRA))
+    turnos.append(("bot", PREGUNTA_DIRECCION))
+    turnos.append(("me", DIRECCION_NEUTRA))
     turnos += turnos_area_presupuesto_plazo()  # "22" es "paquete" -> también pregunta area_m2
     turnos.append(("bot", "detalle"))
     turnos.append(("me", "no"))
-    turnos.append(("bot", "coordinar la visita técnica"))
-    turnos.append(("me", PREFERENCIA_HORARIO_NEUTRA))
     turnos.append(("bot", "nombre"))
     turnos.append(("me", "Juan Pérez"))
     turnos.append(("bot", "celular"))
@@ -573,11 +590,14 @@ def generar_validaciones(n):
     generados.append(f"TC{n:02d}_validacion_celular_invalido.convo.txt")
     n += 1
 
-    # 7.4: área con formato inválido -> reintento (servicio "3" pisos, m²).
+    # 7.4: área sin número ("no tengo idea") -> no bloquea: ofrece medidas
+    # de ejemplo como botones, y elegir una sigue el flujo (servicio "3"
+    # pisos, m²; tiene ambos niveles de precio -> pregunta la preferencia).
     turnos = [("me", INICIO), ("bot", "proyecto"), ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
-              ("me", "1"), ("bot", "específico"), ("me", "3"), ("bot", "Perfecto"),
-              ("me", "no tengo idea"), ("bot", "No logré leer esa cantidad")]
-    titulo = f"TC{n:02d} - Validación Fase 3: área con formato inválido pide reingreso"
+              ("me", "1"), ("bot", "específico"), ("me", "3"), ("bot", "más se parezca a tu caso"),
+              ("me", "no tengo idea"), ("bot", "medida aproximada"),
+              ("me", "__area__15"), ("bot", "Prefieres")]
+    titulo = f"TC{n:02d} - Validación Fase 3: área desconocida ofrece medidas de ejemplo y sigue"
     escribir(f"TC{n:02d}_validacion_area_invalida.convo.txt", render(titulo, turnos))
     generados.append(f"TC{n:02d}_validacion_area_invalida.convo.txt")
     n += 1
@@ -736,6 +756,8 @@ def generar_urgencia(n):
         turnos.append(("me", MUNICIPIO_NEUTRO))
         turnos.append(("bot", "urbana"))
         turnos.append(("me", ZONA_NEUTRA))
+        turnos.append(("bot", PREGUNTA_DIRECCION))
+        turnos.append(("me", DIRECCION_NEUTRA))
         turnos += turnos_area_presupuesto_plazo()
         turnos.append(("bot", "detalle"))
         turnos.append(("me", observacion))
@@ -1047,13 +1069,15 @@ def generar_boton_cotizar(n):
 
     emitir("rag_boton_cotizar_con_categoria",
            "RAG: pregunta con categoría real ofrece el botón; al pulsarlo pide confirmar el tema y entra al árbol", [
-        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "botón de abajo"),
+        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "precio estimado"),
         ("me", "Quiero cotizar"), ("bot", "tu solicitud es sobre"),
         ("me", "__tema_si__"), ("bot", "continuamos con"),
     ])
-    emitir("rag_sin_boton_pregunta_informativa",
-           "RAG: pregunta informativa sin categoría NO ofrece el botón de cotizar", [
-        ("me", "aceptan pagos con tarjeta de crédito"), ("bot!", "botón de abajo"),
+    # Primer turno de la sesión -> gancho general n.° 1 (rotan por turno,
+    # ver apps/chatbot/engine/respuesta_rag.py).
+    emitir("rag_pregunta_suelta_cierra_con_gancho",
+           "RAG: una pregunta suelta sin categoría también cierra invitando a cotizar", [
+        ("me", "aceptan pagos con tarjeta de crédito"), ("bot", "Arrancamos con tu cotización"),
     ])
     return n, archivos
 
@@ -1079,7 +1103,7 @@ def generar_tema_sesion(n):
 
     emitir("tema_cotizarlo_pregunta_y_confirma",
            "Tema recordado: 'quiero cotizarlo' pregunta el tema y 'Sí' entra directo al submenú", [
-        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "botón de abajo"),
+        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "precio estimado"),
         ("me", "quiero cotizarlo"), ("bot", "Pisos, paredes y pintura"),
         ("me", SI_TEMA), ("bot", "Dentro de"),
     ])
@@ -1090,14 +1114,14 @@ def generar_tema_sesion(n):
     ])
     emitir("tema_no_elegir_otra",
            "Tema recordado: 'No, elegir otra' muestra el menú normal de categorías", [
-        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "botón de abajo"),
+        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "precio estimado"),
         ("me", "quiero cotizarlo"), ("bot", "tu solicitud es sobre"),
         ("me", NO_TEMA), ("bot", "tipo de proyecto"),
     ])
     emitir("tema_cambio_de_tema",
            "Cambio real de tema A -> B: la confirmación pregunta por B, no por A", [
-        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "botón de abajo"),
-        ("me", "y cuánto cuestan las ventanas en aluminio"), ("bot", "botón de abajo"),
+        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "precio estimado"),
+        ("me", "y cuánto cuestan las ventanas en aluminio"), ("bot", "precio estimado"),
         ("me", "quiero cotizarlo"), ("bot", "Puertas, ventanas"),
     ])
     emitir("tema_sin_tema_previo_menu_normal",
@@ -1106,7 +1130,7 @@ def generar_tema_sesion(n):
     ])
     emitir("singular_puerta_ofrece_boton",
            "Singular: 'una puerta' ahora se detecta como categoría y el asesor ofrece el botón", [
-        ("me", "cuánto cuesta cambiar una puerta"), ("bot", "botón de abajo"),
+        ("me", "cuánto cuesta cambiar una puerta"), ("bot", "precio estimado"),
     ])
     return n, archivos
 
@@ -1224,28 +1248,34 @@ def generar_seleccion_multiple(n):
 
 
 # ===========================================================================
-# 20) PREFERENCIA DE HORARIO (addendum): pregunta nueva de Fase 3, justo
-#     después de "observaciones" — texto libre guiado, sin parsear fechas
-#     estructuradas. Aquí solo el caso "sin respuesta útil" (a diferencia
-#     de "observaciones", una negación NO es válida — ver
-#     regex_validators.validar_y_normalizar); el caso feliz ya lo cubren
-#     TODOS los TC que llegan a Fase 3 vía `construir_fase3`/`generar_viaticos`.
+# 20) HORARIO DE LA VISITA: último paso de Fase 3, por menú desplegable de
+#     franjas de lunes. Aquí el caso "escribe en vez de usar el menú": el
+#     bot le pide usar el menú y, al segundo intento, cierra la solicitud
+#     sin fecha (el equipo la agenda). Ver `turnos_horario_sin_menu`.
 # ===========================================================================
-def generar_preferencia_horario(n):
+def generar_horario_visita(n):
     turnos, _ = construir_navegacion("plomeria_electricidad", "13a")
     turnos.append(("me", MUNICIPIO_NEUTRO))
     turnos.append(("bot", "urbana"))
     turnos.append(("me", ZONA_NEUTRA))
+    turnos.append(("bot", PREGUNTA_DIRECCION))
+    turnos.append(("me", DIRECCION_NEUTRA))
     turnos += turnos_area_presupuesto_plazo()
     turnos.append(("bot", "detalle"))
     turnos.append(("me", "no"))
-    turnos.append(("bot", "coordinar la visita técnica"))
-    turnos.append(("me", "no sé"))  # 1er intento no útil -> repregunta, no salta todavía
-    turnos.append(("bot", "Cuéntame un par de momentos"))
-    turnos.append(("me", "no tengo idea"))  # 2do intento no útil -> salta con gracia
-    turnos.append(("bot", "seguimos con el resto"))
-    titulo = f"TC{n:02d} - Validación Fase 3: preferencia de horario sin respuesta útil se salta con gracia"
-    nombre_archivo = f"TC{n:02d}_validacion_preferencia_horario_sin_respuesta.convo.txt"
+    turnos.append(("bot", "nombre"))
+    turnos.append(("me", "Laura Gómez"))
+    turnos.append(("bot", "celular"))
+    turnos.append(("me", "3201234567"))
+    turnos.append(("bot", "correo"))
+    turnos.append(("me", "laura@correo.com"))
+    turnos.append(("bot", PREGUNTA_HORARIO))
+    turnos.append(("me", "el martes a las 3pm"))  # no es una franja del menú
+    turnos.append(("bot", "Solo agendamos visitas los lunes"))
+    turnos.append(("me", "mejor el miércoles"))  # 2do intento -> cierra sin fecha
+    turnos.append(("bot", "acordar el día y la hora"))
+    titulo = f"TC{n:02d} - Validación Fase 3: horario escrito a mano pide usar el menú y luego cierra sin fecha"
+    nombre_archivo = f"TC{n:02d}_validacion_horario_visita_texto_libre.convo.txt"
     escribir(nombre_archivo, render(titulo, turnos))
     return n + 1, [nombre_archivo]
 
@@ -1274,7 +1304,7 @@ if __name__ == "__main__":
     n, gen = generar_tema_sesion(n); todos += gen
     n, gen = generar_agendar(n); todos += gen
     n, gen = generar_seleccion_multiple(n); todos += gen
-    n, gen = generar_preferencia_horario(n); todos += gen
+    n, gen = generar_horario_visita(n); todos += gen
 
     print(f"Generados {len(todos)} archivos, próximo número libre: TC{n:02d}")
     for g in todos:

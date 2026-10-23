@@ -4,7 +4,7 @@ TC97 - Tema recordado: 'quiero cotizarlo' pregunta el tema y 'Sí' entra directo
 cuánto cuesta cambiar la cerámica de un baño
 
 #bot
-botón de abajo
+precio estimado
 
 #me
 quiero cotizarlo

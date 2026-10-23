@@ -4,7 +4,7 @@ TC95 - RAG: pregunta con categoría real ofrece el botón; al pulsarlo pide conf
 cuánto cuesta cambiar la cerámica de un baño
 
 #bot
-botón de abajo
+precio estimado
 
 #me
 Quiero cotizar

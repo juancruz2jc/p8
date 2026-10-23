@@ -285,7 +285,9 @@ class TestSingularPlural:
         chat.di("¿y cuánto cuestan dos manos, solo mano de obra?")
         assert chat.tema == "pisos_paredes_pintura"          # NO se volvió construccion_nueva
         assert chat.ultimo_hint() == HINT_PISOS               # y el hint salió del tema recordado
-        assert chat.ultimo["options"] is None                 # sin botón de cotizar: no hubo categoría propia
+        # El cierre comercial habla del tema recordado (pisos), no de obra nueva.
+        assert "tus pisos, paredes o pintura" in chat.ultimo["reply"]
+        assert "tu construcción" not in chat.ultimo["reply"]
 
     def test_quiero_una_puerta_ahora_arranca_la_entrevista(self):
         assert clasificar_intencion("quiero una puerta nueva").nombre == "iniciar_entrevista"

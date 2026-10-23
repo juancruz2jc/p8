@@ -34,6 +34,11 @@ from apps.chatbot.engine.rules.conversation_manager import (
 )
 
 
+def _i(campo: str) -> int:
+    """Posición de `campo` en Fase 3 (independiente del orden exacto)."""
+    return [c[0] for c in CAMPOS_CONTACTO].index(campo)
+
+
 def test_max_reintentos_es_2():
     assert MAX_REINTENTOS == 2
 
@@ -57,8 +62,7 @@ class TestReintentosContacto:
         cm.procesar_mensaje(sesion, SENTINEL_SEGUIMOS)
         cm.procesar_mensaje(sesion, SENTINEL_IR_COTIZACION)
         assert sesion.en_contacto is True
-        assert sesion.indice_contacto == 0
-        assert CAMPOS_CONTACTO[0][0] == "ubicacion_municipio"
+        assert sesion.indice_contacto == _i("ubicacion_municipio") == 0
 
     def _avanzar_hasta_observaciones(self, cm: ConversationManager, sesion: SesionChat) -> None:
         """Continúa desde `_avanzar_hasta_contacto` resolviendo ubicación
@@ -66,55 +70,46 @@ class TestReintentosContacto:
         regla con la de reintentos) y los 2 campos nuevos de proyecto
         (área/plazo — 13a es "por unidad", así que SÍ se
         pregunta el área, ver conversation_manager._campos_contacto_efectivos),
-        dejando la sesión parada en "observaciones" (índice 4)."""
+        dejando la sesión parada en "observaciones"."""
         self._avanzar_hasta_contacto(cm, sesion)
         cm.procesar_mensaje(sesion, "Popayán")  # ubicacion_municipio
         cm.procesar_mensaje(sesion, "urbana")  # ubicacion_zona (botón)
+        cm.procesar_mensaje(sesion, "Carrera 9 # 4-35, barrio Valencia")  # direccion
         cm.procesar_mensaje(sesion, "80 m2")  # area_m2
         cm.procesar_mensaje(sesion, "2 meses")  # plazo_dias
-        assert sesion.indice_contacto == 4
-        assert CAMPOS_CONTACTO[4][0] == "observaciones"
+        assert sesion.indice_contacto == _i("observaciones")
 
     def test_salto_de_contacto_ocurre_en_el_segundo_intento(self):
-        # Addendum (preferencias de horario): reutiliza este mismo
-        # escenario para el campo nuevo — "no sé" no es una respuesta útil
-        # (es una negación, y a diferencia de "observaciones" acá no hay
-        # noción de "sin preferencia"), así que dispara la misma política
-        # de reintentos con gracia que cualquier otro campo de Fase 3.
         cm = ConversationManager()
         sesion = SesionChat()
         self._avanzar_hasta_observaciones(cm, sesion)
-        cm.procesar_mensaje(sesion, "no")  # observaciones: válido, avanza a "preferencia_horario"
-        assert sesion.indice_contacto == 5
-        assert CAMPOS_CONTACTO[5][0] == "preferencia_horario"
+        cm.procesar_mensaje(sesion, "no")  # observaciones: válido, avanza a "nombre"
+        assert sesion.indice_contacto == _i("nombre")
 
-        r1 = cm.procesar_mensaje(sesion, "no sé")  # no es una respuesta útil (negación)
-        assert sesion.indice_contacto == 5, "no debe saltar en el primer fallo"
+        r1 = cm.procesar_mensaje(sesion, "123")  # no es un nombre
+        assert sesion.indice_contacto == _i("nombre"), "no debe saltar en el primer fallo"
 
-        r2 = cm.procesar_mensaje(sesion, "no tengo idea")  # 2do fallo -> salta
-        assert sesion.indice_contacto == 6, "debe saltar exactamente en el 2do fallo"
-        assert CAMPOS_CONTACTO[6][0] == "nombre"
-        assert sesion.datos.get("preferencia_horario") is None
+        r2 = cm.procesar_mensaje(sesion, "456")  # 2do fallo -> salta
+        assert sesion.indice_contacto == _i("celular"), "debe saltar exactamente en el 2do fallo"
+        assert sesion.datos.get("nombre") is None
 
         assert r1["respuesta"] != r2["respuesta"]
         # Regresión: antes el aviso de salto se calculaba pero nunca se
         # devolvía al usuario (quedaba en una variable sin usar) — ahora
         # debe verse antepuesto a la siguiente pregunta de contacto.
         assert "seguimos con el resto" in r2["respuesta"]
-        assert CAMPOS_CONTACTO[6][1] in r2["respuesta"]
+        assert CAMPOS_CONTACTO[_i("celular")][1] in r2["respuesta"]
 
     def test_datos_previos_no_se_pierden_al_saltar_un_campo(self):
         cm = ConversationManager()
         sesion = SesionChat()
         self._avanzar_hasta_observaciones(cm, sesion)
-        cm.procesar_mensaje(sesion, "quiero closets en la habitación principal")
-        cm.procesar_mensaje(sesion, "Lunes en la mañana")  # preferencia_horario: válido, avanza a "nombre"
+        cm.procesar_mensaje(sesion, "quiero closets en la habitación principal")  # avanza a "nombre"
 
         cm.procesar_mensaje(sesion, "123")
         cm.procesar_mensaje(sesion, "456")  # dispara el salto de "nombre"
 
         assert sesion.datos["observaciones"] == "quiero closets en la habitación principal"
-        assert sesion.datos["preferencia_horario"] == "Lunes en la mañana"
         assert sesion.datos["nombre"] is None
 
         # La captura debe seguir avanzando con normalidad desde "celular".
@@ -131,13 +126,12 @@ class TestReintentosContacto:
         self._avanzar_hasta_contacto(cm, sesion)
         cm.procesar_mensaje(sesion, "Popayán")
         cm.procesar_mensaje(sesion, "urbana")
-        assert sesion.indice_contacto == 2
-        assert CAMPOS_CONTACTO[2][0] == "area_m2"
+        cm.procesar_mensaje(sesion, "Carrera 9 # 4-35, barrio Valencia")
+        assert sesion.indice_contacto == _i("area_m2")
 
         cm.procesar_mensaje(sesion, "no tengo idea")  # 1er fallo (sin número)
-        assert sesion.indice_contacto == 2, "no debe saltar en el primer fallo"
+        assert sesion.indice_contacto == _i("area_m2"), "no debe saltar en el primer fallo"
         r2 = cm.procesar_mensaje(sesion, "ni idea tampoco")  # 2do fallo -> salta
-        assert sesion.indice_contacto == 3
-        assert CAMPOS_CONTACTO[3][0] == "plazo_dias"
+        assert sesion.indice_contacto == _i("plazo_dias")
         assert sesion.datos.get("area_m2") is None
         assert "seguimos con el resto" in r2["respuesta"]

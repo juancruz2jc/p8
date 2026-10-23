@@ -42,6 +42,9 @@ class ProjectInquiry(models.Model):
 
     ubicacion_municipio = models.CharField(max_length=100, blank=True, default='')
     ubicacion_zona = models.CharField(max_length=10, choices=ZonaUbicacion.choices, null=True, blank=True)
+    # Dirección exacta del lugar del trabajo, tal como la escribió el
+    # cliente en el chatbot (Fase 3) — sin ella no se puede ir a la visita.
+    direccion = models.CharField(max_length=255, blank=True, default='', verbose_name='Dirección')
     # True cuando aplica la política de viáticos (proyecto fuera de Popayán
     # y/o zona rural — ver `conversation_manager._requiere_aviso_viaticos`):
     # no hay tarifa fija de visita, los costos de desplazamiento se

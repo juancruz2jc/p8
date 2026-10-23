@@ -10,11 +10,23 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from .models import ChatSession, ChatMessage
 from .engine import router
+from apps.agenda.disponibilidad import etiqueta_franja, parsear_valor_franja
 from apps.agenda.email import enviar_notificacion_cita_nueva
+from apps.agenda.services import crear_cita_desde_solicitud
 from apps.agenda.models import Appointment
 from apps.portal.models import ProjectInquiry
 
 logger = logging.getLogger(__name__)
+
+# El cliente eligió una franja libre, pero otra conversación la tomó en el
+# mismo instante (ver `crear_cita_desde_solicitud`): la solicitud y la cita
+# quedan creadas igual, sin fecha, y se le dice la verdad al cliente en vez
+# del cierre "separé tu visita" que ya había armado el motor de reglas.
+MENSAJE_FRANJA_PERDIDA = (
+    "¡Listo! Registré tu solicitud, pero el horario que elegiste se ocupó hace un "
+    "momento. Nuestro equipo te contactará para acordar otro día y hora para la "
+    "visita técnica. ¡Gracias por confiar en p8!"
+)
 
 
 def _get_client_ip(request) -> str:
@@ -58,10 +70,8 @@ class ChatMessageView(View):
         resultado = router.handle_message(session, message)
         reply = resultado['reply']
 
-        ChatMessage.objects.create(session=session, role='assistant', content=reply)
-        session.save(update_fields=['mode', 'intake_state', 'updated_at'])
-
         ficha = resultado.get('ficha_proyecto')
+        inquiry = None
         if ficha:
             inquiry = ProjectInquiry.objects.create(
                 session=session,
@@ -73,6 +83,7 @@ class ChatMessageView(View):
                 area_m2=ficha.get('area_m2'),
                 ubicacion_municipio=ficha.get('ubicacion_municipio') or '',
                 ubicacion_zona=ficha.get('ubicacion_zona'),
+                direccion=ficha.get('direccion') or '',
                 aplica_viaticos=bool(ficha.get('aplica_viaticos')),
                 plazo_dias=ficha.get('plazo_dias'),
                 observaciones=ficha.get('observaciones') or '',
@@ -90,7 +101,18 @@ class ChatMessageView(View):
                 conversacion_chatbot=session.get_history(),
                 creado_por_ip=_get_client_ip(request),
             )
-            self._crear_cita_y_notificar(request, inquiry, ficha.get('preferencia_horario') or '')
+            fecha_hora = parsear_valor_franja(ficha.get('horario_visita') or '')
+            cita = self._crear_cita_y_notificar(request, inquiry, fecha_hora)
+            if fecha_hora is not None and cita.fecha_hora is None:
+                reply = MENSAJE_FRANJA_PERDIDA
+
+        ChatMessage.objects.create(session=session, role='assistant', content=reply)
+        session.save(update_fields=['mode', 'intake_state', 'updated_at'])
+        if inquiry is not None:
+            # La transcripción guardada en la solicitud incluye el mensaje
+            # de cierre, que se decide después de crear la cita.
+            inquiry.conversacion_chatbot = session.get_history()
+            inquiry.save(update_fields=['conversacion_chatbot'])
 
         return JsonResponse({
             'reply': reply,
@@ -100,45 +122,41 @@ class ChatMessageView(View):
             # (ver Paso 2 del rediseño) — el frontend solo renderiza botones
             # cuando esta clave viene con una lista.
             'options': resultado.get('options'),
+            # Menú desplegable de franjas de visita (solo en el paso de
+            # agendar, ver router.handle_message); None en cualquier otro.
+            'selector': resultado.get('selector'),
         })
 
-    def _crear_cita_y_notificar(self, request, inquiry: ProjectInquiry, preferencia_horario: str = '') -> None:
+    def _crear_cita_y_notificar(self, request, inquiry: ProjectInquiry, fecha_hora=None) -> Appointment:
         """Addendum Paso 2 (vínculo Agenda <-> Solicitudes): toda
         `ProjectInquiry` que crea el chatbot genera automáticamente una
-        `Appointment` vinculada, sin fecha/hora todavía (el admin la asigna
-        después) y en estado `propuesta` (default del modelo) — no se
-        considera agendada en firme hasta que el admin la confirme
+        `Appointment` vinculada, en estado `propuesta` (default del modelo)
+        — no se considera agendada en firme hasta que el admin la confirme
         explícitamente desde el panel (ver AppointmentConfirmView).
 
-        `preferencia_horario`: momentos que el cliente dijo que le
-        funcionan para la visita (Fase 3, texto libre tal cual lo escribió
-        — ver conversation_manager.CAMPOS_CONTACTO) — solo contexto para
-        que el admin elija mejor la fecha real, nunca un compromiso.
+        `fecha_hora`: la franja de lunes que el cliente eligió en el menú
+        del chatbot (None si cerró la solicitud sin elegir). Se re-verifica
+        al crear la cita; si ya no está libre, la cita queda sin fecha y el
+        llamador ajusta la respuesta (ver MENSAJE_FRANJA_PERDIDA). La
+        etiqueta legible de la franja elegida se guarda también en
+        `preferencia_horario_cliente`, para que el admin vea qué pidió el
+        cliente aunque luego cambie la fecha.
 
         La notificación por correo al equipo es best-effort: si el envío
         falla (SMTP mal configurado, etc.) no debe tumbar la respuesta al
         cliente que sí completó su solicitud — se registra en el log y
         listo, la cita ya quedó creada de todas formas."""
-        # `descripcion` puede ser la unión de varios servicios (addendum:
-        # selección de múltiples servicios) — se recorta defensivamente
-        # para no exceder `Appointment.titulo` (CharField(200)), que en
-        # Postgres (producción) sí se hace respetar a nivel de base de datos.
-        titulo = f"Visita técnica — {inquiry.descripcion or inquiry.get_tipo_proyecto_display()}"
-        appointment = Appointment.objects.create(
-            proyecto_inquiry=inquiry,
-            titulo=titulo[:200],
-            ubicacion=inquiry.ubicacion_municipio or 'Por definir',
-            cliente_nombre=inquiry.cliente_nombre or '',
-            cliente_telefono=inquiry.cliente_telefono or '',
-            cliente_email=inquiry.cliente_email or '',
-            preferencia_horario_cliente=preferencia_horario,
-            notas=f"Generada automáticamente desde la solicitud #{inquiry.pk} del chatbot.",
-        )
+        preferencia = etiqueta_franja(fecha_hora) if fecha_hora else ''
+        appointment = crear_cita_desde_solicitud(inquiry, preferencia, fecha_hora)
         try:
-            link_panel = request.build_absolute_uri(reverse('admin_panel:cita_editar', args=[appointment.pk]))
+            # El correo lleva al detalle de la SOLICITUD (no a la cita): ahí
+            # el admin ve todo lo que contó el cliente y sigue el flujo
+            # completo (agendar → APU → cotización) desde un solo lugar.
+            link_panel = request.build_absolute_uri(reverse('admin_panel:solicitud_detalle', args=[inquiry.pk]))
             enviar_notificacion_cita_nueva(appointment, link_panel)
         except Exception as exc:
             logger.error('No se pudo notificar la cita nueva #%s por correo: %s', appointment.pk, exc, exc_info=True)
+        return appointment
 
     def _get_or_create_session(self, request, session_id: str | None) -> ChatSession:
         if session_id:
@@ -172,12 +190,12 @@ class ChatStateView(View):
     def get(self, request):
         session_id = request.GET.get('session_id')
         if not session_id:
-            return JsonResponse({'session_id': None, 'mode': 'intake', 'history': [], 'options': None})
+            return JsonResponse({'session_id': None, 'mode': 'intake', 'history': [], 'options': None, 'selector': None})
 
         try:
             session = ChatSession.objects.get(session_id=session_id)
         except (ChatSession.DoesNotExist, ValueError, ValidationError):
-            return JsonResponse({'session_id': None, 'mode': 'intake', 'history': [], 'options': None})
+            return JsonResponse({'session_id': None, 'mode': 'intake', 'history': [], 'options': None, 'selector': None})
 
         estado = router.obtener_estado_actual(session)
         return JsonResponse({
@@ -185,6 +203,7 @@ class ChatStateView(View):
             'mode': estado['mode'],
             'history': session.get_history(),
             'options': estado['options'],
+            'selector': estado['selector'],
         })
 
 

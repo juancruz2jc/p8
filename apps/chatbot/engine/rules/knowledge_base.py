@@ -170,9 +170,28 @@ FAQ_BASE = [
         "categoria": "proceso",
         "palabras_clave": ["debo estar presente", "necesito estar en la visita", "tengo que estar en casa"],
         "respuesta": (
-            "La visita se agenda en un horario conveniente para ambas partes, y se "
-            "recomienda que estés presente para resolver dudas sobre materiales y "
-            "expectativas del resultado final."
+            "Las visitas técnicas se hacen los lunes, entre las 8 a. m. y las "
+            "7 p. m., y se recomienda que estés presente para resolver dudas "
+            "sobre materiales y expectativas del resultado final."
+        ),
+    },
+    {
+        # Regla de agenda: ver apps/agenda/disponibilidad.py. El horario
+        # concreto lo elige el cliente en el menú del último paso de la
+        # solicitud, contra la disponibilidad real — esta FAQ nunca ofrece
+        # fechas ni horas puntuales.
+        "id": "dias_visita",
+        "categoria": "proceso",
+        "palabras_clave": [
+            "dias hacen visitas", "dia hacen la visita", "dias de visita",
+            "horario de visita", "horarios de visita", "que dia pueden venir",
+            "que dias pueden venir", "cuando pueden venir",
+        ],
+        "respuesta": (
+            "Las visitas técnicas se agendan los lunes, entre las 8 a. m. y las "
+            "7 p. m., en bloques de 2 horas. Al final de tu solicitud de "
+            "cotización te mostramos un menú con los horarios que siguen "
+            "disponibles para que elijas el que te sirva."
         ),
     },
     # ---------------- PORTAFOLIO ----------------

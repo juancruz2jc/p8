@@ -413,6 +413,43 @@ def es_negacion(texto: str) -> bool:
     return bool(NEGACION_REGEX.match(normalizar(texto)))
 
 
+# Las direcciones colombianas no siguen un formato único (urbana: "Cra 9 #
+# 4-35"; rural: "Vereda La Playa, finca El Roble"), así que no se exige un
+# patrón exacto. Se acepta si trae una pista clara de dirección (tipo de
+# vía, barrio/vereda, "#", "4-35"), o si es una referencia de 3+ palabras
+# que no sea un plazo ("2 meses" no es una dirección). Lo dudoso se repregunta
+# y, tras 2 intentos, se salta con gracia como cualquier campo de Fase 3.
+LONGITUD_MAXIMA_DIRECCION = 255  # = ProjectInquiry.direccion
+SIN_DIRECCION_REGEX = re.compile(
+    r"^\s*(ni idea|nose|no se|no sabria|no recuerdo|no tengo|despues|luego|mas tarde|"
+    r"ninguna?|nada|prefiero no)\b"
+)
+PISTA_DIRECCION_REGEX = re.compile(
+    r"#|\d+\s*[-–]\s*\d+|\b(calle|cl|cll|carrera|cra|kra|kr|cr|diagonal|dg|transversal|tv|"
+    r"avenida|av|autopista|via|manzana|mz|casa|lote|barrio|br|vereda|vda|finca|"
+    r"corregimiento|km|kilometro|sector|conjunto|edificio|torre|apto|apartamento|"
+    r"urbanizacion|urb|bloque|piso|local|frente|al lado|cerca|esquina|parque|iglesia)\b"
+)
+PLAZO_EN_VEZ_DE_DIRECCION_REGEX = re.compile(r"\b(dia|dias|semana|semanas|mes|meses|ano|anos)\b")
+
+
+def extraer_direccion(texto: str) -> Optional[str]:
+    texto = re.sub(r"\s+", " ", (texto or "").strip())
+    normalizado = normalizar(texto)
+    if (
+        len(texto) < 6
+        or es_negacion(texto)
+        or SIN_DIRECCION_REGEX.match(normalizado)
+        or not re.search(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]", texto)
+    ):
+        return None
+    if PISTA_DIRECCION_REGEX.search(normalizado):
+        return texto[:LONGITUD_MAXIMA_DIRECCION]
+    if len(texto.split()) >= 3 and not PLAZO_EN_VEZ_DE_DIRECCION_REGEX.search(normalizado):
+        return texto[:LONGITUD_MAXIMA_DIRECCION]
+    return None
+
+
 # ---------------------------------------------------------------------------
 # 8. DETECCIÓN DE URGENCIA (bandera interna, no cambia el flujo del cliente)
 # ---------------------------------------------------------------------------
@@ -557,22 +594,6 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
                           "idea mejor.",
         )
 
-    # "preferencia_horario": texto libre guiado (2-3 momentos que le
-    # funcionen al cliente para la visita) — a diferencia de "observaciones",
-    # una negación ("no sé", "no tengo idea") NO es una respuesta útil aquí
-    # (no hay noción de "sin preferencia de horario" como sí la hay de "sin
-    # observaciones"), así que dispara la política de reintentos con
-    # gracia como cualquier otro campo. Nunca se intenta parsear una fecha
-    # real de acá — se guarda tal cual la escribió el cliente.
-    if campo == "preferencia_horario":
-        if texto and not es_negacion(texto) and len(texto) >= 3:
-            return ResultadoValidacion(True, texto)
-        return ResultadoValidacion(
-            False,
-            mensaje_error="Cuéntame un par de momentos que te funcionen — por ejemplo: "
-                          "'lunes en la mañana' o 'martes a las 3pm'.",
-        )
-
     if campo == "ubicacion_municipio":
         municipio = extraer_municipio(texto) or (texto.title() if len(texto) >= 3 else None)
         if municipio:
@@ -580,6 +601,17 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
         return ResultadoValidacion(
             False,
             mensaje_error="¿En qué ciudad o municipio se realizaría el proyecto?",
+        )
+
+    if campo == "direccion":
+        valor = extraer_direccion(texto)
+        if valor:
+            return ResultadoValidacion(True, valor)
+        return ResultadoValidacion(
+            False,
+            mensaje_error="Necesito la dirección completa para que el equipo pueda llegar a "
+                          "la visita. Por ejemplo: 'Carrera 9 # 4-35, barrio Valencia' o, en "
+                          "zona rural, 'Vereda La Playa, finca El Roble'.",
         )
 
     if campo == "ubicacion_zona":

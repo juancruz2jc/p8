@@ -4,7 +4,7 @@ TC99 - Tema recordado: 'No, elegir otra' muestra el menú normal de categorías
 cuánto cuesta cambiar la cerámica de un baño
 
 #bot
-botón de abajo
+precio estimado
 
 #me
 quiero cotizarlo

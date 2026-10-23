@@ -11,7 +11,7 @@ Máquina de estados (FSM) del motor de reglas. Implementa:
            vuelve pregunta visible si la navegación no resolvió un único
            servicio — ver `_avanzar_arbol`, rama de desambiguación)
         -> Fase 3: captura de contacto (observaciones, nombre, celular,
-           correo) -> ficha de proyecto
+           correo, horario de la visita) -> ficha de proyecto
 
 En cualquier punto de la Fase 1/2, el usuario puede tocar "Tengo una duda,
 hablar con el asesor" para pasar a modo IA sin perder el punto del árbol
@@ -34,6 +34,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional
 
+from . import medidas_ejemplo as medidas
 from . import regex_validators as rv
 from . import servicios_catalogo as catalogo
 from .nlp_engine import clasificar_intencion, Intencion
@@ -67,25 +68,32 @@ from .nlp_engine import clasificar_intencion, Intencion
 CAMPOS_CONTACTO = [
     ("ubicacion_municipio", "¿En qué ciudad o municipio se realizaría el proyecto?"),
     ("ubicacion_zona", "¿Esa zona es urbana o rural?"),
+    # Sin dirección exacta el equipo no puede llegar a la visita técnica:
+    # pasa a `ProjectInquiry.direccion` y a la `Appointment.ubicacion`.
+    ("direccion", "¿Cuál es la dirección exacta del lugar del trabajo? Por ejemplo: "
+                  "'Carrera 9 # 4-35, barrio Valencia'. Si es zona rural, escribe la "
+                  "vereda y una referencia para llegar."),
     ("area_m2", "¿Cuál es el área aproximada del proyecto, en m²?"),
     ("plazo_dias", "¿En cuánto tiempo esperas tener listo el proyecto? "
                     "Por ejemplo, '2 meses' o '15 días'."),
     ("observaciones", "¿Hay algún detalle adicional de tu proyecto que debamos tener en cuenta? (si no, escribe 'no')"),
-    # Addendum (preferencias de horario): cierra la parte de PROYECTO antes
-    # de pasar a los datos de contacto personal, igual que "observaciones"
-    # — texto libre guiado, sin parsear fechas/horas estructuradas (ver
-    # `rv.validar_y_normalizar`, caso "preferencia_horario"). Se guarda tal
-    # cual en `Appointment.preferencia_horario_cliente` al crear la cita
-    # automática (ver `apps/chatbot/views.py`), solo como contexto para que
-    # el admin elija mejor la fecha real — nunca un compromiso del sistema.
-    ("preferencia_horario",
-     "Para coordinar la visita técnica, cuéntanos 2 o 3 momentos que te funcionen "
-     "(puedes poner más si quieres) — por ejemplo: Lunes en la mañana, martes a las "
-     "3pm, cualquier día de esta semana en la tarde."),
     ("nombre", "Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?"),
     ("celular", "¿Cuál es tu número de celular de contacto?"),
-    ("email", "Por último, ¿cuál es tu correo electrónico?"),
+    ("email", "¿Cuál es tu correo electrónico?"),
+    # Agendamiento de la visita: SIEMPRE el último paso, para que elegir la
+    # franja y crear la cita ocurran en el mismo request (así otra
+    # conversación no alcanza a tomar ese horario entre medio). Las franjas
+    # (solo lunes, 8 a. m. – 7 p. m., de 2 horas) y la disponibilidad real
+    # contra la agenda del panel las da el `agenda` inyectado en
+    # `ConversationManager` (ver apps/agenda/disponibilidad.py); el usuario
+    # elige en un menú desplegable (clave `selector` de la respuesta), no
+    # escribe la fecha. Sin `agenda` (tests de lógica pura) el paso se omite.
+    ("horario_visita",
+     "Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. "
+     "Agendamos visitas los lunes, entre las 8 a. m. y las 7 p. m."),
 ]
+
+CAMPO_HORARIO_VISITA = "horario_visita"
 
 # Campo que se puede omitir de `CAMPOS_CONTACTO` según el estado de la
 # sesión (ver `_campos_contacto_efectivos`) — no forma parte de la lista
@@ -183,6 +191,19 @@ def _es_peticion_volver(valor: str) -> bool:
 PREFERENCIA_SOLO_MANO_OBRA = "solo_mano_obra"
 PREFERENCIA_CON_MATERIALES = "con_materiales"
 
+# Paso "area" del árbol: medidas de ejemplo como botones, para quien no
+# sabe la medida exacta (sin una cantidad no hay cómo calcular el total; la
+# medida real se toma en la visita técnica). Los ejemplos dependen del
+# servicio — ver `medidas_ejemplo.py`. El value lleva prefijo propio para
+# no confundirse con ids de servicio numéricos ("5", "15"...).
+PREFIJO_AREA_EJEMPLO = "__area__"
+NOMBRE_UNIDAD = {"m²": "metros cuadrados (m²)", "ml": "metros lineales (ml)"}
+MENSAJE_AREA_SIN_MEDIDA = (
+    "No hay problema si no la sabes exacta: con una medida aproximada basta para "
+    "darte el estimado, y en la visita técnica gratuita la medimos bien. "
+    "Elige la opción que más se parezca a tu caso, o escribe tu propio número."
+)
+
 # Selección de múltiples servicios (addendum): dos decisiones secuenciales
 # tras resolver cada servicio — ver `_cerrar_servicio_y_preguntar_mas_info`,
 # `_avanzar_arbol_mas_info` y `_avanzar_arbol_agregar_servicio`.
@@ -246,6 +267,13 @@ class SesionChat:
     # arranca una vez, cuando el cliente elige "Ir a la cotización" en el
     # paso "agregar_servicio", cubriendo TODOS los servicios acumulados.
     servicios_acumulados: list = field(default_factory=list)
+    # Servicios ("categoria:id") que ya recibieron la respuesta de "Más
+    # información" en ESTA solicitud: el RAG respondería lo mismo otra vez,
+    # así que el botón no se vuelve a ofrecer para ellos (ni siquiera si el
+    # cliente vuelve atrás y reelige el mismo servicio, o lo agrega de
+    # nuevo). Se vacía solo al empezar una solicitud desde cero (ver
+    # `iniciar_arbol` / `_resetear_sesion`).
+    servicios_con_mas_info: list = field(default_factory=list)
     # Pila de estados previos del árbol para el botón "Volver": cada avance
     # apila un snapshot del estado desde el que se avanzó (ver
     # `_apilar_estado`); volver desapila y restaura (ver `_volver`).
@@ -287,6 +315,24 @@ def _opciones_confirmacion_tema() -> list:
 
 MAX_REINTENTOS = 2  # tras 2 intentos fallidos en un campo, se salta con gracia.
 
+# Mensajes del paso "horario_visita" (determinísticos, nunca del LLM: es
+# un compromiso de agenda con el cliente).
+MENSAJE_HORARIO_USAR_MENU = (
+    "Para agendar la visita, elige el día y la hora en el menú de abajo. "
+    "Solo agendamos visitas los lunes, entre las 8 a. m. y las 7 p. m."
+)
+MENSAJE_HORARIO_OCUPADO = (
+    "Ese horario se acaba de ocupar. Por favor elige otro de los que siguen disponibles."
+)
+NOTA_HORARIO_SIN_FRANJAS = (
+    "Por ahora no nos quedan horarios libres los próximos lunes, así que nuestro "
+    "equipo te contactará para acordar el día de la visita. "
+)
+NOTA_HORARIO_SALTADO = (
+    "No hay problema: nuestro equipo te contactará para acordar el día y la hora "
+    "de la visita. "
+)
+
 
 class ConversationManager:
     """
@@ -296,6 +342,14 @@ class ConversationManager:
     """
 
     MENSAJE_BIENVENIDA = MENSAJE_BIENVENIDA
+
+    def __init__(self, agenda=None):
+        """`agenda`: proveedor de franjas para el paso "horario_visita" (ver
+        `apps.agenda.disponibilidad.AgendaChatbot`, que es el que inyecta
+        `router.py`). Debe ofrecer `selector() -> dict | None`,
+        `reservable(valor) -> dict | None` y `es_valor_de_franja(valor)`.
+        Se inyecta para que este módulo siga sin depender de Django."""
+        self.agenda = agenda
 
     # ------------------------------------------------------------------
     # Punto de entrada principal
@@ -349,6 +403,7 @@ class ConversationManager:
         sesion.arbol_candidatos = []
         sesion.arbol_resultado = None
         sesion.servicios_acumulados = []
+        sesion.servicios_con_mas_info = []
         sesion.arbol_historial = []
         sesion.en_contacto = False
         sesion.indice_contacto = 0
@@ -410,6 +465,7 @@ class ConversationManager:
         sesion.arbol_candidatos = []
         sesion.arbol_resultado = None
         sesion.servicios_acumulados = []
+        sesion.servicios_con_mas_info = []
         sesion.arbol_historial = []
         texto, opciones = self._render_menu_actual(sesion)
         return {
@@ -516,6 +572,18 @@ class ConversationManager:
             return _opciones_confirmacion_tema()
         return None
 
+    def selector_estado_actual(self, sesion: SesionChat) -> Optional[dict]:
+        """Igual que `opciones_estado_actual`, para el menú desplegable de
+        franjas: si la sesión quedó esperando el horario de la visita, se
+        recalcula con la disponibilidad de AHORA (una franja pudo ocuparse
+        mientras el widget estuvo cerrado)."""
+        if sesion.finalizada or not sesion.en_contacto:
+            return None
+        campos = self._campos_contacto_efectivos(sesion)
+        if 0 <= sesion.indice_contacto < len(campos):
+            return self._selector_contacto(campos[sesion.indice_contacto][0])
+        return None
+
     def _render_menu_actual(self, sesion: SesionChat) -> tuple[str, Optional[list]]:
         if sesion.arbol_paso == "grupo" and sesion.arbol_categoria:
             return self._texto_menu_grupo(sesion), self._opciones_grupo(sesion)
@@ -524,11 +592,11 @@ class ConversationManager:
         if sesion.arbol_paso in ("servicio", "desambiguacion") and sesion.arbol_categoria:
             return self._texto_menu_servicio(sesion), self._opciones_servicio(sesion)
         if sesion.arbol_paso == "area" and sesion.arbol_resultado:
-            return self._texto_pregunta_area(sesion), [_opcion_volver()]
+            return self._texto_pregunta_area(sesion), self._opciones_area(sesion)
         if sesion.arbol_paso == "preferencia_precio" and sesion.arbol_resultado:
             return self._texto_pregunta_preferencia_precio(), self._opciones_preferencia_precio()
         if sesion.arbol_paso == "mas_info" and sesion.arbol_resultado:
-            return self._texto_pregunta_mas_info(), self._opciones_mas_info()
+            return self._texto_pregunta_mas_info(sesion), self._opciones_mas_info(sesion)
         if sesion.arbol_paso == "agregar_servicio":
             return self._texto_pregunta_agregar_servicio(sesion), self._opciones_agregar_servicio()
         return self._texto_menu_categoria(), self._opciones_categoria()
@@ -680,7 +748,8 @@ class ConversationManager:
             elif campo == "observaciones":
                 sesion.datos.pop("urgencia_detectada", None)
             return {"respuesta": "Volvamos a la pregunta anterior. " + pregunta, "estado": "contacto",
-                    "ficha_proyecto": None, "options": self._opciones_contacto(campo)}
+                    "ficha_proyecto": None, "options": self._opciones_contacto(campo),
+                    "selector": self._selector_contacto(campo)}
 
         sesion.en_contacto = False
         sesion.indice_contacto = 0
@@ -708,6 +777,12 @@ class ConversationManager:
         """Botones de un paso de Fase 3: los propios del campo (ej. zona
         urbana/rural) + siempre "← Volver"."""
         return list(_opciones_para_campo(campo) or []) + [_opcion_volver()]
+
+    def _selector_contacto(self, campo: str) -> Optional[dict]:
+        """Menú desplegable de franjas (solo en "horario_visita")."""
+        if campo != CAMPO_HORARIO_VISITA or self.agenda is None:
+            return None
+        return self.agenda.selector()
 
     def _avanzar_arbol(self, sesion: SesionChat, mensaje_usuario: str) -> dict:
         valor = (mensaje_usuario or "").strip()
@@ -892,24 +967,47 @@ class ConversationManager:
             sesion.arbol_paso = "area"
             return {
                 "respuesta": f"Perfecto: *{servicio['nombre']}*.\n\n" + self._texto_pregunta_area(sesion),
-                "estado": "arbol", "ficha_proyecto": None, "options": [_opcion_volver()],
+                "estado": "arbol", "ficha_proyecto": None, "options": self._opciones_area(sesion),
             }
 
         return self._resolver_precio_o_continuar(sesion)
 
+    def _perfil_medidas(self, sesion: SesionChat) -> tuple[str, dict]:
+        resultado = sesion.arbol_resultado
+        unidad_natural = self._unidad_natural(resultado.get("unidad_cobro"))
+        perfil = medidas.perfil_de_servicio(
+            resultado.get("categoria"), resultado.get("servicio_id"), unidad_natural
+        )
+        return unidad_natural, perfil
+
     def _texto_pregunta_area(self, sesion: SesionChat) -> str:
-        unidad_natural = self._unidad_natural(sesion.arbol_resultado.get("unidad_cobro"))
+        unidad_natural, perfil = self._perfil_medidas(sesion)
         return (
             f"Para darte un estimado del total (no solo la tarifa por {unidad_natural}), "
-            f"¿cuál es el área o longitud aproximada del trabajo, en {unidad_natural}?"
+            f"¿cuántos {NOMBRE_UNIDAD[unidad_natural]} mide más o menos el trabajo? "
+            f"Se calcula así: {perfil['como_medir']}. "
+            "Si no lo sabes, elige la opción que más se parezca a tu caso."
         )
 
+    def _opciones_area(self, sesion: SesionChat) -> list:
+        unidad_natural, perfil = self._perfil_medidas(sesion)
+        return [
+            {"label": f"≈ {cantidad:g} {unidad_natural} · {descripcion}",
+             "value": f"{PREFIJO_AREA_EJEMPLO}{cantidad:g}"}
+            for cantidad, descripcion in perfil["ejemplos"]
+        ] + [_opcion_volver()]
+
     def _avanzar_arbol_area(self, sesion: SesionChat, valor: str) -> dict:
+        valor = (valor or "").strip()
+        if valor.startswith(PREFIJO_AREA_EJEMPLO):
+            valor = valor[len(PREFIJO_AREA_EJEMPLO):]
         cantidad = rv.extraer_cantidad(valor)
         if cantidad is None or cantidad <= 0:
+            # Sin número ("no sé", "ni idea", texto suelto): nunca se deja al
+            # cliente atascado — se le ofrecen las medidas de ejemplo.
             return {
-                "respuesta": "No logré leer esa cantidad. " + self._texto_pregunta_area(sesion),
-                "estado": "arbol", "ficha_proyecto": None, "options": [_opcion_volver()],
+                "respuesta": MENSAJE_AREA_SIN_MEDIDA,
+                "estado": "arbol", "ficha_proyecto": None, "options": self._opciones_area(sesion),
             }
 
         self._apilar_estado(sesion)
@@ -990,12 +1088,25 @@ class ConversationManager:
     #   - Un Volver ADICIONAL desde "mas_info" sí descarta ese servicio —
     #     misma semántica que ya existía para volver desde área/preferencia.
     # ------------------------------------------------------------------
-    def _texto_pregunta_mas_info(self) -> str:
+    def _clave_servicio(self, resultado: Optional[dict]) -> str:
+        resultado = resultado or {}
+        return f"{resultado.get('categoria')}:{resultado.get('servicio_id')}"
+
+    def _mas_info_ya_dada(self, sesion: SesionChat) -> bool:
+        return self._clave_servicio(sesion.arbol_resultado) in sesion.servicios_con_mas_info
+
+    def _texto_pregunta_mas_info(self, sesion: SesionChat) -> str:
+        if self._mas_info_ya_dada(sesion):
+            return "¿Seguimos con tu solicitud?"
         return "¿Quieres más información sobre este servicio, o seguimos?"
 
-    def _opciones_mas_info(self) -> list:
-        return [
+    def _opciones_mas_info(self, sesion: SesionChat) -> list:
+        # "Más información" se ofrece UNA vez por servicio: pedirla de nuevo
+        # devolvería la misma respuesta y dejaba al cliente en un ciclo.
+        opciones = [] if self._mas_info_ya_dada(sesion) else [
             {"label": "Más información", "value": SENTINEL_MAS_INFO},
+        ]
+        return opciones + [
             {"label": "Seguimos", "value": SENTINEL_SEGUIMOS},
             _opcion_volver(),
         ]
@@ -1009,9 +1120,12 @@ class ConversationManager:
         sesion.en_arbol = True
         sesion.arbol_paso = "mas_info"
         sesion.servicios_acumulados.append(copy.deepcopy(sesion.arbol_resultado))
-        respuesta = f"{self._formatear_precio_resultado(sesion.arbol_resultado)}\n\n{self._texto_pregunta_mas_info()}"
+        respuesta = (
+            f"{self._formatear_precio_resultado(sesion.arbol_resultado)}\n\n"
+            f"{self._texto_pregunta_mas_info(sesion)}"
+        )
         return {"respuesta": respuesta, "estado": "arbol", "ficha_proyecto": None,
-                "options": self._opciones_mas_info()}
+                "options": self._opciones_mas_info(sesion)}
 
     def _avanzar_arbol_mas_info(self, sesion: SesionChat, valor: str) -> dict:
         if valor == SENTINEL_SEGUIMOS:
@@ -1022,7 +1136,17 @@ class ConversationManager:
                 "estado": "arbol", "ficha_proyecto": None,
                 "options": self._opciones_agregar_servicio(),
             }
+        if valor == SENTINEL_MAS_INFO and self._mas_info_ya_dada(sesion):
+            # Botón viejo del historial (o el valor reenviado a mano): la
+            # información de este servicio ya se dio, no se repite.
+            return {
+                "respuesta": "Ya te compartí la información de este servicio. "
+                             + self._texto_pregunta_mas_info(sesion),
+                "estado": "arbol", "ficha_proyecto": None,
+                "options": self._opciones_mas_info(sesion),
+            }
         if valor == SENTINEL_MAS_INFO:
+            sesion.servicios_con_mas_info.append(self._clave_servicio(sesion.arbol_resultado))
             # Señal especial: este turno lo resuelve `router.py` (necesita
             # invocar al asesor RAG, algo que este módulo no hace — ver
             # docstring de arriba). `router.py` llama a `adapter.get_response`
@@ -1041,13 +1165,14 @@ class ConversationManager:
                 "estado": "arbol", "ficha_proyecto": None, "options": opciones}
 
     def continuar_tras_mas_info(self, sesion: SesionChat) -> dict:
-        """Vuelve a mostrar la pregunta "¿más información o seguimos?" tras
-        la respuesta del RAG — llamado por `router.py`, no cambia ningún
-        estado (ya se apiló/acumuló todo en `_cerrar_servicio_y_preguntar_mas_info`)."""
+        """Vuelve a preguntar si seguimos tras la respuesta del RAG — llamado
+        por `router.py`, no cambia ningún estado (ya se apiló/acumuló todo en
+        `_cerrar_servicio_y_preguntar_mas_info`). Ya sin "Más información":
+        ese servicio quedó marcado en `_avanzar_arbol_mas_info`."""
         return {
-            "respuesta": self._texto_pregunta_mas_info(),
+            "respuesta": self._texto_pregunta_mas_info(sesion),
             "estado": "arbol", "ficha_proyecto": None,
-            "options": self._opciones_mas_info(),
+            "options": self._opciones_mas_info(sesion),
         }
 
     def _texto_pregunta_agregar_servicio(self, sesion: SesionChat) -> str:
@@ -1094,10 +1219,13 @@ class ConversationManager:
         se intenta adivinar cuál área "representa" el proyecto completo —
         la pregunta se mantiene, igual que si el servicio es por unidad/
         paquete (no se preguntó área para la cotización)."""
+        campos = CAMPOS_CONTACTO
         servicios = sesion.servicios_acumulados
         if len(servicios) == 1 and servicios[0].get("area_o_longitud") is not None:
-            return [c for c in CAMPOS_CONTACTO if c[0] != CAMPO_AREA_CONDICIONAL]
-        return CAMPOS_CONTACTO
+            campos = [c for c in campos if c[0] != CAMPO_AREA_CONDICIONAL]
+        if self.agenda is None:
+            campos = [c for c in campos if c[0] != CAMPO_HORARIO_VISITA]
+        return campos
 
     def _rango_elegido_servicio(self, resultado: dict) -> Optional[dict]:
         """El rango de precio que aplica a ESTE servicio acumulado: ya
@@ -1180,7 +1308,8 @@ class ConversationManager:
             + primera_pregunta
         )
         return {"respuesta": respuesta, "estado": "contacto", "ficha_proyecto": None,
-                "options": self._opciones_contacto(primer_campo)}
+                "options": self._opciones_contacto(primer_campo),
+                "selector": self._selector_contacto(primer_campo)}
 
     def _formatear_precio_resultado(self, resultado: dict) -> str:
         nombre = resultado["nombre"]
@@ -1266,6 +1395,8 @@ class ConversationManager:
 
         campos = self._campos_contacto_efectivos(sesion)
         campo_actual, _ = campos[sesion.indice_contacto]
+        if campo_actual == CAMPO_HORARIO_VISITA:
+            return self._avanzar_horario_visita(sesion, mensaje_usuario)
         resultado = rv.validar_y_normalizar(campo_actual, mensaje_usuario)
 
         nota_salto = ""
@@ -1281,7 +1412,8 @@ class ConversationManager:
                 sesion.reintentos_campo_actual = 0
             else:
                 return {"respuesta": resultado.mensaje_error, "estado": "contacto",
-                        "ficha_proyecto": None, "options": self._opciones_contacto(campo_actual)}
+                        "ficha_proyecto": None, "options": self._opciones_contacto(campo_actual),
+                        "selector": self._selector_contacto(campo_actual)}
         else:
             sesion.datos[campo_actual] = resultado.valor_normalizado
             sesion.reintentos_campo_actual = 0
@@ -1312,19 +1444,75 @@ class ConversationManager:
             if urgencia == rv.URGENCIA_CRITICA:
                 aviso_urgencia = "Entiendo que esto es urgente — lo marcaremos como prioritario.\n\n"
 
+        prefijo = nota_salto + aviso_viaticos + aviso_urgencia
         if sesion.indice_contacto >= len(campos):
-            ficha = self._generar_ficha_proyecto(sesion)
-            sesion.finalizada = True
-            respuesta = nota_salto + aviso_viaticos + aviso_urgencia + (
+            return self._finalizar_solicitud(sesion, prefijo)
+
+        siguiente_campo, siguiente_pregunta = campos[sesion.indice_contacto]
+        selector = self._selector_contacto(siguiente_campo)
+        if siguiente_campo == CAMPO_HORARIO_VISITA and selector is None:
+            # Ningún lunes del rango tiene franjas libres: no se deja al
+            # cliente atascado frente a un menú vacío.
+            sesion.datos[CAMPO_HORARIO_VISITA] = None
+            sesion.indice_contacto += 1
+            return self._finalizar_solicitud(sesion, prefijo + NOTA_HORARIO_SIN_FRANJAS)
+        return {"respuesta": prefijo + siguiente_pregunta, "estado": "contacto",
+                "ficha_proyecto": None, "options": self._opciones_contacto(siguiente_campo),
+                "selector": selector}
+
+    def _avanzar_horario_visita(self, sesion: SesionChat, mensaje_usuario: str) -> dict:
+        """Paso "horario_visita": solo acepta una franja del menú que siga
+        libre en la agenda real en este instante. Una franja que se ocupó
+        mientras el cliente decidía no cuenta como reintento (no fue un
+        error suyo): se le vuelve a mostrar el menú actualizado. Texto
+        escrito a mano sí cuenta, y tras `MAX_REINTENTOS` se cierra la
+        solicitud sin fecha (el admin la agenda desde el panel)."""
+        valor = (mensaje_usuario or "").strip()
+        reserva = self.agenda.reservable(valor)
+        if reserva:
+            sesion.datos[CAMPO_HORARIO_VISITA] = reserva["valor"]
+            sesion.datos["horario_visita_etiqueta"] = reserva["etiqueta"]
+            sesion.reintentos_campo_actual = 0
+            sesion.indice_contacto += 1
+            return self._finalizar_solicitud(sesion, "")
+
+        selector = self.agenda.selector()
+        if selector is None:
+            sesion.datos[CAMPO_HORARIO_VISITA] = None
+            sesion.reintentos_campo_actual = 0
+            sesion.indice_contacto += 1
+            return self._finalizar_solicitud(sesion, NOTA_HORARIO_SIN_FRANJAS)
+
+        if self.agenda.es_valor_de_franja(valor):
+            mensaje = MENSAJE_HORARIO_OCUPADO
+        else:
+            sesion.reintentos_campo_actual += 1
+            if sesion.reintentos_campo_actual >= MAX_REINTENTOS:
+                sesion.datos[CAMPO_HORARIO_VISITA] = None
+                sesion.reintentos_campo_actual = 0
+                sesion.indice_contacto += 1
+                return self._finalizar_solicitud(sesion, NOTA_HORARIO_SALTADO)
+            mensaje = MENSAJE_HORARIO_USAR_MENU
+        return {"respuesta": mensaje, "estado": "contacto", "ficha_proyecto": None,
+                "options": self._opciones_contacto(CAMPO_HORARIO_VISITA), "selector": selector}
+
+    def _finalizar_solicitud(self, sesion: SesionChat, prefijo: str) -> dict:
+        ficha = self._generar_ficha_proyecto(sesion)
+        sesion.finalizada = True
+        etiqueta = sesion.datos.get("horario_visita_etiqueta") if sesion.datos.get(CAMPO_HORARIO_VISITA) else None
+        if etiqueta:
+            cierre = (
+                f"¡Listo! Registré tu solicitud y separé tu visita técnica para el "
+                f"{etiqueta[:1].lower()}{etiqueta[1:]}. Nuestro equipo te contactará "
+                "para confirmarla. ¡Gracias por confiar en p8!"
+            )
+        else:
+            cierre = (
                 "¡Listo! Registré tu solicitud correctamente. Nuestro equipo la "
                 "revisará y te contactaremos para agendar la visita técnica y "
                 "confirmar los detalles. ¡Gracias por confiar en p8!"
             )
-            return {"respuesta": respuesta, "estado": "finalizado", "ficha_proyecto": ficha, "options": None}
-
-        siguiente_campo, siguiente_pregunta = campos[sesion.indice_contacto]
-        return {"respuesta": nota_salto + aviso_viaticos + aviso_urgencia + siguiente_pregunta, "estado": "contacto",
-                "ficha_proyecto": None, "options": self._opciones_contacto(siguiente_campo)}
+        return {"respuesta": prefijo + cierre, "estado": "finalizado", "ficha_proyecto": ficha, "options": None}
 
     # ------------------------------------------------------------------
     def _monto_mo(self, resultado: dict) -> Optional[dict]:
@@ -1414,11 +1602,15 @@ class ConversationManager:
             "cliente_email": datos.get("email"),
             "cliente_telefono": datos.get("celular"),
             "observaciones": datos.get("observaciones") or "",
-            "preferencia_horario": datos.get("preferencia_horario") or "",
+            # Valor interno de la franja elegida (ver
+            # `apps.agenda.disponibilidad.parsear_valor_franja`) o None si
+            # la solicitud se cerró sin horario.
+            "horario_visita": datos.get(CAMPO_HORARIO_VISITA),
             "area_m2": datos.get("area_m2"),
             "plazo_dias": datos.get("plazo_dias"),
             "ubicacion_municipio": datos.get("ubicacion_municipio") or "",
             "ubicacion_zona": datos.get("ubicacion_zona"),
+            "direccion": datos.get("direccion") or "",
             "aplica_viaticos": bool(datos.get("aplica_viaticos")),
             "tipo_proyecto": self._tipo_proyecto_de(primero),
             "descripcion": "; ".join(r.get("nombre") or "" for r in servicios),

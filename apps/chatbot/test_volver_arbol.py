@@ -17,6 +17,7 @@ from unittest.mock import patch
 
 import pytest
 
+from apps.chatbot.agenda_falsa import PRIMERA_FRANJA, AgendaFalsa
 from apps.chatbot.engine import router as chatbot_router
 from apps.chatbot.engine.rules.conversation_manager import (
     SENTINEL_IR_COTIZACION, SENTINEL_SEGUIMOS, _es_peticion_volver,
@@ -38,11 +39,13 @@ class Chat:
         self.session = FakeSession()
         self.ultimo = None
         self.ficha = None
+        # Agenda sin BD para el paso final "horario_visita".
+        self.agenda = AgendaFalsa()
 
     def di(self, mensaje: str) -> dict:
         self.session.intake_state = json.loads(json.dumps(self.session.intake_state))
         with patch.object(chatbot_router.adapter, "get_response",
-                          side_effect=AssertionError("no debía escalar a la IA")):
+                          side_effect=AssertionError("no debía escalar a la IA")),                 patch.object(chatbot_router._manager, "agenda", self.agenda):
             self.ultimo = chatbot_router.handle_message(self.session, mensaje)
         self.ficha = self.ultimo.get("ficha_proyecto") or self.ficha
         return self.ultimo
@@ -70,11 +73,15 @@ def _ir_a_cotizacion(chat: Chat) -> dict:
     return chat.di(SENTINEL_IR_COTIZACION)
 
 
+# Respuesta al paso "direccion" de Fase 3.
+DIRECCION = "Carrera 9 # 4-35, barrio Valencia"
+
+
 def _completar_fase3(chat: Chat, *, con_area: bool = False) -> None:
-    respuestas = ["Popayán", "urbana"]
+    respuestas = ["Popayán", "urbana", DIRECCION]
     if not con_area:
         respuestas.append("40 m2")
-    respuestas += ["2 meses", "no", "Lunes en la mañana", "Juan Perez", "3001234567", "juan@correo.com"]
+    respuestas += ["2 meses", "no", "Juan Perez", "3001234567", "juan@correo.com", PRIMERA_FRANJA]
     chat.varios(*respuestas)
 
 
@@ -115,7 +122,8 @@ class TestPresenciaDelBoton:
         c = Chat()
         c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3")
         assert c.st["arbol_paso"] == "area"
-        assert c.valores() == [VOLVER]
+        # 3 medidas de ejemplo de PISO (servicio 3: cerámica) + Volver al final.
+        assert c.valores() == ["__area__4", "__area__12", "__area__50", VOLVER]
         c.di("30 m2")
         assert c.st["arbol_paso"] == "preferencia_precio"
         assert c.valores() == ["solo_mano_obra", "con_materiales", VOLVER]
@@ -321,7 +329,7 @@ class TestFase3YFicha:
         c = Chat()
         c.varios("quiero cotizar", "plomeria_electricidad", "13a")
         _ir_a_cotizacion(c)
-        c.varios("Popayán", "urbana", "40 m2", "2 meses", "es urgente, hay una fuga")
+        c.varios("Popayán", "urbana", DIRECCION, "40 m2", "2 meses", "es urgente, hay una fuga")
         assert c.st["datos"]["urgencia_detectada"] != "normal"
         c.di(VOLVER)  # vuelve a observaciones
         assert "observaciones" not in c.st["datos"]
@@ -332,11 +340,11 @@ class TestFase3YFicha:
         # Servicio A: por m² con área, preferencia y varias respuestas de Fase 3.
         c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "30 m2", "con_materiales")
         _ir_a_cotizacion(c)
-        c.varios("Cali", "rural", "2 meses")
+        c.varios("Cali", "rural", DIRECCION, "2 meses")
         assert c.st["datos"]["plazo_dias"] is not None
         # Retrocede toda la Fase 3 (los campos en sí no cambiaron con el
         # addendum de múltiples servicios) hasta salir de Fase 3.
-        for _ in range(4):        # observaciones→plazo→zona→municipio→sale de Fase 3
+        for _ in range(5):        # observaciones→plazo→dirección→zona→municipio→sale de Fase 3
             c.di(VOLVER)
         assert c.st["en_contacto"] is False
         # Addendum: salir de Fase 3 ahora aterriza en "agregar_servicio" (el

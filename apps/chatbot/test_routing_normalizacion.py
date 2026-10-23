@@ -23,13 +23,14 @@ from unittest.mock import patch
 
 import pytest
 
+from apps.chatbot.agenda_falsa import PRIMERA_FRANJA, AgendaFalsa
 from apps.chatbot.engine import router as chatbot_router
 from apps.chatbot.engine.rules.conversation_manager import (
     SENTINEL_IR_COTIZACION, SENTINEL_MAS_INFO, SENTINEL_SEGUIMOS,
 )
-from apps.chatbot.engine.router import (
-    HANDOFF_IA_REGEX, OPCION_COTIZAR_DESDE_RAG, SUGERENCIA_COTIZAR_DESDE_RAG,
-)
+from apps.chatbot.engine.adapter import MENSAJE_NO_DISPONIBLE
+from apps.chatbot.engine.respuesta_rag import GANCHOS_CATEGORIA, GANCHOS_GENERALES, OBJETO_CATEGORIA
+from apps.chatbot.engine.router import HANDOFF_IA_REGEX, OPCION_COTIZAR_DESDE_RAG
 from apps.chatbot.engine.rules.nlp_engine import clasificar_intencion, normalizar
 
 
@@ -167,22 +168,24 @@ class TestRouterHandleMessage:
             SENTINEL_IR_COTIZACION,
             "Popayán",  # ubicacion_municipio
             "urbana",  # ubicacion_zona
+            "Carrera 9 # 4-35, barrio Valencia",  # direccion
             # área NO se repregunta acá: ya se capturó arriba ("5 m2") para
             # calcular el total del servicio 27 — ver
             # conversation_manager._campos_contacto_efectivos.
             "2 meses",  # plazo_dias
             "no",  # observaciones
-            "Lunes en la mañana",  # preferencia_horario
             "Ana Torres",
             "3109876543",
             "ana@correo.com",
+            PRIMERA_FRANJA,  # horario_visita (menú desplegable)
         ]
         resultado = None
-        for paso in pasos:
-            resultado = chatbot_router.handle_message(session, paso)
-            assert resultado["mode"] == "intake", (
-                f"la sesión saltó a modo ai en el paso {paso!r}"
-            )
+        with patch.object(chatbot_router._manager, "agenda", AgendaFalsa()):
+            for paso in pasos:
+                resultado = chatbot_router.handle_message(session, paso)
+                assert resultado["mode"] == "intake", (
+                    f"la sesión saltó a modo ai en el paso {paso!r}"
+                )
 
         assert resultado["ficha_proyecto"] is not None
         ficha = resultado["ficha_proyecto"]
@@ -193,38 +196,61 @@ class TestRouterHandleMessage:
         assert ficha["area_m2"] == 5.0  # reutilizado de area_o_longitud, no repreguntado
         assert "presupuesto_cliente" not in ficha
         assert ficha["plazo_dias"] == 60
+        assert ficha["horario_visita"] == PRIMERA_FRANJA
 
 
 # ---------------------------------------------------------------------------
-# 5. Sugerencia "Quiero cotizar" al cerrar una respuesta del RAG (addendum)
+# 5. Gancho comercial + botón "Quiero cotizar" al cerrar respuestas del RAG
 # ---------------------------------------------------------------------------
 # `adapter.get_response` se mockea a propósito: requiere Ollama vivo, y acá
-# solo interesa la lógica de router.py que decide si agregar o no el cierre
+# solo interesa la lógica de router.py que agrega el cierre
 # — no la calidad de la respuesta del LLM en sí (eso ya lo cubre RAGAS/
 # Botium aparte).
 
 class TestSugerenciaCotizarDesdeRAG:
 
     @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
-    def test_mensaje_con_categoria_real_agrega_la_sugerencia(self, _mock):
-        # "desconocido" (sin el verbo quiero/necesito) -> sigue escalando
-        # al RAG igual que antes del addendum, pero AHORA la respuesta
-        # cierra invitando a "Quiero cotizar" porque sí menciona una
-        # categoría real (cerámica -> pisos_paredes_pintura).
+    def test_mensaje_con_categoria_real_cierra_con_gancho_del_tema(self, _mock):
+        # Cerámica -> pisos_paredes_pintura: el gancho nombra ese tema.
         session = FakeSession()
         resultado = chatbot_router.handle_message(session, "cuánto cuesta cambiar la cerámica de un baño")
         assert resultado["mode"] == "ai"
-        assert SUGERENCIA_COTIZAR_DESDE_RAG in resultado["reply"]
+        assert resultado["reply"].startswith("Respuesta simulada del asesor.\n\n")
+        assert OBJETO_CATEGORIA["pisos_paredes_pintura"] in resultado["reply"]
         # Botón real (protocolo de options), no solo texto.
         assert resultado["options"] == [OPCION_COTIZAR_DESDE_RAG]
 
     @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
-    def test_pregunta_informativa_sin_categoria_no_agrega_la_sugerencia(self, _mock):
+    def test_pregunta_suelta_sin_categoria_tambien_cierra_invitando_a_cotizar(self, _mock):
         session = FakeSession()
         resultado = chatbot_router.handle_message(session, "aceptan pagos con tarjeta de crédito")
         assert resultado["mode"] == "ai"
-        assert SUGERENCIA_COTIZAR_DESDE_RAG not in resultado["reply"]
+        assert any(g in resultado["reply"] for g in GANCHOS_GENERALES)
+        assert resultado["options"] == [OPCION_COTIZAR_DESDE_RAG]
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
+    def test_el_gancho_rota_entre_turnos(self, _mock):
+        session = FakeSession()
+        r1 = chatbot_router.handle_message(session, "aceptan pagos con tarjeta de crédito")
+        r2 = chatbot_router.handle_message(session, "trabajan los domingos")
+        assert r1["reply"] != r2["reply"]
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value=MENSAJE_NO_DISPONIBLE)
+    def test_sin_gancho_si_el_asesor_no_esta_disponible(self, _mock):
+        session = FakeSession()
+        resultado = chatbot_router.handle_message(session, "aceptan pagos con tarjeta de crédito")
+        assert resultado["reply"] == MENSAJE_NO_DISPONIBLE
         assert resultado["options"] is None
+
+    def test_los_ganchos_solo_usan_politicas_reales(self):
+        # Ninguna promesa que la empresa no ofrezca (ver
+        # 02_Politicas_y_Condiciones_P8.txt): nada de descuentos, y la
+        # visita gratuita siempre con su condición (Popayán).
+        for gancho in GANCHOS_GENERALES + GANCHOS_CATEGORIA:
+            texto = gancho.lower()
+            assert "descuento" not in texto and "rebaja" not in texto
+            if "gratuita" in texto or "gratis" in texto:
+                assert "popayán" in texto
 
     @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
     def test_pulsar_el_boton_entra_al_arbol_sin_volver_a_llamar_a_la_ia(self, mock_ia):
@@ -283,28 +309,58 @@ class TestMasInfoRouterIntegration:
         assert mock_ia.call_count == 1
         assert r["mode"] == "intake" and session.mode == "intake"
         assert "Incluye sellado con silicona alrededor de la base." in r["reply"]
-        assert "¿Quieres más información sobre este servicio, o seguimos?" in r["reply"]
+        assert "¿Seguimos con tu solicitud?" in r["reply"]
+        # "Más información" ya no se vuelve a ofrecer para este servicio.
+        assert [o["value"] for o in r["options"]] == [SENTINEL_SEGUIMOS, "__volver__"]
         # La sesión sigue exactamente en el mismo punto del árbol.
         assert session.intake_state["arbol_paso"] == "mas_info"
         assert session.intake_state["en_arbol"] is True
         assert len(session.intake_state["servicios_acumulados"]) == 1
 
     @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta breve del asesor.')
-    def test_mas_informacion_repetida_no_duplica_el_servicio_acumulado(self, mock_ia):
+    def test_mas_informacion_solo_una_vez_por_servicio(self, mock_ia):
+        # Pedirla otra vez (botón viejo del historial) devolvía siempre la
+        # misma respuesta: un ciclo sin salida. Ahora no se repite.
         session = FakeSession()
         for paso in ("quiero cotizar", "plomeria_electricidad", "13a"):
             chatbot_router.handle_message(session, paso)
 
         chatbot_router.handle_message(session, SENTINEL_MAS_INFO)
-        chatbot_router.handle_message(session, SENTINEL_MAS_INFO)
         r = chatbot_router.handle_message(session, SENTINEL_MAS_INFO)
-        assert mock_ia.call_count == 3
+        assert mock_ia.call_count == 1, "la segunda vez no consulta al RAG"
+        assert "Ya te compartí la información de este servicio" in r["reply"]
+        assert SENTINEL_MAS_INFO not in [o["value"] for o in r["options"]]
         assert session.intake_state["arbol_paso"] == "mas_info"
         assert len(session.intake_state["servicios_acumulados"]) == 1
-        assert "¿Quieres más información sobre este servicio, o seguimos?" in r["reply"]
 
-        # Y "Seguimos" después de pedir información varias veces sigue
-        # funcionando con normalidad.
         r = chatbot_router.handle_message(session, SENTINEL_SEGUIMOS)
         assert session.intake_state["arbol_paso"] == "agregar_servicio"
-        assert mock_ia.call_count == 3  # "Seguimos" no vuelve a llamar al RAG
+        assert mock_ia.call_count == 1  # "Seguimos" no vuelve a llamar al RAG
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta breve del asesor.')
+    def test_otro_servicio_de_la_misma_solicitud_si_ofrece_mas_informacion(self, mock_ia):
+        session = FakeSession()
+        for paso in ("quiero cotizar", "plomeria_electricidad", "13a", SENTINEL_MAS_INFO,
+                     SENTINEL_SEGUIMOS, "__agregar_servicio__", "plomeria_electricidad", "13b"):
+            r = chatbot_router.handle_message(session, paso)
+        assert SENTINEL_MAS_INFO in [o["value"] for o in r["options"]]
+        chatbot_router.handle_message(session, SENTINEL_MAS_INFO)
+        assert mock_ia.call_count == 2
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta breve del asesor.')
+    def test_volver_y_reelegir_el_mismo_servicio_no_reabre_el_ciclo(self, mock_ia):
+        session = FakeSession()
+        for paso in ("quiero cotizar", "plomeria_electricidad", "13a", SENTINEL_MAS_INFO,
+                     "__volver__", "13a"):
+            r = chatbot_router.handle_message(session, paso)
+        assert session.intake_state["arbol_paso"] == "mas_info"
+        assert SENTINEL_MAS_INFO not in [o["value"] for o in r["options"]]
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta breve del asesor.')
+    def test_una_solicitud_nueva_desde_cero_vuelve_a_ofrecerla(self, mock_ia):
+        session = FakeSession()
+        for paso in ("quiero cotizar", "plomeria_electricidad", "13a", SENTINEL_MAS_INFO, "cancelar",
+                     "quiero cotizar", "__tema_no__", "plomeria_electricidad", "13a"):
+            r = chatbot_router.handle_message(session, paso)
+        assert session.intake_state["arbol_paso"] == "mas_info"
+        assert SENTINEL_MAS_INFO in [o["value"] for o in r["options"]]

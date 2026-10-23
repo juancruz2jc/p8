@@ -40,6 +40,12 @@ urbana
 urbana
 
 #bot
+dirección exacta
+
+#me
+Carrera 9 # 4-35, barrio Valencia
+
+#bot
 aproximada del proyecto
 
 #me

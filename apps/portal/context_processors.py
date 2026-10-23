@@ -3,16 +3,24 @@ import os
 from django.conf import settings
 
 
+# Archivos propios que los layouts cargan con ?v={{ static_version }}.
+_ARCHIVOS_VERSIONADOS = ('css/custom.css', 'js/main.js', 'js/chat.js')
+
+
 def site_context(request):
-    # Cache-busting para custom.css: sin esto, el navegador puede quedarse con
-    # una copia vieja del archivo (no tiene Cache-Control ni ETag en dev, solo
-    # Last-Modified, así que el cacheo heurístico del navegador puede servir
-    # una versión desactualizada tras editar el CSS sin recargar forzado).
-    # ?v=<mtime> cambia la URL en cada edición, forzando un fetch fresco.
-    try:
-        static_version = int(os.path.getmtime(settings.BASE_DIR / 'static' / 'css' / 'custom.css'))
-    except OSError:
-        static_version = 0
+    # Cache-busting para custom.css y los JS propios: sin esto, el navegador
+    # puede quedarse con una copia vieja del archivo (no tiene Cache-Control
+    # ni ETag en dev, solo Last-Modified, así que el cacheo heurístico del
+    # navegador puede servir una versión desactualizada). Pasó con chat.js:
+    # el backend ya mandaba el menú de horarios y el chat.js cacheado no lo
+    # sabía dibujar. ?v=<mtime más reciente> cambia la URL en cada edición
+    # de cualquiera de ellos, forzando un fetch fresco.
+    static_version = 0
+    for relativo in _ARCHIVOS_VERSIONADOS:
+        try:
+            static_version = max(static_version, int(os.path.getmtime(settings.BASE_DIR / 'static' / relativo)))
+        except OSError:
+            pass
 
     return {
         'whatsapp_number': settings.WHATSAPP_NUMBER,

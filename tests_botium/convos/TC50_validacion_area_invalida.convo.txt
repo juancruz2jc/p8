@@ -1,4 +1,4 @@
-TC50 - Validación Fase 3: área con formato inválido pide reingreso
+TC50 - Validación Fase 3: área desconocida ofrece medidas de ejemplo y sigue
 
 #me
 Quiero solicitar una cotización para un proyecto
@@ -22,10 +22,16 @@ específico
 3
 
 #bot
-Perfecto
+más se parezca a tu caso
 
 #me
 no tengo idea
 
 #bot
-No logré leer esa cantidad
+medida aproximada
+
+#me
+__area__15
+
+#bot
+Prefieres

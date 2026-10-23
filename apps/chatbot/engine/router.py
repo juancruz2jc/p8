@@ -30,8 +30,11 @@ from typing import Optional
 
 from django.conf import settings
 
+from apps.agenda.disponibilidad import AgendaChatbot
+
 from . import adapter
 from . import glosario
+from .respuesta_rag import gancho_cotizar
 from .rules import servicios_catalogo as catalogo
 from .rules.conversation_manager import (
     SENTINEL_TEMA_NO, SENTINEL_TEMA_SI, ConversationManager, SesionChat,
@@ -40,7 +43,9 @@ from .rules.nlp_engine import clasificar_intencion, normalizar
 
 logger = logging.getLogger(__name__)
 
-_manager = ConversationManager()
+# La agenda real del panel (franjas de lunes libres) se inyecta aquí: el
+# motor de reglas no depende de Django (ver ConversationManager.__init__).
+_manager = ConversationManager(agenda=AgendaChatbot())
 
 # Literal sin tilde: se evalúa contra `normalizar(message)`, igual que las
 # demás intenciones de control en nlp_engine.py (ver ese módulo para el
@@ -50,23 +55,17 @@ HANDOFF_IA_REGEX = re.compile(
     r"ayuda mas avanzada|algo mas complejo|pregunta mas compleja)\b"
 )
 
-# Addendum: cierre breve + botón para respuestas del asesor RAG cuyo mensaje
-# SÍ mencionó una categoría real (ver uso en handle_message, paso 4) — nunca
-# se agrega en preguntas genuinamente informativas sin categoría detectada.
-# El botón manda el mismo texto que escribiría el usuario ("Quiero cotizar"),
-# así entra al árbol por la ruta normal de `iniciar_entrevista` (paso 2 de
-# handle_message) sin lógica adicional: si venía explorando una categoría,
-# retoma ahí; si no, arranca desde el menú de categorías.
-SUGERENCIA_COTIZAR_DESDE_RAG = (
-    "\n\nSi ya tienes claridad de lo que necesitas, puedes iniciar tu "
-    "solicitud con el botón de abajo."
-)
+# Botón que acompaña al gancho comercial de las respuestas del asesor RAG y
+# de las FAQ (ver handle_message, pasos 3 y 4). Manda el mismo texto que
+# escribiría el usuario ("Quiero cotizar"), así entra al árbol por la ruta
+# normal de `iniciar_entrevista` (paso 2) sin lógica adicional: si venía
+# explorando una categoría, retoma ahí; si no, arranca desde el menú.
 OPCION_COTIZAR_DESDE_RAG = {"label": "Quiero cotizar", "value": "Quiero cotizar"}
 
 _ESTADO_FIELDS = (
     "en_arbol", "arbol_paso", "arbol_categoria", "arbol_grupo", "arbol_subgrupo",
-    "arbol_candidatos", "arbol_resultado", "servicios_acumulados", "arbol_historial",
-    "en_contacto", "indice_contacto", "datos",
+    "arbol_candidatos", "arbol_resultado", "servicios_acumulados", "servicios_con_mas_info",
+    "arbol_historial", "en_contacto", "indice_contacto", "datos",
     "finalizada", "reintentos_campo_actual",
     "tema_sesion", "contador_turnos", "confirmando_tema",
 )
@@ -83,6 +82,7 @@ def _cargar_sesion_fsm(session) -> SesionChat:
     sesion.arbol_candidatos = list(data.get("arbol_candidatos") or [])
     sesion.arbol_resultado = data.get("arbol_resultado")
     sesion.servicios_acumulados = list(data.get("servicios_acumulados") or [])
+    sesion.servicios_con_mas_info = list(data.get("servicios_con_mas_info") or [])
     sesion.arbol_historial = list(data.get("arbol_historial") or [])
     sesion.en_contacto = data.get("en_contacto", False)
     sesion.indice_contacto = data.get("indice_contacto", 0)
@@ -145,6 +145,7 @@ def obtener_estado_actual(session) -> dict:
     return {
         "mode": session.mode,
         "options": _manager.opciones_estado_actual(sesion),
+        "selector": _manager.selector_estado_actual(sesion),
     }
 
 
@@ -156,7 +157,10 @@ def handle_message(session, message: str) -> dict:
     Devuelve {"reply": str, "mode": "intake"|"ai", "ficha_proyecto": dict|None,
     "options": list[dict]|None}. La clave "options" solo viene poblada en
     pasos de menú del árbol de servicios; está ausente/None en cualquier
-    otro turno, incluidas todas las respuestas del asesor RAG.
+    otro turno, incluidas todas las respuestas del asesor RAG. La clave
+    "selector" (menú desplegable de franjas de visita, ver
+    `apps.agenda.disponibilidad.AgendaChatbot.selector`) solo viene en el
+    paso de agendar la visita.
     """
     # --- DEBUG TEMPORAL (Paso 2): menú de prueba del protocolo de
     # opciones/botones backend->frontend. Gateado por
@@ -259,6 +263,7 @@ def handle_message(session, message: str) -> dict:
             "mode": modo_resultante,
             "ficha_proyecto": resultado.get("ficha_proyecto"),
             "options": resultado.get("options"),
+            "selector": resultado.get("selector"),
         }
         _log_turno(intencion_nombre, modo_previo, resultado_router["mode"])
         return resultado_router
@@ -281,6 +286,7 @@ def handle_message(session, message: str) -> dict:
             "mode": "intake",
             "ficha_proyecto": resultado.get("ficha_proyecto"),
             "options": resultado.get("options"),
+            "selector": resultado.get("selector"),
         }
         _log_turno("recuperacion_continuidad_arbol", modo_previo, "intake")
         return resultado_router
@@ -302,6 +308,7 @@ def handle_message(session, message: str) -> dict:
             "mode": "intake",
             "ficha_proyecto": resultado.get("ficha_proyecto"),
             "options": resultado.get("options"),
+            "selector": resultado.get("selector"),
         }
 
     # 3) FAQ / off-topic: reglas, pero solo si la sesión no está ya en
@@ -323,7 +330,8 @@ def handle_message(session, message: str) -> dict:
             "reply": resultado["respuesta"],
             "mode": "intake",
             "ficha_proyecto": None,
-            "options": None,
+            # La FAQ ya cierra invitando a cotizar; el botón lo deja a un toque.
+            "options": [dict(OPCION_COTIZAR_DESDE_RAG)] if intencion.nombre == "faq" else None,
         }
 
     # 4) Escalamiento a IA: mensaje no reconocido por las reglas
@@ -346,19 +354,21 @@ def handle_message(session, message: str) -> dict:
         # que `resaltar_terminos` lo escapa como HTML antes de envolver
         # cualquier término reconocido — ver `glosario.py` para el porqué.
         reply = glosario.resaltar_terminos(reply)
-        # Addendum: si ESTE mensaje puntual menciona una categoría real
-        # (mismo detector reutilizado en nlp_engine.py para ampliar
-        # "iniciar_entrevista"), se cierra invitando a "Quiero cotizar" —
-        # condicional al detector, no un cierre automático de cualquier
-        # respuesta del RAG (una pregunta genuinamente informativa como
-        # "¿hacen descuentos?" no debe llevar esta sugerencia, sería ruido).
+        # Toda respuesta suelta del asesor cierra con un gancho comercial y
+        # el botón "Quiero cotizar": informar sin invitar a cotizar no le
+        # sirve a p8. El gancho es del sistema, no del LLM (ver
+        # respuesta_rag.py), y se adapta al tema si el mensaje (o la
+        # conversación) trae una categoría real. Se omite solo cuando el
+        # asesor no está disponible: ahí el mensaje ya remite a WhatsApp.
         options = None
         categoria_del_mensaje = catalogo.detectar_categoria_en_texto(message)
         if categoria_del_mensaje is not None:
-            reply += SUGERENCIA_COTIZAR_DESDE_RAG
-            options = [dict(OPCION_COTIZAR_DESDE_RAG)]
             _recordar_tema(sesion, categoria_del_mensaje)
             _guardar_sesion_fsm(session, sesion)
+        if reply != adapter.MENSAJE_NO_DISPONIBLE:
+            categoria_gancho = categoria_del_mensaje or (sesion.tema_sesion or {}).get("categoria")
+            reply += "\n\n" + gancho_cotizar(categoria_gancho, sesion.contador_turnos)
+            options = [dict(OPCION_COTIZAR_DESDE_RAG)]
         resultado_router = {"reply": reply, "mode": "ai", "ficha_proyecto": None, "options": options}
 
     _log_turno(intencion_nombre, modo_previo, resultado_router["mode"])

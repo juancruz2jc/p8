@@ -40,6 +40,12 @@ urbana
 urbana
 
 #bot
+dirección exacta
+
+#me
+Carrera 9 # 4-35, barrio Valencia
+
+#bot
 aproximada del proyecto
 
 #me
@@ -56,12 +62,6 @@ detalle
 
 #me
 no
-
-#bot
-coordinar la visita técnica
-
-#me
-Lunes en la mañana o martes a las 3pm
 
 #bot
 nombre

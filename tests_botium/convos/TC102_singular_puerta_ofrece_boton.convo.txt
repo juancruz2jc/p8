@@ -4,4 +4,4 @@ TC102 - Singular: 'una puerta' ahora se detecta como categoría y el asesor ofre
 cuánto cuesta cambiar una puerta
 
 #bot
-botón de abajo
+precio estimado

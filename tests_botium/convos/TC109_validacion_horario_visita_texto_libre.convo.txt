@@ -1,4 +1,4 @@
-TC109 - Validación Fase 3: preferencia de horario sin respuesta útil se salta con gracia
+TC109 - Validación Fase 3: horario escrito a mano pide usar el menú y luego cierra sin fecha
 
 #me
 Quiero solicitar una cotización para un proyecto
@@ -40,6 +40,12 @@ urbana
 urbana
 
 #bot
+dirección exacta
+
+#me
+Carrera 9 # 4-35, barrio Valencia
+
+#bot
 aproximada del proyecto
 
 #me
@@ -58,16 +64,34 @@ detalle
 no
 
 #bot
-coordinar la visita técnica
+nombre
 
 #me
-no sé
+Laura Gómez
 
 #bot
-Cuéntame un par de momentos
+celular
 
 #me
-no tengo idea
+3201234567
 
 #bot
-seguimos con el resto
+correo
+
+#me
+laura@correo.com
+
+#bot
+lunes, entre las 8 a. m. y las 7 p. m.
+
+#me
+el martes a las 3pm
+
+#bot
+Solo agendamos visitas los lunes
+
+#me
+mejor el miércoles
+
+#bot
+acordar el día y la hora

@@ -1,0 +1,7 @@
+TC96 - RAG: una pregunta suelta sin categoría también cierra invitando a cotizar
+
+#me
+aceptan pagos con tarjeta de crédito
+
+#bot
+Arrancamos con tu cotización
