@@ -1,514 +1,569 @@
-============================================================
-LISTA DE PRECIOS DE REMODELACIÓN Y CONSTRUCCIÓN — BASE DE CONOCIMIENTO PARA CHATBOT
-============================================================
+================================================================================
+LISTA DE PRECIOS DE REFERENCIA — REMODELACIÓN Y CONSTRUCCIÓN
+P8 Construcción y Remodelación
+Base de conocimiento para chatbot de atención al cliente
+================================================================================
 
-CÓMO LEER ESTA LISTA DE PRECIOS
-------------------------------------------------------------
+Este documento tiene dos partes:
+- PARTE A: Lista de precios de REMODELACIÓN (servicios 1 a 30).
+- PARTE B: Lista de precios de CONSTRUCCIÓN — obra gris (servicios 1 a 20).
+
+Todos los valores están en pesos colombianos (COP).
+
+
+################################################################################
+PARTE A — LISTA DE PRECIOS DE REMODELACIÓN
+################################################################################
+
+================================================================================
+CÓMO LEER LOS PRECIOS DE REMODELACIÓN
+================================================================================
+
+Unidades de cobro:
 - "m²" = por metro cuadrado de área intervenida.
-- "ml" = por metro lineal (tuberías).
+- "ml" o "metro lineal" = por metro lineal (tuberías).
 - "Fijo/unidad" = precio estándar por elemento instalado.
 - "Paquete" = servicio integral (rango según tamaño y acabado).
-- Cuando un servicio no tiene material propio (demoliciones, desmontes), la columna de "mano de obra + materiales" se deja como N/A.
-- Todos los precios están en pesos colombianos (COP).
+
+Columnas de precio:
+- "Solo mano de obra" = costo únicamente del trabajo del equipo.
+- "Mano de obra + materiales" = costo total del trabajo más los materiales.
+- Cuando un servicio no tiene material propio (demoliciones, desmontes) o el precio mostrado YA es solo mano de obra por naturaleza del servicio (ej. instalación de aparatos sanitarios, donde el aparato lo compra el cliente aparte), el precio de "mano de obra + materiales" se deja igual o se marca "N/A — aparato/material aparte".
 
 
-============================================================
-PRECIOS DE REMODELACIÓN
-============================================================
+================================================================================
+A.1 PRECIOS — PISOS, ENCHAPE Y REVESTIMIENTO CERÁMICO
+================================================================================
 
-1. PISOS — ENCHAPE Y REVESTIMIENTO CERÁMICO
-------------------------------------------------------------
-
-Servicio 1: Levantamiento de cerámica (demolición de piso existente)
+REMODELACIÓN — SERVICIO 1. Levantamiento de cerámica (demolición de piso existente)
 - Tipo de cobro: m²
-- Solo mano de obra: $8.000 – $15.000
-- Mano de obra + materiales: N/A (no aplica material, es demolición)
+- Solo mano de obra: $20.000
+- Mano de obra + materiales: N/A — no aplica material, es demolición
 - Observaciones: Incluye retiro, limpieza y disposición de escombros.
 
-Servicio 2: Cambio de cerámica sobre repello en buen estado
+REMODELACIÓN — SERVICIO 2. Cambio de cerámica sobre repello en buen estado
 - Tipo de cobro: m²
-- Solo mano de obra: $25.000 – $35.000
+- Solo mano de obra: $70.000
 - Mano de obra + materiales: $55.000 – $80.000
-- Observaciones: El total incluye cerámica económica/media y pegante. Sube con cerámica de mayor gama.
+- Observaciones: Total incluye cerámica económica/media y pegante. Sube con cerámica de mayor gama.
 
-Servicio 3: Reposición de repello + instalación de cerámica
+REMODELACIÓN — SERVICIO 3. Reposición de repello + instalación de cerámica
 - Tipo de cobro: m²
-- Solo mano de obra: $45.000 – $60.000
+- Solo mano de obra: $35.000
 - Mano de obra + materiales: $80.000 – $110.000
-- Observaciones: La mano de obra incluye demolición del repello dañado, repello nuevo y enchape.
+- Observaciones: Mano de obra incluye demolición del repello dañado, repello nuevo y enchape.
 
-Servicio 4: Construcción desde cero (primario + repello + cerámica)
+REMODELACIÓN — SERVICIO 4. Construcción desde cero: primario + repello + cerámica
 - Tipo de cobro: m²
-- Solo mano de obra: $60.000 – $80.000
+- Solo mano de obra: $68.000
 - Mano de obra + materiales: $110.000 – $150.000
 - Observaciones: El proceso más completo; mayor costo y duración.
 
 
-2. PAREDES — DEMOLICIÓN, REPELLO Y ESTUCO
-------------------------------------------------------------
+================================================================================
+A.2 PRECIOS — PAREDES: DEMOLICIÓN, REPELLO Y ESTUCO
+================================================================================
 
-Servicio 5: Demolición de paredes
+REMODELACIÓN — SERVICIO 5. Demolición de paredes
 - Tipo de cobro: m²
-- Solo mano de obra: $18.000 – $28.000
-- Mano de obra + materiales: N/A (no aplica material, es demolición)
+- Solo mano de obra: $12.000
+- Mano de obra + materiales: N/A — no aplica material, es demolición
 - Observaciones: Muros de carga o de gran espesor pueden costar más.
 
-Servicio 6a: Repello de relleno
+REMODELACIÓN — SERVICIO 6a. Repello de relleno
 - Tipo de cobro: m²
-- Solo mano de obra: $14.000 – $20.000
+- Solo mano de obra: $12.000
 - Mano de obra + materiales: $22.000 – $32.000
 - Observaciones: Para irregularidades grandes; mayor consumo de mezcla.
 
-Servicio 6b: Repello fino (enrepello)
+REMODELACIÓN — SERVICIO 6b. Repello fino (enrepello)
 - Tipo de cobro: m²
-- Solo mano de obra: $12.000 – $18.000
+- Solo mano de obra: $14.000
 - Mano de obra + materiales: $18.000 – $26.000
 - Observaciones: El repello estándar más solicitado.
 
-Servicio 6c: Mortero (alta resistencia / zonas húmedas)
+REMODELACIÓN — SERVICIO 6c. Mortero (alta resistencia / zonas húmedas)
 - Tipo de cobro: m²
-- Solo mano de obra: $16.000 – $24.000
+- Solo mano de obra: $14.000
 - Mano de obra + materiales: $26.000 – $38.000
 - Observaciones: Para baños, cocinas y muros exteriores.
 
-Servicio 7a: Estuco sencillo (una mano)
+REMODELACIÓN — SERVICIO 7a. Estuco sencillo
 - Tipo de cobro: m²
-- Solo mano de obra: $7.000 – $10.000
+- Solo mano de obra: $10.000
 - Mano de obra + materiales: $10.000 – $15.000
 - Observaciones: Acabado mínimo para pintar; total con estuco en polvo.
 
-Servicio 7b: Estuco doble mano (acabado premium)
+REMODELACIÓN — SERVICIO 7b. Estuco acabado premium
 - Tipo de cobro: m²
-- Solo mano de obra: $12.000 – $17.000
+- Solo mano de obra: $15.000
 - Mano de obra + materiales: $18.000 – $26.000
 - Observaciones: Incluye lijado entre manos.
 
-Servicio 7c: Sobrecosto por estuco acrílico (en vez de polvo)
+REMODELACIÓN — SERVICIO 7c. Sobrecosto por estuco acrílico (en vez de polvo)
 - Tipo de cobro: m²
+- Solo mano de obra: similar a 7a/7b
 - Mano de obra + materiales: +$6.000 – $10.000 adicional por m²
 - Observaciones: Mayor costo, principalmente por el material acrílico.
 
-Servicio 7d: Sobrecosto por método codal / periciano / codaliado / bocallana
+REMODELACIÓN — SERVICIO 7d. Sobrecosto por método codal / veneciano / bocallana
 - Tipo de cobro: m²
 - Solo mano de obra: +$8.000 – $18.000 adicional por m²
 - Mano de obra + materiales: +$9.000 – $20.000 adicional por m²
 - Observaciones: Técnicas especializadas; el sobrecosto es principalmente mano de obra calificada.
 
 
-3. PINTURA DE PAREDES
-------------------------------------------------------------
+================================================================================
+A.3 PRECIOS — PINTURA DE PAREDES
+================================================================================
 
-Servicio 8a: Pintura — 1.ª mano (fondeo)
+REMODELACIÓN — SERVICIO 8a. Pintura — 1.ª mano (fondeo)
 - Tipo de cobro: m²
-- Solo mano de obra: $3.500 – $5.000
+- Solo mano de obra: $6.000
 - Mano de obra + materiales: $6.000 – $9.000
 - Observaciones: Capa base/selladora; puede quedar con transparencia.
 
-Servicio 8b: Pintura — 2.ª mano (acumulado)
+REMODELACIÓN — SERVICIO 8b. Pintura — 2.ª mano (acumulado)
 - Tipo de cobro: m²
-- Solo mano de obra: $6.000 – $9.000
+- Solo mano de obra: $12.000
 - Mano de obra + materiales: $9.000 – $13.000
 - Observaciones: Precio acumulado por 2 manos.
 
-Servicio 8c: Pintura — 3.ª mano o más (acumulado)
+REMODELACIÓN — SERVICIO 8c. Pintura — 3.ª mano o más (acumulado)
 - Tipo de cobro: m²
-- Solo mano de obra: $9.000 – $13.000
+- Solo mano de obra: $18.000
 - Mano de obra + materiales: $13.000 – $18.000
-- Observaciones: Cada mano adicional: +$3.000–$4.500 (solo M.O.) / +$4.000–$6.000 (total) por m².
+- Observaciones: Cada mano adicional: +$3.000 – $4.500 (mano de obra) / +$4.000 – $6.000 (total) por m².
 
-Servicio 8d: Pintura exterior (fachada, tipo caucho/elastomérica)
+REMODELACIÓN — SERVICIO 8d. Pintura exterior (fachada, tipo caucho/elastomérica)
 - Tipo de cobro: m²
-- Solo mano de obra: $9.000 – $13.000
+- Solo mano de obra: $8.000
 - Mano de obra + materiales: $14.000 – $22.000
 - Observaciones: Mayor costo de material por resistencia a la intemperie.
 
 
-4. CIELOS RASOS
-------------------------------------------------------------
+================================================================================
+A.4 PRECIOS — CIELOS RASOS
+================================================================================
 
-Servicio 9: Desmonte de cielo raso existente
+REMODELACIÓN — SERVICIO 9. Desmonte de cielo raso existente
 - Tipo de cobro: m²
-- Solo mano de obra: $10.000 – $16.000
-- Mano de obra + materiales: N/A (no aplica material, es desmonte)
+- Solo mano de obra: $20.000
+- Mano de obra + materiales: N/A — no aplica material, es desmonte
 - Observaciones: Incluye evaluación de la estructura de soporte.
 
-Servicio 10a: Cielo raso en PVC
+REMODELACIÓN — SERVICIO 10a. Cielo raso en PVC
 - Tipo de cobro: m²
-- Solo mano de obra: $15.000 – $22.000
+- Solo mano de obra: $18.000
 - Mano de obra + materiales: $35.000 – $50.000
 - Observaciones: Ideal para baños y zonas húmedas.
 
-Servicio 10b: Cielo raso en pañete / drywall (placa de yeso)
+REMODELACIÓN — SERVICIO 10b. Cielo raso en drywall (placa de yeso)
 - Tipo de cobro: m²
-- Solo mano de obra: $16.000 – $24.000
+- Solo mano de obra: $36.000
 - Mano de obra + materiales: $35.000 – $55.000
 - Observaciones: Incluye estructura metálica y tratamiento de juntas.
 
-Servicio 10c: Cielo raso en superboard (fibrocemento)
+REMODELACIÓN — SERVICIO 10c. Cielo raso en superboard (fibrocemento)
 - Tipo de cobro: m²
-- Solo mano de obra: $20.000 – $28.000
+- Solo mano de obra: $40.000
 - Mano de obra + materiales: $55.000 – $75.000
 - Observaciones: Resistente a humedad y fuego.
 
-Servicio 10d: Cielo raso en policarbonato
+REMODELACIÓN — SERVICIO 10d. Cielo raso en policarbonato / instalación de tejas
 - Tipo de cobro: m²
-- Solo mano de obra: $18.000 – $26.000
+- Solo mano de obra: $27.000
 - Mano de obra + materiales: $60.000 – $95.000
 - Observaciones: Para cubiertas translúcidas de patios y terrazas.
 
-Servicio 10e: Instalación con material aportado por el cliente
+REMODELACIÓN — SERVICIO 10e. Instalación de cielo raso con material aportado por el cliente
 - Tipo de cobro: m²
 - Solo mano de obra: $20.000 – $30.000
-- Mano de obra + materiales: N/A (cliente pone el material)
-- Observaciones: Este valor ya es solo mano de obra de instalación.
+- Mano de obra + materiales: N/A — el cliente pone el material
+- Observaciones: Este valor YA es solo mano de obra de instalación.
 
 
-5. INSTALACIONES HIDROSANITARIAS (PLOMERÍA)
-------------------------------------------------------------
+================================================================================
+A.5 PRECIOS — INSTALACIONES HIDROSANITARIAS (PLOMERÍA)
+================================================================================
 
-Servicio 11: Cambio de tubería de agua potable
-- Tipo de cobro: ml
-- Solo mano de obra: $18.000 – $28.000
+REMODELACIÓN — SERVICIO 11. Cambio de tubería de agua potable
+- Tipo de cobro: metro lineal (ml)
+- Solo mano de obra: $28.000
 - Mano de obra + materiales: $35.000 – $55.000
 - Observaciones: Incluye apertura y resane de regatas y prueba de presión.
 
-Servicio 12: Cambio de tubería de aguas negras/residuales
-- Tipo de cobro: ml
-- Solo mano de obra: $22.000 – $35.000
+REMODELACIÓN — SERVICIO 12. Cambio de tubería de aguas negras/residuales
+- Tipo de cobro: metro lineal (ml)
+- Solo mano de obra: $40.000
 - Mano de obra + materiales: $45.000 – $70.000
 - Observaciones: Incluye demolición del trayecto y accesorios.
 
-Servicio 13a: Instalación de sanitario
+REMODELACIÓN — SERVICIO 13a. Instalación de sanitario
 - Tipo de cobro: Fijo/unidad
-- Solo mano de obra (instalación): $150.000 – $250.000
-- Mano de obra + materiales: N/A (sanitario lo suministra el cliente o se cotiza aparte)
+- Solo mano de obra: $60.000
+- Mano de obra + materiales: N/A — sanitario aparte
+- Observaciones: Precio de instalación; el aparato lo suministra o compra el cliente (o se cotiza aparte).
 
-Servicio 13b: Instalación de lavamanos
+REMODELACIÓN — SERVICIO 13b. Instalación de lavamanos
 - Tipo de cobro: Fijo/unidad
-- Solo mano de obra (instalación): $100.000 – $180.000
-- Mano de obra + materiales: N/A (lavamanos aparte)
+- Solo mano de obra: $35.000
+- Mano de obra + materiales: N/A — lavamanos aparte
 - Observaciones: Incluye sellado con silicona.
 
-Servicio 13c: Instalación de ducha / grifería
+REMODELACIÓN — SERVICIO 13c. Instalación de ducha / grifería
 - Tipo de cobro: Fijo/unidad
-- Solo mano de obra (instalación): $120.000 – $220.000
-- Mano de obra + materiales: N/A (grifería aparte)
+- Solo mano de obra: $20.000
+- Mano de obra + materiales: N/A — grifería aparte
 - Observaciones: Varía según tipo de ducha (sencilla, teléfono, panel).
 
-Servicio 13d: Instalación de calentador de agua
+REMODELACIÓN — SERVICIO 13d. Instalación de calentador de agua
 - Tipo de cobro: Fijo/unidad
-- Solo mano de obra (instalación): $150.000 – $320.000
-- Mano de obra + materiales: N/A (calentador aparte)
+- Solo mano de obra: $40.000
+- Mano de obra + materiales: N/A — calentador aparte
 - Observaciones: Eléctrico o a gas; el equipo no está incluido en este valor.
 
 
-6. PISOS ESPECIALIZADOS
-------------------------------------------------------------
+================================================================================
+A.6 PRECIOS — PISOS ESPECIALIZADOS
+================================================================================
 
-Servicio 14: Piso en porcelanato
+REMODELACIÓN — SERVICIO 14. Piso en porcelanato
 - Tipo de cobro: m²
-- Solo mano de obra: $35.000 – $50.000
+- Solo mano de obra: $40.000
 - Mano de obra + materiales: $70.000 – $100.000
 - Observaciones: Incluye nivelación de sustrato y crucetas niveladoras.
 
-Servicio 15: Piso laminado (madera sintética)
+REMODELACIÓN — SERVICIO 15. Piso laminado (madera sintética)
 - Tipo de cobro: m²
-- Solo mano de obra: $18.000 – $28.000
+- Solo mano de obra: $45.000
 - Mano de obra + materiales: $55.000 – $80.000
 - Observaciones: Sistema flotante; instalación rápida.
 
-Servicio 16: Piso vinílico (PVC)
+REMODELACIÓN — SERVICIO 16. Piso vinílico (PVC)
 - Tipo de cobro: m²
-- Solo mano de obra: $20.000 – $30.000
+- Solo mano de obra: $45.000
 - Mano de obra + materiales: $50.000 – $75.000
 - Observaciones: Requiere sustrato muy nivelado.
 
-Servicio 17: Piso epóxico
+REMODELACIÓN — SERVICIO 17. Piso epóxico
 - Tipo de cobro: m²
-- Solo mano de obra: $25.000 – $45.000
+- Solo mano de obra: $55.000
 - Mano de obra + materiales: $65.000 – $130.000
 - Observaciones: Uso industrial/hospitalario; varía según espesor requerido.
 
-Servicio 18: Piso antideslizante (cerámica/porcelanato tratado)
+REMODELACIÓN — SERVICIO 18. Piso antideslizante (cerámica/porcelanato tratado)
 - Tipo de cobro: m²
-- Solo mano de obra: $30.000 – $45.000
+- Solo mano de obra: $55.000
 - Mano de obra + materiales: $60.000 – $95.000
 - Observaciones: Sobrecosto por certificación de coeficiente de fricción.
 
-Servicio 19: Piso en concreto pulido / endurecido
+REMODELACIÓN — SERVICIO 19. Piso en concreto pulido / endurecido
 - Tipo de cobro: m²
-- Solo mano de obra: $25.000 – $45.000
+- Solo mano de obra: $25.000
 - Mano de obra + materiales: $45.000 – $90.000
 - Observaciones: Depende de si se aplica endurecedor químico.
 
 
-7. DRYWALL, SUPERBOARD Y DIVISIONES LIVIANAS
-------------------------------------------------------------
+================================================================================
+A.7 PRECIOS — DRYWALL, SUPERBOARD Y DIVISIONES LIVIANAS
+================================================================================
 
-Servicio 20: Muros en drywall (2 caras)
+REMODELACIÓN — SERVICIO 20. Muros en drywall (2 caras)
 - Tipo de cobro: m²
-- Solo mano de obra: $20.000 – $30.000
+- Solo mano de obra: $50.000
 - Mano de obra + materiales: $55.000 – $75.000
 - Observaciones: Incluye estructura metálica y tratamiento de juntas (3 manos de masilla).
 
-Servicio 21: Muros en superboard (fibrocemento)
+REMODELACIÓN — SERVICIO 21. Muros en superboard (fibrocemento)
 - Tipo de cobro: m²
-- Solo mano de obra: $25.000 – $35.000
+- Solo mano de obra: $60.000
 - Mano de obra + materiales: $65.000 – $90.000
 - Observaciones: Recomendado para zonas húmedas.
 
 
-8. REMODELACIÓN INTEGRAL DE COCINAS Y BAÑOS
-------------------------------------------------------------
+================================================================================
+A.8 PRECIOS — REMODELACIÓN INTEGRAL DE COCINAS Y BAÑOS
+================================================================================
 
-Servicio 22: Remodelación integral de baño (paquete)
+REMODELACIÓN — SERVICIO 22. Remodelación integral de baño (paquete)
 - Tipo de cobro: Paquete
 - Solo mano de obra: $1.800.000 – $3.800.000
 - Mano de obra + materiales: $4.500.000 – $9.000.000
-- Observaciones: Baño estándar de 3 a 5 m². La mano de obra es la parte de instalación/acabados; el resto corresponde a aparatos y materiales.
+- Observaciones: Baño estándar de 3–5 m². La mano de obra es la parte de instalación/acabados; el resto son aparatos y materiales.
 
-Servicio 23: Remodelación integral de cocina (paquete)
+REMODELACIÓN — SERVICIO 23. Remodelación integral de cocina (paquete)
 - Tipo de cobro: Paquete
 - Solo mano de obra: $2.500.000 – $5.500.000
 - Mano de obra + materiales: $6.000.000 – $14.000.000
-- Observaciones: Cocina estándar de 8 a 12 m². Varía mucho según material de mesón y muebles.
+- Observaciones: Cocina estándar de 8–12 m². Varía mucho según material de mesón y muebles.
 
-Servicio 24a: Instalación de mesón en granito
+REMODELACIÓN — SERVICIO 24a. Instalación de mesón en granito
 - Tipo de cobro: m²
-- Solo mano de obra: $60.000 – $90.000
+- Solo mano de obra: $37.000
 - Mano de obra + materiales: $250.000 – $400.000
 - Observaciones: El material (piedra) representa la mayor parte del costo.
 
-Servicio 24b: Instalación de mesón en cuarzo
+REMODELACIÓN — SERVICIO 24b. Instalación de mesón en cuarzo
 - Tipo de cobro: m²
-- Solo mano de obra: $70.000 – $100.000
+- Solo mano de obra: $37.000
 - Mano de obra + materiales: $350.000 – $550.000
 - Observaciones: Mayor resistencia a manchas que el granito.
 
-Servicio 24c: Instalación de mesón en mármol / superficie sólida
+REMODELACIÓN — SERVICIO 24c. Instalación de mesón en mármol / superficie sólida
 - Tipo de cobro: m²
-- Solo mano de obra: $80.000 – $120.000
+- Solo mano de obra: $37.000
 - Mano de obra + materiales: $400.000 – $650.000
 - Observaciones: Gama alta; requiere mayor cuidado en instalación.
 
 
-9. PUERTAS, VENTANAS Y CARPINTERÍA
-------------------------------------------------------------
+================================================================================
+A.9 PRECIOS — PUERTAS, VENTANAS Y CARPINTERÍA
+================================================================================
 
-Servicio 25a: Instalación/cambio de puerta interior (madera/PVC)
+REMODELACIÓN — SERVICIO 25a. Instalación/cambio de puerta interior (madera/PVC)
 - Tipo de cobro: Fijo/unidad
-- Solo mano de obra: $100.000 – $180.000
+- Solo mano de obra: $60.000
 - Mano de obra + materiales: $250.000 – $450.000
 - Observaciones: Total incluye puerta, marco, bisagras y cerradura estándar.
 
-Servicio 25b: Instalación/cambio de puerta metálica/seguridad
+REMODELACIÓN — SERVICIO 25b. Instalación/cambio de puerta metálica/seguridad
 - Tipo de cobro: Fijo/unidad
-- Solo mano de obra: $180.000 – $300.000
+- Solo mano de obra: $60.000
 - Mano de obra + materiales: $500.000 – $900.000
 - Observaciones: Mayor costo por refuerzo estructural y cerradura de seguridad.
 
-Servicio 26a: Instalación/cambio de ventana en aluminio
-- Tipo de cobro: m²
+REMODELACIÓN — SERVICIO 26a. Instalación/cambio de ventana en aluminio
+- Tipo de cobro: Fijo/unidad
 - Solo mano de obra: $50.000 – $80.000
 - Mano de obra + materiales: $180.000 – $280.000
 - Observaciones: Total incluye vidrio sencillo; sube con laminado o templado.
 
-Servicio 26b: Instalación/cambio de ventana en PVC
-- Tipo de cobro: m²
+REMODELACIÓN — SERVICIO 26b. Instalación/cambio de ventana en PVC
+- Tipo de cobro: Fijo/unidad
 - Solo mano de obra: $60.000 – $90.000
 - Mano de obra + materiales: $250.000 – $400.000
 - Observaciones: Mejor aislamiento térmico/acústico que el aluminio.
 
-Servicio 27: Closets y muebles a medida
+REMODELACIÓN — SERVICIO 27. Closets y muebles a medida
 - Tipo de cobro: m² de mueble
-- Solo mano de obra (instalación): $120.000 – $200.000
+- Solo mano de obra: $120.000 – $200.000
 - Mano de obra + materiales: $500.000 – $950.000
-- Observaciones: El total incluye diseño, fabricación e instalación.
+- Observaciones: Solo mano de obra = instalación; el total incluye diseño, fabricación e instalación.
 
 
-10. FACHADAS Y EXTERIORES
-------------------------------------------------------------
+================================================================================
+A.10 PRECIOS — FACHADAS Y EXTERIORES
+================================================================================
 
-Servicio 28: Remodelación de fachadas (reparación + estuco + pintura)
+REMODELACIÓN — SERVICIO 28. Remodelación de fachadas (reparación + estuco + pintura)
 - Tipo de cobro: m²
-- Solo mano de obra: $25.000 – $40.000
+- Solo mano de obra: $36.000
 - Mano de obra + materiales: $40.000 – $70.000
 - Observaciones: Sin incluir andamios en fachadas de gran altura (costo adicional aparte).
 
-Servicio 29: Enchape de fachada (piedra, gres o cerámica exterior)
+REMODELACIÓN — SERVICIO 29. Enchape de fachada (piedra, gres o cerámica exterior)
 - Tipo de cobro: m²
-- Solo mano de obra: $30.000 – $45.000
+- Solo mano de obra: $50.000
 - Mano de obra + materiales: $60.000 – $100.000
 - Observaciones: Incluye pegante y fraguado resistentes a la intemperie.
 
-Servicio 30: Construcción de rampas y accesos
+REMODELACIÓN — SERVICIO 30. Construcción de rampas y accesos
 - Tipo de cobro: m²
-- Solo mano de obra: $70.000 – $100.000
+- Solo mano de obra: $100.000
 - Mano de obra + materiales: $180.000 – $280.000
 - Observaciones: Incluye encofrado y fundida en concreto con acabado antideslizante; pasamanos aparte.
 
 
-============================================================
-PRECIOS DE CONSTRUCCIÓN (OBRA GRIS)
-============================================================
+################################################################################
+PARTE B — LISTA DE PRECIOS DE CONSTRUCCIÓN (OBRA GRIS)
+################################################################################
 
-NOTA IMPORTANTE SOBRE LOS PRECIOS DE CONSTRUCCIÓN
-------------------------------------------------------------
-Los servicios de cimentación, estructura, placas y cubierta dependen fuertemente del diseño estructural, el estudio de suelos, el número de pisos y la norma sismo-resistente (NSR-10). Los rangos aquí son de referencia general (vivienda de 1-2 pisos, condiciones de suelo normales) y NO reemplazan un presupuesto basado en planos y estudio de suelos.
+================================================================================
+INFORMACIÓN GENERAL DE LOS PRECIOS DE CONSTRUCCIÓN
+================================================================================
 
-Los servicios que se repiten entre remodelación y construcción (redes de agua potable y aguas negras) usan exactamente los mismos precios de referencia para garantizar consistencia.
+Esta parte complementa la Parte A (precios de remodelación) con los precios de los servicios de construcción desde cero (obra gris): preparación de terreno, cimentación, estructura, entrepisos, cubierta, redes e instalaciones, contrapiso y obras complementarias.
+
+Importante — servicios estructurales:
+A diferencia de los acabados, los precios de cimentación, estructura, placas y cubierta dependen fuertemente del diseño estructural, el estudio de suelos, el número de pisos y la norma sismorresistente (NSR-10). Los rangos aquí son de referencia general (vivienda de 1-2 pisos, condiciones de suelo normales) y NO reemplazan un presupuesto basado en planos y estudio de suelos.
+
+Consistencia con remodelación:
+Los servicios que se repiten entre la Parte A y la Parte B (redes de agua potable y aguas negras) usan exactamente los mismos precios de referencia, para que el chatbot sea consistente sin importar en cuál base de conocimiento busque.
+
+================================================================================
+CÓMO LEER LOS PRECIOS DE CONSTRUCCIÓN
+================================================================================
+
+Unidades de cobro:
+- "m²" = por metro cuadrado de área construida, de muro o de losa, según el servicio (se aclara en el tipo de cobro u observaciones).
+- "ml" = por metro lineal.
+- "Fijo/unidad" o "Paquete" = precio por elemento o etapa completa, con rango según tamaño de la obra.
+
+Valores N/A:
+- "N/A" = el servicio no tiene un material propio que cotizar aparte (excavación, descapote, control de calidad), por lo que el valor de "solo mano de obra" es el precio completo.
 
 
-FASE 1: PREPARACIÓN Y ADECUACIÓN DEL TERRENO
-------------------------------------------------------------
+================================================================================
+B.1 PRECIOS — FASE 1: PREPARACIÓN Y ADECUACIÓN DEL TERRENO
+================================================================================
 
-Servicio 1: Nivelación de terreno (corte y/o relleno + compactación)
+CONSTRUCCIÓN — SERVICIO 1. Nivelación de terreno (corte y/o relleno + compactación)
 - Tipo de cobro: m²
-- Solo mano de obra: $8.000 – $15.000
+- Solo mano de obra: $22.000
 - Mano de obra + materiales: $18.000 – $40.000
-- Observaciones: El costo con material varía según el volumen y tipo de relleno (tierra, recebo o concreto ciclópeo). Se recomienda visita técnica para cuantificar el volumen.
+- Observaciones: El costo con material varía mucho según el volumen y tipo de relleno (tierra, recebo o concreto ciclópeo). Se recomienda visita técnica para cuantificar volumen de corte/relleno.
 
-Servicio 2: Descapote y limpieza del terreno
+CONSTRUCCIÓN — SERVICIO 2. Descapote y limpieza del terreno
 - Tipo de cobro: m²
-- Solo mano de obra: $4.000 – $7.000
-- Mano de obra + materiales: N/A (no aplica material, es retiro de capa vegetal)
+- Solo mano de obra: $20.000
+- Mano de obra + materiales: N/A — no aplica material, es retiro de capa vegetal
 - Observaciones: Incluye retiro de vegetación, raíces y escombros, y disposición del material retirado.
 
-Servicio 3: Instalación de redes de aguas negras (tubería sanitaria preliminar)
+CONSTRUCCIÓN — SERVICIO 3. Instalación de redes de aguas negras (tubería sanitaria preliminar)
 - Tipo de cobro: ml
-- Solo mano de obra: $22.000 – $35.000
+- Solo mano de obra: $40.000
 - Mano de obra + materiales: $45.000 – $70.000
-- Observaciones: Mismo precio de referencia que el cambio de tubería de aguas negras/residuales en remodelación.
+- Observaciones: Mismo precio de referencia que "Cambio de tubería de aguas negras/residuales" (Remodelación — servicio 12).
 
 
-FASE 2: CIMENTACIÓN
-------------------------------------------------------------
+================================================================================
+B.2 PRECIOS — FASE 2: CIMENTACIÓN
+================================================================================
 
-Servicio 4: Cimentación tradicional (zapatas, columnas y vigas de amarre)
+CONSTRUCCIÓN — SERVICIO 4. Cimentación tradicional: zapatas, columnas y vigas de amarre
 - Tipo de cobro: m² de área construida
 - Solo mano de obra: $70.000 – $100.000
 - Mano de obra + materiales: $180.000 – $260.000
 - Observaciones: Incluye excavación, armado de acero, formaleta, vaciado y curado. Depende del diseño estructural y tipo de suelo.
 
-Servicio 5: Cimentación en losa (placa de cimentación)
+CONSTRUCCIÓN — SERVICIO 5. Cimentación en losa (placa de cimentación)
 - Tipo de cobro: m² de área construida
 - Solo mano de obra: $90.000 – $120.000
 - Mano de obra + materiales: $220.000 – $320.000
 - Observaciones: Recomendada en suelos de baja capacidad portante; suele costar más que la cimentación tradicional pero simplifica otras etapas.
 
 
-FASE 3: ESTRUCTURA — MAMPOSTERÍA Y SISTEMA PORTANTE
-------------------------------------------------------------
+================================================================================
+B.3 PRECIOS — FASE 3: ESTRUCTURA, MAMPOSTERÍA Y SISTEMA PORTANTE
+================================================================================
 
-Servicio 6: Levantamiento de muros en mampostería (bloque o ladrillo)
+CONSTRUCCIÓN — SERVICIO 6. Levantamiento de muros en mampostería (bloque o ladrillo)
 - Tipo de cobro: m² de muro
-- Solo mano de obra: $22.000 – $32.000
+- Solo mano de obra: $36.000
 - Mano de obra + materiales: $55.000 – $80.000
 - Observaciones: Incluye pega de bloque/ladrillo, dinteles y canalizaciones embebidas para eléctrico.
 
-Servicio 7: Columnas y vigas en concreto reforzado (estructura en pórticos)
+CONSTRUCCIÓN — SERVICIO 7. Columnas y vigas en concreto reforzado (estructura en pórticos)
 - Tipo de cobro: m² de área construida
-- Solo mano de obra: $60.000 – $90.000
+- Solo mano de obra: $250.000
 - Mano de obra + materiales: $150.000 – $220.000
-- Observaciones: Incluye armado de acero, formaleta, vaciado, desencofrado y curado.
+- Observaciones: Incluye armado de acero, formaleta, vaciado, desencofrado y curado de columnas y vigas.
 
-Servicio 8: Construcción liviana con panel yeso (steel framing)
+CONSTRUCCIÓN — SERVICIO 8. Construcción liviana con panel yeso (steel framing)
 - Tipo de cobro: m² de muro/panel
-- Solo mano de obra: $25.000 – $35.000
+- Solo mano de obra: $50.000
 - Mano de obra + materiales: $70.000 – $100.000
 - Observaciones: Estructura de acero galvanizado + drywall o Superboard. Hasta 3 veces más rápida que la mampostería; no recomendada sola en zonas húmedas.
 
-Servicio 9: Construcción mixta (tradicional + liviana)
-- Tipo de cobro: Paquete combinado
-- Precio: Según proporción de cada sistema definido en el diseño del proyecto.
-- Observaciones: Se cotiza combinando los precios de mampostería (ítems 6-7) y construcción liviana (ítem 8) según el porcentaje de cada sistema.
+CONSTRUCCIÓN — SERVICIO 9. Construcción mixta (tradicional + liviana)
+- Tipo de cobro: Paquete (combinado)
+- Solo mano de obra: según proporción
+- Mano de obra + materiales: según proporción
+- Observaciones: Se cotiza combinando los precios de mampostería (servicios 6 y 7) y construcción liviana (servicio 8) según el porcentaje de cada sistema definido en el diseño del proyecto.
 
 
-FASE 4: ENTREPISOS Y CUBIERTA ESTRUCTURAL
-------------------------------------------------------------
+================================================================================
+B.4 PRECIOS — FASE 4: ENTREPISOS Y CUBIERTA ESTRUCTURAL
+================================================================================
 
-Servicio 10: Placa de entrepiso (losa maciza)
+CONSTRUCCIÓN — SERVICIO 10. Placa de entrepiso (losa maciza)
 - Tipo de cobro: m²
-- Solo mano de obra: $60.000 – $85.000
+- Solo mano de obra: $80.000
 - Mano de obra + materiales: $160.000 – $230.000
 - Observaciones: Incluye formaleta, armado de acero, vaciado, vibrado, nivelación y curado.
 
-Servicio 11: Placa aligerada (vigueta y bovedilla / casetón)
+CONSTRUCCIÓN — SERVICIO 11. Placa aligerada (vigueta y bovedilla / casetón)
 - Tipo de cobro: m²
-- Solo mano de obra: $50.000 – $70.000
+- Solo mano de obra: $65.000
 - Mano de obra + materiales: $130.000 – $190.000
 - Observaciones: Más económica que la losa maciza; ideal para luces medianas.
 
-Servicio 12: Estructura de cubierta (cerchas y correas)
+CONSTRUCCIÓN — SERVICIO 12. Estructura de cubierta (cerchas y correas)
 - Tipo de cobro: m² de cubierta
-- Solo mano de obra: $30.000 – $45.000
+- Solo mano de obra: $45.000
 - Mano de obra + materiales: $70.000 – $120.000
-- Observaciones: Solo estructura (cerchas + correas). La teja, el aislamiento y la impermeabilización se cotizan aparte según el material elegido.
+- Observaciones: Solo estructura (cerchas + correas); la teja, el aislamiento y la impermeabilización se cotizan aparte según el material elegido.
 
 
-FASE 5: INSTALACIONES HIDRÁULICAS Y SANITARIAS
-------------------------------------------------------------
+================================================================================
+B.5 PRECIOS — FASE 5: INSTALACIONES HIDRÁULICAS Y SANITARIAS
+================================================================================
 
-Servicio 13: Red hidráulica (agua potable)
+CONSTRUCCIÓN — SERVICIO 13. Red hidráulica (agua potable)
 - Tipo de cobro: ml
-- Solo mano de obra: $18.000 – $28.000
+- Solo mano de obra: $28.000
 - Mano de obra + materiales: $35.000 – $55.000
-- Observaciones: Mismo precio de referencia que el cambio de tubería de agua potable en remodelación.
+- Observaciones: Mismo precio de referencia que "Cambio de tubería de agua potable" (Remodelación — servicio 11).
 
-Servicio 14: Red sanitaria y ventilación (aguas negras y grises)
+CONSTRUCCIÓN — SERVICIO 14. Red sanitaria y ventilación (aguas negras y grises)
 - Tipo de cobro: ml
-- Solo mano de obra: $22.000 – $35.000
+- Solo mano de obra: $40.000
 - Mano de obra + materiales: $45.000 – $70.000
-- Observaciones: Mismo precio de referencia que el cambio de tubería de aguas negras en remodelación. Incluye red de ventilación.
+- Observaciones: Mismo precio de referencia que "Cambio de tubería de aguas negras/residuales" (Remodelación — servicio 12). Incluye red de ventilación.
 
 
-FASE 6: INSTALACIONES ELÉCTRICAS DE OBRA
-------------------------------------------------------------
+================================================================================
+B.6 PRECIOS — FASE 6: INSTALACIONES ELÉCTRICAS DE OBRA
+================================================================================
 
-Servicio 15: Acometida eléctrica y ductería de obra
-- Tipo de cobro: Paquete/fijo
-- Solo mano de obra: $800.000 – $1.800.000
+CONSTRUCCIÓN — SERVICIO 15. Acometida eléctrica y ductería de obra
+- Tipo de cobro: ml
+- Solo mano de obra: $35.000
 - Mano de obra + materiales: $1.500.000 – $3.500.000
 - Observaciones: Varía mucho según la capacidad de la acometida y la distancia a la red pública o transformador. Incluye caja de medidor y ductería embebida.
 
-Servicio 16: Instalación de tablero general y circuitos principales
+CONSTRUCCIÓN — SERVICIO 16. Instalación de tablero general y circuitos principales
 - Tipo de cobro: Paquete/fijo
-- Solo mano de obra: $600.000 – $1.200.000
+- Solo mano de obra: $160.000
 - Mano de obra + materiales: $1.200.000 – $2.500.000
 - Observaciones: Depende del número de circuitos y zonas de la construcción. No incluye acabados eléctricos finales (tomas, interruptores, luminarias).
 
 
-FASE 7: CONTRAPISOS (PLACA DE PISO INTERIOR)
-------------------------------------------------------------
+================================================================================
+B.7 PRECIOS — FASE 7: CONTRAPISOS (PLACA DE PISO INTERIOR)
+================================================================================
 
-Servicio 17: Contrapiso o placa de piso interior
+CONSTRUCCIÓN — SERVICIO 17. Contrapiso o placa de piso interior
 - Tipo de cobro: m²
 - Solo mano de obra: $18.000 – $25.000
 - Mano de obra + materiales: $35.000 – $50.000
-- Observaciones: Base nivelada para el piso de acabado posterior (cerámica, porcelanato, laminado, etc., cotizados aparte como acabados).
+- Observaciones: Base nivelada para el piso de acabado posterior (cerámica, porcelanato, laminado, etc., cotizados aparte como remodelación/acabados).
 
 
-FASE 8: OBRAS COMPLEMENTARIAS DE CONSTRUCCIÓN
-------------------------------------------------------------
+================================================================================
+B.8 PRECIOS — FASE 8: OBRAS COMPLEMENTARIAS DE CONSTRUCCIÓN
+================================================================================
 
-Servicio 18: Muros de contención
+CONSTRUCCIÓN — SERVICIO 18. Muros de contención
 - Tipo de cobro: m² de muro
-- Solo mano de obra: $80.000 – $120.000
+- Solo mano de obra: $466.000
 - Mano de obra + materiales: $220.000 – $350.000
 - Observaciones: Depende de la altura a contener, el tipo de suelo y el sistema (concreto armado o mampostería confinada). Requiere diseño estructural.
 
-Servicio 19: Cerramiento y obras exteriores en obra nueva
+CONSTRUCCIÓN — SERVICIO 19. Cerramiento y obras exteriores en obra nueva
 - Tipo de cobro: ml de cerramiento
 - Solo mano de obra: $60.000 – $90.000
 - Mano de obra + materiales: $150.000 – $250.000
 - Observaciones: Incluye cimentación corrida, muro perimetral y bases para portones/rejas. Portones y rejas metálicas se cotizan aparte.
 
 
-FASE 9: CIERRE DE OBRA GRIS (ENTREGA ESTRUCTURAL)
-------------------------------------------------------------
+================================================================================
+B.9 PRECIOS — FASE 9: CIERRE DE OBRA GRIS (ENTREGA ESTRUCTURAL)
+================================================================================
 
-Servicio 20: Control de calidad y entrega de obra gris
+CONSTRUCCIÓN — SERVICIO 20. Control de calidad y entrega de obra gris
 - Tipo de cobro: Incluido en el proyecto
-- Solo mano de obra: Sin costo adicional
-- Mano de obra + materiales: Sin costo adicional
-- Observaciones: Revisión final de niveles, plomos, redes y limpieza general antes de pasar a acabados. Normalmente incluido dentro del contrato de construcción, no se cobra como servicio aparte.
+- Solo mano de obra: sin costo adicional
+- Mano de obra + materiales: sin costo adicional
+- Observaciones: Revisión final de niveles, plomos, redes y limpieza general antes de pasar a acabados. Normalmente va incluido dentro del contrato de construcción, no se cobra como servicio aparte.

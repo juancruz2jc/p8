@@ -1,84 +1,134 @@
-============================================================
-PORTAFOLIO DE PROYECTOS — BASE DE CONOCIMIENTO PARA CHATBOT
-============================================================
+================================================================================
+PORTAFOLIO DE PROYECTOS — P8 CONSTRUCCIÓN Y REMODELACIÓN
+Base de conocimiento para chatbot de atención al cliente
+================================================================================
 
-CATEGORÍAS DE PROYECTOS
-------------------------------------------------------------
+
+================================================================================
+SECCIÓN 1. CATEGORÍAS DE PROYECTOS
+================================================================================
+
 Los proyectos ejecutados se agrupan en cuatro grandes categorías según el tipo de cliente y el contexto del trabajo:
 
-1. RESIDENCIAL — Conjuntos y condominios residenciales
-   Proyectos en unidades residenciales cerradas, apartamentos y torres de vivienda. Incluye acabados, pintura, remodelaciones y construcción en áreas comunes y apartamentos particulares.
+Categoría 1: Conjuntos y condominios residenciales
+- Tipo: Residencial
+- Descripción: proyectos en unidades residenciales cerradas, apartamentos y torres de vivienda. Incluye acabados, pintura, remodelaciones y construcción en áreas comunes y apartamentos particulares.
 
-2. EDUCATIVO — Institucional educativo
-   Trabajos realizados en instalaciones de entidades educativas como el SENA y la Universidad Autónoma, incluyendo pintura y acabados en nuevas sedes y renovaciones.
+Categoría 2: Institucional educativo
+- Tipo: Educativo
+- Descripción: trabajos realizados en instalaciones de entidades educativas como el SENA y la Universidad Autónoma, incluyendo pintura y acabados en nuevas sedes y renovaciones.
 
-3. MILITAR / SEGURIDAD — Instalaciones militares y de seguridad
-   Proyectos ejecutados en batallones, cárceles e instalaciones del INPEC, que requieren cumplimiento de protocolos y condiciones especiales de acceso y seguridad.
+Categoría 3: Instalaciones militares y de seguridad
+- Tipo: Militar / Seguridad
+- Descripción: proyectos ejecutados en batallones, cárceles e instalaciones del INPEC, que requieren cumplimiento de protocolos y condiciones especiales de acceso y seguridad.
 
-4. EMPRESARIAL — Institucional empresarial y social
-   Trabajos en sedes de cajas de compensación y entidades de servicio como Comfacauca, en obras de pintura, acabados y adecuaciones.
-
-
-PROYECTOS RESIDENCIALES
-------------------------------------------------------------
-La empresa tiene una amplia trayectoria en proyectos dentro de unidades residenciales cerradas en Popayán, trabajando tanto en áreas comunes como en apartamentos particulares.
-
-CONJUNTO RESIDENCIAL LA ESTACIÓN — Popayán, Cauca | Residencial
-Trabajos de construcción y/o remodelación realizados dentro de este conjunto residencial cerrado en la ciudad de Popayán. Proyecto que evidencia la capacidad de la empresa para operar dentro de urbanizaciones privadas con sus reglamentos internos.
-
-CONDOMINIO TORRES DE MILANO — Popayán, Cauca | Residencial
-Ejecución de obras en este condominio de la ciudad. Los proyectos en torres residenciales implican coordinación con la administración, manejo de normas de convivencia y trabajo en espacios con acceso controlado.
-
-CONDOMINIO VENECIA — Popayán, Cauca | Residencial
-Trabajos realizados en este conjunto residencial, abarcando actividades de remodelación, acabados y/o pintura según las necesidades del cliente propietario del inmueble.
-
-CONJUNTO RESIDENCIAL MONTE SOL PRODIGIO — Popayán, Cauca | Residencial
-Proyecto ejecutado en este conjunto residencial de Popayán. La empresa ha tenido presencia en diferentes etapas o torres del sector Monte Sol, lo que refleja la confianza de clientes y administraciones en la calidad del trabajo.
-
-MONTE SOL — Popayán, Cauca | Residencial
-Trabajos adicionales realizados en el sector de Monte Sol, complementando la experiencia de la empresa en esta zona residencial de la ciudad.
-
-TORRE CONJUNTO RESIDENCIAL MONTE MAYOR — Popayán, Cauca | Residencial
-Proyecto en torre residencial de gran altura, que requirió planificación especial para trabajos en pisos superiores, manejo de materiales en altura y coordinación con la administración del conjunto.
-
-CONDOMINIO RÍO VERDE — CONSTRUCTORA SIMBRA — Popayán, Cauca | Residencial
-Obra ejecutada dentro del proyecto urbanístico Río Verde, desarrollado por la constructora Simbra. Trabajar con una constructora formal implica cumplimiento de especificaciones técnicas y estándares de calidad exigentes.
+Categoría 4: Institucional empresarial y social
+- Tipo: Empresarial
+- Descripción: trabajos en sedes de cajas de compensación y entidades de servicio como Comfacauca, en obras de pintura, acabados y adecuaciones.
 
 
-PROYECTOS EN ENTIDADES EDUCATIVAS
-------------------------------------------------------------
+================================================================================
+SECCIÓN 2. PROYECTOS RESIDENCIALES
+Conjuntos cerrados, condominios y torres de vivienda
+================================================================================
+
+La empresa tiene una amplia trayectoria en proyectos dentro de unidades residenciales cerradas en Popayán, trabajando tanto en áreas comunes como en apartamentos particulares. A continuación se listan los proyectos ejecutados en este sector.
+
+PROYECTO: Conjunto Residencial La Estación
+Ubicación: Popayán, Cauca
+Categoría: Residencial
+Descripción: Trabajos de construcción y/o remodelación realizados dentro de este conjunto residencial cerrado en la ciudad de Popayán. Proyecto que evidencia la capacidad de la empresa para operar dentro de urbanizaciones privadas con sus reglamentos internos.
+
+PROYECTO: Condominio Torres de Milano
+Ubicación: Popayán, Cauca
+Categoría: Residencial
+Descripción: Ejecución de obras en este condominio de la ciudad. Los proyectos en torres residenciales implican coordinación con la administración, manejo de normas de convivencia y trabajo en espacios con acceso controlado.
+
+PROYECTO: Condominio Venecia
+Ubicación: Popayán, Cauca
+Categoría: Residencial
+Descripción: Trabajos realizados en este conjunto residencial, abarcando actividades de remodelación, acabados y/o pintura según las necesidades del cliente propietario del inmueble.
+
+PROYECTO: Conjunto Residencial Monte Sol Prodigio
+Ubicación: Popayán, Cauca
+Categoría: Residencial
+Descripción: Proyecto ejecutado en este conjunto residencial de Popayán. La empresa ha tenido presencia en diferentes etapas o torres del sector Monte Sol, lo que refleja la confianza de clientes y administraciones en la calidad del trabajo.
+
+PROYECTO: Monte Sol
+Ubicación: Popayán, Cauca
+Categoría: Residencial
+Descripción: Trabajos adicionales realizados en el sector de Monte Sol, complementando la experiencia de la empresa en esta zona residencial de la ciudad.
+
+PROYECTO: Torre Conjunto Residencial Monte Mayor
+Ubicación: Popayán, Cauca
+Categoría: Residencial
+Descripción: Proyecto en torre residencial de gran altura, que requirió planificación especial para trabajos en pisos superiores, manejo de materiales en altura y coordinación con la administración del conjunto.
+
+PROYECTO: Condominio Río Verde — Constructora Simbra
+Ubicación: Popayán, Cauca
+Categoría: Residencial
+Descripción: Obra ejecutada dentro del proyecto urbanístico Río Verde, desarrollado por la constructora Simbra. Trabajar con una constructora formal implica cumplimiento de especificaciones técnicas y estándares de calidad exigentes.
+
+
+================================================================================
+SECCIÓN 3. PROYECTOS EN ENTIDADES EDUCATIVAS
+SENA, universidades y sedes educativas
+================================================================================
+
 La empresa ha ejecutado obras en sedes educativas de reconocidas instituciones, lo que implica trabajar bajo condiciones específicas de seguridad, calidad y coordinación con entidades de carácter público y privado.
 
-PINTURA SENA CAUCA — SEDE CENTRO — Popayán, Cauca | Educativo
-Trabajo de pintura realizado en la sede centro del Servicio Nacional de Aprendizaje (SENA) en Popayán. Los proyectos en entidades públicas requieren cumplimiento de condiciones contractuales y estándares de calidad específicos.
+PROYECTO: Pintura SENA Cauca — Sede Centro
+Ubicación: Popayán, Cauca
+Categoría: Educativo
+Descripción: Trabajo de pintura realizado en la sede centro del Servicio Nacional de Aprendizaje (SENA) en Popayán. Los proyectos en entidades públicas requieren cumplimiento de condiciones contractuales y estándares de calidad específicos.
 
-SENA SANTANDER DE QUILICHAO — Santander de Quilichao, Cauca | Educativo
-Proyecto ejecutado en la sede del SENA en el municipio de Santander de Quilichao, Cauca. Este trabajo evidencia la capacidad de la empresa para desplazarse a municipios del departamento y cumplir con los requerimientos de una entidad pública.
+PROYECTO: SENA Santander de Quilichao
+Ubicación: Santander de Quilichao, Cauca
+Categoría: Educativo
+Descripción: Proyecto ejecutado en la sede del SENA en el municipio de Santander de Quilichao, Cauca. Este trabajo evidencia la capacidad de la empresa para desplazarse a municipios del departamento y cumplir con los requerimientos de una entidad pública.
 
-ACABADOS UNIAUTÓNOMA — SEDE CENTRO (NUEVAS INSTALACIONES) — Popayán, Cauca | Educativo
-Trabajos de acabados en las nuevas instalaciones de la Universidad Autónoma en su sede del centro de Popayán. Los acabados en instalaciones nuevas exigen precisión y atención al detalle para garantizar resultados de calidad en obras recientes.
-
-
-PROYECTOS EN INSTALACIONES MILITARES Y PENITENCIARIAS
-------------------------------------------------------------
-Uno de los sectores más exigentes del portafolio es el de instalaciones militares y penitenciarias. Trabajar en estos espacios requiere cumplimiento de protocolos de seguridad, autorización de acceso, coordinación con autoridades y disciplina operativa.
-
-ALOJAMIENTO DE OFICIALES — BATALLÓN POPAYÁN — Popayán, Cauca | Militar
-Adecuación y trabajos realizados en el área de alojamiento de oficiales del batallón militar ubicado en Popayán. Un proyecto que requirió coordinación directa con la institución militar y cumplimiento de sus normas internas de operación.
-
-RETOQUES DE PINTURA — BATALLÓN GIRARDOT — Medellín, Antioquia | Militar
-Trabajos de pintura y retoques ejecutados en el Batallón Girardot en la ciudad de Medellín. Este proyecto representa la capacidad de la empresa para desplazarse a otras ciudades del país y operar dentro de instalaciones de alta seguridad.
-
-PINTURA — CÁRCEL DE MUJERES — Bogotá D.C. | Seguridad / INPEC
-Trabajos de pintura realizados en la cárcel de mujeres en Bogotá. Este tipo de proyectos implican el más alto nivel de coordinación con entidades del Estado, autorización de personal, cumplimiento de protocolos de seguridad penitenciaria y disciplina operativa.
-
-PINTURA — EDIFICIO DEL INPEC — Bogotá D.C. | Seguridad / INPEC
-Proyecto de pintura ejecutado en el edificio institucional del Instituto Nacional Penitenciario y Carcelario (INPEC) en Bogotá. Un trabajo institucional de alta exigencia que refleja la confianza depositada en la empresa por parte de una entidad del gobierno nacional.
+PROYECTO: Acabados Uniautónoma — Sede Centro (Nuevas instalaciones)
+Ubicación: Popayán, Cauca
+Categoría: Educativo
+Descripción: Trabajos de acabados en las nuevas instalaciones de la Universidad Autónoma en su sede del centro de Popayán. Los acabados en instalaciones nuevas exigen precisión y atención al detalle para garantizar resultados de calidad en obras recientes.
 
 
-PROYECTOS EN ENTIDADES EMPRESARIALES E INSTITUCIONALES
-------------------------------------------------------------
+================================================================================
+SECCIÓN 4. PROYECTOS EN INSTALACIONES MILITARES Y PENITENCIARIAS
+Batallones, cárceles e instalaciones del INPEC
+================================================================================
+
+Uno de los sectores más exigentes del portafolio es el de instalaciones militares y penitenciarias. Trabajar en estos espacios requiere cumplimiento de protocolos de seguridad, autorización de acceso, coordinación con autoridades y disciplina operativa. La empresa ha demostrado estar a la altura de estos requerimientos.
+
+PROYECTO: Alojamiento de Oficiales — Batallón Popayán
+Ubicación: Popayán, Cauca
+Categoría: Militar
+Descripción: Adecuación y trabajos realizados en el área de alojamiento de oficiales del batallón militar ubicado en Popayán. Un proyecto que requirió coordinación directa con la institución militar y cumplimiento de sus normas internas de operación.
+
+PROYECTO: Retoques de Pintura — Batallón Girardot
+Ubicación: Medellín, Antioquia
+Categoría: Militar
+Descripción: Trabajos de pintura y retoques ejecutados en el Batallón Girardot en la ciudad de Medellín. Este proyecto representa la capacidad de la empresa para desplazarse a otras ciudades del país y operar dentro de instalaciones de alta seguridad.
+
+PROYECTO: Pintura — Cárcel de Mujeres
+Ubicación: Bogotá D.C.
+Categoría: Seguridad / INPEC
+Descripción: Trabajos de pintura realizados en la cárcel de mujeres en Bogotá. Este tipo de proyectos implican el más alto nivel de coordinación con entidades del Estado, autorización de personal, cumplimiento de protocolos de seguridad penitenciaria y disciplina operativa.
+
+PROYECTO: Pintura — Edificio del INPEC
+Ubicación: Bogotá D.C.
+Categoría: Seguridad / INPEC
+Descripción: Proyecto de pintura ejecutado en el edificio institucional del Instituto Nacional Penitenciario y Carcelario (INPEC) en Bogotá. Un trabajo institucional de alta exigencia que refleja la confianza depositada en la empresa por parte de una entidad del gobierno nacional.
+
+
+================================================================================
+SECCIÓN 5. PROYECTOS EN ENTIDADES EMPRESARIALES E INSTITUCIONALES
+Cajas de compensación y entidades de servicio
+================================================================================
+
 La empresa también ha trabajado en instalaciones de entidades empresariales y de servicio social, donde la presentación y los acabados son fundamentales para la imagen institucional.
 
-ITC COMFACAUCA — SEDE NORTE — Popayán, Cauca | Institucional / Empresarial
-Trabajos realizados en la sede norte del Instituto de Tecnología del Cauca (ITC) de Comfacauca, ubicada cerca al Centro Comercial Terraplaza en Popayán. Proyecto en instalaciones de una caja de compensación familiar, que exige calidad y presentación acorde a la imagen corporativa de la entidad.
+PROYECTO: ITC Comfacauca — Sede Norte
+Ubicación: Popayán, Cauca
+Categoría: Institucional / Empresarial
+Descripción: Trabajos realizados en la sede norte del Instituto de Tecnología del Cauca (ITC) de Comfacauca, ubicada cerca al Centro Comercial Terraplaza en Popayán. Proyecto en instalaciones de una caja de compensación familiar, que exige calidad y presentación acorde a la imagen corporativa de la entidad.

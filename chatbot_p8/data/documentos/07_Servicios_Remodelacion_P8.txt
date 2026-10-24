@@ -1,34 +1,69 @@
-============================================================
-SERVICIOS DE REMODELACIÓN — BASE DE CONOCIMIENTO PARA CHATBOT
-============================================================
+================================================================================
+SERVICIOS DE REMODELACIÓN — P8 CONSTRUCCIÓN Y REMODELACIÓN
+Base de conocimiento para chatbot de atención al cliente
+================================================================================
 
-Los servicios de remodelación son los más solicitados. Abarcan la renovación de pisos, paredes y cielos rasos en casas, apartamentos y locales comerciales.
+Los servicios de remodelación son los más solicitados. Abarcan la renovación de pisos, paredes y cielos rasos en casas, apartamentos y locales comerciales. A continuación se describe en detalle cada uno de los servicios.
 
 
-1. PISOS — ENCHAPE Y REVESTIMIENTO CERÁMICO
-------------------------------------------------------------
-El enchape consiste en la instalación o reemplazo de la cerámica en pisos. El proceso varía según el estado del sustrato (base sobre la que se instala la cerámica) y el tipo de trabajo que requiera el cliente.
+================================================================================
+1.1 PISOS — ENCHAPE Y REVESTIMIENTO CERÁMICO
+================================================================================
 
-SERVICIO 1: LEVANTAMIENTO DE CERÁMICA (ENCHAPE)
+El enchape consiste en la instalación o reemplazo de la cerámica en pisos. El proceso varía según el estado del sustrato (base sobre la que se instala la cerámica) y el tipo de trabajo que requiera el cliente. Según el estado del piso existen cuatro servicios (1 a 4).
+
+--------------------------------------------------------------------------------
+SERVICIO 1. LEVANTAMIENTO DE CERÁMICA (ENCHAPE)
+Categoría: Remodelación — 1.1 Pisos, enchape y revestimiento cerámico
+--------------------------------------------------------------------------------
+
+Descripción:
 Se retira la cerámica existente de manera controlada para dar paso a la remodelación. Es el primer paso en cualquier trabajo de cambio de piso.
-Incluye:
+
+Este servicio incluye:
 - Retiro y demolición de la cerámica existente.
 - Limpieza del área de trabajo.
 - Clasificación y disposición de los escombros generados.
-- Puede ir acompañado de evaluación del estado del repello antes de proceder.
 
-SERVICIO 2: CAMBIO DE CERÁMICA SOBRE REPELLO EN BUEN ESTADO
-Cuando el repello (capa de cemento y arena bajo la cerámica) está en buenas condiciones —sin humedad, sin desprendimientos ni trabajos defectuosos anteriores— se puede instalar la nueva cerámica directamente sobre él.
-Incluye:
+Observaciones:
+Este servicio puede ir acompañado de evaluación del estado del repello antes de proceder.
+
+Roles involucrados:
+- Russo: realiza la demolición controlada de la cerámica existente, retiro de escombros y clasificación de material.
+- Limpieza: asiste en limpieza del área de trabajo y disposición final de escombros.
+- Maestro: supervisa que la demolición no afecte estructuras adyacentes.
+
+--------------------------------------------------------------------------------
+SERVICIO 2. CAMBIO DE CERÁMICA SOBRE REPELLO EN BUEN ESTADO
+Categoría: Remodelación — 1.1 Pisos, enchape y revestimiento cerámico
+--------------------------------------------------------------------------------
+
+Descripción:
+Cuando el repello (capa de cemento y arena bajo la cerámica) está en buenas condiciones, sin humedad, sin desprendimientos ni trabajos defectuosos anteriores, se puede instalar la nueva cerámica directamente sobre él.
+
+Este servicio incluye:
 - Levantamiento de la cerámica antigua.
 - Evaluación del repello existente.
 - Limpieza y preparación del sustrato.
-- Instalación de la nueva cerámica con la pegante adecuada.
+- Instalación de la nueva cerámica con el pegante adecuado.
+
+Observaciones:
 Esta opción es la más económica cuando el sustrato está en buenas condiciones.
 
-SERVICIO 3: REPOSICIÓN DE REPELLO + INSTALACIÓN DE CERÁMICA
+Roles involucrados:
+- Enchapador: realiza levantamiento de cerámica vieja, limpieza del sustrato, instalación de cerámica nueva y fraguado.
+- Russo: asiste en demolición de cerámica antigua.
+- Limpieza: limpieza y disposición de escombros.
+
+--------------------------------------------------------------------------------
+SERVICIO 3. REPOSICIÓN DE REPELLO + INSTALACIÓN DE CERÁMICA
+Categoría: Remodelación — 1.1 Pisos, enchape y revestimiento cerámico
+--------------------------------------------------------------------------------
+
+Descripción:
 Cuando el repello existente está afectado por humedad, mal ejecutado o deteriorado, debe retirarse y reponerse antes de instalar la cerámica.
-Incluye:
+
+Este servicio incluye:
 - Levantamiento de la cerámica vieja.
 - Demolición y retiro del repello dañado.
 - Preparación de mezcla de cemento y arena.
@@ -37,145 +72,217 @@ Incluye:
 - Instalación de la nueva cerámica.
 - Fraguado y acabado de juntas.
 
-SERVICIO 4: CONSTRUCCIÓN DESDE CERO (PRIMARIO + REPELLO + CERÁMICA)
+Roles involucrados:
+- Russo: realiza demolición y retiro del repello dañado.
+- Enchapador: instala cerámica nueva y realiza fraguado.
+- Limpieza: retiro de escombros.
+
+--------------------------------------------------------------------------------
+SERVICIO 4. CONSTRUCCIÓN DESDE CERO: PRIMARIO + REPELLO + CERÁMICA
+Categoría: Remodelación — 1.1 Pisos, enchape y revestimiento cerámico
+--------------------------------------------------------------------------------
+
+Descripción:
 Cuando el piso está en obra negra o totalmente deteriorado, se construye toda la base desde cero. El primario es una capa estructural compuesta de arena, cemento y triturado que da solidez y nivel al piso.
-Incluye:
+
+Este servicio incluye:
 - Limpieza y preparación del área.
 - Aplicación del primario (arena + cemento + triturado): da nivel y resistencia.
 - Aplicación del repello fino (cemento + arena): da la superficie lisa final.
 - Instalación de la cerámica elegida por el cliente.
 - Fraguado y sellado de juntas.
+
+Observaciones:
 Este proceso es el más completo y el de mayor costo, pero garantiza la mayor durabilidad y calidad.
 
+Roles involucrados:
+- Russo: limpieza y preparación del área.
+- Maestro: supervisa nivelación y aplicación del primario.
+- Enchapador: instala cerámica y realiza fraguado y sellado.
 
-2. PAREDES — DEMOLICIÓN, REPELLO Y ESTUCO
-------------------------------------------------------------
-Los trabajos en paredes abarcan desde su demolición hasta el acabado final que permite la pintura.
 
-SERVICIO 5: DEMOLICIÓN DE PAREDES
-Se retiran paredes existentes para modificar la distribución del espacio.
-Incluye:
+================================================================================
+1.2 PAREDES — DEMOLICIÓN, REPELLO Y ESTUCO
+================================================================================
+
+Los trabajos en paredes abarcan desde su demolición hasta el acabado final que permite la pintura. Cada etapa tiene diferentes opciones y costos según la calidad de acabado que desee el cliente.
+
+--------------------------------------------------------------------------------
+SERVICIO 5. DEMOLICIÓN DE PAREDES
+Categoría: Remodelación — 1.2 Paredes (A. Demolición)
+--------------------------------------------------------------------------------
+
+Descripción:
+Se retiran paredes existentes para modificar la distribución del espacio. Incluye el manejo controlado de los materiales y escombros resultantes.
+
+Este servicio incluye:
 - Evaluación estructural previa (se verifica que la pared no sea de carga).
 - Demolición manual o mecánica según el caso.
 - Retiro y disposición de escombros.
 - Limpieza del área intervenida.
 
-TIPOS DE REPELLO DISPONIBLES
+Roles involucrados:
+- Russo: realiza evaluación estructural, demolición manual o mecánica y retiro de escombros.
+- Maestro: supervisa que la pared no sea de carga antes de demolerla.
 
-El repello es la capa de mezcla que se aplica sobre el bloque o ladrillo para nivelar y preparar la pared antes del estuco.
+--------------------------------------------------------------------------------
+SERVICIO 6. REPELLO DE PAREDES (6a, 6b, 6c)
+Categoría: Remodelación — 1.2 Paredes (B. Repello)
+--------------------------------------------------------------------------------
 
-SERVICIO 6a: REPELLO DE RELLENO
+Descripción:
+El repello es la capa de mezcla que se aplica sobre el bloque o ladrillo para nivelar y preparar la pared antes del estuco. Existen tres tipos según la necesidad:
+
+6a. Repello de relleno
 Se usa cuando hay irregularidades grandes en la pared. Nivela y llena los huecos pronunciados antes del repello fino.
 
-SERVICIO 6b: REPELLO FINO (ENREPELLO)
+6b. Repello fino (enrepello)
 Capa estándar de cemento y arena que nivela la pared y la prepara para recibir el estuco. Es el más utilizado.
 
-SERVICIO 6c: MORTERO
+6c. Mortero
 Mezcla de alta resistencia, ideal para áreas húmedas (baños, cocinas) o muros exteriores donde se requiere mayor impermeabilización.
 
-TIPOS DE ESTUCO DISPONIBLES
+Roles involucrados:
+- Estucador: prepara mezcla, aplica el tipo de relleno, nivela superficie.
+- Todero: asiste en preparación de materiales.
 
-El estuco es el acabado que se aplica sobre el repello para lograr una superficie lisa, apta para pintar.
+--------------------------------------------------------------------------------
+SERVICIO 7. ESTUCO DE PAREDES (7a ESTUCO SENCILLO / 7b ESTUCO ACABADO PREMIUM)
+Categoría: Remodelación — 1.2 Paredes (C. Estuco)
+--------------------------------------------------------------------------------
 
-SERVICIO 7a: ESTUCO SENCILLO (UNA MANO)
+Descripción general:
+El estuco es el acabado que se aplica sobre el repello para lograr una superficie lisa, apta para pintar. Existen diferentes tipos y métodos de aplicación con distintos niveles de calidad y costo.
+
+7a. Estuco sencillo
 Aplicación de una sola mano de estuco sobre el repello. Es el acabado mínimo necesario para pintar.
-Incluye:
+Este servicio incluye:
 - Preparación y limpieza del repello.
 - Aplicación de una mano de estuco (en polvo o acrílico, según elección).
 - Método: con llana o codal, según el nivel de acabado requerido.
 - Secado y entrega.
-Con una sola mano de estuco la superficie puede quedar con pequeñas imperfecciones visibles.
+Observación: con una sola mano de estuco la superficie puede quedar con pequeñas imperfecciones visibles.
 
-SERVICIO 7b: ESTUCO DOBLE MANO (ACABADO PREMIUM)
+7b. Estuco acabado premium
 Se aplican dos manos de estuco para obtener una superficie más lisa y uniforme. Requiere lijado entre manos.
-Incluye:
+Este servicio incluye:
 - Preparación y limpieza del repello.
 - Primera mano de estuco.
 - Tiempo de secado.
 - Segunda mano de estuco.
 - Lijado final para dejar la superficie lista para pintura o acabado decorativo.
-El doble estuco es indispensable si se desea un acabado tipo periciano o bocallana sin pintura.
+Observación: el doble estuco es indispensable si se desea un acabado tipo periciano o bocallana sin pintura.
 
-TIPOS DE MATERIAL DE ESTUCO
+Tipos de estuco:
+- Estuco en polvo: se mezcla en obra con agua. Es la opción más económica y la más utilizada en obras de construcción general.
+- Estuco acrílico (preparado): viene listo para aplicar. Ofrece mayor flexibilidad, adherencia y resistencia a la humedad. De mayor costo pero mejor acabado.
 
-Estuco en polvo: se mezcla en obra con agua. Es la opción más económica y la más utilizada en obras de construcción general.
+Métodos de aplicación del estuco:
+- Con codal (regla): se aplica con una regla metálica larga para lograr una superficie perfectamente plana. Mayor precisión, mayor costo.
+- Estuco veneciano: técnica especializada que logra un acabado muy fino y homogéneo. Se usa cuando no se va a pintar y la pared es el acabado final.
+- Estuco bocallana: técnica artesanal que logra texturas específicas o acabados decorativos en la pared, sin necesidad de pintura posterior.
 
-Estuco acrílico (preparado): viene listo para aplicar. Ofrece mayor flexibilidad, adherencia y resistencia a la humedad. De mayor costo pero mejor acabado.
-
-MÉTODOS DE APLICACIÓN DEL ESTUCO
-
-Con llana (a mano): aplicación manual con llana. Es el método estándar y más económico. Ideal para paredes irregulares o de primer acabado.
-
-Con codal (regla): se aplica con una regla metálica larga para lograr una superficie perfectamente plana. Mayor precisión, mayor costo.
-
-Estuco periciano: técnica especializada que logra un acabado muy fino y homogéneo. Se usa cuando no se va a pintar y la pared es el acabado final.
-
-Estuco codaliado: combinación de codal con acabado fino. Paredes completamente lisas y niveladas a nivel de maestría.
-
-Estuco bocallana: técnica artesanal que logra texturas específicas o acabados decorativos en la pared, sin necesidad de pintura posterior.
+Roles involucrados:
+- Estucador: aplica cualquier tipo de estuco de diferentes formas.
 
 
-3. PINTURA DE PAREDES
-------------------------------------------------------------
-La pintura se aplica siempre sobre el estuco ya listo y lijado. Se maneja por capas (manos), y cada capa adicional mejora la cobertura, el color y la durabilidad.
+================================================================================
+1.3 PINTURA DE PAREDES
+================================================================================
 
-1.ª MANO (FONDEO): primera capa, también llamada fondo o sellador. Prepara la superficie y mejora la adherencia de las manos siguientes. El resultado puede ser parejo pero con algo de transparencia.
+La pintura se aplica siempre sobre el estuco ya listo y lijado. Se maneja por capas (manos), y cada capa adicional mejora la cobertura, el color y la durabilidad. El costo varía según la cantidad de manos aplicadas.
 
-2.ª MANO: segunda capa que mejora la cobertura y uniformidad del color. Recomendada como mínimo para un buen resultado estético.
+Capas de pintura disponibles:
+- 1.ª mano — Fondeo: primera capa de pintura, también llamada fondo o sellador. Es la más económica. Prepara la superficie y mejora la adherencia de las manos siguientes. El resultado puede ser parejo pero con algo de transparencia.
+- 2.ª mano: segunda capa que mejora la cobertura y uniformidad del color. Recomendada como mínimo para un buen resultado estético.
+- 3.ª mano o más: cada mano adicional mejora la uniformidad, profundidad del color y durabilidad de la pintura. El costo aumenta proporcionalmente.
 
-3.ª MANO O MÁS: cada mano adicional mejora la uniformidad, profundidad del color y durabilidad de la pintura. El costo aumenta proporcionalmente.
+--------------------------------------------------------------------------------
+SERVICIO 8. PINTURA DE PAREDES (POR NÚMERO DE MANOS)
+Categoría: Remodelación — 1.3 Pintura de paredes
+--------------------------------------------------------------------------------
 
-SERVICIO 8: PINTURA DE PAREDES (POR NÚMERO DE MANOS)
-Incluye:
+Descripción:
+Aplicación de pintura sobre paredes estucadas y listas. El cliente elige el número de manos según el presupuesto y nivel de acabado deseado.
+
+Este servicio incluye:
 - Preparación de la superficie (se verifica que el estuco esté listo y lijado).
 - Fondeo (primera mano): base y sellado de la pared.
 - Segunda mano (si aplica): mejora cobertura.
 - Tercera mano y siguientes (si aplica): acabado óptimo.
 - Entrega con área limpia.
 
+Observaciones:
 Si la pared no va a pintarse, se puede optar por un acabado en estuco periciano codaliado o bocallana como acabado final.
 
+Roles involucrados:
+- Pintor: aplica cualquier tipo de pintura.
+- Todero: asiste en preparación de andamios y áreas de trabajo en altura (si aplica).
 
-4. CIELOS RASOS
-------------------------------------------------------------
-El cielo raso es el revestimiento que cubre la parte superior de un ambiente.
 
-SERVICIO 9: DESMONTE DE CIELO RASO
-Retiro del cielo raso existente, preparando el espacio para instalar uno nuevo.
-Incluye:
+================================================================================
+1.4 CIELOS RASOS
+================================================================================
+
+El cielo raso es el revestimiento que cubre la parte superior de un ambiente. Se puede desmontar el existente y/o instalar uno nuevo. Existen múltiples materiales disponibles según el presupuesto y la estética deseada.
+
+--------------------------------------------------------------------------------
+SERVICIO 9. DESMONTE DE CIELO RASO
+Categoría: Remodelación — 1.4 Cielos rasos
+--------------------------------------------------------------------------------
+
+Descripción:
+Retiro del cielo raso existente en buen o mal estado, preparando el espacio para instalar uno nuevo.
+
+Este servicio incluye:
 - Retiro cuidadoso del cielo raso antiguo.
 - Limpieza y disposición de los materiales.
 - Evaluación de la estructura de soporte (perfilería metálica o de madera).
 - Entrega del área lista para el nuevo cielo.
 
-SERVICIO 10: INSTALACIÓN DE CIELO RASO (MÚLTIPLES MATERIALES)
-Instalación de cielo raso nuevo sobre estructura de soporte.
-Incluye:
+Roles involucrados:
+- Russo: realiza desmontaje cuidadoso del cielo raso antiguo.
+- Limpieza: retiro y disposición de material, limpieza final.
+
+--------------------------------------------------------------------------------
+SERVICIO 10. INSTALACIÓN DE CIELO RASO (MÚLTIPLES MATERIALES)
+Categoría: Remodelación — 1.4 Cielos rasos
+--------------------------------------------------------------------------------
+
+Descripción:
+Instalación de cielo raso nuevo sobre estructura de soporte. El material se elige según el presupuesto, el ambiente y la estética deseada.
+
+Este servicio incluye:
 - Instalación de estructura de soporte (perfilería metálica o madera).
 - Instalación del material de cielo raso elegido.
 - Nivelación y fijación.
 - Acabado de juntas y bordes.
 - Limpieza del área.
 
-MATERIALES DISPONIBLES PARA CIELO RASO
+Materiales disponibles para cielo raso:
+- PVC: plástico resistente a la humedad. Ideal para baños, cocinas y áreas exteriores. Fácil mantenimiento, no se mancha ni se pudre. Muy económico.
+- Pañete (Pan): placa de yeso. Acabado liso y elegante. Se puede estucar y pintar igual que una pared. Muy usado en interiores secos. Costo medio.
+- Superboard: placa de fibrocemento, resistente a la humedad y al fuego. Ideal para cocinas, baños y zonas semihúmedas. Mayor durabilidad que el drywall.
+- Policarbonato: panel traslúcido o transparente que permite el paso de la luz natural. Ideal para cubiertas de patios, terrazas o zonas que requieren iluminación cenital.
+- Por empresa (material del cliente): si el cliente aporta el material de cielo que desea instalar, la empresa realiza únicamente la instalación y el trabajo de mano de obra.
 
-PVC: plástico resistente a la humedad. Ideal para baños, cocinas y áreas exteriores. Fácil mantenimiento, no se mancha ni se pudre. Muy económico.
-
-Pañete (Pan): placa de yeso. Acabado liso y elegante. Se puede estucar y pintar igual que una pared. Muy usado en interiores secos. Costo medio.
-
-Superboard: placa de fibrocemento, resistente a la humedad y al fuego. Ideal para cocinas, baños y zonas semihúmedas. Mayor durabilidad que el drywall.
-
-Policarbonato: panel traslúcido o transparente que permite el paso de la luz natural. Ideal para cubiertas de patios, terrazas o zonas que requieren iluminación cenital.
-
-Material del cliente: si el cliente aporta el material de cielo que desea instalar, la empresa realiza únicamente la instalación y el trabajo de mano de obra.
+Roles involucrados:
+- Instalador: instala estructura metálica, coloca placas, realiza masillado, cintado y lijado de juntas.
 
 
-5. INSTALACIONES HIDROSANITARIAS (PLOMERÍA)
-------------------------------------------------------------
+================================================================================
+1.5 INSTALACIONES HIDROSANITARIAS (PLOMERÍA)
+================================================================================
 
-SERVICIO 11: CAMBIO DE TUBERÍA DE AGUA POTABLE
+--------------------------------------------------------------------------------
+SERVICIO 11. CAMBIO DE TUBERÍA DE AGUA POTABLE
+Categoría: Remodelación — 1.5 Instalaciones hidrosanitarias (plomería)
+--------------------------------------------------------------------------------
+
+Descripción:
 Reemplazo de tubería antigua o dañada por tubería nueva en PVC presión o CPVC.
-Incluye:
+
+Este servicio incluye:
 - Cierre y aislamiento del suministro de agua del área a intervenir.
 - Apertura de regatas en piso o pared para acceder a la tubería antigua.
 - Retiro de la tubería en mal estado.
@@ -183,9 +290,19 @@ Incluye:
 - Prueba de presión para verificar que no existan fugas.
 - Resane de las regatas abiertas.
 
-SERVICIO 12: CAMBIO DE TUBERÍA DE AGUAS NEGRAS / RESIDUALES
+Roles involucrados:
+- Plomero: realiza diseño del trazado, picado de muros, instalación de tubería PVC/CPVC, accesorios, pruebas hidráulicas y resane.
+- Russo: asiste en picado de muros (si aplica).
+
+--------------------------------------------------------------------------------
+SERVICIO 12. CAMBIO DE TUBERÍA DE AGUAS NEGRAS/RESIDUALES
+Categoría: Remodelación — 1.5 Instalaciones hidrosanitarias (plomería)
+--------------------------------------------------------------------------------
+
+Descripción:
 Reemplazo o instalación de tubería sanitaria (PVC sanitario) para desagües de baños, cocinas y lavanderías.
-Incluye:
+
+Este servicio incluye:
 - Identificación del recorrido y la pendiente necesaria para la evacuación.
 - Demolición del piso o pared en el trayecto de la tubería a reemplazar.
 - Instalación de tubería sanitaria con la pendiente adecuada.
@@ -193,80 +310,161 @@ Incluye:
 - Prueba de evacuación con agua para verificar el correcto funcionamiento.
 - Resane del área intervenida.
 
-SERVICIO 13: INSTALACIÓN DE APARATOS SANITARIOS
+Roles involucrados:
+- Plomero: realiza diseño de red con pendientes correctas, instalación de tubería PVC sanitaria, accesorios, cajas de inspección, pruebas.
+- Russo: asiste en excavación de zanjas o picado de muros.
+
+--------------------------------------------------------------------------------
+SERVICIO 13. INSTALACIÓN DE APARATOS SANITARIOS
+Categoría: Remodelación — 1.5 Instalaciones hidrosanitarias (plomería)
+--------------------------------------------------------------------------------
+
+Descripción:
 Instalación o cambio de sanitarios, lavamanos, duchas, grifería y sistemas de calentamiento de agua (calentadores eléctricos o a gas).
-Incluye:
+
+Este servicio incluye:
 - Verificación de los puntos de agua y desagüe antes de instalar.
 - Instalación del sanitario, lavamanos, ducha o grifería elegidos por el cliente.
 - Sellado con silicona en las uniones para evitar filtraciones.
 - Instalación o conexión del calentador de agua (eléctrico o a gas), si aplica.
 - Pruebas de funcionamiento (llenado, descarga, presión de agua).
 
+Roles involucrados:
+- Instalador: realiza instalación, nivelación, conexión a red sanitaria y sellado.
 
-6. PISOS ESPECIALIZADOS
-------------------------------------------------------------
 
-SERVICIO 14: PISO EN PORCELANATO
-Similar al enchape cerámico, pero con porcelanato: material más resistente, de mayor formato y menor porosidad. Ideal para acabados de alta gama en salas, comedores y fachadas de baño.
-Incluye:
+================================================================================
+1.6 PISOS ESPECIALIZADOS
+================================================================================
+
+Además del enchape cerámico tradicional (sección 1.1), existen otros tipos de piso según el uso del espacio y el presupuesto del cliente.
+
+--------------------------------------------------------------------------------
+SERVICIO 14. PISO EN PORCELANATO
+Categoría: Remodelación — 1.6 Pisos especializados
+--------------------------------------------------------------------------------
+
+Descripción:
+Similar al proceso de enchape cerámico, pero con porcelanato: material más resistente, de mayor formato y menor porosidad. Ideal para acabados de alta gama en salas, comedores y fachadas de baño.
+
+Este servicio incluye:
 - Levantamiento del piso existente si aplica.
 - Nivelación del sustrato (repello o mortero autonivelante, necesaria por el bajo espesor de junta del porcelanato).
-- Instalación con pegante especial de alto agarre.
+- Instalación con pegante especial de alto agarre (por la baja absorción del material).
 - Nivelación pieza por pieza con crucetas niveladoras para evitar desniveles entre baldosas de gran formato.
 - Fraguado con la línea de color elegida y limpieza final.
 
-SERVICIO 15: PISO LAMINADO (MADERA SINTÉTICA)
-Instalación de piso flotante laminado sobre una base nivelada, sin necesidad de pegante ni fraguado. Rápida instalación, buena estética tipo madera. No recomendado para zonas con humedad constante.
-Incluye:
+Roles involucrados:
+- Enchapador: realiza nivelación de sustrato, coloca crucetas niveladoras, instala porcelanato con pegante especializado, realiza fraguado.
+- Limpieza: limpieza de residuos.
+
+--------------------------------------------------------------------------------
+SERVICIO 15. PISO LAMINADO (MADERA SINTÉTICA)
+Categoría: Remodelación — 1.6 Pisos especializados
+--------------------------------------------------------------------------------
+
+Descripción:
+Instalación de piso flotante laminado sobre una base nivelada, sin necesidad de pegante ni fraguado. Rápida instalación, buena estética tipo madera, no recomendado para zonas con humedad constante.
+
+Este servicio incluye:
 - Verificación de nivelación y humedad del sustrato existente.
 - Instalación de espuma o lámina base (underlayment) para amortiguación y aislamiento acústico.
 - Instalación de las tablas laminadas tipo flotante (sistema de encaje, sin pegante).
 - Instalación de guardaescobas y remates perimetrales.
 - Limpieza y entrega final.
 
-SERVICIO 16: PISO VINÍLICO (PVC)
+Roles involucrados:
+- Enchapador: realiza instalación del sistema flotante, colocación de underlayment, instalación de molduras perimetrales.
+
+--------------------------------------------------------------------------------
+SERVICIO 16. PISO VINÍLICO (PVC)
+Categoría: Remodelación — 1.6 Pisos especializados
+--------------------------------------------------------------------------------
+
+Descripción:
 Piso en rollo o baldosa vinílica, resistente al agua, cómodo al caminar y de fácil mantenimiento. Usado en oficinas, consultorios y zonas comerciales.
-Incluye:
+
+Este servicio incluye:
 - Preparación y nivelación fina del sustrato (debe quedar completamente liso, ya que el vinílico marca cualquier imperfección).
-- Instalación de la baldosa o rollo vinílico con pegante especializado o sistema autoadhesivo.
+- Instalación de la baldosa o rollo vinílico con pegante especializado o sistema autoadhesivo, según el producto.
 - Sellado de juntas en zonas húmedas cuando aplica.
 - Pulido y limpieza final.
 
-SERVICIO 17: PISO EPÓXICO
+Roles involucrados:
+- Enchapador: asegura sustrato muy nivelado, instala adhesivo, coloca piso vinílico, presiona para adherencia.
+
+--------------------------------------------------------------------------------
+SERVICIO 17. PISO EPÓXICO
+Categoría: Remodelación — 1.6 Pisos especializados
+--------------------------------------------------------------------------------
+
+Descripción:
 Recubrimiento continuo de resina epóxica aplicado sobre concreto. Sin juntas, alta resistencia química y mecánica, fácil de limpiar y desinfectar.
-Uso típico: bodegas industriales (resistencia a tráfico pesado y montacargas), hospitales y clínicas (superficie sin juntas que evita acumulación de bacterias, cumple normas de bioseguridad), cuartos fríos y cocinas industriales.
-Incluye:
+
+Uso típico:
+Bodegas industriales (resistencia a tráfico pesado y montacargas), hospitales y clínicas (superficie sin juntas que evita acumulación de bacterias, cumple normas de bioseguridad), cuartos fríos y cocinas industriales.
+
+Este servicio incluye:
 - Preparación mecánica del concreto (pulido o granallado) para garantizar la adherencia de la resina.
 - Reparación de fisuras e imperfecciones del concreto base.
 - Aplicación de imprimante epóxico.
-- Aplicación de las capas de resina epóxica según el espesor requerido.
+- Aplicación de las capas de resina epóxica según el espesor requerido por el uso del espacio.
 - Aplicación de capa de sellado/acabado (mate, brillante o con textura antideslizante).
 - Tiempo de curado antes de habilitar el área para tránsito.
 
-SERVICIO 18: PISO ANTIDESLIZANTE
-Cerámica, porcelanato o recubrimiento con tratamiento antideslizante, requerido por norma en zonas de alto tránsito húmedo: baños públicos, cocinas industriales, pasillos hospitalarios y rampas de acceso.
-Incluye:
-- Selección del material con certificado de coeficiente de fricción adecuado al uso del espacio.
-- Instalación siguiendo el proceso de enchape correspondiente.
-- Verificación del acabado antideslizante en zonas críticas (accesos, rampas, duchas).
+Roles involucrados:
+- Enchapador: realiza limpieza de sustrato, aplicación de epóxico en capas, endurecimiento.
 
-SERVICIO 19: PISO EN CONCRETO PULIDO / ENDURECIDO
+--------------------------------------------------------------------------------
+SERVICIO 18. PISO ANTIDESLIZANTE
+Categoría: Remodelación — 1.6 Pisos especializados
+--------------------------------------------------------------------------------
+
+Descripción:
+Cerámica, porcelanato o recubrimiento con tratamiento antideslizante, requerido por norma en zonas de alto tránsito húmedo: baños públicos, cocinas industriales, pasillos hospitalarios y rampas de acceso.
+
+Este servicio incluye:
+- Selección del material con certificado de coeficiente de fricción adecuado al uso del espacio.
+- Instalación siguiendo el proceso de enchape correspondiente (levantamiento, sustrato, pegante, fraguado).
+- Verificación puntual del acabado antideslizante en zonas críticas (accesos, rampas, duchas).
+
+Roles involucrados:
+- Enchapador: instala cerámica/porcelanato certificado antideslizante con técnicas especiales.
+
+--------------------------------------------------------------------------------
+SERVICIO 19. PISO EN CONCRETO PULIDO / ENDURECIDO
+Categoría: Remodelación — 1.6 Pisos especializados
+--------------------------------------------------------------------------------
+
+Descripción:
 Tratamiento de superficie de concreto existente para lograr un acabado liso, resistente y de bajo mantenimiento. Muy usado en bodegas, parqueaderos y locales comerciales de estilo industrial.
-Incluye:
+
+Este servicio incluye:
 - Diagnóstico del estado del concreto existente (fisuras, desniveles, resistencia).
 - Reparación de fisuras y desniveles puntuales.
 - Pulido mecánico con discos diamantados en pasadas progresivas, de grano grueso a fino.
 - Aplicación de endurecedor químico (densificador) cuando se requiere mayor resistencia al desgaste.
 - Sellado final para facilitar la limpieza y dar el nivel de brillo deseado.
 
+Roles involucrados:
+- Enchapador: realiza pulido del concreto, aplicación de endurecedor químico si aplica, acabado final.
 
-7. DRYWALL, SUPERBOARD Y DIVISIONES LIVIANAS
-------------------------------------------------------------
+
+================================================================================
+1.7 DRYWALL, SUPERBOARD Y DIVISIONES LIVIANAS
+================================================================================
+
 Sistema constructivo en seco (sin mampostería tradicional) usado para levantar paredes divisorias, cielos rasos y muebles empotrados de forma rápida y limpia.
 
-SERVICIO 20: MUROS EN DRYWALL
-Construcción de paredes divisorias con estructura metálica (parales y canales) forrada en lámina de yeso (drywall). Ideal para modificar la distribución interior sin afectar la estructura del edificio.
-Incluye:
+--------------------------------------------------------------------------------
+SERVICIO 20. MUROS EN DRYWALL
+Categoría: Remodelación — 1.7 Drywall, superboard y divisiones livianas
+--------------------------------------------------------------------------------
+
+Descripción:
+Construcción de paredes divisorias con estructura metálica (parales y canales) forrada en lámina de yeso (drywall). Ideal para modificar distribución interior sin afectar la estructura del edificio.
+
+Este servicio incluye:
 - Trazado en piso y cielo de la ubicación exacta del nuevo muro.
 - Instalación de canales (guías) en piso y cielo, y parales verticales cada 40-60 cm.
 - Fijación de láminas de drywall en la primera cara.
@@ -275,22 +473,43 @@ Incluye:
 - Tratamiento de juntas con cinta y masilla, en un mínimo de tres manos.
 - Lijado y acabado final, dejando la superficie lista para estuco y pintura.
 
-SERVICIO 21: MUROS EN SUPERBOARD (FIBROCEMENTO)
-Igual proceso que el drywall, pero con lámina de fibrocemento, resistente a la humedad y al fuego. Recomendado para baños, cocinas, fachadas y zonas húmedas en general.
-Incluye:
+Roles involucrados:
+- Instalador: instala estructura metálica, coloca placas de drywall, realiza masillado, cintado y lijado de juntas (3 manos).
+- Eléctrico: instala canalizaciones eléctricas dentro de la estructura (si aplica).
+
+--------------------------------------------------------------------------------
+SERVICIO 21. MUROS EN SUPERBOARD (FIBROCEMENTO)
+Categoría: Remodelación — 1.7 Drywall, superboard y divisiones livianas
+--------------------------------------------------------------------------------
+
+Descripción:
+Igual proceso que el drywall pero con lámina de fibrocemento, resistente a la humedad y al fuego. Recomendado para baños, cocinas, fachadas y zonas húmedas en general.
+
+Este servicio incluye:
 - Estructura metálica de parales y canales, igual que en drywall.
 - Instalación de láminas de fibrocemento con tornillería resistente a la corrosión.
 - Tratamiento de juntas con cinta de fibra de vidrio y estuco cementoso.
 - Aplicación de sellante en la base del muro cuando va en zona húmeda.
 
+Roles involucrados:
+- Instalador: instala estructura metálica, coloca placas Superboard, trata juntas con mortero impermeabilizado.
 
-8. REMODELACIÓN INTEGRAL DE COCINAS Y BAÑOS
-------------------------------------------------------------
-Estos espacios combinan varios servicios coordinados en un solo cronograma de obra.
 
-SERVICIO 22: REMODELACIÓN INTEGRAL DE BAÑO
-Paquete completo que combina varios de los servicios anteriores.
-Incluye:
+================================================================================
+1.8 REMODELACIÓN INTEGRAL DE COCINAS Y BAÑOS
+================================================================================
+
+Estos espacios suelen ser los más solicitados en remodelaciones de apartamentos y casas, ya que combinan varios de los servicios anteriores (plomería, eléctrico, impermeabilización, enchape, pintura).
+
+--------------------------------------------------------------------------------
+SERVICIO 22. REMODELACIÓN INTEGRAL DE BAÑO
+Categoría: Remodelación — 1.8 Remodelación integral de cocinas y baños
+--------------------------------------------------------------------------------
+
+Descripción:
+Paquete completo que combina varios de los servicios anteriores, coordinados en un solo cronograma de obra.
+
+Este servicio incluye:
 - Demolición del enchape, aparatos sanitarios y accesorios existentes.
 - Cambio o adecuación de la tubería de agua potable y de desagüe.
 - Impermeabilización de piso y muros antes del enchape.
@@ -301,9 +520,25 @@ Incluye:
 - Pintura o estuco en las zonas que no llevan enchape.
 - Entrega con limpieza final del área.
 
-SERVICIO 23: REMODELACIÓN INTEGRAL DE COCINA
-Paquete completo que combina varios de los servicios anteriores.
-Incluye:
+Roles involucrados:
+- Maestro: coordinación general, supervisión de todas las etapas.
+- Russo: demolición, preparación de área.
+- Plomero: instalación de tuberías y aparatos.
+- Eléctrico: instalaciones eléctricas.
+- Enchapador: enchapes de piso y paredes.
+- Instalador: instalación de aparatos sanitarios, cielo raso.
+- Pintor: pintura final.
+- Limpieza: limpieza post-obra.
+
+--------------------------------------------------------------------------------
+SERVICIO 23. REMODELACIÓN INTEGRAL DE COCINA
+Categoría: Remodelación — 1.8 Remodelación integral de cocinas y baños
+--------------------------------------------------------------------------------
+
+Descripción:
+Paquete completo que combina varios de los servicios anteriores, coordinados en un solo cronograma de obra.
+
+Este servicio incluye:
 - Demolición del mueble, enchape y mesón existentes.
 - Adecuación de redes eléctricas para electrodomésticos (nevera, horno, campana) e hidráulicas para lavaplatos.
 - Enchape de piso y pared.
@@ -313,72 +548,161 @@ Incluye:
 - Cielo raso y pintura de zonas no enchapadas.
 - Entrega con limpieza final del área.
 
-SERVICIO 24: INSTALACIÓN DE MESONES
+Roles involucrados:
+- Maestro: coordinación general.
+- Russo: demolición.
+- Plomero: tuberías de agua y gas.
+- Eléctrico: instalaciones eléctricas.
+- Carpintero: fabricación e instalación de muebles.
+- Instalador: montaje de aparatos, accesorios.
+- Pintor: acabados.
+- Limpieza: limpieza final.
+
+--------------------------------------------------------------------------------
+SERVICIO 24. INSTALACIÓN DE MESONES
+Categoría: Remodelación — 1.8 Remodelación integral de cocinas y baños
+--------------------------------------------------------------------------------
+
+Descripción:
 Instalación de mesones en granito, mármol, cuarzo o superficie sólida para cocinas y baños.
-Incluye:
+
+Este servicio incluye:
 - Toma de medidas exactas en obra.
 - Fabricación o corte del mesón en el material elegido.
 - Perforación para grifería, lavaplatos o lavamanos y sifones.
 - Instalación y nivelación del mesón sobre el mueble o soporte.
 - Sellado de uniones con silicona.
 
+Roles involucrados:
+- Instalador: realiza mediciones precisas, cortes, instalación y sellado del granito.
+- Plomero: asiste en instalación de fregadero y tuberías.
 
-9. PUERTAS, VENTANAS Y CARPINTERÍA
-------------------------------------------------------------
 
-SERVICIO 25: INSTALACIÓN O CAMBIO DE PUERTAS
+================================================================================
+1.9 PUERTAS, VENTANAS Y CARPINTERÍA
+================================================================================
+
+--------------------------------------------------------------------------------
+SERVICIO 25. INSTALACIÓN O CAMBIO DE PUERTAS
+Categoría: Remodelación — 1.9 Puertas, ventanas y carpintería
+--------------------------------------------------------------------------------
+
+Descripción:
 Instalación de puertas nuevas (madera, metálicas o en PVC) incluyendo marco, bisagras y cerradura.
-Incluye:
+
+Este servicio incluye:
 - Toma de medidas del vano (espacio disponible).
 - Retiro de la puerta y el marco existentes, si aplica.
 - Ajuste o construcción del marco nuevo.
 - Instalación de la puerta, bisagras y cerradura.
 - Ajustes finales de nivelación y verificación de cierre correcto.
 
-SERVICIO 26: INSTALACIÓN O CAMBIO DE VENTANAS
-Instalación de ventanería en aluminio o PVC, incluyendo vidrio sencillo, laminado o templado según el uso.
-Incluye:
+Roles involucrados:
+- Carpintero: instala marcos, bisagras, realiza ajustes.
+
+--------------------------------------------------------------------------------
+SERVICIO 26. INSTALACIÓN O CAMBIO DE VENTANAS
+Categoría: Remodelación — 1.9 Puertas, ventanas y carpintería
+--------------------------------------------------------------------------------
+
+Descripción:
+Instalación de ventanería en aluminio o PVC, incluyendo vidrio sencillo, laminado o templado según el uso (residencial o zonas de mayor exposición).
+
+Este servicio incluye:
 - Toma de medidas del vano.
 - Retiro de la ventana existente y del marco si está deteriorado.
 - Instalación del marco nuevo en aluminio o PVC.
 - Instalación del vidrio según especificación (sencillo, laminado o templado).
 - Sellado perimetral para evitar filtraciones de agua o aire.
 
-SERVICIO 27: CLOSETS Y MUEBLES A MEDIDA
+Roles involucrados:
+- Carpintero o Soldador: instala marco metálico reforzado, puerta de seguridad, cerraduras.
+- Albañil: asiste en refuerzos estructurales si aplica.
+
+--------------------------------------------------------------------------------
+SERVICIO 27. CLOSETS Y MUEBLES A MEDIDA
+Categoría: Remodelación — 1.9 Puertas, ventanas y carpintería
+--------------------------------------------------------------------------------
+
+Descripción:
 Diseño e instalación de closets, muebles de cocina o divisiones de madera/melamínico a medida según el espacio disponible.
-Incluye:
+
+Este servicio incluye:
 - Toma de medidas del espacio disponible.
 - Diseño del mueble según necesidad del cliente (número de divisiones, cajones, puertas).
 - Fabricación de las piezas en el material elegido (melamínico, madera).
 - Instalación en el sitio, incluyendo herrajes (bisagras, correderas, tiradores).
 - Ajustes finales de nivelación y funcionamiento de puertas y cajones.
 
+Roles involucrados:
+- Carpintero: realiza diseño personalizado, fabricación y ensamble de muebles.
 
-10. FACHADAS Y EXTERIORES
-------------------------------------------------------------
 
-SERVICIO 28: REMODELACIÓN DE FACHADAS
+================================================================================
+1.10 FACHADAS Y EXTERIORES
+================================================================================
+
+--------------------------------------------------------------------------------
+SERVICIO 28. REMODELACIÓN DE FACHADAS
+Categoría: Remodelación — 1.10 Fachadas y exteriores
+--------------------------------------------------------------------------------
+
+Descripción:
 Recuperación estética y funcional de la fachada exterior de casas, edificios o locales.
-Incluye:
+
+Este servicio incluye:
 - Revisión del estado del repello y estuco existente.
 - Reparación de fisuras y desprendimientos.
 - Aplicación de estuco nuevo donde se requiera.
 - Aplicación de pintura exterior (tipo caucho o elastomérica) en el número de manos acordado con el cliente.
 - Impermeabilización de puntos críticos (juntas, remates, encuentros con la cubierta).
 
-SERVICIO 29: ENCHAPE DE FACHADA
+Roles involucrados:
+- Russo: reparaciones estructurales menores.
+- Graniplastero: aplicación de estuco exterior.
+- Pintor: pintura con acabado elastomérico.
+- Todero: asiste en preparación y seguridad en altura.
+
+--------------------------------------------------------------------------------
+SERVICIO 29. ENCHAPE DE FACHADA
+Categoría: Remodelación — 1.10 Fachadas y exteriores
+--------------------------------------------------------------------------------
+
+Descripción:
 Instalación de piedra, gres o cerámica de exterior en fachadas, zócalos o muros exteriores.
-Incluye:
+
+Este servicio incluye:
 - Preparación del sustrato (limpieza y verificación de adherencia).
 - Instalación del material elegido con pegante apto para exteriores.
 - Fraguado con producto resistente a la intemperie.
 - Sellado final cuando el material lo requiere (por ejemplo, piedra porosa).
 
-SERVICIO 30: CONSTRUCCIÓN DE RAMPAS Y ACCESOS
+Roles involucrados:
+- Graniplastero: instala piedra, gres o cerámica exterior con pegante y fraguado resistentes.
+- Maestro: supervisa acabado y líneas rectas.
+
+--------------------------------------------------------------------------------
+SERVICIO 30. CONSTRUCCIÓN DE RAMPAS Y ACCESOS
+Categoría: Remodelación — 1.10 Fachadas y exteriores
+--------------------------------------------------------------------------------
+
+Descripción:
 Construcción de rampas de acceso en concreto con acabado antideslizante, requeridas para cumplir normas de accesibilidad en locales comerciales, oficinas y centros de salud.
-Incluye:
+
+Este servicio incluye:
 - Evaluación del desnivel a cubrir y definición de la pendiente según la norma de accesibilidad aplicable.
 - Construcción de la base y encofrado.
 - Fundida en concreto con el acabado antideslizante requerido.
 - Instalación de pasamanos, si aplica.
 - Curado del concreto antes de habilitar el uso.
+
+Roles involucrados:
+- Todero o Albañil.
+
+
+================================================================================
+NOTAS PARA EL CHATBOT — SERVICIOS DE REMODELACIÓN
+================================================================================
+
+Regla sobre el rol "Maestro":
+El Maestro es un supervisor que apoya a ingenieros/arquitectos y resuelve problemas; no hace trabajo manual. Solo se asigna a obras grandes o de larga duración. NUNCA ofrezcas un maestro para trabajos pequeños o remodelaciones menores; para esos casos, ofrece solo al especialista directo.

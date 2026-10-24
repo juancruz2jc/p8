@@ -19,8 +19,19 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 # de texto ya son más largos que 800 caracteres y el splitter genérico casi
 # no los mezcla (medido: 06_Servicios_Construccion 0/34, 07_Servicios_
 # Remodelacion 2/36).
+#
+# El archivo nombra cada servicio como "REMODELACIÓN — SERVICIO N." o
+# "CONSTRUCCIÓN — SERVICIO N." (versión anterior: "Servicio N:"; se aceptan
+# ambos). También se corta antes de cada encabezado de sección (bloque
+# ===/### con un título), para que el título de la sección siguiente no
+# quede pegado al último servicio de la anterior.
 _ARCHIVO_PRECIOS = '04_Precios_Remodelacion_y_Construccion_P8.txt'
-_SERVICIO_BOUNDARY_RE = re.compile(r'(?=\nServicio\s+\d+[a-z]?:)')
+_SERVICIO_BOUNDARY_RE = re.compile(
+    r'(?=\n(?:(?:REMODELACIÓN|CONSTRUCCIÓN)\s+—\s+SERVICIO\s+\d+[a-z]?\.'
+    r'|Servicio\s+\d+[a-z]?:'
+    r'|([=#])\1{19,}\n[^=#\n][^\n]*\n\1{20,}\n))'
+)
+_SEPARADOR_RE = re.compile(r'^([=#])\1{19,}$')
 
 
 def cargar_documentos(carpeta: str) -> list:
@@ -56,19 +67,32 @@ def cargar_documentos(carpeta: str) -> list:
     return documentos
 
 
-def _dividir_por_servicio(documento) -> list:
-    """Divide el documento de precios respetando los límites de "Servicio N:"
-    en vez de cortar por cantidad de caracteres (ver AUDITORIA_RAG.md,
-    Hallazgo 1). Cada fragmento resultante contiene un único servicio con
-    su precio, nunca 2-3 mezclados.
+def _es_solo_encabezado(parte: str) -> bool:
+    """True si la parte es solo un título de sección entre separadores."""
+    lineas = [l for l in parte.splitlines() if l.strip() and not _SEPARADOR_RE.match(l.strip())]
+    return len(lineas) <= 1
+
+
+def _dividir_por_servicio(documento, splitter) -> list:
+    """Divide el documento de precios respetando los límites de cada servicio
+    y de cada encabezado de sección, en vez de cortar por cantidad de
+    caracteres (ver AUDITORIA_RAG.md, Hallazgo 1). Cada fragmento resultante
+    contiene un único servicio con su precio, nunca 2-3 mezclados. Las
+    partes que no son servicios (introducciones de sección) y superan el
+    chunk_size se dividen además con el splitter genérico.
     """
-    partes = _SERVICIO_BOUNDARY_RE.split(documento.page_content)
+    texto = documento.page_content
+    cortes = [0] + [m.start() for m in _SERVICIO_BOUNDARY_RE.finditer(texto)] + [len(texto)]
     fragmentos = []
-    for parte in partes:
-        parte = parte.strip()
-        if len(parte) < 20:
+    for inicio, fin in zip(cortes, cortes[1:]):
+        parte = texto[inicio:fin].strip()
+        if len(parte) < 20 or _es_solo_encabezado(parte):
             continue
-        fragmentos.append(Document(page_content=parte, metadata=dict(documento.metadata)))
+        doc = Document(page_content=parte, metadata=dict(documento.metadata))
+        if len(parte) > splitter._chunk_size:
+            fragmentos.extend(splitter.split_documents([doc]))
+        else:
+            fragmentos.append(doc)
     return fragmentos
 
 
@@ -76,7 +100,7 @@ def dividir_documentos(documentos: list) -> list:
     """Divide documentos en fragmentos óptimos para RAG.
 
     `04_Precios_Remodelacion_y_Construccion_P8.txt` se divide por límites
-    de "Servicio N:" (ver `_dividir_por_servicio`); el resto de documentos
+    de servicio y de sección (ver `_dividir_por_servicio`); el resto de documentos
     usa el splitter genérico por caracteres.
     """
     splitter = RecursiveCharacterTextSplitter(
@@ -90,6 +114,6 @@ def dividir_documentos(documentos: list) -> list:
 
     fragmentos = splitter.split_documents(otros_documentos)
     for doc in doc_precios:
-        fragmentos.extend(_dividir_por_servicio(doc))
+        fragmentos.extend(_dividir_por_servicio(doc, splitter))
 
     return fragmentos

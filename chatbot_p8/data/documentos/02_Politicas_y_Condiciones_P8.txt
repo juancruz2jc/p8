@@ -1,56 +1,72 @@
-============================================================
-POLÍTICAS Y CONDICIONES DE SERVICIO — BASE DE CONOCIMIENTO PARA CHATBOT
-============================================================
+================================================================================
+POLÍTICAS Y CONDICIONES DE SERVICIO — P8 CONSTRUCCIÓN Y REMODELACIÓN
+Base de conocimiento para chatbot de atención al cliente
+================================================================================
 
-POLÍTICA DE PRECIOS — EL PRECIO ES FIJO
-------------------------------------------------------------
+
+================================================================================
+SECCIÓN 1. POLÍTICA DE PRECIOS — EL PRECIO ES FIJO
+================================================================================
+
 El precio indicado en la cotización es definitivo. No se realizan rebajas, descuentos ni modificaciones una vez entregado el presupuesto.
 
-Esta política se aplica sin excepción. Una vez la empresa emite la cotización con el valor del proyecto, ese es el precio final. Las razones de esta política son:
+Esta política se aplica sin excepción. Una vez la empresa emite la cotización con el valor del proyecto, ese es el precio final.
+
+Razones de esta política:
 - Los precios se calculan con un análisis detallado del trabajo, los materiales y los costos operativos.
 - Modificar el precio compromete la calidad de los materiales o la ejecución del trabajo.
 - Garantiza transparencia y seriedad en la relación con el cliente.
 
 
-TIPOS DE COTIZACIÓN DISPONIBLES
-------------------------------------------------------------
-La empresa ofrece dos modalidades de cotización. El cliente puede elegir la que mejor se adapte a sus necesidades:
+================================================================================
+SECCIÓN 2. TIPOS DE COTIZACIÓN DISPONIBLES
+================================================================================
 
-1. SOLO MANO DE OBRA
-   - Qué incluye: únicamente el costo del trabajo del equipo.
-   - Los materiales son responsabilidad del cliente.
-   - Cuándo aplica: cuando el cliente ya tiene o consigue sus propios materiales.
+La empresa ofrece dos modalidades de cotización. El cliente puede elegir la que mejor se adapte a sus necesidades.
 
-2. MANO DE OBRA + MATERIALES
-   - Qué incluye: el costo total del trabajo más todos los materiales necesarios para la obra.
-   - Cuándo aplica: cuando el cliente prefiere que la empresa gestione y suministre los materiales.
+Tipo de cotización 1: SOLO MANO DE OBRA
+- Qué incluye: únicamente el costo del trabajo del equipo. Los materiales son responsabilidad del cliente.
+- Cuándo aplica: cuando el cliente ya tiene o consigue sus propios materiales.
 
-
-FACTORES QUE AFECTAN EL PRECIO DEL PROYECTO
-------------------------------------------------------------
-El valor de cada proyecto se calcula de forma personalizada. Existen varios factores que pueden aumentar el costo respecto a un trabajo estándar:
-
-NÚMERO DE TRABAJADORES
-El precio varía según cuántos operarios requiere el proyecto. A mayor personal, mayor costo. (Impacto: variable)
-
-TRABAJO EN ALTURAS
-Requiere trabajadores certificados con curso de alturas y asegurados. Implica costos adicionales de seguridad laboral. (Impacto: sube el precio)
-
-MATERIALES SUBIDOS POR EL EQUIPO DE LA EMPRESA (2.° o 3.° piso)
-Si los trabajadores de la empresa suben los materiales a pisos superiores, se cobra un costo adicional por ese esfuerzo. (Impacto: sube el precio)
-
-MATERIALES SUBIDOS POR EL CLIENTE
-Si el propietario sube los materiales por su cuenta, no se genera ningún cobro adicional por ese concepto. (Impacto: sin costo extra)
-
-USO DE ANDAMIOS
-Cuando el trabajo en altura requiere instalación y uso de andamios, esto genera un costo adicional significativo. (Impacto: sube el precio)
-
-MAGNITUD DEL PROYECTO
-No hay límite de tamaño. Proyectos grandes o pequeños se aceptan; el precio se ajusta al alcance real. (Impacto: proporcional al alcance)
+Tipo de cotización 2: MANO DE OBRA + MATERIALES
+- Qué incluye: el costo total del trabajo más todos los materiales necesarios para la obra.
+- Cuándo aplica: cuando el cliente prefiere que la empresa gestione y suministre los materiales.
 
 
-TRABAJOS EN ALTURA — NORMAS DE SEGURIDAD LABORAL
-------------------------------------------------------------
+================================================================================
+SECCIÓN 3. FACTORES QUE AFECTAN EL PRECIO DEL PROYECTO
+================================================================================
+
+El valor de cada proyecto se calcula de forma personalizada. Existen varios factores que pueden aumentar el costo respecto a un trabajo estándar.
+
+Factor: Número de trabajadores
+- Descripción: el precio varía según cuántos operarios requiere el proyecto. A mayor personal, mayor costo.
+- Impacto en el precio: variable.
+
+Factor: Trabajo en alturas
+- Descripción: requiere trabajadores certificados con curso de alturas y asegurados. Implica costos adicionales de seguridad laboral.
+- Impacto en el precio: sube el precio.
+
+Factor: Materiales subidos por el equipo (2.° o 3.° piso)
+- Descripción: si los trabajadores de la empresa suben los materiales a pisos superiores, se cobra un costo adicional por ese esfuerzo.
+- Impacto en el precio: sube el precio.
+
+Factor: Materiales subidos por el cliente
+- Descripción: si el propietario sube los materiales por su cuenta, no se genera ningún cobro adicional por ese concepto.
+- Impacto en el precio: sin costo extra.
+
+Factor: Uso de andamios
+- Descripción: cuando el trabajo en altura requiere instalación y uso de andamios, esto genera un costo elevado adicional.
+- Impacto en el precio: sube el precio.
+
+Factor: Magnitud del proyecto
+- Descripción: no hay límite de tamaño. Proyectos grandes o pequeños se aceptan; el precio se ajusta al alcance real.
+- Impacto en el precio: proporcional al alcance.
+
+--------------------------------------------------------------------------------
+3.1 Trabajos en altura — Normas de seguridad laboral
+--------------------------------------------------------------------------------
+
 Cuando un proyecto requiere trabajo en alturas (fachadas, techos, pisos superiores desde 1,80 m de altura), la empresa aplica las normas de seguridad laboral vigentes en Colombia. Esto implica:
 - Personal con certificación vigente en trabajo seguro en alturas.
 - Equipos de protección personal (arneses, líneas de vida, cascos, etc.).
@@ -58,17 +74,19 @@ Cuando un proyecto requiere trabajo en alturas (fachadas, techos, pisos superior
 
 Estos costos de seguridad se incluyen en la cotización y no son negociables, ya que protegen tanto al trabajador como al cliente.
 
+--------------------------------------------------------------------------------
+3.2 Subida de materiales a pisos superiores
+--------------------------------------------------------------------------------
 
-SUBIDA DE MATERIALES A PISOS SUPERIORES
-------------------------------------------------------------
 Cuando el proyecto se realiza en un segundo o tercer piso, el traslado de materiales genera un costo adicional si es ejecutado por el equipo de la empresa:
-- El equipo de la empresa sube los materiales: SÍ genera costo adicional por el esfuerzo de carga y transporte interno.
-- El propietario o cliente sube los materiales: NO genera ningún cobro extra.
+- Si los materiales los sube el equipo de la empresa: SÍ genera costo adicional. Se cobra un valor adicional por el esfuerzo de carga y transporte interno.
+- Si los materiales los sube el propietario o cliente: NO genera costo adicional. Si el cliente sube los materiales por sus propios medios, no se genera ningún cobro extra.
 
+--------------------------------------------------------------------------------
+3.3 Uso de andamios
+--------------------------------------------------------------------------------
 
-USO DE ANDAMIOS
-------------------------------------------------------------
-Cuando la altura o el tipo de trabajo lo requiere, es necesario instalar andamios en el lugar de la obra. El uso de andamios implica costos adicionales significativos que incluyen:
+Cuando la altura o el tipo de trabajo lo requiere, es necesario instalar andamios en el lugar de la obra. El uso de andamios implica costos adicionales significativos, que incluyen:
 - Alquiler o transporte de los andamios hasta el lugar de la obra.
 - Instalación y desmontaje por personal calificado.
 - Medidas de seguridad adicionales asociadas a su uso.
@@ -76,15 +94,19 @@ Cuando la altura o el tipo de trabajo lo requiere, es necesario instalar andamio
 Este costo se incluye en la cotización cuando aplica y se informa al cliente de forma transparente.
 
 
-MAGNITUD Y ALCANCE DE LOS PROYECTOS
-------------------------------------------------------------
+================================================================================
+SECCIÓN 4. MAGNITUD Y ALCANCE DE LOS PROYECTOS
+================================================================================
+
 La empresa no tiene límite en el tamaño de los proyectos que acepta. Se pueden atender obras de cualquier escala, desde pequeñas remodelaciones hasta grandes construcciones.
 
 No existe un tope mínimo ni máximo en cuanto al alcance del proyecto. Cada solicitud se analiza individualmente y el presupuesto se elabora acorde a las necesidades reales del cliente.
 
 
-GARANTÍA DE LOS TRABAJOS
-------------------------------------------------------------
+================================================================================
+SECCIÓN 5. GARANTÍA DE LOS TRABAJOS
+================================================================================
+
 Todos los trabajos ejecutados por la empresa tienen una garantía de 3 meses sobre la mano de obra.
 
 Condiciones de la garantía:
@@ -94,14 +116,24 @@ Condiciones de la garantía:
 - La garantía aplica únicamente sobre los trabajos realizados directamente por el equipo de la empresa.
 
 
-POLÍTICAS ADICIONALES
-------------------------------------------------------------
+================================================================================
+SECCIÓN 6. POLÍTICAS ADICIONALES
+================================================================================
 
-CAMBIOS EN EL ALCANCE DEL PROYECTO DURANTE LA OBRA
+--------------------------------------------------------------------------------
+6.1 Cambios en el alcance del proyecto durante la obra
+--------------------------------------------------------------------------------
+
 Si durante la ejecución del proyecto el cliente solicita cambios o trabajos adicionales que no estaban incluidos en la cotización original, estos se cotizan por separado. El precio inicial no cubre modificaciones no contempladas.
 
-RESPONSABILIDAD SOBRE MATERIALES SUMINISTRADOS POR EL CLIENTE
+--------------------------------------------------------------------------------
+6.2 Responsabilidad sobre materiales suministrados por el cliente
+--------------------------------------------------------------------------------
+
 Cuando el cliente suministra sus propios materiales, la empresa no se responsabiliza por defectos, fallas o incompatibilidades de dichos materiales. La garantía de mano de obra aplica sobre la ejecución del trabajo, no sobre la calidad de materiales externos.
 
-ORDEN Y LIMPIEZA DEL LUGAR DE TRABAJO
+--------------------------------------------------------------------------------
+6.3 Orden y limpieza del lugar de trabajo
+--------------------------------------------------------------------------------
+
 El equipo de la empresa se compromete a mantener el área de trabajo organizada durante la obra y a realizar una limpieza básica al finalizar cada jornada. Sin embargo, la limpieza profunda posterior a la obra es responsabilidad del cliente, salvo que se incluya como parte del contrato.

@@ -1,64 +1,80 @@
-============================================================
-COBERTURA GEOGRÁFICA — BASE DE CONOCIMIENTO PARA CHATBOT
-============================================================
+================================================================================
+COBERTURA GEOGRÁFICA — P8 CONSTRUCCIÓN Y REMODELACIÓN
+Base de conocimiento para chatbot de atención al cliente
+================================================================================
 
-SEDE PRINCIPAL Y ZONA DE OPERACIÓN HABITUAL
-------------------------------------------------------------
+
+================================================================================
+SECCIÓN 1. SEDE PRINCIPAL Y ZONA DE OPERACIÓN HABITUAL
+================================================================================
+
 La empresa tiene su sede principal en la ciudad de Popayán, departamento del Cauca, Colombia. Esta es la zona de operación habitual y donde se concentra la mayor parte de los proyectos ejecutados, tanto de construcción como de remodelación.
 
-Dentro de Popayán, la empresa atiende todo tipo de proyectos de construcción y remodelación. Las visitas de inspección y diagnóstico son completamente gratuitas y sin ningún costo para el cliente. El equipo se moviliza sin costo adicional dentro del perímetro urbano y las zonas aledañas de Popayán.
+Características de la operación en Popayán:
+- Atiende todo tipo de proyectos de construcción y remodelación dentro de la ciudad.
+- Las visitas de inspección y diagnóstico en Popayán son completamente gratuitas y sin ningún costo para el cliente.
+- El equipo se moviliza sin costo adicional dentro del perímetro urbano y las zonas aledañas de Popayán.
 
 
-COBERTURA NACIONAL — RESTO DE COLOMBIA
-------------------------------------------------------------
+================================================================================
+SECCIÓN 2. COBERTURA NACIONAL — RESTO DE COLOMBIA
+================================================================================
+
 La empresa tiene capacidad de ejecutar proyectos en cualquier ciudad o municipio de Colombia, siempre y cuando las condiciones del proyecto sean viables y rentables para su correcta ejecución. La cobertura fuera de Popayán no es un rechazo automático: cada solicitud se evalúa caso a caso.
 
-Entre las ciudades donde la empresa ha trabajado previamente se encuentran:
+Ciudades donde la empresa ha trabajado previamente (referencia, no lista exclusiva):
 - Cali (Valle del Cauca)
 - Medellín (Antioquia)
 - Pereira (Risaralda)
 - Otras ciudades de Colombia con buena conectividad y acceso
 
-Esta lista es de referencia y no es exclusiva. Lo determinante no es la ciudad específica, sino la viabilidad económica y logística del proyecto.
+Lo determinante no es la ciudad específica, sino la viabilidad económica y logística del proyecto.
 
 
-CRITERIOS PARA ACEPTAR PROYECTOS FUERA DE POPAYÁN
-------------------------------------------------------------
+================================================================================
+SECCIÓN 3. CRITERIOS PARA ACEPTAR PROYECTOS FUERA DE POPAYÁN
+================================================================================
+
 Para que la empresa pueda comprometerse a ejecutar un proyecto fuera de Popayán, se evalúan los siguientes factores:
 
-1. RENTABILIDAD DEL PROYECTO
+3.1 Rentabilidad del proyecto
 El valor del contrato o proyecto debe ser suficiente para cubrir los costos de desplazamiento (viáticos) y generar una retribución justa al equipo de trabajo. Un proyecto de bajo presupuesto en una ciudad lejana puede no ser viable económicamente.
 
-2. ACCESIBILIDAD DEL LUGAR
+3.2 Accesibilidad del lugar
 Se considera la facilidad de acceso a la ciudad o municipio donde se realizará el proyecto. Las ciudades con buena conectividad vial o aérea son más factibles. Lugares de muy difícil acceso o en zonas de alta complejidad logística pueden implicar condiciones adicionales.
 
 
-VIÁTICOS PARA PROYECTOS FUERA DE POPAYÁN
-------------------------------------------------------------
-Cuando el proyecto se realiza fuera de Popayán, la empresa no cobra una tarifa de visita como tal. En su lugar, los costos de desplazamiento del equipo (viáticos) deben ser cubiertos o acordados con el cliente antes de confirmar cualquier visita o proyecto.
+================================================================================
+SECCIÓN 4. VIÁTICOS PARA PROYECTOS FUERA DE POPAYÁN
+================================================================================
 
-Los viáticos incluyen:
-- Pasajes de transporte (terrestre o aéreo, según la distancia y la ciudad de destino).
+Cuando el proyecto se realiza fuera de Popayán, la empresa no cobra una tarifa de visita como tal, sino que los costos de desplazamiento del equipo deben ser cubiertos o acordados con el cliente. Estos son los llamados viáticos.
+
+¿Qué incluyen los viáticos?
+- Pasajes de transporte (terrestre o aéreo según la distancia y la ciudad de destino).
 - Hospedaje cuando el proyecto requiere pernoctación fuera de Popayán.
 - Otros gastos logísticos necesarios para la ejecución del desplazamiento.
 
-No existe una tarifa fija de viáticos. El monto depende del destino, la duración y el medio de transporte requerido, y se define directamente con el cliente antes de confirmar la visita o el proyecto.
+El monto de los viáticos se define y se acuerda con el cliente antes de confirmar cualquier visita o proyecto fuera de Popayán. No existe una tarifa fija, ya que depende del destino, la duración y el medio de transporte requerido.
 
 
-PREGUNTAS FRECUENTES — COBERTURA GEOGRÁFICA
-------------------------------------------------------------
+================================================================================
+SECCIÓN 5. PREGUNTAS FRECUENTES — COBERTURA GEOGRÁFICA
+================================================================================
 
-P: ¿Dónde está ubicada la empresa? ¿Cuál es su sede principal?
+Estas preguntas están redactadas para que el chatbot pueda responder directamente usando la información de las secciones anteriores, sin agregar datos que no estén en este documento.
+
+P: ¿Dónde está ubicada la empresa / cuál es su sede principal?
 R: La sede principal está en Popayán, departamento del Cauca, Colombia. Es la zona de operación habitual, donde se concentra la mayor parte de los proyectos.
 
 P: ¿La visita de inspección o diagnóstico tiene costo?
 R: Dentro de Popayán y sus zonas aledañas, la visita de inspección y diagnóstico es completamente gratuita, y el equipo se moviliza sin costo adicional.
 
 P: ¿La empresa trabaja en otras ciudades de Colombia, además de Popayán?
-R: Sí. La empresa puede ejecutar proyectos en cualquier ciudad o municipio de Colombia, siempre que las condiciones sean viables y rentables. Cada solicitud fuera de Popayán se evalúa caso a caso; no se rechaza automáticamente.
+R: Sí. La empresa puede ejecutar proyectos en cualquier ciudad o municipio de Colombia, siempre que las condiciones sean viables y rentables. Cada solicitud fuera de Popayán se evalúa caso a caso, no se rechaza automáticamente.
 
 P: ¿En qué ciudades ha trabajado la empresa antes?
-R: Entre otras, ha trabajado en Cali (Valle del Cauca), Medellín (Antioquia) y Pereira (Risaralda), además de otras ciudades del país con buena conectividad y acceso. Esta lista es de referencia y no es exclusiva; la empresa puede considerar proyectos en otras ciudades.
+R: Entre otras, ha trabajado en Cali (Valle del Cauca), Medellín (Antioquia) y Pereira (Risaralda), además de otras ciudades del país con buena conectividad y acceso. Esta lista es de referencia, no exclusiva; la empresa puede considerar proyectos en otras ciudades.
 
 P: ¿Qué se tiene en cuenta para aceptar un proyecto fuera de Popayán?
 R: Dos factores principales: (1) la rentabilidad del proyecto, es decir que el valor del contrato cubra los costos de desplazamiento y genere una retribución justa al equipo, y (2) la accesibilidad del lugar, es decir la facilidad de conectividad vial o aérea hacia esa ciudad o municipio.
@@ -67,13 +83,13 @@ P: ¿Un proyecto de bajo presupuesto en una ciudad lejana se acepta?
 R: No necesariamente. Un proyecto de bajo presupuesto en una ciudad lejana puede no ser viable económicamente, ya que el valor del contrato debe alcanzar para cubrir los viáticos y una retribución justa al equipo.
 
 P: ¿Cobran una tarifa de visita para proyectos fuera de Popayán?
-R: No. Fuera de Popayán, la empresa no cobra una tarifa de visita como tal. En su lugar, los costos de desplazamiento del equipo (viáticos) se acuerdan con el cliente antes de confirmar la visita o el proyecto.
+R: No. Fuera de Popayán la empresa no cobra una tarifa de visita como tal; en su lugar, los costos de desplazamiento del equipo (viáticos) se acuerdan con el cliente antes de confirmar la visita o el proyecto.
 
 P: ¿Qué incluyen los viáticos?
 R: Incluyen los pasajes de transporte (terrestre o aéreo, según la distancia y la ciudad de destino), el hospedaje cuando el proyecto requiere pernoctación fuera de Popayán, y otros gastos logísticos necesarios para el desplazamiento.
 
 P: ¿Cuánto cuestan los viáticos? ¿Hay una tarifa fija?
-R: No existe una tarifa fija. El monto depende del destino, la duración del proyecto y el medio de transporte requerido. Se define y acuerda directamente con el cliente antes de confirmar la visita o el proyecto.
+R: No existe una tarifa fija. El monto depende del destino, la duración del proyecto y el medio de transporte requerido, y se define y acuerda directamente con el cliente antes de confirmar la visita o el proyecto.
 
-P: ¿Qué determina si un proyecto fuera de Popayán es viable: la ciudad o el proyecto?
+P: ¿Qué determina si un proyecto fuera de Popayán es viable, la ciudad o el proyecto?
 R: Lo determinante no es la ciudad específica, sino la viabilidad económica y logística del proyecto: su rentabilidad y la accesibilidad del lugar.
