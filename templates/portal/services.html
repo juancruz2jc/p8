@@ -26,20 +26,10 @@
       <!-- Remodelación card -->
       <a href="{% url 'services_remodeling' %}" class="group block relative overflow-hidden rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
         <div class="relative h-64 overflow-hidden" style="background: linear-gradient(135deg, #1A1A1A, #2D1A1A);">
-          <svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover" aria-hidden="true">
-            <rect width="600" height="300" fill="#1A1A1A"/>
-            <!-- Floor tiles pattern -->
-            <g opacity="0.5">
-              {% for row in "012345" %}<rect x="{{ forloop.counter0 }}00" y="200" width="98" height="98" fill="none" stroke="#D42200" stroke-width="1"/>{% endfor %}
-              {% for row in "012345" %}<rect x="{{ forloop.counter0 }}00" y="100" width="98" height="98" fill="none" stroke="#F06000" stroke-width="0.7" opacity="0.5"/>{% endfor %}
-            </g>
-            <!-- Roller icon -->
-            <rect x="230" y="80" width="140" height="30" rx="8" fill="#D42200" opacity="0.9"/>
-            <rect x="295" y="110" width="12" height="60" fill="#C8C8C8"/>
-            <circle cx="301" cy="175" r="8" fill="#C8C8C8"/>
-            <!-- Paint drips -->
-            <ellipse cx="260" cy="110" rx="30" ry="8" fill="#F06000" opacity="0.6"/>
-          </svg>
+          <img src="{% static 'images/services/remodelacion.webp' %}"
+               alt="Cocina remodelada por p8: del boceto a la obra terminada, con un supervisor revisando planos"
+               width="1200" height="522" decoding="async"
+               class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
           <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
           <div class="absolute bottom-4 left-6">
             <span class="bg-primary text-white text-xs font-700 font-heading uppercase tracking-wide px-3 py-1 rounded-full">Remodelación</span>
@@ -64,20 +54,10 @@
       <!-- Construcción card -->
       <a href="{% url 'services_construction' %}" class="group block relative overflow-hidden rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
         <div class="relative h-64 overflow-hidden" style="background: linear-gradient(135deg, #1A1A1A, #3D1500);">
-          <svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover" aria-hidden="true">
-            <rect width="600" height="300" fill="#1A1A1A"/>
-            <!-- Building outline -->
-            <rect x="150" y="100" width="300" height="180" rx="4" fill="none" stroke="#D42200" stroke-width="2"/>
-            <rect x="190" y="130" width="60" height="50" rx="2" fill="#D42200" opacity="0.3"/>
-            <rect x="270" y="130" width="60" height="50" rx="2" fill="#F06000" opacity="0.3"/>
-            <rect x="350" y="130" width="60" height="50" rx="2" fill="#D42200" opacity="0.3"/>
-            <rect x="230" y="230" width="80" height="50" rx="2" fill="#F06000" opacity="0.4"/>
-            <!-- Crane arm -->
-            <line x1="500" y1="40" x2="500" y2="130" stroke="#C8C8C8" stroke-width="5"/>
-            <line x1="350" y1="50" x2="560" y2="50" stroke="#C8C8C8" stroke-width="5"/>
-            <line x1="350" y1="50" x2="500" y2="90" stroke="#C8C8C8" stroke-width="2"/>
-            <line x1="350" y1="50" x2="350" y2="110" stroke="#D42200" stroke-width="2.5" stroke-dasharray="5,4"/>
-          </svg>
+          <img src="{% static 'images/services/construccion-nueva.webp' %}"
+               alt="Casa en obra gris construida por p8: del boceto a la estructura, con un supervisor revisando planos"
+               width="1200" height="522" decoding="async"
+               class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100">
           <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
           <div class="absolute bottom-4 left-6">
             <span class="bg-accent text-white text-xs font-700 font-heading uppercase tracking-wide px-3 py-1 rounded-full">Construcción Nueva</span>
