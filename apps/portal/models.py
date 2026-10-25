@@ -1,5 +1,8 @@
+from django.contrib.staticfiles import finders
 from django.db import models
+from django.templatetags.static import static
 from django.urls import reverse
+from django.utils.text import slugify
 
 from .articulos import render_markdown
 
@@ -164,6 +167,15 @@ class GalleryProject(models.Model):
             'empresarial': '#D97706',
         }
         return colors.get(self.category, '#6B7280')
+
+    def get_image_url(self) -> str | None:
+        """URL de la foto del proyecto: la subida desde el admin si existe;
+        si no, la del repositorio en `static/images/projects/<slug del
+        nombre>.webp`. None si no hay ninguna (la tarjeta usa el SVG)."""
+        if self.image:
+            return self.image.url
+        ruta = f'images/projects/{slugify(self.name)}.webp'
+        return static(ruta) if finders.find(ruta) else None
 
     def get_category_icon(self) -> str:
         icons = {

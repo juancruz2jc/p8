@@ -473,6 +473,24 @@ img { max-width: 100%; display: block; }
   padding: 1rem;
 }
 
+/* Con foto real: degradado solo abajo (para el badge) en vez de oscurecer toda la imagen */
+.project-placeholder--foto .overlay {
+  background: linear-gradient(to top, rgba(0,0,0,0.45), rgba(0,0,0,0) 45%);
+}
+
+.project-card:hover .project-placeholder--foto img {
+  transform: scale(1.04);
+}
+
+.project-placeholder--foto img {
+  transition: transform 0.5s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-placeholder--foto img { transition: none; }
+  .project-card:hover .project-placeholder--foto img { transform: none; }
+}
+
 /* ============================================================
    Process timeline
    ============================================================ */

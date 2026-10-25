@@ -23,7 +23,7 @@ PROJECTS_DATA = [
         'order': 2,
     },
     {
-        'name': 'Condominio Venecia',
+        'name': 'Condominio Venezia',
         'category': 'residencial',
         'city': 'Popayán',
         'department': 'Cauca',

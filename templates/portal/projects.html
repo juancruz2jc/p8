@@ -44,8 +44,13 @@
       {% for project in all_projects %}
       <article class="project-card bg-white fade-up project-item" data-category="{{ project.category }}">
 
-        <!-- Placeholder SVG -->
-        <div class="project-placeholder" style="background: {{ project.get_category_color }}10;">
+        <!-- Foto del proyecto (o placeholder SVG si no hay) -->
+        {% with img=project.get_image_url %}
+        <div class="project-placeholder{% if img %} project-placeholder--foto{% endif %}" style="background: {{ project.get_category_color }}10;">
+          {% if img %}
+          <img src="{{ img }}" alt="{{ project.name }}, {{ project.city }}" width="960" height="600"
+               loading="lazy" decoding="async" class="w-full h-full object-cover">
+          {% else %}
           <svg viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg" class="w-full h-48" aria-hidden="true">
             <rect width="400" height="240" fill="{{ project.get_category_color }}15"/>
             <!-- Building pattern -->
@@ -58,6 +63,7 @@
             <!-- Category icon area -->
             <circle cx="200" cy="30" r="18" fill="{{ project.get_category_color }}" opacity="0.85"/>
           </svg>
+          {% endif %}
 
           <div class="overlay">
             <span class="text-white text-xs font-700 px-3 py-1 rounded-full"
@@ -66,6 +72,7 @@
             </span>
           </div>
         </div>
+        {% endwith %}
 
         <div class="p-5">
           <h2 class="font-heading font-700 text-dark text-base leading-snug mb-1.5">{{ project.name }}</h2>

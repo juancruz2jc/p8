@@ -227,8 +227,13 @@
 
       {% for project in featured_projects %}
       <article class="project-card fade-up">
-        <!-- Placeholder SVG con color por categoría -->
-        <div class="project-placeholder" style="background: {{ project.get_category_color }}18;">
+        <!-- Foto del proyecto (o placeholder SVG con color por categoría) -->
+        {% with img=project.get_image_url %}
+        <div class="project-placeholder{% if img %} project-placeholder--foto{% endif %}" style="background: {{ project.get_category_color }}18;">
+          {% if img %}
+          <img src="{{ img }}" alt="{{ project.name }}, {{ project.city }}" width="960" height="600"
+               loading="lazy" decoding="async" class="w-full h-full object-cover">
+          {% else %}
           <svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg"
                class="w-full h-44 object-cover" aria-hidden="true">
             <rect width="400" height="250" fill="{{ project.get_category_color }}15"/>
@@ -240,6 +245,7 @@
             <rect x="210" y="135" width="25" height="25" rx="2" fill="{{ project.get_category_color }}50"/>
             <rect x="182" y="170" width="36" height="30" rx="2" fill="{{ project.get_category_color }}40"/>
           </svg>
+          {% endif %}
 
           <div class="overlay">
             <span class="inline-block text-white text-xs font-700 font-heading uppercase tracking-wide px-2.5 py-1 rounded-full"
@@ -248,6 +254,7 @@
             </span>
           </div>
         </div>
+        {% endwith %}
 
         <div class="p-4">
           <h3 class="font-heading font-700 text-dark text-base leading-snug mb-1">{{ project.name }}</h3>
