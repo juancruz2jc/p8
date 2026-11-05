@@ -10,4 +10,4 @@ cuéntame algo curioso sobre la construcción en Colombia
 ¿cuánto cuesta la pintura de dos manos, solo mano de obra?
 
 #bot
-6.000
+12.000

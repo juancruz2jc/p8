@@ -22,4 +22,4 @@ asesor
 ¿cuánto cuesta cambiar la tubería de agua potable?
 
 #bot
-$18.000
+$28.000

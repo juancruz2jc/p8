@@ -10,4 +10,4 @@ cuéntame algo curioso sobre la construcción en Colombia
 ¿Tienen certificado de trabajo en alturas para el personal?
 
 #bot
-certificad
+certifica

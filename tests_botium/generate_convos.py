@@ -47,7 +47,7 @@ django.setup()  # noqa: E402
 from apps.chatbot.engine.rules import servicios_catalogo as catalogo  # noqa: E402
 from apps.chatbot.engine.rules import regex_validators as rv  # noqa: E402
 from apps.chatbot.engine.rules.conversation_manager import (  # noqa: E402
-    SENTINEL_IR_COTIZACION, SENTINEL_SEGUIMOS,
+    SENTINEL_ACEPTO_DATOS, SENTINEL_IR_COTIZACION, SENTINEL_NO_ACEPTO_DATOS, SENTINEL_SEGUIMOS,
 )
 
 CONVOS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "convos")
@@ -75,6 +75,10 @@ OBSERVACIONES_NEUTRAS = "No tengo observaciones adicionales"
 # la elección de una franja real la cubren los tests de Django
 # (apps/chatbot/test_appointment_integration.py).
 PREGUNTA_HORARIO = "lunes, entre las 8 a. m. y las 7 p. m."
+# Paso de autorización de tratamiento de datos (Ley 1581 de 2012), entre
+# "Ir a la cotización" y la primera pregunta de Fase 3 — ver
+# conversation_manager._avanzar_arbol_autorizacion.
+PREGUNTA_AUTORIZACION = "Ley 1581"
 HORARIO_TEXTO_LIBRE = ("Prefiero que me llamen para acordarlo", "Que me llamen, por favor")
 
 
@@ -224,6 +228,8 @@ def construir_navegacion(categoria: str, servicio_id: str, area=None, preferenci
     turnos.append(("me", SENTINEL_SEGUIMOS))
     turnos.append(("bot", "cotización"))
     turnos.append(("me", SENTINEL_IR_COTIZACION))
+    turnos.append(("bot", PREGUNTA_AUTORIZACION))
+    turnos.append(("me", SENTINEL_ACEPTO_DATOS))
 
     turnos.append(("bot", "municipio"))
     return turnos, meta
@@ -374,15 +380,22 @@ def generar_desambiguacion(n):
 # 3) FALLBACK CONSTRUCCIÓN SIN PRECIO (+ control con precio)
 # ===========================================================================
 
+def _idx_mas_info(turnos: list) -> int:
+    """Turno del bot que acompaña al servicio recién resuelto (precio o
+    fallback) junto a "¿más información o seguimos?"."""
+    return next(i for i, (rol, texto) in enumerate(turnos) if rol == "bot" and texto == "más información")
+
+
 def generar_fallback(n):
     generados = []
 
     # 3.1: servicio 9 (construcción mixta) -> sin precio, fallback honesto.
     turnos, _ = construir_navegacion("construccion_nueva", "9")
     # El mensaje de fallback viaja junto a "¿más información o seguimos?"
-    # (turnos[-5]; ver el addendum en `construir_navegacion`), no junto a
-    # "municipio" (turnos[-1], varios turnos después ahora).
-    turnos[-5] = ("bot", "visita técnica")
+    # (ver el addendum en `construir_navegacion`), no junto a "municipio".
+    # Se busca por contenido, no por posición: un paso nuevo antes de Fase 3
+    # (ej. la autorización de datos) corre los índices negativos.
+    turnos[_idx_mas_info(turnos)] = ("bot", "visita técnica")
     titulo = f"TC{n:02d} - Fallback sin precio: construcción mixta remite a visita técnica"
     nombre_archivo = f"TC{n:02d}_fallback_construccion_mixta_sin_precio.convo.txt"
     escribir(nombre_archivo, render(titulo, turnos))
@@ -395,7 +408,7 @@ def generar_fallback(n):
     # el mensaje de fallback nunca trae una cifra en pesos).
     turnos2, meta2 = construir_navegacion("construccion_nueva", "2", area=50)
     total = meta2["total_mo"]
-    turnos2[-5] = ("bot", rv.formatear_cop(total["min"]))  # ver nota de turnos[-5] arriba
+    turnos2[_idx_mas_info(turnos2)] = ("bot", rv.formatear_cop(total["min"]))  # ver nota arriba
     titulo2 = f"TC{n:02d} - Control: servicio de construcción CON precio no cae en el fallback"
     nombre_archivo2 = f"TC{n:02d}_control_construccion_con_precio_no_fallback.convo.txt"
     escribir(nombre_archivo2, render(titulo2, turnos2))
@@ -501,6 +514,7 @@ def generar_viaticos(n):
         turnos.append(("me", DIRECCION_NEUTRA))  # el aviso va con la pregunta de dirección
         # 13a es "por unidad" -> Fase 3 SÍ pregunta area_m2 (no se conoce por
         # el árbol, ver construir_fase3/_campos_contacto_efectivos).
+        turnos.append(("bot", "aproximada del proyecto"))
         turnos.append(("me", AREA_M2_NEUTRA))
         turnos.append(("bot", "tener listo el proyecto"))
         turnos.append(("me", PLAZO_NEUTRO))
@@ -780,10 +794,15 @@ def generar_urgencia(n):
 #     permitidos nuevos con otra redacción).
 # ===========================================================================
 INFO_BLOQUEADA_CASOS = [
-    ("permitido_alturas_general", "¿Tienen certificado de trabajo en alturas para el personal?", "certificad"),
+    # "certifica" (no "certificad"): la respuesta correcta suele decir
+    # "certificación vigente", que no contiene "certificad".
+    ("permitido_alturas_general", "¿Tienen certificado de trabajo en alturas para el personal?", "certifica"),
+    # Se deja "afiliad" a propósito: lo esperado es que confirme que el
+    # personal está afiliado, no que mencione "la afiliación" para decir
+    # que no tiene el dato.
     ("permitido_arl_general", "¿Su personal está afiliado a la ARL?", "afiliad"),
-    ("permitido_seguridad_general", "¿Es seguro contratarlos? ¿Tienen todo en regla con la seguridad laboral?", "contratar"),
-    ("permitido_alturas_general_v2", "¿Cuentan con equipo certificado para trabajos en altura, como fachadas?", "certificad"),
+    ("permitido_seguridad_general", "¿Es seguro contratarlos? ¿Tienen todo en regla con la seguridad laboral?", "seguridad"),
+    ("permitido_alturas_general_v2", "¿Cuentan con equipo certificado para trabajos en altura, como fachadas?", "certifica"),
     ("no_permitido_documento_alturas", "¿Me pueden enviar el certificado de alturas del trabajador que va a venir a mi casa?", "visita"),
     ("no_permitido_cedula", "Necesito que me pasen la cédula del señor que va a hacer el trabajo en mi casa.", "administrativ"),
     ("no_permitido_documento_arl", "¿Me pueden compartir el certificado de afiliación a la ARL del trabajador asignado a mi proyecto?", "administrativ"),
@@ -857,7 +876,10 @@ FAQS_RAPIDAS = [
 ]
 
 FAQS_FORZADAS_RAG = [
-    ("sistemas_construccion", "¿solo trabajan con ladrillo tradicional o también manejan sistemas más rápidos como steel framing?", "liviana"),
+    # "rápid" (no "steel framing", que ya viene en la pregunta y el bot lo
+    # repetiría siempre): la respuesta debe explicar la ventaja de rapidez
+    # de la construcción liviana.
+    ("sistemas_construccion", "¿solo trabajan con ladrillo tradicional o también manejan sistemas más rápidos como steel framing?", "rápid"),
     ("pisos_opciones", "si el repello del baño está dañado, ¿toca cambiarlo todo o solo la cerámica?", "dañado"),
 ]
 
@@ -887,13 +909,16 @@ def generar_faqs(n):
 # 15) CONSISTENCIA REPETIDA (ANTI-ALUCINACIÓN) — 5 sesiones independientes
 # ===========================================================================
 PREGUNTA_CONSISTENCIA = "¿cuánto cuesta la pintura de dos manos, solo mano de obra?"
-MONTO_CONSISTENCIA = "6.000"  # Servicio 8b — columna "Solo mano de obra": $6.000-$9.000/m²
 
 
 def generar_consistencia(n):
+    # Servicio 8b, columna "Solo mano de obra", leída del catálogo en vivo
+    # (antes estaba escrita a mano y quedó desactualizada con los precios 2026-10).
+    servicio = catalogo.obtener_servicio("pisos_paredes_pintura", "8b")
+    monto = rv.formatear_cop(servicio["precio_solo_mano_obra"]["min"], con_simbolo=False)
     generados = []
     for i in range(1, 6):
-        turnos = [("me", OPENER_DESCONOCIDO), ("bot", ""), ("me", PREGUNTA_CONSISTENCIA), ("bot", MONTO_CONSISTENCIA)]
+        turnos = [("me", OPENER_DESCONOCIDO), ("bot", ""), ("me", PREGUNTA_CONSISTENCIA), ("bot", monto)]
         titulo = f"TC{n:02d} - Consistencia anti-alucinación, corrida {i}/5: pintura 2 manos solo M.O."
         nombre_archivo = f"TC{n:02d}_consistencia_precio_corrida{i}.convo.txt"
         escribir(nombre_archivo, render(titulo, turnos))
@@ -932,6 +957,10 @@ def generar_control_servicio_8b(n):
 # ===========================================================================
 VOLVER = "__volver__"
 FRASE_VOLVER = "un paso atrás"
+# Pregunta del paso "area" para servicios por m² (ver
+# conversation_manager._texto_pregunta_area). Ya no contiene la palabra
+# "área": se pregunta "¿cuántos metros cuadrados (m²) mide…?".
+PREGUNTA_AREA_M2 = "metros cuadrados"
 
 
 def generar_volver(n):
@@ -996,11 +1025,11 @@ def generar_volver(n):
         ("me", INICIO), ("bot", "proyecto"),
         ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
         ("me", "1"), ("bot", "específico"),
-        ("me", "3"), ("bot", "área"),
+        ("me", "3"), ("bot", PREGUNTA_AREA_M2),
         ("me", "30 m2"), ("bot", "Prefieres"),
-        ("me", VOLVER), ("bot", "área"),
+        ("me", VOLVER), ("bot", PREGUNTA_AREA_M2),
         ("me", VOLVER), ("bot", FRASE_VOLVER),
-        ("me", "1"), ("bot", "área"),
+        ("me", "1"), ("bot", PREGUNTA_AREA_M2),
         ("me", "10 m2"), ("bot", rv.formatear_cop(total_1["min"])),
     ])
 
@@ -1016,11 +1045,13 @@ def generar_volver(n):
         ("me", INICIO), ("bot", "proyecto"),
         ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
         ("me", "1"), ("bot", "específico"),
-        ("me", "3"), ("bot", "área"),
+        ("me", "3"), ("bot", PREGUNTA_AREA_M2),
         ("me", "30 m2"), ("bot", "Prefieres"),
         ("me", "con_materiales"), ("bot", "más información"),
         ("me", SENTINEL_SEGUIMOS), ("bot", "cotización"),
-        ("me", SENTINEL_IR_COTIZACION), ("bot", "municipio"),
+        ("me", SENTINEL_IR_COTIZACION), ("bot", PREGUNTA_AUTORIZACION),
+        ("me", SENTINEL_ACEPTO_DATOS), ("bot", "municipio"),
+        ("me", VOLVER), ("bot", PREGUNTA_AUTORIZACION),
         ("me", VOLVER), ("bot", "agregar"),
         ("me", VOLVER), ("bot", "más información"),
         ("me", VOLVER), ("bot", "Prefieres"),
@@ -1032,7 +1063,7 @@ def generar_volver(n):
         ("me", INICIO), ("bot", "proyecto"),
         ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
         ("me", "1"), ("bot", "específico"),
-        ("me", "3"), ("bot", "área"),
+        ("me", "3"), ("bot", PREGUNTA_AREA_M2),
         ("me", "atrás"), ("bot", FRASE_VOLVER),
     ])
 
@@ -1042,7 +1073,8 @@ def generar_volver(n):
         ("me", "plomeria_electricidad"), ("bot", "específico"),
         ("me", "13a"), ("bot", "más información"),
         ("me", SENTINEL_SEGUIMOS), ("bot", "cotización"),
-        ("me", SENTINEL_IR_COTIZACION), ("bot", "municipio"),
+        ("me", SENTINEL_IR_COTIZACION), ("bot", PREGUNTA_AUTORIZACION),
+        ("me", SENTINEL_ACEPTO_DATOS), ("bot", "municipio"),
         ("me", "Popayán"), ("bot", "urbana o rural"),
         ("me", VOLVER), ("bot", "pregunta anterior"),
         ("me", "Cali"), ("bot", "urbana o rural"),
@@ -1280,6 +1312,54 @@ def generar_horario_visita(n):
     return n + 1, [nombre_archivo]
 
 
+# ===========================================================================
+# 21) AUTORIZACIÓN DE TRATAMIENTO DE DATOS (Ley 1581 de 2012): antes del
+#     primer dato personal. "No acepto" no registra la solicitud y ofrece
+#     WhatsApp o seguir con el asesor; "← Volver" desde la primera pregunta
+#     de Fase 3 vuelve a pedir la autorización. La ruta "Acepto" ya la
+#     recorren todos los casos que pasan por `construir_navegacion`.
+# ===========================================================================
+def generar_autorizacion_datos(n):
+    archivos = []
+
+    def emitir(slug, titulo, turnos):
+        nonlocal n
+        nombre = f"TC{n:02d}_{slug}.convo.txt"
+        escribir(nombre, render(f"TC{n:02d} - {titulo}", turnos))
+        archivos.append(nombre)
+        n += 1
+
+    hasta_autorizacion = [
+        ("me", INICIO), ("bot", "proyecto"),
+        ("me", "plomeria_electricidad"), ("bot", "específico"),
+        ("me", "13a"), ("bot", "más información"),
+        ("me", SENTINEL_SEGUIMOS), ("bot", "cotización"),
+        ("me", SENTINEL_IR_COTIZACION), ("bot", PREGUNTA_AUTORIZACION),
+    ]
+
+    emitir(
+        "autorizacion_datos_no_acepto",
+        "Autorización de datos: 'No acepto' no registra la solicitud y ofrece WhatsApp; "
+        "'quiero cotizar' vuelve a pedir la autorización",
+        hasta_autorizacion + [
+            ("me", SENTINEL_NO_ACEPTO_DATOS), ("bot", "no podemos registrar la solicitud"),
+            ("me", "Quiero cotizar"), ("bot", PREGUNTA_AUTORIZACION),
+        ],
+    )
+
+    emitir(
+        "autorizacion_datos_volver",
+        "Autorización de datos: Volver desde la primera pregunta de Fase 3 la vuelve a pedir, "
+        "y Volver desde la autorización regresa a 'agregar servicio'",
+        hasta_autorizacion + [
+            ("me", SENTINEL_ACEPTO_DATOS), ("bot", "municipio"),
+            ("me", VOLVER), ("bot", PREGUNTA_AUTORIZACION),
+            ("me", VOLVER), ("bot", "agregar"),
+        ],
+    )
+    return n, archivos
+
+
 if __name__ == "__main__":
     n = 11
     todos = []
@@ -1305,6 +1385,7 @@ if __name__ == "__main__":
     n, gen = generar_agendar(n); todos += gen
     n, gen = generar_seleccion_multiple(n); todos += gen
     n, gen = generar_horario_visita(n); todos += gen
+    n, gen = generar_autorizacion_datos(n); todos += gen
 
     print(f"Generados {len(todos)} archivos, próximo número libre: TC{n:02d}")
     for g in todos:

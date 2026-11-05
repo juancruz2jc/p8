@@ -1,0 +1,43 @@
+TC110 - Autorización de datos: 'No acepto' no registra la solicitud y ofrece WhatsApp; 'quiero cotizar' vuelve a pedir la autorización
+
+#me
+Quiero solicitar una cotización para un proyecto
+
+#bot
+proyecto
+
+#me
+plomeria_electricidad
+
+#bot
+específico
+
+#me
+13a
+
+#bot
+más información
+
+#me
+__seguimos__
+
+#bot
+cotización
+
+#me
+__ir_cotizacion__
+
+#bot
+Ley 1581
+
+#me
+__no_acepto_datos__
+
+#bot
+no podemos registrar la solicitud
+
+#me
+Quiero cotizar
+
+#bot
+Ley 1581

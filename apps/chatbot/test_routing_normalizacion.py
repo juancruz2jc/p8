@@ -26,7 +26,7 @@ import pytest
 from apps.chatbot.agenda_falsa import PRIMERA_FRANJA, AgendaFalsa
 from apps.chatbot.engine import router as chatbot_router
 from apps.chatbot.engine.rules.conversation_manager import (
-    SENTINEL_IR_COTIZACION, SENTINEL_MAS_INFO, SENTINEL_SEGUIMOS,
+    SENTINEL_ACEPTO_DATOS, SENTINEL_IR_COTIZACION, SENTINEL_MAS_INFO, SENTINEL_SEGUIMOS,
 )
 from apps.chatbot.engine.adapter import MENSAJE_NO_DISPONIBLE
 from apps.chatbot.engine.respuesta_rag import GANCHOS_CATEGORIA, GANCHOS_GENERALES, OBJETO_CATEGORIA
@@ -166,6 +166,7 @@ class TestRouterHandleMessage:
             # tras resolver el servicio, para llegar a Fase 3 con uno solo.
             SENTINEL_SEGUIMOS,
             SENTINEL_IR_COTIZACION,
+            SENTINEL_ACEPTO_DATOS,  # autorización de datos (Ley 1581)
             "Popayán",  # ubicacion_municipio
             "urbana",  # ubicacion_zona
             "Carrera 9 # 4-35, barrio Valencia",  # direccion

@@ -14,7 +14,7 @@ from apps.chatbot.engine.rules import regex_validators as rv
 from apps.chatbot.engine.rules import servicios_catalogo as catalogo
 from apps.chatbot.engine.rules.nlp_engine import clasificar_intencion
 from apps.chatbot.engine.rules.conversation_manager import (
-    CAMPOS_CONTACTO, PREFIJO_AREA_EJEMPLO, SENTINEL_IR_COTIZACION, SENTINEL_SEGUIMOS,
+    CAMPOS_CONTACTO, PREFIJO_AREA_EJEMPLO, SENTINEL_ACEPTO_DATOS, SENTINEL_IR_COTIZACION, SENTINEL_SEGUIMOS,
     ConversationManager, SesionChat,
 )
 
@@ -29,9 +29,11 @@ def _ir_a_cotizacion(cm: ConversationManager, sesion: SesionChat) -> dict:
     información o seguimos?" y luego "¿agregar otro servicio o ir a la
     cotización?". Este helper avanza esas dos preguntas con la ruta más
     corta (Seguimos -> Ir a la cotización), para los tests que solo les
-    interesa un único servicio y llegar a Fase 3 como antes."""
+    interesa un único servicio y llegar a Fase 3 como antes. Acepta la
+    autorización de datos (Ley 1581), que va justo antes de Fase 3."""
     cm.procesar_mensaje(sesion, SENTINEL_SEGUIMOS)
-    return cm.procesar_mensaje(sesion, SENTINEL_IR_COTIZACION)
+    cm.procesar_mensaje(sesion, SENTINEL_IR_COTIZACION)
+    return cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)
 
 
 class TestRegexValidators(unittest.TestCase):
@@ -296,7 +298,7 @@ class TestArbolServicios(unittest.TestCase):
 
         r = cm.procesar_mensaje(sesion, "13a")
         self.assertEqual(r["estado"], "arbol")
-        self.assertIn("150.000", r["respuesta"])  # precio_solo_mano_obra de 13a
+        self.assertIn("60.000", r["respuesta"])  # precio_solo_mano_obra de 13a
         self.assertIn("más información", r["respuesta"].lower())
 
         r = _ir_a_cotizacion(cm, sesion)
@@ -425,9 +427,12 @@ class TestArbolServicios(unittest.TestCase):
         self.assertIn("visita técnica", r["respuesta"])
         self.assertNotIn("$", r["respuesta"])
 
-        r = _ir_a_cotizacion(cm, sesion)
-        self.assertEqual(r["estado"], "contacto")
+        # El resumen se muestra en el paso de autorización de datos.
+        cm.procesar_mensaje(sesion, SENTINEL_SEGUIMOS)
+        r = cm.procesar_mensaje(sesion, SENTINEL_IR_COTIZACION)
         self.assertIn("se cotiza en la visita técnica", r["respuesta"])
+        r = cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)
+        self.assertEqual(r["estado"], "contacto")
 
     def test_incluido_sin_costo_no_se_confunde_con_sin_dato(self):
         cm = ConversationManager()
@@ -516,7 +521,7 @@ class TestArbolServicios(unittest.TestCase):
         # equipo vía la ficha), independientemente de cuál elija el cliente.
         resultado = sesion.arbol_resultado
         self.assertEqual(resultado["area_o_longitud"], 30.0)
-        self.assertEqual(resultado["precio_total_solo_mano_obra"], {"min": 1350000, "max": 1800000})
+        self.assertEqual(resultado["precio_total_solo_mano_obra"], {"min": 1050000, "max": 1050000})
         self.assertEqual(resultado["precio_total_con_materiales"], {"min": 2400000, "max": 3300000})
 
     def test_preferencia_precio_solo_mano_obra_muestra_solo_ese_total(self):
@@ -533,9 +538,8 @@ class TestArbolServicios(unittest.TestCase):
 
         r = cm.procesar_mensaje(sesion, "solo_mano_obra")
         self.assertEqual(r["estado"], "arbol")
-        # 45.000 x 30 = 1.350.000 | 60.000 x 30 = 1.800.000
-        self.assertIn("1.350.000", r["respuesta"])
-        self.assertIn("1.800.000", r["respuesta"])
+        # 35.000 x 30 = 1.050.000 (tarifa de un solo valor)
+        self.assertIn("1.050.000", r["respuesta"])
         self.assertNotIn("2.400.000", r["respuesta"])
         self.assertNotIn("3.300.000", r["respuesta"])
 
@@ -553,8 +557,7 @@ class TestArbolServicios(unittest.TestCase):
         # 80.000 x 30 = 2.400.000 | 110.000 x 30 = 3.300.000
         self.assertIn("2.400.000", r["respuesta"])
         self.assertIn("3.300.000", r["respuesta"])
-        self.assertNotIn("1.350.000", r["respuesta"])
-        self.assertNotIn("1.800.000", r["respuesta"])
+        self.assertNotIn("1.050.000", r["respuesta"])
 
     def test_preferencia_precio_opcion_invalida_repregunta(self):
         cm = ConversationManager()
@@ -580,7 +583,7 @@ class TestArbolServicios(unittest.TestCase):
         r = cm.procesar_mensaje(sesion, "13a")
         self.assertEqual(r["estado"], "arbol")
         self.assertNotEqual(sesion.arbol_paso, "preferencia_precio")
-        self.assertIn("150.000", r["respuesta"])
+        self.assertIn("60.000", r["respuesta"])
 
     def test_aviso_solo_mano_obra_aparece_en_servicios_confirmados(self):
         # Addendum: los 9 servicios confirmados contra arbol_servicios.json
@@ -675,8 +678,7 @@ class TestArbolServicios(unittest.TestCase):
 
         r = cm.procesar_mensaje(sesion, "solo_mano_obra")
         self.assertEqual(r["estado"], "arbol")
-        # 18.000 x 20 = 360.000 | 28.000 x 20 = 560.000
-        self.assertIn("360.000", r["respuesta"])
+        # 28.000 x 20 = 560.000 (tarifa de un solo valor)
         self.assertIn("560.000", r["respuesta"])
         # 35.000 x 20 = 700.000 | 55.000 x 20 = 1.100.000 -> NO se muestran,
         # el cliente eligió solo mano de obra.
@@ -792,7 +794,7 @@ class TestSeleccionMultipleServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "quiero cotizar")
 
         # Servicio A: "1" (pisos_paredes_pintura, grupo "1", m²), solo mano
-        # de obra 8.000-15.000/m², área 10 -> total 80.000-150.000.
+        # de obra 20.000/m², área 10 -> total 200.000.
         cm.procesar_mensaje(sesion, "pisos_paredes_pintura")
         cm.procesar_mensaje(sesion, "1")
         cm.procesar_mensaje(sesion, "1")
@@ -813,7 +815,7 @@ class TestSeleccionMultipleServicios(unittest.TestCase):
         self.assertEqual(len(sesion.servicios_acumulados), 1)  # sigue acumulado
 
         # Servicio B: "13a" (plomeria_electricidad), sin grupo, por unidad,
-        # solo mano de obra 150.000-250.000 (ya es el total, sin área).
+        # solo mano de obra 60.000 (ya es el total, sin área).
         cm.procesar_mensaje(sesion, "plomeria_electricidad")
         r = cm.procesar_mensaje(sesion, "13a")
         self.assertEqual(sesion.arbol_paso, "mas_info")
@@ -836,21 +838,22 @@ class TestSeleccionMultipleServicios(unittest.TestCase):
 
         cm.procesar_mensaje(sesion, "__seguimos__")
         r = cm.procesar_mensaje(sesion, "__ir_cotizacion__")
-        self.assertEqual(r["estado"], "contacto")
+        # El resumen va en el paso de autorización de datos (antes de Fase 3).
+        self.assertEqual(sesion.arbol_paso, "autorizacion_datos")
 
         respuesta = r["respuesta"]
         self.assertIn("Resumen de tu solicitud", respuesta)
         self.assertIn("Levantamiento de cerámica", respuesta)
-        self.assertIn("80.000", respuesta)
-        self.assertIn("150.000", respuesta)
+        self.assertIn("200.000", respuesta)
         self.assertIn("Instalación de sanitario", respuesta)
-        self.assertIn("250.000", respuesta)
+        self.assertIn("60.000", respuesta)
         self.assertIn("Closets y muebles a medida", respuesta)
         self.assertIn("1.000.000", respuesta)
         self.assertIn("1.900.000", respuesta)
-        # Total: (80.000+150.000+1.000.000) - (150.000+250.000+1.900.000)
-        self.assertIn("1.230.000", respuesta)
-        self.assertIn("2.300.000", respuesta)
+        # Total: (200.000+60.000+1.000.000) - (200.000+60.000+1.900.000)
+        self.assertIn("1.260.000", respuesta)
+        self.assertIn("2.160.000", respuesta)
+        self.assertEqual(cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)["estado"], "contacto")
 
         pasos = ["Popayán", "urbana", DIRECCION, "50 m2", "2 meses", "no",
                  "Marcela Ríos", "3111234567", "marcela@correo.com"]
@@ -868,8 +871,8 @@ class TestSeleccionMultipleServicios(unittest.TestCase):
         # precio_total_solo_mano_obra suma la mano de obra de LOS 3
         # servicios, sin importar la preferencia elegida para "27" (ese
         # campo siempre guarda ambos totales por separado, uso interno):
-        # A 80.000-150.000 + B 150.000-250.000 + C(mo) 240.000-400.000.
-        self.assertEqual(ficha["precio_total_solo_mano_obra"], {"min": 470000, "max": 800000})
+        # A 200.000 + B 60.000 + C(mo) 240.000-400.000.
+        self.assertEqual(ficha["precio_total_solo_mano_obra"], {"min": 500000, "max": 660000})
         # precio_total_con_materiales: solo "27" tiene ese campo -> 1.000.000-1.900.000.
         self.assertEqual(ficha["precio_total_con_materiales"], {"min": 1000000, "max": 1900000})
         self.assertFalse(ficha["cotizacion_tras_visita"])
@@ -898,14 +901,14 @@ class TestSeleccionMultipleServicios(unittest.TestCase):
 
         respuesta = r["respuesta"]
         self.assertIn("Instalación de sanitario", respuesta)
-        self.assertIn("150.000", respuesta)
+        self.assertIn("60.000", respuesta)
         self.assertIn("Construcción mixta", respuesta)
         self.assertIn("se cotiza en la visita técnica", respuesta)
         # Aclaración UNA sola vez, al pie del resumen (no por línea).
         self.assertEqual(respuesta.count("se cotizan directamente en"), 1)
         # El total solo suma el servicio CON precio.
-        self.assertIn("150.000", respuesta)
-        self.assertIn("250.000", respuesta)
+        self.assertIn("Total estimado: $60.000", respuesta)
+        cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)
 
         pasos = ["Popayán", "urbana", DIRECCION, "80 m2", "2 meses", "no", "Martes en la tarde",
                  "Juan Diaz", "3007654321", "juan@correo.com"]
@@ -914,7 +917,7 @@ class TestSeleccionMultipleServicios(unittest.TestCase):
             resultado = cm.procesar_mensaje(sesion, paso)
         ficha = resultado["ficha_proyecto"]
         self.assertTrue(ficha["cotizacion_tras_visita"])  # al menos uno sin precio
-        self.assertEqual(ficha["precio_total_solo_mano_obra"], {"min": 150000, "max": 250000})
+        self.assertEqual(ficha["precio_total_solo_mano_obra"], {"min": 60000, "max": 60000})
 
     def test_mas_informacion_es_senal_para_el_router_y_no_altera_el_estado(self):
         # A nivel de conversation_manager (sin RAG real): pedir "más

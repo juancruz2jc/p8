@@ -9,6 +9,12 @@ una lista estructurada de servicios (id, nombre, descripcion, unidad_cobro,
 precios, roles, observaciones) más una asignación a categorías de menú
 (Fase 1 del arbol de decision del chatbot).
 
+Los PRECIOS de todos los servicios (remodelación y construcción) se toman de
+04_Precios_Remodelacion_y_Construccion_P8.txt, que es la lista de precios
+vigente acordada con la empresa (2026-10). Los .md solo aportan la estructura
+(ids, secciones, roles, descripciones) y, en remodelación, la unidad de cobro
+y si el servicio es un sobrecosto.
+
 Es un parser basado en regex sobre la estructura Markdown de los documentos,
 NO una transcripcion manual: toda cifra en el JSON de salida proviene de un
 match de regex sobre el texto fuente, nunca de interpretacion del modelo.
@@ -66,11 +72,14 @@ ITALIC_LINE_RE = re.compile(r"^\*(?!\*)([^*]+)\*$")
 NOTA_LINE_RE = re.compile(r"^\*\*Nota(?:\s+para\s+el\s+chatbot)?\s*:\*\*\s*(.+)$")
 
 # --- Regex para 04_Precios_Remodelacion_y_Construccion_P8.txt (texto plano,
-# sin markdown) ---
-CONSTRUCCION_PRECIOS_MARKER_RE = re.compile(r"^PRECIOS DE CONSTRUCCI[ÓO]N\b", re.IGNORECASE)
-SERVICIO_HEADER_TXT_RE = re.compile(r"^Servicio\s+(\d+[a-z]?):\s*(.+)$")
+# sin markdown). Cada servicio abre con "REMODELACIÓN — SERVICIO 6a. Título"
+# o "CONSTRUCCIÓN — SERVICIO 4. Título" y sigue con líneas "- Etiqueta: valor".
+SERVICIO_HEADER_TXT_RE = re.compile(r"^(REMODELACI[ÓO]N|CONSTRUCCI[ÓO]N)\s+—\s+SERVICIO\s+(\d+[a-z]?)\.\s+(.+)$")
 SIN_COSTO_RE = re.compile(r"sin costo adicional", re.IGNORECASE)
 NA_RE = re.compile(r"^N/?A\b", re.IGNORECASE)
+# Precio de un solo valor ("$70.000"): el documento vigente da la tarifa de
+# solo mano de obra como cifra única. Se guarda como {"min": v, "max": v}.
+VALOR_UNICO_RE = re.compile(r"^\+?\$\s*([\d.]+)")
 
 
 def money(match: "re.Match[str]") -> dict:
@@ -122,6 +131,15 @@ SERVICE_ID_CATEGORY_OVERRIDE = {
 
 # Todo lo del documento de construcción es obra gris -> una sola categoria.
 CONSTRUCCION_CATEGORY = "construccion_nueva"
+
+# Unidades de cobro que NO se toman del 04_Precios aunque el documento traiga
+# otra, por (parte, id). Construcción 15 dice "ml" en el 04 (2026-10), pero su
+# precio con materiales ($1.500.000 – $3.500.000) es claramente por paquete:
+# con "ml" el árbol pediría metros y multiplicaría ese rango por cada metro.
+# Decisión del usuario: conservar "Paquete/fijo" hasta corregir el documento.
+UNIDAD_COBRO_OVERRIDE = {
+    ("construccion", "15"): "Paquete/fijo",
+}
 
 
 @dataclass
@@ -327,36 +345,35 @@ def parse_price(block_text: str) -> tuple[dict, list[str]]:
     return result, advertencias
 
 
-def split_precios_04_construccion(text: str) -> dict[str, dict]:
-    """Extrae los bloques de servicio de la sección 'PRECIOS DE CONSTRUCCIÓN
-    (OBRA GRIS)' de 04_Precios_Remodelacion_y_Construccion_P8.txt (texto
-    plano, formato "Servicio N: Título" + líneas "- Etiqueta: valor").
-
-    Se ignora deliberadamente la sección 'PRECIOS DE REMODELACIÓN' del mismo
-    archivo: esos precios ya se extrajeron con más detalle (roles,
-    observaciones, sobrecostos) del documento Markdown actualizado, que es
-    la fuente de verdad vigente para remodelación.
-    """
+def split_precios_04(text: str) -> dict[str, dict[str, dict]]:
+    """Extrae los bloques de servicio de 04_Precios_Remodelacion_y_Construccion_P8.txt,
+    separados por parte: {"remodelacion": {id: bloque}, "construccion": {id: bloque}}.
+    Los ids se repiten entre partes (hay un Servicio 1 en cada una), por eso
+    no se pueden mezclar en un solo diccionario."""
     lines = text.split("\n")
-    marker_idx = next((i for i, l in enumerate(lines) if CONSTRUCCION_PRECIOS_MARKER_RE.match(l.strip())), None)
-    if marker_idx is None:
-        raise ValueError(
-            f"No se encontró la sección 'PRECIOS DE CONSTRUCCIÓN' en {PRECIOS_04_FILE}."
-        )
-    section_lines = lines[marker_idx:]
 
-    headers = []  # (line_no, id, title)
-    for i, line in enumerate(section_lines):
+    headers = []  # (line_no, parte, id, title)
+    for i, line in enumerate(lines):
         m = SERVICIO_HEADER_TXT_RE.match(line.strip())
         if m:
-            headers.append((i, m.group(1), m.group(2).strip()))
+            parte = "remodelacion" if m.group(1).upper().startswith("REMODELACI") else "construccion"
+            headers.append((i, parte, m.group(2), m.group(3).strip()))
+    if not headers:
+        raise ValueError(f"No se encontró ningún encabezado 'REMODELACIÓN/CONSTRUCCIÓN — SERVICIO N.' en {PRECIOS_04_FILE}.")
 
-    blocks: dict[str, dict] = {}
-    for idx, (line_no, sid, title) in enumerate(headers):
+    blocks: dict[str, dict[str, dict]] = {"remodelacion": {}, "construccion": {}}
+    for idx, (line_no, parte, sid, title) in enumerate(headers):
         start = line_no + 1
-        end = headers[idx + 1][0] if idx + 1 < len(headers) else len(section_lines)
-        block_text = "\n".join(section_lines[start:end])
-        blocks[sid] = {"nombre": title, "block": block_text}
+        end = headers[idx + 1][0] if idx + 1 < len(headers) else len(lines)
+        # El bloque termina en la primera línea en blanco seguida de un
+        # separador de sección (=== / ###) para no arrastrar el título
+        # de la sección siguiente.
+        block_lines = []
+        for l in lines[start:end]:
+            if re.match(r"^([=#])\1{19,}$", l.strip()):
+                break
+            block_lines.append(l)
+        blocks[parte][sid] = {"nombre": title, "block": "\n".join(block_lines)}
     return blocks
 
 
@@ -372,6 +389,10 @@ def _parse_precio_04_valor(line: str) -> tuple[str, object]:
     rng = RANGE_RE.search(valor)
     if rng:
         return "valor", money(rng)
+    unico = VALOR_UNICO_RE.match(valor)
+    if unico:
+        v = int(unico.group(1).replace(".", ""))
+        return "valor", {"min": v, "max": v}
     return "desconocido", valor
 
 
@@ -459,57 +480,71 @@ def build_servicio(raw_block: dict) -> Servicio:
     )
 
 
-def cruzar_precios_construccion(servicios: list[Servicio], precios_04_text: str) -> dict:
-    """Cruza, por número de servicio (1-20), los precios de la sección
-    'PRECIOS DE CONSTRUCCIÓN (OBRA GRIS)' de 04_Precios...txt contra los
-    servicios ya extraídos de Servicios_Construccion_P8_ACTUALIZADO.md.
-    Devuelve un diccionario con estadísticas del cruce para el reporte final.
+def cruzar_precios_04(servicios: list[Servicio], precios_04_text: str) -> dict:
+    """Reemplaza los precios de cada servicio por los de 04_Precios...txt,
+    cruzando por parte (remodelación/construcción) y número de servicio.
+    En construcción también se toma la unidad de cobro del 04; en
+    remodelación se conserva la del .md, que es la que usa el árbol para
+    decidir si pide área (prefijos "m²"/"ml").
+    Devuelve, por parte, estadísticas del cruce para el reporte final.
     """
-    bloques_04 = split_precios_04_construccion(precios_04_text)
+    bloques_04 = split_precios_04(precios_04_text)
+    partes = [
+        ("remodelacion", REMODELACION_FILE, "REMODELACIÓN"),
+        ("construccion", CONSTRUCCION_FILE, "CONSTRUCCIÓN"),
+    ]
 
-    construccion_servicios = [s for s in servicios if s.documento_fuente == CONSTRUCCION_FILE]
-    ids_md = {s.id for s in construccion_servicios}
-    ids_04 = set(bloques_04.keys())
+    stats = {}
+    for parte, archivo_md, etiqueta in partes:
+        servicios_parte = [s for s in servicios if s.documento_fuente == archivo_md]
+        bloques = bloques_04[parte]
+        ids_md = {s.id for s in servicios_parte}
+        ids_04 = set(bloques.keys())
 
-    solo_en_md = sorted(ids_md - ids_04, key=lambda x: (len(x), x))
-    solo_en_04 = sorted(ids_04 - ids_md, key=lambda x: (len(x), x))
+        con_precio_real: list[str] = []
+        sin_precio: list[str] = []
+        incluidos_sin_costo: list[str] = []
 
-    con_precio_real: list[str] = []
-    sin_precio: list[str] = []
-    incluidos_sin_costo: list[str] = []
+        for s in servicios_parte:
+            bloque = bloques.get(s.id)
+            if bloque is None:
+                s.advertencias.append(
+                    f"Sin contraparte en {PRECIOS_04_FILE} (parte {etiqueta}) para este id; "
+                    "se conservan los precios del .md."
+                )
+                sin_precio.append(s.id)
+                continue
 
-    for s in construccion_servicios:
-        bloque = bloques_04.get(s.id)
-        if bloque is None:
-            s.advertencias.append(
-                f"Sin contraparte en {PRECIOS_04_FILE} (sección construcción) para este id; "
-                "no se realizó cruce de precio."
-            )
-            sin_precio.append(s.id)
-            continue
+            precio, advertencias_precio = parse_precio_04_block(bloque["block"])
+            if (parte, s.id) in UNIDAD_COBRO_OVERRIDE:
+                s.unidad_cobro = UNIDAD_COBRO_OVERRIDE[(parte, s.id)]
+                s.advertencias.append(
+                    f"Unidad de cobro fijada a '{s.unidad_cobro}' por UNIDAD_COBRO_OVERRIDE "
+                    f"(el 04_Precios dice '{precio['unidad_cobro']}')."
+                )
+            elif parte == "construccion":
+                s.unidad_cobro = precio["unidad_cobro"] or s.unidad_cobro
+            s.precio_solo_mano_obra = precio["precio_solo_mano_obra"]
+            s.precio_con_materiales = precio["precio_con_materiales"]
+            s.incluido_sin_costo = precio["incluido_sin_costo"]
+            s.advertencias.extend(advertencias_precio)
+            s.advertencias.append(f"Precio cruzado desde {PRECIOS_04_FILE} (parte {etiqueta}).")
 
-        precio, advertencias_precio = parse_precio_04_block(bloque["block"])
-        s.unidad_cobro = precio["unidad_cobro"] or s.unidad_cobro
-        s.precio_solo_mano_obra = precio["precio_solo_mano_obra"]
-        s.precio_con_materiales = precio["precio_con_materiales"]
-        s.incluido_sin_costo = precio["incluido_sin_costo"]
-        s.advertencias.extend(advertencias_precio)
-        s.advertencias.append(f"Precio cruzado desde {PRECIOS_04_FILE} (sección PRECIOS DE CONSTRUCCIÓN).")
+            if s.incluido_sin_costo:
+                incluidos_sin_costo.append(s.id)
+            elif s.precio_solo_mano_obra is not None or s.precio_con_materiales is not None:
+                con_precio_real.append(s.id)
+            else:
+                sin_precio.append(s.id)
 
-        if s.incluido_sin_costo:
-            incluidos_sin_costo.append(s.id)
-        elif s.precio_solo_mano_obra is not None or s.precio_con_materiales is not None:
-            con_precio_real.append(s.id)
-        else:
-            sin_precio.append(s.id)
-
-    return {
-        "solo_en_md": solo_en_md,
-        "solo_en_04": solo_en_04,
-        "con_precio_real": con_precio_real,
-        "incluidos_sin_costo": incluidos_sin_costo,
-        "sin_precio": sin_precio,
-    }
+        stats[parte] = {
+            "solo_en_md": sorted(ids_md - ids_04, key=lambda x: (len(x), x)),
+            "solo_en_04": sorted(ids_04 - ids_md, key=lambda x: (len(x), x)),
+            "con_precio_real": con_precio_real,
+            "incluidos_sin_costo": incluidos_sin_costo,
+            "sin_precio": sin_precio,
+        }
+    return stats
 
 
 def main():
@@ -522,7 +557,7 @@ def main():
 
     servicios = [build_servicio(b) for b in remod_blocks + constr_blocks]
 
-    cruce_stats = cruzar_precios_construccion(servicios, precios_04_text)
+    cruce_stats = cruzar_precios_04(servicios, precios_04_text)
 
     categorias_out = {}
     for cat in CATEGORY_DEFS:
@@ -555,16 +590,17 @@ def main():
     print(f"Total servicios extraídos: {len(servicios)}")
     print(f"Escrito en: {OUTPUT_PATH}")
 
-    print("\n--- Cruce de precios de construcción (04_Precios...txt) ---")
-    print(f"Servicios de construcción con precio real cruzado: {len(cruce_stats['con_precio_real'])} -> {cruce_stats['con_precio_real']}")
-    print(f"Servicios de construcción 'incluido sin costo': {len(cruce_stats['incluidos_sin_costo'])} -> {cruce_stats['incluidos_sin_costo']}")
-    print(f"Servicios de construcción SIN precio tras el cruce: {len(cruce_stats['sin_precio'])} -> {cruce_stats['sin_precio']}")
-    if cruce_stats["solo_en_md"]:
-        print(f"IDs solo en {CONSTRUCCION_FILE} (sin contraparte en 04_Precios): {cruce_stats['solo_en_md']}")
-    if cruce_stats["solo_en_04"]:
-        print(f"IDs solo en {PRECIOS_04_FILE} (sin contraparte en el .md): {cruce_stats['solo_en_04']}")
-    if not cruce_stats["solo_en_md"] and not cruce_stats["solo_en_04"]:
-        print("Cruce 1 a 1 limpio: los 20 ids coinciden exactamente entre ambos documentos.")
+    for parte, st in cruce_stats.items():
+        print(f"\n--- Cruce de precios de {parte} ({PRECIOS_04_FILE}) ---")
+        print(f"Con precio real cruzado: {len(st['con_precio_real'])} -> {st['con_precio_real']}")
+        print(f"'Incluido sin costo': {len(st['incluidos_sin_costo'])} -> {st['incluidos_sin_costo']}")
+        print(f"SIN precio tras el cruce: {len(st['sin_precio'])} -> {st['sin_precio']}")
+        if st["solo_en_md"]:
+            print(f"IDs solo en el .md (sin contraparte en 04_Precios): {st['solo_en_md']}")
+        if st["solo_en_04"]:
+            print(f"IDs solo en {PRECIOS_04_FILE} (sin contraparte en el .md): {st['solo_en_04']}")
+        if not st["solo_en_md"] and not st["solo_en_04"]:
+            print("Cruce 1 a 1 limpio: los ids coinciden exactamente entre ambos documentos.")
 
     sin_precio = [
         s.id for s in servicios

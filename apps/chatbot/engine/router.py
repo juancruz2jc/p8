@@ -29,6 +29,7 @@ import re
 from typing import Optional
 
 from django.conf import settings
+from django.urls import reverse_lazy
 
 from apps.agenda.disponibilidad import AgendaChatbot
 
@@ -43,9 +44,15 @@ from .rules.nlp_engine import clasificar_intencion, normalizar
 
 logger = logging.getLogger(__name__)
 
-# La agenda real del panel (franjas de lunes libres) se inyecta aquí: el
-# motor de reglas no depende de Django (ver ConversationManager.__init__).
-_manager = ConversationManager(agenda=AgendaChatbot())
+# La agenda real del panel (franjas de lunes libres) y los enlaces del paso
+# de autorización de datos se inyectan aquí: el motor de reglas no depende
+# de Django (ver ConversationManager.__init__). `reverse_lazy` porque este
+# módulo se importa mientras se cargan las URLs.
+_manager = ConversationManager(
+    agenda=AgendaChatbot(),
+    url_politica=reverse_lazy("privacy_policy"),
+    url_whatsapp=f"https://wa.me/{settings.WHATSAPP_NUMBER.replace('+', '').replace(' ', '')}",
+)
 
 # Literal sin tilde: se evalúa contra `normalizar(message)`, igual que las
 # demás intenciones de control en nlp_engine.py (ver ese módulo para el

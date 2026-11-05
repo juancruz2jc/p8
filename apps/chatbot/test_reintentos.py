@@ -27,6 +27,7 @@ lógica pura de Python (igual que tests.py y test_routing_normalizacion.py).
 from apps.chatbot.engine.rules.conversation_manager import (
     MAX_REINTENTOS,
     CAMPOS_CONTACTO,
+    SENTINEL_ACEPTO_DATOS,
     SENTINEL_IR_COTIZACION,
     SENTINEL_SEGUIMOS,
     ConversationManager,
@@ -61,6 +62,7 @@ class TestReintentosContacto:
         # corta (Seguimos -> Ir a la cotización) para llegar a Fase 3.
         cm.procesar_mensaje(sesion, SENTINEL_SEGUIMOS)
         cm.procesar_mensaje(sesion, SENTINEL_IR_COTIZACION)
+        cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)
         assert sesion.en_contacto is True
         assert sesion.indice_contacto == _i("ubicacion_municipio") == 0
 

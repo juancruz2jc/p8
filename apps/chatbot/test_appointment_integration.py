@@ -29,7 +29,7 @@ from apps.portal.models import ProjectInquiry
 
 PASOS_HASTA_HORARIO = [
     'quiero cotizar', 'plomeria_electricidad', '13a',
-    '__seguimos__', '__ir_cotizacion__',
+    '__seguimos__', '__ir_cotizacion__', '__acepto_datos__',
     'Popayán', 'urbana', 'Carrera 9 # 4-35, barrio Valencia', '80 m2', '2 meses', 'no',
     'Ana Torres', '3109876543',
 ]

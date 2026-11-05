@@ -1,3 +1,4 @@
+import os
 import threading
 import logging
 from django.apps import AppConfig
@@ -11,6 +12,10 @@ class ChatbotConfig(AppConfig):
     verbose_name = 'Chatbot IA'
 
     def ready(self):
+        # ready() corre también en cada comando de gestión: los scripts de
+        # operación/respaldo lo apagan para no cargar el modelo sin necesidad.
+        if os.getenv('CHATBOT_PRECARGAR', '1') == '0':
+            return
         # Pre-warm the RAG pipeline in a background thread so the first user
         # request doesn't block while loading the embedding model + ChromaDB.
         thread = threading.Thread(target=self._prewarm_chatbot, daemon=True)

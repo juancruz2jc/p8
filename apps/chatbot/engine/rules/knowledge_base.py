@@ -201,7 +201,7 @@ FAQ_BASE = [
         "palabras_clave": ["experiencia", "proyectos anteriores", "portafolio", "han hecho antes"],
         "respuesta": (
             "Tenemos experiencia en 4 sectores: residencial (conjuntos y "
-            "condominios en Popayán como La Estación, Torres de Milano, Venecia, "
+            "condominios en Popayán como La Estación, Torres de Milano, Venezia, "
             "Monte Sol y Monte Mayor), educativo (SENA Popayán y Santander de "
             "Quilichao, Universidad Autónoma), militar/seguridad (Batallón "
             "Popayán, Batallón Girardot en Medellín, Cárcel de Mujeres e INPEC en "

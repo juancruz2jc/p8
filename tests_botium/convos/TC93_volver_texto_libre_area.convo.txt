@@ -22,7 +22,7 @@ específico
 3
 
 #bot
-área
+metros cuadrados
 
 #me
 atrás
