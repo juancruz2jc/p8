@@ -67,7 +67,7 @@
 
           <div class="overlay">
             <span class="text-white text-xs font-700 px-3 py-1 rounded-full"
-                  style="background: {{ project.get_category_color }}DD;">
+                  style="background: {{ project.get_category_badge_color|default:project.get_category_color }}{% if not project.get_category_badge_color %}DD{% endif %};">
               {{ project.get_category_display }}
             </span>
           </div>

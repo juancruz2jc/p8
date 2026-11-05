@@ -29,6 +29,7 @@ module.exports = {
         'primary-dark': '#A81800',
         'primary-light': '#FF4422',
         accent: '#F06000',
+        'accent-dark': '#C85000',  // AA con texto blanco (ver --color-accent-dark en custom.css)
         'accent-light': '#FF8833',
         silver: '#C8C8C8',
         dark: '#1A1A1A',

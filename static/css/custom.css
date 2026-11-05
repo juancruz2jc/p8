@@ -21,6 +21,9 @@
   --color-primary-dark:  #A81800;
   --color-primary-light: #FF4422;
   --color-accent:        #F06000;
+  /* Acento oscurecido (mismo tono, 83,5 %): solo detrás de texto blanco de
+     tamaño normal, donde #F06000 da 3,29:1. Con #C85000 da 4,56:1 (WCAG AA). */
+  --color-accent-dark:   #C85000;
   --color-accent-light:  #FF8833;
   --color-silver:        #C8C8C8;
   --color-dark:          #1A1A1A;
@@ -170,7 +173,9 @@ img { max-width: 100%; display: block; }
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  /* Termina en --color-accent-dark y no en --color-accent: el texto blanco
+     (14,4-16 px, normal según WCAG) llegaba sobre #ED5900 a 3,46:1. */
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent-dark));
   color: white;
   font-family: var(--font-heading);
   font-weight: 700;
@@ -376,7 +381,9 @@ img { max-width: 100%; display: block; }
    Stats bar
    ============================================================ */
 .stats-bar {
-  background: linear-gradient(135deg, var(--color-primary-dark), var(--color-primary), var(--color-accent));
+  /* Final en --color-accent-dark: las etiquetas (14 px) del último tramo
+     quedaban en 2,9:1 sobre #E95000. */
+  background: linear-gradient(135deg, var(--color-primary-dark), var(--color-primary), var(--color-accent-dark));
 }
 
 /* ============================================================
@@ -523,7 +530,8 @@ img { max-width: 100%; display: block; }
 .step-number {
   width: 3rem;
   height: 3rem;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  /* accent-dark: el número (17,6 px/800, texto normal para WCAG) quedaba en 3,6:1 */
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent-dark));
   color: white;
   border-radius: 50%;
   display: flex;
@@ -710,7 +718,8 @@ img { max-width: 100%; display: block; }
 }
 
 .chat-bubble.user {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  /* accent-dark: el texto (14,4 px) llegaba a 3,48:1 al final de la burbuja */
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent-dark));
   color: white;
   border-bottom-right-radius: 0.25rem;
   align-self: flex-end;

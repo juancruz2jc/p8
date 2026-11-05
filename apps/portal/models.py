@@ -168,6 +168,17 @@ class GalleryProject(models.Model):
         }
         return colors.get(self.category, '#6B7280')
 
+    def get_category_badge_color(self) -> str:
+        """Fondo opaco de la insignia de categoría, solo para las categorías
+        cuyo color con texto blanco no llega a 4,5:1 (WCAG AA, texto de 12 px).
+        Mismo tono que get_category_color, oscurecido lo mínimo. Cadena vacía
+        para las demás: la plantilla usa entonces el color de categoría
+        semitransparente de siempre."""
+        return {
+            'educativo': '#12873D',    # #16A34A da 3,30:1; este, 4,61:1
+            'empresarial': '#B16105',  # #D97706 da 3,19:1; este, 4,58:1
+        }.get(self.category, '')
+
     def get_image_url(self) -> str | None:
         """URL de la foto del proyecto: la subida desde el admin si existe;
         si no, la del repositorio en `static/images/projects/<slug del

@@ -5,9 +5,13 @@
 {% block meta_description %}Empresa de construcción y remodelación en Popayán, Cauca. Pisos, paredes, cielos rasos, pintura, construcción nueva e instalaciones. Visita de inspección GRATIS. Garantía 3 meses.{% endblock %}
 
 {% block preload %}
-  <!-- Imagen LCP del hero: se precarga para que no espere al CSS. Mismo
-       archivo que el <img class="hero-bg-photo"> de abajo. -->
-  <link rel="preload" as="image" href="{% static 'images/hero/hero-bg.webp' %}" type="image/webp" fetchpriority="high">
+  <!-- Imagen LCP del hero: se precarga para que no espere al CSS. Un preload
+       por cada <source> del <picture> de abajo, con el MISMO atributo media
+       (rangos excluyentes): así el navegador descarga solo la variante que
+       va a usar. Si se cambia un media aquí, cambiarlo también allá. -->
+  <link rel="preload" as="image" href="{% static 'images/hero/hero-bg-movil-778.webp' %}" type="image/webp" fetchpriority="high" media="(max-width: 479px)">
+  <link rel="preload" as="image" href="{% static 'images/hero/hero-bg-intermedio-1484.webp' %}" type="image/webp" fetchpriority="high" media="(min-width: 480px) and (max-width: 767px)">
+  <link rel="preload" as="image" href="{% static 'images/hero/hero-bg.webp' %}" type="image/webp" fetchpriority="high" media="(min-width: 768px)">
 {% endblock %}
 
 {% block content %}
@@ -22,8 +26,19 @@
 ═══════════════════════════════════════════════ -->
 <section class="hero flex items-center relative" aria-labelledby="hero-heading">
 
-  <img class="hero-bg-photo" src="{% static 'images/hero/hero-bg.webp' %}" alt=""
-       width="1920" height="1081" fetchpriority="high" loading="eager" decoding="async">
+  <!-- Dirección de arte: recortes centrados del original (1920x1081), a su
+       altura nativa, que contienen todo lo que object-fit: cover deja ver en
+       cada rango de ancho (el alto del hero depende del ancho, no del alto de
+       la pantalla). Encuadre idéntico al de la imagen completa.
+       - <= 479 px (celulares en vertical, hero de aspecto <= 0,72): 778x1081
+       - 480-767 px (celulares en horizontal, tabletas pequeñas, <= 1,37): 1484x1081
+       - >= 768 px: imagen completa -->
+  <picture>
+    <source media="(max-width: 479px)" srcset="{% static 'images/hero/hero-bg-movil-778.webp' %}" width="778" height="1081" type="image/webp">
+    <source media="(min-width: 480px) and (max-width: 767px)" srcset="{% static 'images/hero/hero-bg-intermedio-1484.webp' %}" width="1484" height="1081" type="image/webp">
+    <img class="hero-bg-photo" src="{% static 'images/hero/hero-bg.webp' %}" alt=""
+         width="1920" height="1081" fetchpriority="high" loading="eager" decoding="async">
+  </picture>
   <div class="hero-overlay" aria-hidden="true"></div>
 
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20 relative z-10 w-full">
@@ -104,25 +119,25 @@
       <div class="flex flex-col items-center gap-2">
         <i data-lucide="calendar-check" class="w-8 h-8 text-white/80"></i>
         <span class="font-heading font-900 text-3xl lg:text-4xl counter" data-target="20">20</span>
-        <span class="text-white/80 text-sm font-500">Años de Experiencia</span>
+        <span class="text-white text-sm font-500">Años de Experiencia</span>
       </div>
 
       <div class="flex flex-col items-center gap-2">
         <i data-lucide="hard-hat" class="w-8 h-8 text-white/80"></i>
         <span class="font-heading font-900 text-3xl lg:text-4xl counter" data-target="100">100</span>
-        <span class="text-white/80 text-sm font-500">Proyectos Completados</span>
+        <span class="text-white text-sm font-500">Proyectos Completados</span>
       </div>
 
       <div class="flex flex-col items-center gap-2">
         <i data-lucide="map-pin" class="w-8 h-8 text-white/80"></i>
         <span class="font-heading font-900 text-3xl lg:text-4xl">5+</span>
-        <span class="text-white/80 text-sm font-500">Ciudades Atendidas</span>
+        <span class="text-white text-sm font-500">Ciudades Atendidas</span>
       </div>
 
       <div class="flex flex-col items-center gap-2">
         <i data-lucide="shield-check" class="w-8 h-8 text-white/80"></i>
         <span class="font-heading font-900 text-3xl lg:text-4xl">3</span>
-        <span class="text-white/80 text-sm font-500">Meses de Garantía</span>
+        <span class="text-white text-sm font-500">Meses de Garantía</span>
       </div>
 
     </div>
@@ -257,7 +272,7 @@
 
           <div class="overlay">
             <span class="inline-block text-white text-xs font-700 font-heading uppercase tracking-wide px-2.5 py-1 rounded-full"
-                  style="background: {{ project.get_category_color }}CC;">
+                  style="background: {{ project.get_category_badge_color|default:project.get_category_color }}{% if not project.get_category_badge_color %}CC{% endif %};">
               {{ project.get_category_display }}
             </span>
           </div>
