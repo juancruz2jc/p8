@@ -1,0 +1,101 @@
+import os
+import sqlite3
+import tempfile
+import zipfile
+from contextlib import closing
+from io import StringIO
+from pathlib import Path
+from unittest.mock import patch
+
+from django.apps import apps
+from django.core.management import CommandError, call_command
+from django.db import connection
+from django.test import SimpleTestCase, override_settings
+
+from apps.core.respaldo import RespaldoInvalido, respaldar_sqlite
+
+
+class RespaldoTests(SimpleTestCase):
+    """Sobre una base propia en un archivo temporal, en modo WAL como la real."""
+
+    def setUp(self):
+        carpeta = tempfile.TemporaryDirectory()
+        self.addCleanup(carpeta.cleanup)
+        self.carpeta = Path(carpeta.name)
+        self.base = self.carpeta / 'origen.sqlite3'
+        self.respaldos = self.carpeta / 'respaldos'
+        self.conexion = sqlite3.connect(self.base)
+        self.addCleanup(self.conexion.close)
+        self.conexion.execute('PRAGMA journal_mode=WAL')
+        self.conexion.execute('PRAGMA wal_autocheckpoint=0')  # los datos quedan solo en -wal
+        self.conexion.execute('CREATE TABLE solicitud (nombre TEXT)')
+        self.conexion.execute("INSERT INTO solicitud VALUES ('Ana')")
+        self.conexion.commit()
+
+    def _respaldar(self, *args):
+        with patch.dict(connection.settings_dict, {'NAME': self.base}), \
+                override_settings(RESPALDOS_DIR=self.respaldos, RESPALDOS_CONSERVAR=14):
+            call_command('respaldar_bd', *args, stdout=StringIO())
+
+    def test_crea_un_sqlite_valido_con_los_datos_aunque_la_base_este_abierta(self):
+        self._respaldar()
+        archivos = list(self.respaldos.glob('db-*.sqlite3'))
+        self.assertEqual(len(archivos), 1)
+        with closing(sqlite3.connect(archivos[0])) as copia:
+            self.assertEqual(copia.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+            self.assertEqual(copia.execute('SELECT nombre FROM solicitud').fetchall(), [('Ana',)])
+        self.assertEqual(sorted(p.name for p in self.respaldos.iterdir()), [archivos[0].name])
+
+    def test_conserva_solo_los_ultimos_n(self):
+        self.respaldos.mkdir()
+        for dia in range(1, 6):
+            (self.respaldos / f'db-2026010{dia}-020000.sqlite3').touch()
+        ajeno = self.respaldos / 'notas.txt'
+        ajeno.touch()
+        self._respaldar('--conservar', '3')
+        nombres = sorted(p.name for p in self.respaldos.glob('db-*.sqlite3'))
+        self.assertEqual(len(nombres), 3)
+        self.assertEqual(nombres[:2], ['db-20260104-020000.sqlite3', 'db-20260105-020000.sqlite3'])
+        self.assertTrue(ajeno.exists())
+
+    def test_si_el_respaldo_falla_no_borra_los_anteriores(self):
+        self.respaldos.mkdir()
+        anterior = self.respaldos / 'db-20260101-020000.sqlite3'
+        anterior.touch()
+        self.base = self.carpeta / 'no-existe.sqlite3'
+        with self.assertRaises(CommandError):
+            self._respaldar('--conservar', '1')
+        self.assertTrue(anterior.exists())
+
+    def test_una_copia_invalida_no_queda_como_respaldo(self):
+        vacia = self.carpeta / 'vacia.sqlite3'
+        vacia.touch()
+        destino = self.respaldos / 'db.sqlite3'
+        with self.assertRaises(RespaldoInvalido):
+            respaldar_sqlite(vacia, destino)
+        self.assertEqual(list(self.respaldos.iterdir()), [])
+
+    def test_incluye_media_y_la_rota(self):
+        media = self.carpeta / 'media'
+        (media / 'cotizaciones').mkdir(parents=True)
+        (media / 'cotizaciones' / 'COT-2026-0001.pdf').write_bytes(b'pdf')
+        self.respaldos.mkdir()
+        (self.respaldos / 'media-20260101-020000.zip').touch()
+        with override_settings(MEDIA_ROOT=media):
+            self._respaldar('--incluir-media', '--conservar', '1')
+        archivos = list(self.respaldos.glob('media-*.zip'))
+        self.assertEqual(len(archivos), 1)
+        with zipfile.ZipFile(archivos[0]) as comprimido:
+            self.assertIn('cotizaciones/COT-2026-0001.pdf', comprimido.namelist())
+
+
+class PrecargaDelChatbotTests(SimpleTestCase):
+    def test_se_puede_apagar_para_los_comandos_de_gestion(self):
+        configuracion = apps.get_app_config('chatbot')
+        with patch('apps.chatbot.apps.threading.Thread') as hilo:
+            with patch.dict(os.environ, {'CHATBOT_PRECARGAR': '0'}):
+                configuracion.ready()
+            hilo.assert_not_called()
+            with patch.dict(os.environ, {'CHATBOT_PRECARGAR': '1'}):
+                configuracion.ready()
+            hilo.assert_called_once()

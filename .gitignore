@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 __pycache__/
 *.pyc
 *.pyo
@@ -14,6 +16,10 @@ build/
 .DS_Store
 Thumbs.db
 *.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+respaldos/
+logs_produccion/
 
 # Herramienta de build tools/geo-map/ (node_modules, no es dependencia del sitio)
 tools/geo-map/node_modules/
@@ -32,3 +38,11 @@ tests_botium/node_modules/
 
 static/images/hero/*.exe
 static/images/hero/*.pdf
+
+# Accesos directos de Windows
+*.lnk
+# Fotos originales (pesadas): el sitio usa las versiones .webp de static/images/
+Imagenes/Proyectos/
+Imagenes/Servicios/
+# Registro de ejecución del asesor (precios descartados): cambia en cada uso
+chatbot_p8/logs/
