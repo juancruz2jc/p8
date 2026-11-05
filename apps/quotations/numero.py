@@ -1,39 +1,50 @@
 """
 Asignación atómica de numero_cotizacion (COT-YYYY-NNNN).
 
-Patrón: una fila de SequenceCounter por año, lockeada con
-select_for_update() dentro de transaction.atomic() — serializa cualquier
-creación concurrente de cotizaciones en el mismo año (correcto en Postgres,
-motor de producción confirmado; en SQLite de desarrollo select_for_update()
-no bloquea a nivel de fila, pero tampoco rompe nada).
+Patrón: una fila de SequenceCounter por año, leída y actualizada dentro de
+transaction.atomic(). En SQLite la transacción empieza con BEGIN IMMEDIATE
+(ver DATABASES en config/settings/base.py), que toma el bloqueo de escritura
+de toda la base: dos creaciones concurrentes se serializan. Por eso no se usa
+select_for_update(), que SQLite ignora.
 
-Reintenta unas pocas veces ante IntegrityError: la única ventana de carrera
-real es la creación de la fila del contador la primera vez que se pide un
-número en un año nuevo — dos transacciones pueden intentar crear la fila
-`anio` a la vez, `unique=True` deja pasar una sola, la otra reintenta y en
-la segunda vuelta ya encuentra la fila y la lockea normalmente.
+Reintenta ante dos casos:
+- IntegrityError: dos transacciones crean a la vez la fila del año.
+- OperationalError por base bloqueada: se agotó el timeout esperando a otro
+  escritor. La espera va fuera de la transacción, para no retener el bloqueo.
 """
-from django.db import IntegrityError, transaction
+import time
+
+from django.db import IntegrityError, OperationalError, transaction
 from django.utils import timezone
 
 from apps.quotations.models import SequenceCounter
 
-MAX_INTENTOS = 3
+MAX_INTENTOS = 5
+ESPERA_REINTENTO_SEGUNDOS = 0.2
+
+
+def _base_bloqueada(exc: OperationalError) -> bool:
+    mensaje = str(exc).lower()
+    return 'locked' in mensaje or 'busy' in mensaje
 
 
 def siguiente_numero_cotizacion() -> str:
     anio = timezone.localdate().year
 
-    for _ in range(MAX_INTENTOS):
+    for intento in range(1, MAX_INTENTOS + 1):
         try:
             with transaction.atomic():
-                counter, _creado = SequenceCounter.objects.select_for_update().get_or_create(anio=anio)
+                counter, _creado = SequenceCounter.objects.get_or_create(anio=anio)
                 counter.ultimo_numero += 1
                 counter.save(update_fields=['ultimo_numero'])
                 numero = counter.ultimo_numero
             return f"COT-{anio}-{numero:04d}"
         except IntegrityError:
             continue
+        except OperationalError as exc:
+            if not _base_bloqueada(exc):
+                raise
+            time.sleep(ESPERA_REINTENTO_SEGUNDOS * intento)
 
     raise RuntimeError(
         f'No se pudo asignar un número de cotización para {anio} tras {MAX_INTENTOS} intentos.'

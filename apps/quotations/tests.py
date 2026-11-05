@@ -1,9 +1,16 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
 from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
 from django.core import mail
-from django.test import TestCase
+from django.conf import settings
+from django.db import OperationalError
+from django.test import SimpleTestCase, TestCase
 
 from apps.apu.models import APU, APUItem
 from apps.portal.models import ProjectInquiry
@@ -37,6 +44,92 @@ class NumeroCotizacionTests(TestCase):
         self.assertEqual(SequenceCounter.objects.count(), 1)
 
 
+class NumeroConBaseBloqueadaTests(TestCase):
+    def _bloqueada_las_primeras(self, veces):
+        real = SequenceCounter.objects.get_or_create
+        fallos = {'quedan': veces}
+
+        def simulado(**kwargs):
+            if fallos['quedan']:
+                fallos['quedan'] -= 1
+                raise OperationalError('database is locked')
+            return real(**kwargs)
+        return simulado
+
+    def test_reintenta_y_no_repite_numeros(self):
+        simulado = self._bloqueada_las_primeras(2)
+        with patch.object(SequenceCounter.objects, 'get_or_create', side_effect=simulado), \
+                patch('apps.quotations.numero.time.sleep') as espera:
+            primero = siguiente_numero_cotizacion()
+        segundo = siguiente_numero_cotizacion()
+        self.assertEqual(espera.call_count, 2)
+        self.assertTrue(primero.endswith('-0001'))
+        self.assertTrue(segundo.endswith('-0002'))
+
+    def test_si_sigue_bloqueada_termina_con_error_claro(self):
+        error = OperationalError('database is locked')
+        with patch.object(SequenceCounter.objects, 'get_or_create', side_effect=error), \
+                patch('apps.quotations.numero.time.sleep'):
+            with self.assertRaises(RuntimeError):
+                siguiente_numero_cotizacion()
+
+    def test_otro_error_de_base_no_se_reintenta(self):
+        error = OperationalError('no such table')
+        with patch.object(SequenceCounter.objects, 'get_or_create', side_effect=error), \
+                patch('apps.quotations.numero.time.sleep') as espera:
+            with self.assertRaises(OperationalError):
+                siguiente_numero_cotizacion()
+        espera.assert_not_called()
+
+
+# En un proceso aparte, sobre una base en archivo y con las OPTIONS reales: la de
+# los tests es en memoria, y ahí SQLite no se comporta igual con varios hilos.
+SCRIPT_CONCURRENCIA = '''
+import json, threading
+import django
+django.setup()
+from django.core.management import call_command
+from django.db import connection, connections
+from apps.quotations.numero import siguiente_numero_cotizacion
+call_command("migrate", verbosity=0)
+with connection.cursor() as cursor:
+    cursor.execute("PRAGMA journal_mode")
+    modo = cursor.fetchone()[0]
+connections.close_all()
+numeros, errores = [], []
+barrera = threading.Barrier(8)
+def trabajar():
+    try:
+        barrera.wait()
+        for _ in range(15):
+            numeros.append(siguiente_numero_cotizacion())
+    except Exception as exc:
+        errores.append(repr(exc))
+    finally:
+        connections.close_all()
+hilos = [threading.Thread(target=trabajar) for _ in range(8)]
+[h.start() for h in hilos]
+[h.join() for h in hilos]
+print(json.dumps({"modo": modo, "numeros": numeros, "errores": errores}))
+'''
+
+
+class NumeroConcurrenteTests(SimpleTestCase):
+    def test_varios_hilos_no_repiten_numeros_ni_fallan(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            env = {**os.environ, 'DJANGO_SETTINGS_MODULE': 'config.settings.development',
+                   'DJANGO_SQLITE_PATH': os.path.join(carpeta, 'concurrencia.sqlite3'),
+                   'CHATBOT_PRECARGAR': '0', 'PYTHONIOENCODING': 'utf-8'}
+            r = subprocess.run([sys.executable, '-c', SCRIPT_CONCURRENCIA], cwd=settings.BASE_DIR, env=env,
+                               capture_output=True, text=True, encoding='utf-8', timeout=240)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        resultado = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertEqual(resultado['modo'], 'wal')
+        self.assertEqual(resultado['errores'], [])
+        self.assertEqual(len(resultado['numeros']), 120)
+        self.assertEqual(len(set(resultado['numeros'])), 120)
+
+
 class TelefonoWhatsappTests(TestCase):
     def test_diez_digitos_agrega_57(self):
         self.assertEqual(formatear_telefono_whatsapp('3001234567'), '573001234567')
@@ -54,11 +147,9 @@ class QuotationFlowTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user('admin_q', password='pass12345')
         self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
-        self.trabajador = User.objects.create_user('trab_q', password='pass12345')
-        self.trabajador.groups.add(Group.objects.get(name='Trabajador'))
 
         self.apu = APU.objects.create(
-            creado_por=self.trabajador, nombre_proyecto='Proyecto Test',
+            creado_por=self.admin, nombre_proyecto='Proyecto Test',
             cliente_nombre='Cliente Test', cliente_telefono='3001234567',
             estado=APU.Estado.COMPLETO,
         )
@@ -69,11 +160,9 @@ class QuotationFlowTests(TestCase):
 
         self.ca = self.client_class()
         self.ca.login(username='admin_q', password='pass12345')
-        self.ct = self.client_class()
-        self.ct.login(username='trab_q', password='pass12345')
 
-    def test_trabajador_puede_generar_cotizacion(self, _mock):
-        r = self.ct.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'cliente@test.com'})
+    def test_generar_cotizacion_queda_pendiente_de_revision(self, _mock):
+        r = self.ca.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'cliente@test.com'})
         self.assertEqual(r.status_code, 302)
         quotation = Quotation.objects.get(apu=self.apu)
         self.assertEqual(quotation.estado, Quotation.Estado.PENDIENTE_APROBACION)
@@ -81,8 +170,8 @@ class QuotationFlowTests(TestCase):
         self.assertEqual(quotation.cliente_email, 'cliente@test.com')
 
     def test_no_se_puede_generar_dos_veces_para_el_mismo_apu(self, _mock):
-        self.ct.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'a@test.com'})
-        r = self.ct.get(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/')
+        self.ca.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'a@test.com'})
+        r = self.ca.get(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/')
         # ya existe una pendiente -> redirige al detalle, no muestra el form de nuevo
         self.assertEqual(r.status_code, 302)
         self.assertEqual(Quotation.objects.filter(apu=self.apu).count(), 1)
@@ -94,13 +183,16 @@ class QuotationFlowTests(TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertFalse(Quotation.objects.filter(apu=self.apu).exists())
 
-    def test_trabajador_no_puede_aprobar_ni_rechazar(self, _mock):
-        self.ct.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'cliente@test.com'})
+    def test_usuario_sin_rol_no_puede_aprobar_ni_rechazar(self, _mock):
+        self.ca.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'cliente@test.com'})
         quotation = Quotation.objects.get(apu=self.apu)
+        User.objects.create_user('sin_rol_q', password='pass12345')
+        sin_rol = self.client_class()
+        sin_rol.login(username='sin_rol_q', password='pass12345')
 
-        r = self.ct.post(f'/admin-p8/cotizaciones/{quotation.pk}/aprobar/')
+        r = sin_rol.post(f'/admin-p8/cotizaciones/{quotation.pk}/aprobar/')
         self.assertEqual(r.status_code, 403)
-        r = self.ct.post(f'/admin-p8/cotizaciones/{quotation.pk}/rechazar/', {'comentario': 'x'})
+        r = sin_rol.post(f'/admin-p8/cotizaciones/{quotation.pk}/rechazar/', {'comentario': 'x'})
         self.assertEqual(r.status_code, 403)
         quotation.refresh_from_db()
         self.assertEqual(quotation.estado, Quotation.Estado.PENDIENTE_APROBACION)
@@ -193,6 +285,31 @@ class QuotationFlowTests(TestCase):
         self.assertEqual(quotation.estado, Quotation.Estado.ENVIADA)
         self.assertIsNone(quotation.ultimo_error_envio)
 
+    @patch('apps.quotations.views.enviar_correo_cotizacion', side_effect=[None, RuntimeError('SMTP caído')])
+    def test_fallo_al_reenviar_una_enviada_no_dice_que_quedo_aprobada(self, _mock_send, _mock_pdf_arg):
+        # 1ra llamada (aprobar) envía bien; 2da (reenviar) falla.
+        self.ca.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'cliente@test.com'})
+        quotation = Quotation.objects.get(apu=self.apu)
+        self.ca.post(f'/admin-p8/cotizaciones/{quotation.pk}/aprobar/')
+        quotation.refresh_from_db()
+        self.assertEqual(quotation.estado, Quotation.Estado.ENVIADA)
+
+        r = self.ca.post(f'/admin-p8/cotizaciones/{quotation.pk}/reenviar/', follow=True)
+        textos = [str(m) for m in r.context['messages']]
+        self.assertTrue(any('ya estaba enviada' in t and 'SMTP caído' in t for t in textos), textos)
+        self.assertFalse(any('quedó aprobada' in t for t in textos), textos)
+        quotation.refresh_from_db()
+        self.assertEqual(quotation.estado, Quotation.Estado.ENVIADA)
+        self.assertIn('SMTP caído', quotation.ultimo_error_envio)
+
+    def test_fallo_de_aprobar_y_enviar_dice_que_quedo_aprobada(self, _mock_pdf_arg):
+        with patch('apps.quotations.views.enviar_correo_cotizacion', side_effect=RuntimeError('SMTP caído')):
+            self.ca.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'cliente@test.com'})
+            quotation = Quotation.objects.get(apu=self.apu)
+            r = self.ca.post(f'/admin-p8/cotizaciones/{quotation.pk}/aprobar/', follow=True)
+        textos = [str(m) for m in r.context['messages']]
+        self.assertTrue(any('quedó aprobada' in t for t in textos), textos)
+
     def test_rechazar_exige_comentario_y_revierte_apu_a_borrador(self, _mock):
         self.ca.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'cliente@test.com'})
         quotation = Quotation.objects.get(apu=self.apu)
@@ -216,7 +333,7 @@ class QuotationFlowTests(TestCase):
         self.ca.post(f'/admin-p8/cotizaciones/{quotation.pk}/rechazar/', {'comentario': 'Corregir precio'})
         numero_original = quotation.numero_cotizacion
 
-        # el trabajador corrige y vuelve a marcar completo (accion propia de
+        # se corrige el APU y se vuelve a marcar completo (accion propia de
         # apps/apu, acá solo se simula el efecto vía el modelo)
         self.apu.refresh_from_db()
         self.assertEqual(self.apu.estado, APU.Estado.BORRADOR)

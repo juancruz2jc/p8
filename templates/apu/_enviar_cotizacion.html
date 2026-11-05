@@ -1,6 +1,6 @@
 <!-- COMPONENTE: enviar cotización desde el APU (debajo de los totales).
-     Un solo paso: marca el APU completo, genera el PDF y, si quien lo usa es
-     Administrador Principal, lo aprueba y se lo envía al cliente — ver
+     Un solo paso: marca el APU completo, genera el PDF y lo deja para revisar
+     o lo aprueba y se lo envía al cliente — ver
      apps/apu/views.APUEnviarCotizacionView. -->
 {% if cotizacion and cotizacion.estado != 'rechazada' %}
 <div class="mt-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
@@ -20,12 +20,11 @@
   <div>
     <h2 class="font-heading font-700 text-dark">Enviar cotización</h2>
     <p class="text-xs text-gray-600 mt-1">
-      {% if can_write %}Genera el PDF con este total y te lo muestra para revisarlo antes de que le llegue al cliente por correo.{% else %}Genera el PDF con este total y lo deja listo para que un Administrador Principal lo apruebe y se lo envíe al cliente.{% endif %}
+      Genera el PDF con este total y te lo muestra para revisarlo antes de que le llegue al cliente por correo.
       {% if cotizacion.estado == 'rechazada' %} Reemplaza la cotización {{ cotizacion.numero_cotizacion }}, que no se llegó a enviar (conserva el mismo número).{% endif %}
     </p>
   </div>
   {% include "admin_panel/_campo.html" with campo=form_envio.cliente_email %}
-  {% if can_write %}
   <!-- Revisar primero es lo recomendado: abre la cotización directo en la
        vista previa del PDF, con «Aprobar y enviar» y «Volver a editar el APU»
        al lado. Antes era un enlace pequeño que llevaba a otra pantalla donde
@@ -37,10 +36,5 @@
           onclick="return confirm('¿Enviar la cotización a ' + this.form.cliente_email.value + ' sin revisar el PDF? El APU queda cerrado para edición.');">
     <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i> Enviar sin revisar
   </button>
-  {% else %}
-  <button type="submit" name="accion" value="revisar" class="btn-primary w-full justify-center text-sm">
-    <i data-lucide="file-check" class="w-4 h-4" aria-hidden="true"></i> Enviar a aprobación
-  </button>
-  {% endif %}
 </form>
 {% endif %}

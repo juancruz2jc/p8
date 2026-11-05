@@ -12,7 +12,6 @@ from django.views.generic import FormView, ListView, TemplateView
 
 from apps.admin_panel.listados import BuscarOrdenarMixin
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
-from apps.admin_panel.roles import ADMIN_GROUP
 from apps.apu.calculo import calcular_totales
 from apps.apu.models import APU
 from apps.portal.models import ProjectInquiry
@@ -23,9 +22,6 @@ from apps.quotations.services import crear_o_regenerar_cotizacion
 from apps.quotations.telefono import formatear_telefono_whatsapp
 from apps.requests_mgmt.flujo import flujo_de_solicitud
 
-# Generar la cotización inicial: ambos roles (Anexo 1). Aprobar/rechazar/
-# reenviar: solo Administrador Principal — ver cada vista.
-ADMIN_ONLY = (ADMIN_GROUP,)
 
 
 class QuotationListView(BuscarOrdenarMixin, PanelViewMixin, ListView):
@@ -170,8 +166,7 @@ class QuotationVolverEditarView(RoleRequiredMixin, View):
     """POST — "Volver a editar el APU" desde la vista previa de una cotización
     que todavía no se envió: la retira (queda como rechazada, para que al
     generarla de nuevo conserve su número; ver crear_o_regenerar_cotizacion)
-    y reabre el APU en borrador. Ambos roles: quien la generó puede querer
-    corregirla antes de que se apruebe."""
+    y reabre el APU en borrador."""
 
     def post(self, request, pk):
         quotation = get_object_or_404(Quotation, pk=pk)
@@ -192,7 +187,6 @@ class QuotationVolverEditarView(RoleRequiredMixin, View):
 
 
 class QuotationApproveView(RoleRequiredMixin, View):
-    allowed_groups = ADMIN_ONLY
 
     def post(self, request, pk):
         quotation = get_object_or_404(Quotation, pk=pk)
@@ -206,10 +200,9 @@ class QuotationApproveView(RoleRequiredMixin, View):
 
 def aprobar_y_enviar(request, quotation: Quotation) -> None:
     """Aprueba la cotización a nombre de `request.user` y la envía al
-    cliente. Lo usan "Aprobar y enviar" (cotización de un Trabajador que
-    espera aprobación) y "Enviar cotización" del APU, donde un Administrador
-    Principal genera y envía en un solo paso (ver
-    apps/apu/views.APUEnviarCotizacionView). El llamador valida el rol."""
+    cliente. Lo usan "Aprobar y enviar" (tras revisar el PDF de una
+    cotización pendiente) y "Enviar sin revisar" del APU, que genera y envía
+    en un solo paso (ver apps/apu/views.APUEnviarCotizacionView)."""
     quotation.estado = Quotation.Estado.APROBADA
     quotation.aprobada_por = request.user
     quotation.fecha_aprobacion = timezone.now()
@@ -221,7 +214,6 @@ def aprobar_y_enviar(request, quotation: Quotation) -> None:
 class QuotationResendView(RoleRequiredMixin, View):
     """Reintenta el envío sin volver a pasar por "aprobar" — para
     recuperarse de un fallo de correo (Quotation.ultimo_error_envio)."""
-    allowed_groups = ADMIN_ONLY
 
     def post(self, request, pk):
         quotation = get_object_or_404(Quotation, pk=pk)
@@ -234,7 +226,6 @@ class QuotationResendView(RoleRequiredMixin, View):
 
 
 class QuotationRejectView(RoleRequiredMixin, View):
-    allowed_groups = ADMIN_ONLY
 
     def post(self, request, pk):
         quotation = get_object_or_404(Quotation, pk=pk)
@@ -268,7 +259,13 @@ def _intentar_enviar(request, quotation: Quotation, *, mensaje_exito: str) -> No
     except Exception as exc:
         quotation.ultimo_error_envio = str(exc)
         quotation.save(update_fields=['ultimo_error_envio'])
-        messages.warning(request, f'La cotización quedó aprobada, pero el envío del correo falló: {exc}')
+        # Al reenviar, la cotización puede venir ya Enviada (el cliente ya
+        # tiene un correo anterior): el texto refleja su estado real.
+        if quotation.estado == Quotation.Estado.ENVIADA:
+            messages.warning(request, f'La cotización ya estaba enviada al cliente, pero el reenvío del correo '
+                                      f'falló: {exc}')
+        else:
+            messages.warning(request, f'La cotización quedó aprobada, pero el envío del correo falló: {exc}')
     else:
         quotation.estado = Quotation.Estado.ENVIADA
         quotation.fecha_envio_cliente = timezone.now()
