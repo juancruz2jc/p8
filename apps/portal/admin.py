@@ -105,6 +105,14 @@ class ProjectInquiryAdmin(admin.ModelAdmin):
         }),
     ]
 
+    def get_readonly_fields(self, request, obj=None):
+        # Descartar es definitivo (ver ProjectInquiry.clean, que además
+        # rechaza el cambio desde la columna editable del listado).
+        campos = list(super().get_readonly_fields(request, obj))
+        if obj and obj.esta_descartada:
+            campos += ['estado', 'motivo_descarte']
+        return campos
+
     @admin.display(description='Notas internas')
     def notas_internas_corta(self, obj: ProjectInquiry) -> str:
         """Vista previa truncada en la lista — separada a propósito de

@@ -1,4 +1,5 @@
 from django.contrib.staticfiles import finders
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.templatetags.static import static
 from django.urls import reverse
@@ -74,6 +75,14 @@ class ProjectInquiry(models.Model):
         verbose_name='Notas internas',
         help_text='Notas del equipo — no visible para el cliente.',
     )
+    # Obligatorio al descartar (ver SolicitudGestionForm). A diferencia de
+    # `notas_internas`, este texto SÍ le llega al cliente si el admin elige
+    # avisarle por WhatsApp o por correo (ver apps/requests_mgmt/avisos.py).
+    motivo_descarte = models.TextField(
+        blank=True, default='',
+        verbose_name='Motivo del descarte',
+        help_text='Se le envía al cliente si eliges avisarle.',
+    )
 
     # --- Árbol de servicios (Paso 3 del rediseño del chatbot) ---
     # IDs de `chatbot_p8/data/arbol_servicios.json` (ej. ["24a"]). Lista en
@@ -121,6 +130,12 @@ class ProjectInquiry(models.Model):
 
     conversacion_chatbot = models.JSONField(default=list, blank=True)
     creado_por_ip = models.GenericIPAddressField(null=True, blank=True)
+    # Momento en que el cliente aceptó el tratamiento de sus datos en el
+    # chatbot (Ley 1581 de 2012), antes de dar cualquier dato personal. Vacía
+    # en solicitudes anteriores a este paso o creadas a mano.
+    autorizacion_datos_fecha = models.DateTimeField(
+        null=True, blank=True, verbose_name='Autorización de tratamiento de datos',
+    )
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     fecha_actualizacion = models.DateTimeField(auto_now=True)
 
@@ -131,6 +146,21 @@ class ProjectInquiry(models.Model):
 
     def __str__(self):
         return f"{self.cliente_nombre or 'Sin nombre'} — {self.get_tipo_proyecto_display()} ({self.estado})"
+
+    @property
+    def esta_descartada(self) -> bool:
+        return self.estado == self.EstadoSolicitud.DESCARTADO
+
+    def clean(self):
+        # Descartar es definitivo: una solicitud descartada no vuelve a
+        # otro estado (ni desde el panel ni desde el admin de Django, que
+        # también validan con este clean()).
+        super().clean()
+        if not self.pk:
+            return
+        anterior = type(self).objects.filter(pk=self.pk).values_list('estado', flat=True).first()
+        if anterior == self.EstadoSolicitud.DESCARTADO and not self.esta_descartada:
+            raise ValidationError({'estado': 'La solicitud está descartada y no puede cambiar de estado.'})
 
 
 class GalleryProject(models.Model):
