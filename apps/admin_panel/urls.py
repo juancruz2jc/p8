@@ -22,6 +22,8 @@ urlpatterns = [
 
     # ── Catálogo (Fase 2b) ──────────────────────────────────────────────
     path('catalogo/', catalog_views.CatalogPageView.as_view(), name='catalogo'),
+    path('catalogo/importar/', catalog_views.ImportarCatalogoView.as_view(), name='catalogo_importar'),
+    path('catalogo/importar/plantilla.csv', catalog_views.PlantillaCatalogoCSVView.as_view(), name='catalogo_plantilla_csv'),
 
     path('catalogo/categorias/nueva/', catalog_views.CategoriaCreateRowView.as_view(), name='categoria_nueva'),
     path('catalogo/categorias/nueva/cancelar/', catalog_views.CategoriaNewTriggerView.as_view(), name='categoria_nueva_cancelar'),
@@ -35,7 +37,6 @@ urlpatterns = [
     path('catalogo/items/<int:pk>/editar/', catalog_views.ItemEditRowView.as_view(), name='item_editar'),
     path('catalogo/items/<int:pk>/toggle/', catalog_views.ItemToggleActiveView.as_view(), name='item_toggle'),
     path('catalogo/items/<int:pk>/detalle/', catalog_views.CatalogItemDetailView.as_view(), name='catalogo_item_detalle'),
-    path('catalogo/items/<int:pk>/detalle/registrar-precio/', catalog_views.RegistrarPrecioActualView.as_view(), name='catalogo_item_registrar_precio'),
 
     # ── Parámetros de Costo (Fase 2b) ───────────────────────────────────
     path('parametros-costo/', catalog_views.ParametrosCostoPageView.as_view(), name='parametros_costo'),

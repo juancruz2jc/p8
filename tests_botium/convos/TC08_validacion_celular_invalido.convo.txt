@@ -22,7 +22,25 @@ Prefieres
 solo_mano_obra
 
 #bot
-Perfecto
+más información
+
+#me
+__seguimos__
+
+#bot
+cotización
+
+#me
+__ir_cotizacion__
+
+#bot
+Ley 1581
+
+#me
+__acepto_datos__
+
+#bot
+municipio
 
 #me
 Popayán
@@ -32,6 +50,12 @@ urbana
 
 #me
 urbana
+
+#bot
+dirección exacta
+
+#me
+Carrera 9 # 4-35, barrio Valencia
 
 #bot
 aproximada del proyecto

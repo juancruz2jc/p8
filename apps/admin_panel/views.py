@@ -23,6 +23,13 @@ class PanelLoginView(DjangoLoginView):
     template_name = 'admin_panel/login.html'
     redirect_authenticated_user = True
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        # Llegó redirigido desde una página protegida (?next=...): no tenía
+        # sesión, o se le venció por inactividad (SESSION_COOKIE_AGE).
+        ctx['aviso_sesion'] = self.request.method == 'GET' and bool(self.request.GET.get(self.redirect_field_name))
+        return ctx
+
     def get_success_url(self):
         return str(reverse_lazy('admin_panel:dashboard'))
 

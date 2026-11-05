@@ -20,6 +20,17 @@ CSRF_TRUSTED_ORIGINS = [
 # El túnel (cloudflared) termina TLS y reenvía por HTTP en local; sin esto
 # Django cree que la request es HTTP y rechaza el Origin https:// del túnel.
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# Log de accesos (apps/auditoria): tomar la IP de X-Forwarded-For solo si hay
+# un proxy de confianza delante que la escriba; si no, cualquiera la falsifica.
+AUDITORIA_CONFIAR_X_FORWARDED_FOR = os.getenv('AUDITORIA_CONFIAR_X_FORWARDED_FOR', 'False').lower() == 'true'
+
+# Sesión del panel: expira tras SESSION_COOKIE_AGE segundos SIN actividad.
+# SESSION_SAVE_EVERY_REQUEST renueva el vencimiento en cada request, así que
+# el límite cuenta desde la última acción, no desde el login. El chatbot no
+# usa la sesión de Django (identifica la conversación con su propio
+# session_id, ver apps/chatbot/views.py), así que no le afecta.
+SESSION_COOKIE_AGE = int(os.getenv('DJANGO_SESSION_COOKIE_AGE', 1800))
+SESSION_SAVE_EVERY_REQUEST = True
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -28,6 +39,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework',
+    'drf_spectacular',
     'apps.portal',
     'apps.chatbot',
     'apps.core',
@@ -37,6 +50,7 @@ INSTALLED_APPS = [
     'apps.quotations',
     'apps.agenda',
     'apps.requests_mgmt',
+    'apps.auditoria',
 ]
 
 MIDDLEWARE = [
@@ -72,6 +86,40 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
+# SQLite es el único motor, en desarrollo y en producción.
+# - IMMEDIATE: cada transacción toma el bloqueo de escritura al empezar, así
+#   que dos transacciones no chocan al pasar de leer a escribir (ese choque
+#   falla de inmediato, sin esperar el timeout).
+# - WAL: los lectores no bloquean al escritor ni al revés.
+# - synchronous=NORMAL: seguro con WAL; un corte de luz puede perder las
+#   últimas transacciones, pero no corrompe la base.
+# - timeout/busy_timeout: cuánto espera un escritor a que se libere el bloqueo.
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': os.getenv('DJANGO_SQLITE_PATH') or BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            'transaction_mode': 'IMMEDIATE',
+            'timeout': 20,
+            'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=20000;',
+        },
+    }
+}
+
+# Respaldo diario (manage.py respaldar_bd). Solo protege contra una falla del
+# disco si la carpeta está en otro medio.
+RESPALDOS_DIR = os.getenv('DJANGO_RESPALDOS_DIR') or BASE_DIR / 'respaldos'
+RESPALDOS_CONSERVAR = int(os.getenv('DJANGO_RESPALDOS_CONSERVAR') or 14)
+
+# La redefine production.py; la usan los comandos que no deben correr sin
+# confirmación sobre datos reales (ver limpiar_agenda).
+ES_PRODUCCION = False
+
+# Login del panel y de /admin/: bloqueo por intentos fallidos.
+AUTHENTICATION_BACKENDS = ['apps.auditoria.backends.BackendConBloqueoDeIntentos']
+LOGIN_MAX_INTENTOS_FALLIDOS = 5
+LOGIN_VENTANA_BLOQUEO_MINUTOS = 15
+
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
@@ -87,7 +135,15 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# STATICFILES_STORAGE se eliminó en Django 5.1: en Django 6 no tenía efecto.
+# El manifiesto agrega un hash al nombre de cada estático (caché "immutable"
+# de un año en WhiteNoise) y genera copias .gz y .br. Requiere collectstatic
+# antes de arrancar con DEBUG=False. development.py lo reemplaza por el
+# almacenamiento simple para que runserver y las pruebas no dependan de él.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -108,7 +164,7 @@ OLLAMA_BASE_URL = os.getenv('OLLAMA_BASE_URL', 'http://localhost:11434')
 CHATBOT_TEST_MENU_ENABLED = os.getenv('CHATBOT_TEST_MENU_ENABLED', 'False') == 'True'
 
 # WhatsApp
-WHATSAPP_NUMBER = os.getenv('WHATSAPP_NUMBER', '+573000000000')
+WHATSAPP_NUMBER = os.getenv('WHATSAPP_NUMBER', '+573123198088')
 
 # Email (preparado para uso futuro)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
@@ -117,9 +173,37 @@ EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+EMAIL_TIMEOUT = 15  # el aviso del chatbot se envía dentro de la petición del cliente
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL') or EMAIL_HOST_USER or 'webmaster@localhost'
 
 # Bandeja del equipo de p8 que recibe las notificaciones de Agenda (cita
 # nueva por revisar, confirmación de cita) — ver apps/agenda/email.py.
 # Por defecto reutiliza la misma cuenta que envía (no hay una bandeja
 # administrativa separada configurada todavía).
 NOTIFICACIONES_ADMIN_EMAIL = os.getenv('NOTIFICACIONES_ADMIN_EMAIL', EMAIL_HOST_USER)
+
+# Django REST Framework
+REST_FRAMEWORK = {
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+# DRF Spectacular (OpenAPI 3)
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Web p8 API',
+    'DESCRIPTION': (
+        'API JSON del asistente conversacional de p8: envío de mensajes, consulta del estado '
+        'de la conversación y creación de sesiones.'
+    ),
+    'VERSION': '1.0.0',
+    'TAGS': [
+        {
+            'name': 'Chatbot',
+            'description': (
+                'Endpoints que usa el widget de chat del portal. Son anónimos; los dos POST están '
+                'exentos de CSRF (RNF-SEG-03).'
+            ),
+        },
+    ],
+    'SERVE_INCLUDE_SCHEMA': False,
+    'COMPONENT_SPLIT_REQUEST': True,
+}

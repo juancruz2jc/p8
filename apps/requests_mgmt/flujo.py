@@ -217,8 +217,13 @@ def _destinos_de_pasos(pasos, inquiry, cita, apus, cots, apu_borrador, apu_para_
     visita, apu, enviar = pasos
     for paso in pasos:
         paso.titulo_corto = TITULOS_CORTOS[paso.clave]
+    # Descartada: la barra sigue llevando a lo que ya existe (para
+    # consultarlo), pero no a crear cita ni APU nuevos.
+    descartada = inquiry.esta_descartada
     if cita:
         visita.url, visita.destino = reverse('admin_panel:cita_editar', args=[cita.pk]), 'la cita de la visita'
+    elif descartada:
+        visita.destino = 'solicitud descartada'
     else:
         visita.url, visita.destino = reverse('admin_panel:solicitud_agendar', args=[inquiry.pk]), 'crear la cita'
         visita.por_post = True
@@ -226,6 +231,8 @@ def _destinos_de_pasos(pasos, inquiry, cita, apus, cots, apu_borrador, apu_para_
     ultimo_apu = apu_borrador or (max(apus, key=lambda a: a.pk) if apus else None)
     if ultimo_apu:
         apu.url, apu.destino = reverse('admin_panel:apu_detalle', args=[ultimo_apu.pk]), 'el APU'
+    elif descartada:
+        apu.destino = 'solicitud descartada'
     else:
         apu.url = reverse('admin_panel:apu_nuevo') + f'?solicitud={inquiry.pk}'
         apu.destino = 'crear el APU'

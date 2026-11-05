@@ -13,6 +13,7 @@ que la lógica en memoria funciona.
 """
 
 import json
+from datetime import datetime
 from unittest.mock import patch
 
 import pytest
@@ -20,7 +21,8 @@ import pytest
 from apps.chatbot.agenda_falsa import PRIMERA_FRANJA, AgendaFalsa
 from apps.chatbot.engine import router as chatbot_router
 from apps.chatbot.engine.rules.conversation_manager import (
-    SENTINEL_IR_COTIZACION, SENTINEL_SEGUIMOS, _es_peticion_volver,
+    SENTINEL_ACEPTO_DATOS, SENTINEL_IR_COTIZACION, SENTINEL_NO_ACEPTO_DATOS, SENTINEL_SEGUIMOS,
+    _es_peticion_volver,
 )
 
 VOLVER = "__volver__"
@@ -68,9 +70,11 @@ def _ir_a_cotizacion(chat: Chat) -> dict:
     servicio, el árbol pregunta "¿más información o seguimos?" y luego
     "¿agregar otro servicio o ir a la cotización?" antes de Fase 3 — ver
     conversation_manager.py. Ruta más corta para los tests de Volver que
-    solo les interesa un único servicio."""
+    solo les interesa un único servicio. Acepta la autorización de datos
+    (Ley 1581), que va justo antes de Fase 3."""
     chat.di(SENTINEL_SEGUIMOS)
-    return chat.di(SENTINEL_IR_COTIZACION)
+    chat.di(SENTINEL_IR_COTIZACION)
+    return chat.di(SENTINEL_ACEPTO_DATOS)
 
 
 # Respuesta al paso "direccion" de Fase 3.
@@ -293,10 +297,13 @@ class TestFase3YFicha:
         assert c.st["en_contacto"] is True
         assert c.st["datos"]["area_m2"] == 30
 
-        c.di(VOLVER)  # 1: primera pregunta de Fase 3 -> "agregar servicio?"
-        assert c.st["arbol_paso"] == "agregar_servicio"
+        c.di(VOLVER)  # 1: primera pregunta de Fase 3 -> autorización de datos
+        assert c.st["arbol_paso"] == "autorizacion_datos"
         assert c.st["en_contacto"] is False
-        assert c.st["datos"] == {}
+        assert c.st["datos"] == {}  # incluida la fecha de autorización: se vuelve a pedir
+
+        c.di(VOLVER)  # "agregar servicio?"
+        assert c.st["arbol_paso"] == "agregar_servicio"
         assert len(c.st["servicios_acumulados"]) == 1  # sigue acumulado, no se descartó
 
         c.di(VOLVER)  # 2: "más información/seguimos" del servicio recién resuelto
@@ -347,6 +354,8 @@ class TestFase3YFicha:
         for _ in range(5):        # observaciones→plazo→dirección→zona→municipio→sale de Fase 3
             c.di(VOLVER)
         assert c.st["en_contacto"] is False
+        assert c.st["arbol_paso"] == "autorizacion_datos"
+        c.di(VOLVER)  # autorización de datos -> agregar_servicio
         # Addendum: salir de Fase 3 ahora aterriza en "agregar_servicio" (el
         # servicio recién resuelto sigue acumulado), no directo en
         # "preferencia_precio" — hacen falta 2 Volver más para descartarlo.
@@ -380,7 +389,7 @@ class TestFase3YFicha:
         # así que la suma de "totales" lo incluye tal cual (antes del
         # addendum este campo se dejaba en None salvo que hubiera pasado
         # por el paso de área — ver `_monto_mo`/`_monto_cm`).
-        assert ficha["precio_total_solo_mano_obra"] == {"min": 150000, "max": 250000}
+        assert ficha["precio_total_solo_mano_obra"] == {"min": 60000, "max": 60000}
         assert ficha["precio_total_con_materiales"] is None
         assert ficha["precio_con_materiales"] is None  # 13a solo tiene mano de obra
         # Los datos de Fase 3 son los de la SEGUNDA vuelta (área preguntada en Fase 3 = 40).
@@ -395,9 +404,9 @@ class TestFase3YFicha:
         c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "30 m2", "solo_mano_obra")
         _ir_a_cotizacion(c)
         assert c.st["datos"]["area_m2"] == 30
-        # Fase 3 → agregar_servicio → mas_info → preferencia → área → menú de servicios
-        # (2 pasos más que antes del addendum de múltiples servicios).
-        c.varios(VOLVER, VOLVER, VOLVER, VOLVER, VOLVER)
+        # Fase 3 → autorización → agregar_servicio → mas_info → preferencia → área
+        # → menú de servicios.
+        c.varios(VOLVER, VOLVER, VOLVER, VOLVER, VOLVER, VOLVER)
         assert c.st["arbol_paso"] == "servicio" and c.st["arbol_grupo"] == "1"
         # Servicio "1" (solo mano de obra): sin pregunta de preferencia.
         c.varios("1", "10 m2")
@@ -407,9 +416,86 @@ class TestFase3YFicha:
         ficha = c.ficha
         assert ficha["servicio_ids"] == ["1"]
         assert ficha["area_o_longitud"] == 10 and ficha["area_m2"] == 10
-        assert ficha["precio_total_solo_mano_obra"] == {"min": 80000, "max": 150000}
+        assert ficha["precio_total_solo_mano_obra"] == {"min": 200000, "max": 200000}
         assert ficha["precio_total_con_materiales"] is None
         assert ficha["precio_con_materiales"] is None
+
+
+# ---------------------------------------------------------------------------
+# Autorización de tratamiento de datos (Ley 1581 de 2012), antes de Fase 3
+# ---------------------------------------------------------------------------
+
+def _hasta_autorizacion(chat: Chat) -> dict:
+    chat.varios("quiero cotizar", "plomeria_electricidad", "13a", SENTINEL_SEGUIMOS)
+    return chat.di(SENTINEL_IR_COTIZACION)
+
+
+class TestAutorizacionDatos:
+
+    def test_se_pide_antes_del_primer_dato_con_enlace_a_la_politica(self):
+        c = Chat()
+        r = _hasta_autorizacion(c)
+        assert c.st["arbol_paso"] == "autorizacion_datos"
+        assert c.st["en_contacto"] is False and c.st["datos"] == {}
+        assert "Resumen de tu solicitud" in r["reply"]
+        assert "(/politica-privacidad/)" in r["reply"]
+        assert "Ley 1581" in r["reply"]
+        assert c.valores() == [SENTINEL_ACEPTO_DATOS, SENTINEL_NO_ACEPTO_DATOS, VOLVER]
+
+    def test_acepto_registra_la_fecha_y_sigue_con_fase3(self):
+        c = Chat()
+        _hasta_autorizacion(c)
+        r = c.di(SENTINEL_ACEPTO_DATOS)
+        assert c.st["en_contacto"] is True and c.st["indice_contacto"] == 0
+        assert "municipio" in r["reply"]
+        assert datetime.fromisoformat(c.st["datos"]["autorizacion_datos_fecha"]).tzinfo is not None
+        _completar_fase3(c)
+        assert c.ficha["autorizacion_datos_fecha"] == c.st["datos"]["autorizacion_datos_fecha"]
+
+    def test_no_acepto_no_guarda_datos_y_ofrece_whatsapp_y_asesor(self):
+        c = Chat()
+        _hasta_autorizacion(c)
+        r = c.di(SENTINEL_NO_ACEPTO_DATOS)
+        assert r["mode"] == "ai"
+        assert r["ficha_proyecto"] is None
+        assert "https://wa.me/" in r["reply"]
+        assert c.st["en_arbol"] is False and c.st["en_contacto"] is False
+        assert c.st["datos"] == {}
+        assert c.valores() == ["Quiero cotizar"]
+
+    def test_tras_no_acepto_quiero_cotizar_vuelve_a_pedir_la_autorizacion(self):
+        c = Chat()
+        _hasta_autorizacion(c)
+        c.di(SENTINEL_NO_ACEPTO_DATOS)
+        r = c.di("Quiero cotizar")
+        assert c.st["arbol_paso"] == "autorizacion_datos" and c.st["en_arbol"] is True
+        assert "Política de privacidad" in r["reply"]
+        c.di(SENTINEL_ACEPTO_DATOS)
+        assert c.st["en_contacto"] is True
+
+    @pytest.mark.parametrize("texto, en_contacto", [("Acepto", True), ("sí, acepto", True), ("No acepto", False)])
+    def test_respuesta_escrita_equivale_al_boton(self, texto, en_contacto):
+        c = Chat()
+        _hasta_autorizacion(c)
+        c.di(texto)
+        assert c.st["en_contacto"] is en_contacto
+
+    def test_volver_desde_la_autorizacion_regresa_a_agregar_servicio(self):
+        c = Chat()
+        _hasta_autorizacion(c)
+        c.di(VOLVER)
+        assert c.st["arbol_paso"] == "agregar_servicio"
+        assert len(c.st["servicios_acumulados"]) == 1
+
+    def test_volver_desde_la_primera_pregunta_de_fase3_vuelve_a_pedirla(self):
+        c = Chat()
+        _hasta_autorizacion(c)
+        c.di(SENTINEL_ACEPTO_DATOS)
+        r = c.di(VOLVER)
+        assert c.st["arbol_paso"] == "autorizacion_datos"
+        assert "autorizacion_datos_fecha" not in c.st["datos"]
+        assert c.valores() == [SENTINEL_ACEPTO_DATOS, SENTINEL_NO_ACEPTO_DATOS, VOLVER]
+        assert "Ley 1581" in r["reply"]
 
 
 # ---------------------------------------------------------------------------

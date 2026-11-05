@@ -22,4 +22,4 @@ asesor
 ¿cuánto cuesta solo la pintura exterior tipo caucho de la fachada, sin reparar ni estucar nada?
 
 #bot
-$9.000
+$8.000

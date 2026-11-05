@@ -1,9 +1,7 @@
-<!-- Carga de Google Fonts — única fuente de verdad. Incluido desde
-     templates/base.html y templates/base_admin.html: cambiar la familia
-     tipográfica del proyecto (pública + panel admin) solo requiere editar
-     este archivo. Una sola familia (Manrope) para todo el sitio: heading y
-     body ya no son fuentes distintas, solo pesos distintos (ver
-     --font-primary en custom.css y el tailwind.config de cada layout). -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+{% load static %}
+<!-- Fuente del sitio — única fuente de verdad. Incluido desde
+     templates/base.html y templates/base_admin.html. Manrope está
+     autoalojada (@font-face en static/css/custom.css): aquí solo se precarga
+     el archivo variable, que cubre todos los pesos (400 a 800), para que el
+     texto no espere a que llegue custom.css. -->
+<link rel="preload" href="{% static 'fonts/manrope-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>

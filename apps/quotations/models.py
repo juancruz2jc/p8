@@ -8,8 +8,8 @@ from apps.apu.models import APU
 
 class SequenceCounter(models.Model):
     """Contador atómico por año para `Quotation.numero_cotizacion`
-    (COT-YYYY-NNNN). La fila de este modelo es la que se lockea con
-    `select_for_update()` dentro de una transacción — ver
+    (COT-YYYY-NNNN). Se lee y actualiza dentro de una transacción que tiene
+    el bloqueo de escritura de la base — ver
     apps/quotations/numero.py::siguiente_numero_cotizacion(). No se toca
     directamente desde ningún otro lado."""
 

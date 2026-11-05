@@ -13,16 +13,25 @@ class CategoriaItemAdmin(admin.ModelAdmin):
 class PriceHistoryInline(admin.TabularInline):
     model = PriceHistory
     extra = 0
-    readonly_fields = ['precio', 'fecha']
+    fields = ['fecha', 'precio_anterior', 'precio']
+    readonly_fields = ['fecha', 'precio_anterior', 'precio']
     can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False  # Lo llena CatalogItem.save(), no se escribe a mano.
 
 
 @admin.register(CatalogItem)
 class CatalogItemAdmin(admin.ModelAdmin):
-    list_display = ['nombre', 'categoria', 'tipo', 'unidad_medida', 'precio_base', 'activo']
+    list_display = ['nombre', 'categoria', 'tipo', 'unidad_medida', 'precio_base', 'fecha_precio', 'activo']
     list_filter = ['tipo', 'categoria', 'activo']
     search_fields = ['nombre']
+    readonly_fields = ['fecha_creacion', 'fecha_actualizacion_precio']
     inlines = [PriceHistoryInline]
+
+    @admin.display(description='Precio vigente desde', ordering='fecha_actualizacion_precio')
+    def fecha_precio(self, obj: CatalogItem):
+        return obj.fecha_precio
 
 
 @admin.register(CostParameter)

@@ -1,9 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Términos y Condiciones — p8 Construcción{% endblock %}
+{% block meta_description %}Términos y condiciones de p8 Construcción & Remodelación: precio fijo de la cotización, garantía de 3 meses, trabajo en alturas, materiales del cliente y visita de inspección.{% endblock %}
 
 {% block content %}
 <div class="page-hero">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+    <nav class="mb-3 text-sm text-gray-400 flex items-center gap-2" aria-label="Breadcrumb">
+      <a href="{% url 'home' %}" class="hover:text-white">Inicio</a>
+      <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      <span class="text-white" aria-current="page">Términos y Condiciones</span>
+    </nav>
     <h1 class="font-heading font-900 text-white text-3xl md:text-4xl">Términos y Condiciones</h1>
     <p class="text-gray-300 mt-2 text-sm">Última actualización: Julio 2026</p>
   </div>

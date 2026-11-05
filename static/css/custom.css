@@ -2,11 +2,28 @@
    p8 Construcción & Remodelación — Design System
    Colores extraídos del logo oficial (rojo-naranja degradado)
    ============================================================ */
+
+/* Manrope autoalojada (antes Google Fonts). Un solo archivo variable,
+   subconjunto latino (el mismo que servía Google Fonts v23), que cubre los
+   pesos 400 a 800. Licencia SIL Open Font License 1.1. La precarga está en
+   templates/components/_fonts.html. */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('../fonts/manrope-latin-variable.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   --color-primary:       #D42200;
   --color-primary-dark:  #A81800;
   --color-primary-light: #FF4422;
   --color-accent:        #F06000;
+  /* Acento oscurecido (mismo tono, 83,5 %): solo detrás de texto blanco de
+     tamaño normal, donde #F06000 da 3,29:1. Con #C85000 da 4,56:1 (WCAG AA). */
+  --color-accent-dark:   #C85000;
   --color-accent-light:  #FF8833;
   --color-silver:        #C8C8C8;
   --color-dark:          #1A1A1A;
@@ -156,7 +173,9 @@ img { max-width: 100%; display: block; }
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  /* Termina en --color-accent-dark y no en --color-accent: el texto blanco
+     (14,4-16 px, normal según WCAG) llegaba sobre #ED5900 a 3,46:1. */
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent-dark));
   color: white;
   font-family: var(--font-heading);
   font-weight: 700;
@@ -231,14 +250,20 @@ img { max-width: 100%; display: block; }
    que "center" respeta esa composición sin recortar el casco en ningún
    breakpoint. Si se reemplaza la foto por otra con distinta composición,
    revisar este valor y los stops de .hero-overlay debajo. */
+/* Es un <img> (home.html), no un fondo CSS: así el navegador lo descubre en
+   el HTML y lo descarga con prioridad alta (es el elemento LCP). object-fit
+   y object-position reproducen el antiguo background-size: cover y
+   background-position: center. */
 .hero-bg-photo {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-image: url('../images/hero/hero-bg.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center;
 }
 
 /* Capa de overlay — oscurece hacia la izquierda (donde vive el texto) y se
@@ -356,7 +381,9 @@ img { max-width: 100%; display: block; }
    Stats bar
    ============================================================ */
 .stats-bar {
-  background: linear-gradient(135deg, var(--color-primary-dark), var(--color-primary), var(--color-accent));
+  /* Final en --color-accent-dark: las etiquetas (14 px) del último tramo
+     quedaban en 2,9:1 sobre #E95000. */
+  background: linear-gradient(135deg, var(--color-primary-dark), var(--color-primary), var(--color-accent-dark));
 }
 
 /* ============================================================
@@ -365,7 +392,9 @@ img { max-width: 100%; display: block; }
 .section-tag {
   display: inline-block;
   background: rgba(212,34,0,0.10);
-  color: var(--color-primary);
+  /* primary-dark y no primary: #D42200 sobre este fondo rosado daba 4,44:1
+     (4,23:1 en secciones bg-gray-50), por debajo del 4,5:1 de WCAG AA. */
+  color: var(--color-primary-dark);
   font-size: 0.8rem; /* ~12.8px, dentro del rango 12-13px de la spec */
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -501,7 +530,8 @@ img { max-width: 100%; display: block; }
 .step-number {
   width: 3rem;
   height: 3rem;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  /* accent-dark: el número (17,6 px/800, texto normal para WCAG) quedaba en 3,6:1 */
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent-dark));
   color: white;
   border-radius: 50%;
   display: flex;
@@ -688,7 +718,8 @@ img { max-width: 100%; display: block; }
 }
 
 .chat-bubble.user {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  /* accent-dark: el texto (14,4 px) llegaba a 3,48:1 al final de la burbuja */
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent-dark));
   color: white;
   border-bottom-right-radius: 0.25rem;
   align-self: flex-end;
@@ -749,7 +780,9 @@ img { max-width: 100%; display: block; }
    de la respuesta. El tooltip nativo (resumen_corto en el atributo
    `title`) no necesita CSS aparte — lo da el navegador. */
 .chat-glosario-term {
-  color: var(--color-accent);
+  /* Primario y no acento: #F06000 sobre la burbuja blanca da 3,2:1 (WCAG AA
+     pide 4,5:1 para texto normal). */
+  color: var(--color-primary);
   text-decoration: underline;
   text-decoration-style: dotted;
   text-underline-offset: 2px;
@@ -1292,6 +1325,16 @@ img { max-width: 100%; display: block; }
 }
 #panel-progress.activo { width: 70%; opacity: 1; }
 #panel-progress.fin { width: 100%; opacity: 0; }
+/* Enlace "Saltar al contenido" del portal (templates/base.html). Oculto
+   fuera de la pantalla hasta que recibe el foco del teclado. */
+.skip-link {
+  position: fixed; left: 1rem; top: -4rem; z-index: 10000;
+  background: var(--color-primary-dark); color: #fff; padding: 0.75rem 1rem;
+  border-radius: 0.5rem; font-weight: 700; transition: top 0.15s ease;
+}
+.skip-link:focus { top: 1rem; }
+#contenido:focus { outline: none; }
+
 .panel-skip-link {
   position: absolute; left: 1rem; top: -3rem; z-index: 70;
   background: var(--color-primary); color: #fff; padding: 0.5rem 1rem;

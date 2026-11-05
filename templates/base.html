@@ -13,62 +13,31 @@
   <meta property="og:site_name" content="p8 Construcción & Remodelación">
   <meta property="og:title" content="{% block og_title %}p8 Construcción & Remodelación{% endblock %}">
   <meta property="og:description" content="{% block og_description %}Servicios profesionales de construcción y remodelación en Popayán y Colombia.{% endblock %}">
-  <meta property="og:image" content="{% block og_image %}{% static 'images/logo/logo-p8.jpeg' %}{% endblock %}">
+  <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo/logo-p8.jpeg' %}{% endblock %}">
 
   <title>{% block title %}p8 Construcción & Remodelación{% endblock %}</title>
 
-  <!-- Google Fonts (Manrope) — declaración centralizada en components/_fonts.html -->
+  <!-- Fuente Manrope autoalojada (precarga) — components/_fonts.html -->
   {% include "components/_fonts.html" %}
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            primary:       '#D42200',
-            'primary-dark':'#A81800',
-            'primary-light':'#FF4422',
-            accent:        '#F06000',
-            'accent-light':'#FF8833',
-            silver:        '#C8C8C8',
-            dark:          '#1A1A1A',
-          },
-          fontFamily: {
-            /* Apunta a la variable CSS en custom.css (no repite el nombre
-               de la fuente aquí) — heading/body ya son alias de la misma
-               familia (Manrope), la distinción es solo de peso. */
-            heading: ['var(--font-primary)'],
-            body:    ['var(--font-primary)'],
-          },
-          fontWeight: {
-            // Habilita las clases font-400..font-900 usadas en los templates
-            // (Tailwind no las genera por defecto sin esta extensión).
-            400: '400', 500: '500', 600: '600', 700: '700', 800: '800', 900: '900',
-          },
-          boxShadow: {
-            'brand-sm': '0 4px 14px rgba(212,34,0,0.20)',
-            'brand-md': '0 6px 24px rgba(212,34,0,0.35)',
-          }
-        }
-      }
-    }
-  </script>
+  {% block preload %}{% endblock %}
 
-  <!-- Custom CSS (?v= por mtime — evita servir una copia cacheada vieja) -->
-  <link rel="stylesheet" href="{% static 'css/custom.css' %}?v={{ static_version }}">
+  <!-- Tailwind compilado (npm run build:css; configuración en
+       tailwind.config.js). Va DESPUÉS de custom.css a propósito: el CDN
+       anterior (cdn.tailwindcss.com) insertaba su <style> al final del
+       <head>, así que en los empates de especificidad ganaba Tailwind
+       (preflight y utilidades). Invertir el orden cambia el diseño. -->
+  <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+  <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
 
-  <!-- Lucide Icons CDN -->
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
-
-  <!-- HTMX -->
-  <script src="https://unpkg.com/htmx.org@2.0.3/dist/htmx.min.js" defer></script>
+  <!-- Lucide Icons (versión fija: antes @latest, que resolvía a 1.69.0) -->
+  <script src="https://unpkg.com/lucide@1.69.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Markdown rendering + sanitización para las respuestas del chatbot
-       (el motor de IA/RAG devuelve Markdown real: negrita, listas, etc.) -->
-  <script src="https://unpkg.com/marked@12/marked.min.js" defer></script>
-  <script src="https://unpkg.com/dompurify@3/dist/purify.min.js" defer></script>
+       (el motor de IA/RAG devuelve Markdown real: negrita, listas, etc.).
+       Versiones exactas (antes marked@12 y dompurify@3). -->
+  <script src="https://unpkg.com/marked@12.0.2/marked.min.js" defer></script>
+  <script src="https://unpkg.com/dompurify@3.4.17/dist/purify.min.js" defer></script>
 
   <!-- Favicon inline (SVG) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23D42200'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='18' font-family='Arial' font-weight='900'>p8</text></svg>">
@@ -95,9 +64,11 @@
 </head>
 <body class="font-body bg-white text-gray-800">
 
+  <a href="#contenido" class="skip-link">Saltar al contenido</a>
+
   {% include "components/navbar.html" %}
 
-  <main>
+  <main id="contenido" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
 
@@ -111,8 +82,8 @@
     document.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); });
   </script>
 
-  <script src="{% static 'js/main.js' %}?v={{ static_version }}" defer></script>
-  <script src="{% static 'js/chat.js' %}?v={{ static_version }}" defer></script>
+  <script src="{% static 'js/main.js' %}" defer></script>
+  <script src="{% static 'js/chat.js' %}" defer></script>
 
   {% block extra_js %}{% endblock %}
 </body>

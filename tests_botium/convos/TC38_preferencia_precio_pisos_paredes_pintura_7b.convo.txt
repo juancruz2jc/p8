@@ -40,7 +40,7 @@ Prefieres
 solo_mano_obra
 
 #bot
-$120.000
+$150.000
 
 #me
 __seguimos__
@@ -50,6 +50,12 @@ cotización
 
 #me
 __ir_cotizacion__
+
+#bot
+Ley 1581
+
+#me
+__acepto_datos__
 
 #bot
 municipio

@@ -18,6 +18,7 @@ encontrado en la búsqueda). Uso: include con item=... motivos=... (opcional)
     <div class="min-w-0">
       <p class="font-700 text-dark text-sm leading-tight break-words">{{ item.nombre }}</p>
       <p class="text-xs text-gray-600 mt-0.5">{{ item.categoria.nombre }} · {{ item.get_tipo_display }} · <span class="whitespace-nowrap">{{ item.precio_base|cop }} / {{ item.get_unidad_medida_display }}</span></p>
+      {% include "catalog/_fecha_precio.html" with fecha=item.fecha_precio desactualizado=item.precio_desactualizado %}
     </div>
     {% if agregado == item.pk %}
     <span class="flex-shrink-0 inline-flex items-center gap-1 text-[11px] font-700 text-green-700 bg-green-50 px-2 py-0.5 rounded-full"><i data-lucide="check" class="w-3 h-3" aria-hidden="true"></i> Agregado</span>

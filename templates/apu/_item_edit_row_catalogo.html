@@ -8,7 +8,10 @@
   <td class="px-4 py-3 min-w-[5rem]">
     {% include "admin_panel/_campo_inline.html" with campo=form.cantidad %}
   </td>
-  <td class="px-4 py-3 text-gray-500">{{ item.precio_unitario_snapshot|cop }}</td>
+  <td class="px-4 py-3 text-gray-500">
+    {{ item.precio_unitario_snapshot|cop }}
+    {% include "catalog/_fecha_precio.html" with fecha=item.fecha_precio_snapshot desactualizado=item.precio_desactualizado %}
+  </td>
   <td class="px-4 py-3 text-dark font-600">{{ item.subtotal|cop }}</td>
   <td class="px-4 py-3 text-right whitespace-nowrap">
     <button type="button" hx-post="{% url 'admin_panel:apu_item_editar' item.pk %}" hx-include="closest tr" hx-target="closest tr" hx-swap="outerHTML" data-save class="text-primary text-xs font-600 hover:underline mr-3 py-2">Guardar</button>

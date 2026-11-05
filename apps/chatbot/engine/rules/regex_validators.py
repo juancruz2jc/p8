@@ -296,6 +296,15 @@ def formatear_cop(valor: int, con_simbolo: bool = True) -> str:
     return f"${formateado}" if con_simbolo else formateado
 
 
+def formatear_rango_cop(rango: dict) -> str:
+    """{"min": 55000, "max": 80000} -> "$55.000 – $80.000". Si min y max
+    son iguales (el catálogo guarda así los precios de un solo valor, ej.
+    la tarifa de solo mano de obra) -> "$70.000", sin repetir la cifra."""
+    if rango["min"] == rango["max"]:
+        return formatear_cop(rango["min"])
+    return f"{formatear_cop(rango['min'])} – {formatear_cop(rango['max'])}"
+
+
 # ---------------------------------------------------------------------------
 # 5. UBICACIÓN: MUNICIPIO Y ZONA
 # ---------------------------------------------------------------------------

@@ -44,8 +44,8 @@
     }
   </script>
 
-  <!-- ?v= por mtime — evita servir una copia cacheada vieja del CSS -->
-  <link rel="stylesheet" href="{% static 'css/custom.css' %}?v={{ static_version }}">
+  <!-- Sin ?v=: el manifiesto de WhiteNoise pone un hash en el nombre -->
+  <link rel="stylesheet" href="{% static 'css/custom.css' %}">
   <!-- Versión fija (antes @latest): unpkg resolvía "latest" con una
        redirección en cada carga y podía cambiar de versión sin aviso. -->
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>

@@ -1,0 +1,12 @@
+{
+  "name": "web-p8",
+  "private": true,
+  "description": "Herramientas de compilación del portal p8 (solo desarrollo; producción no necesita Node).",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i assets/tailwind.input.css -o static/css/tailwind.css --minify",
+    "watch:css": "tailwindcss -c tailwind.config.js -i assets/tailwind.input.css -o static/css/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

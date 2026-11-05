@@ -22,7 +22,7 @@ específico
 3
 
 #bot
-área
+metros cuadrados
 
 #me
 30 m2
@@ -46,7 +46,19 @@ cotización
 __ir_cotizacion__
 
 #bot
+Ley 1581
+
+#me
+__acepto_datos__
+
+#bot
 municipio
+
+#me
+__volver__
+
+#bot
+Ley 1581
 
 #me
 __volver__
@@ -70,4 +82,4 @@ Prefieres
 solo_mano_obra
 
 #bot
-$1.350.000
+$1.050.000

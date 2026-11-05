@@ -280,8 +280,11 @@ class NavegacionYEstilosTests(TestCase):
     def test_paginas_cargan_manrope_y_el_css_del_sitio(self):
         for url in (reverse('learn'), '/aprende/que-es-enchapar/'):
             html = self.client.get(url).content.decode()
-            self.assertIn('family=Manrope', html, url)              # components/_fonts.html
+            # Manrope autoalojada: precarga en components/_fonts.html (@font-face en custom.css)
+            self.assertIn('fonts/manrope-latin-variable.woff2', html, url)
             self.assertIn('css/custom.css', html, url)
+            self.assertIn('css/tailwind.css', html, url)          # Tailwind compilado, sin CDN
+            self.assertNotIn('cdn.tailwindcss.com"', html, url)
             self.assertIn('font-body', html)                        # <body class="font-body ...">
             self.assertIn('class="page-hero"', html)                # mismo hero que el resto del sitio
 

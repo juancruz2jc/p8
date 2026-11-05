@@ -22,7 +22,7 @@ específico
 3
 
 #bot
-área
+metros cuadrados
 
 #me
 30 m2
@@ -34,7 +34,7 @@ Prefieres
 __volver__
 
 #bot
-área
+metros cuadrados
 
 #me
 __volver__
@@ -46,10 +46,10 @@ un paso atrás
 1
 
 #bot
-área
+metros cuadrados
 
 #me
 10 m2
 
 #bot
-$80.000
+$200.000

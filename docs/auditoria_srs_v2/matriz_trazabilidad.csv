@@ -1,0 +1,238 @@
+﻿historia,ac,estado,evidencia (archivo:línea),observación
+US-PP-01,AC1,Implementado,templates/portal/home.html:16-60,"Hero con título, propuesta de valor y foto de fondo. Visibilidad ""sin scroll"" depende del viewport."
+US-PP-01,AC2,Implementado,templates/portal/home.html:47,"Botón con onclick=""openChatWidget()"" en el hero."
+US-PP-01,AC3,No verificable estáticamente,—,Requiere medición con Lighthouse 4G. No hay reporte de Lighthouse en el repositorio.
+US-PP-01,AC4,Implementado,templates/portal/home.html:133,"Sección ""Nuestros Servicios"" antes del footer."
+US-PP-02,AC1,Implementado,templates/portal/about.html:22-81,"Historia, Misión, Visión y Valores presentes."
+US-PP-03,AC1,Implementado,templates/portal/projects.html:43-52; apps/portal/models.py:160-211,"Tarjeta con imagen (o SVG), nombre y badge de categoría."
+US-PP-03,AC2,Parcial,templates/portal/projects.html:49-52; apps/portal/models.py:195-202,"loading=""lazy"" y fondo de color de categoría como marcador; no hay versión de baja resolución ni placeholder progresivo explícito."
+US-PP-04,AC1,Implementado,templates/components/footer.html:55-79,"Footer con sede, cobertura y botón de WhatsApp (número fijo wa.me/573152537286)."
+US-PP-04,AC2,No implementado,templates/components/footer.html:1-96,"No hay íconos ni enlaces a redes sociales (Facebook, Instagram, etc.) en el footer."
+US-PP-04,AC3,Implementado,templates/components/footer.html:90-92,Enlaces a Política de Privacidad y Términos.
+US-PP-05,AC1,No verificable estáticamente,templates/base.html; static/css/custom.css,Diseño Tailwind mobile-first; ausencia de scroll horizontal requiere prueba en navegador.
+US-PP-05,AC2,Implementado,templates/portal/projects.html:43,grid-cols-1 sm:grid-cols-2 lg:grid-cols-3.
+US-PP-05,AC3,No verificable estáticamente,templates/portal/*.html,Clases lg:/xl: multicolumna; verificación visual pendiente.
+US-PP-05,AC4,No verificable estáticamente,—,CSS responsive reajusta sin recarga; requiere prueba en dispositivo.
+US-PP-06,AC1,Implementado,templates/base.html:106; templates/components/chat_widget.html:4-14,Botón flotante incluido en base.html (todas las páginas públicas).
+US-PP-06,AC2,Implementado,templates/components/chat_widget.html:17-21; static/js/chat.js,"Panel role=""dialog"" dentro de la misma página."
+US-PP-06,AC3,Implementado,"static/js/chat.js:22-42,321-375; apps/chatbot/views.py:179-207",sessionStorage + GET /chatbot/api/estado/ reconstruye historial y menú vigente desde ChatSession.intake_state.
+US-PP-06,AC4,Parcial,templates/components/chat_widget.html:4-14; templates/base.html:107,El botón flotante no se puede descartar/ocultar; además convive con el botón flotante de WhatsApp. No cubre contenido: no verificable sin prueba visual.
+US-PP-07,AC1,Implementado,"templates/portal/privacy_policy.html:17,50; apps/portal/urls.py",Página dedicada que cita Ley 1581 de 2012 y Decreto 1377 de 2013.
+US-PP-07,AC2,Implementado,templates/portal/terms_conditions.html,Página dedicada de Términos.
+US-PP-07,AC3,Implementado,templates/base.html (navbar),"No hay botón ""Volver"" propio; el regreso es por navegación del navegador o navbar."
+US-CB-01,AC1,Implementado,apps/chatbot/views.py:43-47; templates/components/chat_widget.html,"Endpoint sin autenticación (csrf_exempt, sin login)."
+US-CB-01,AC2,Implementado,apps/chatbot/views.py:47-128,Texto y botones (value) entran por el mismo endpoint sin auth.
+US-CB-01,AC3,No verificable estáticamente,static/js/chat.js,JS vanilla sin dependencias de framework; compatibilidad por navegador no probada en el repo.
+US-CB-02,AC1,No verificable estáticamente,apps/chatbot/engine/rules/nlp_engine.py; chatbot_p8/src/rag_pipeline.py,Depende de reglas + LLM; existe suite Botium (tests_botium/) no ejecutada en esta auditoría.
+US-CB-02,AC2,No verificable estáticamente,apps/chatbot/engine/glosario.py; apps/chatbot/engine/rules/servicios_catalogo.py,Glosario y búsqueda por texto en el árbol; comprensión real requiere ejecución.
+US-CB-02,AC3,No verificable estáticamente,apps/chatbot/engine/rules/nlp_engine.py; apps/chatbot/test_routing_normalizacion.py,Normalización de tildes/variantes en reglas; tolerancia a errores ortográficos solo verificable ejecutando.
+US-CB-03,AC1,No implementado,static/js/chat.js:313-315; apps/chatbot/engine/rules/conversation_manager.py:125-130,"La bienvenida se pinta sin botones: no hay opciones iniciales ""resolver dudas"" / ""solicitar visita"". El usuario debe escribir."
+US-CB-03,AC2,Implementado,apps/chatbot/engine/router.py:298-303; apps/chatbot/engine/rules/conversation_manager.py:417-419,"Intención ""iniciar_entrevista"" (regex) entra al árbol de servicios."
+US-CB-03,AC3,Distinto,apps/chatbot/engine/router.py:314-372,"Preguntas generales que casan con FAQ se responden con reglas fijas (no con el asesor RAG); solo lo ""desconocido"" o pedido explícito va al RAG."
+US-CB-03,AC4,Distinto,"apps/chatbot/engine/router.py:63,368-371","El botón se llama ""Quiero cotizar"", no ""Solicitar visita"". El historial sí se conserva (ChatMessage)."
+US-CB-03,AC5,Distinto,"apps/chatbot/models.py:6,13; apps/chatbot/engine/router.py:260,340","Se guarda ChatSession.mode = intake|ai (modo del turno actual, se sobrescribe), no un perfil interesado/proyectado."
+US-CB-04,AC1,Implementado,chatbot_p8/src/rag_pipeline.py:257-267; chatbot_p8/src/prompts.py:14-23,Contexto recuperado de ChromaDB + regla de no inventar (control por prompt).
+US-CB-04,AC2,Parcial,chatbot_p8/src/rag_pipeline.py:126-169; chatbot_p8/src/servicio_matcher.py,"Contra arbol_servicios.json solo si se identifica el servicio (v2); si no, se compara contra el texto recuperado (v1). No corrige: reemplaza toda la respuesta por MENSAJE_FALLBACK_PRECIO."
+US-CB-04,AC3,No verificable estáticamente,"chatbot_p8/src/prompts.py:14-23,134-135; apps/chatbot/engine/router.py:368-371","Comportamiento indicado por prompt (no determinista) + gancho ""Quiero cotizar"" del sistema."
+US-CB-04,AC4,No implementado,chatbot_p8/src/prompts.py:1-205,"No hay regla ni filtro para costos internos, márgenes o datos de otros clientes. Solo existe la regla de documentos (cédula, ARL, pago)."
+US-CB-04,AC5,Distinto,chatbot_p8/src/prompts.py:141-161,"Prohíbe proponer fechas, pero instruye decir que las visitas son los lunes 8-19 h y que el cliente elige el horario en el menú del último paso (no que ""el equipo confirma tras revisar"")."
+US-CB-04,AC6,Distinto,"apps/chatbot/engine/router.py:63,363-372","Un solo botón ""Quiero cotizar""; no hay ""Hacer otra pregunta"". Se omite si el asesor no está disponible."
+US-CB-05,AC1,Distinto,apps/chatbot/engine/rules/conversation_manager.py:8-14,"Fases reales: Fase 1 ""árbol de necesidad"", Fase 2 ""identificación de roles"" (interna/silenciosa), Fase 3 ""captura de contacto"". Ubicación, área y plazo se piden dentro de la Fase 3."
+US-CB-05,AC2,Implementado,"apps/chatbot/engine/rules/servicios_catalogo.py:5,36; apps/chatbot/views.py:117-128","Opciones salen de arbol_servicios.json. La respuesta trae además session_id, mode y selector."
+US-CB-05,AC3,Implementado,apps/chatbot/engine/rules/conversation_manager.py:1186-1206,"Botones ""Agregar otro servicio"" / ""Ir a la cotización""."
+US-CB-05,AC4,Parcial,"apps/chatbot/engine/rules/conversation_manager.py:682-728,730-774","En el árbol restaura el snapshot (conserva respuestas). En Fase 3, Volver borra la respuesta del campo al que se regresa y desde la primera pregunta descarta todos los datos de contacto."
+US-CB-05,AC5,Parcial,"apps/chatbot/engine/rules/conversation_manager.py:1295-1302,1211-1229","No repregunta el área ya dada. Corregir un dato solo es posible con ""Volver""; no se detecta una corrección escrita libremente."
+US-CB-05,AC6,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:51-55,68-94",El presupuesto ya no se pregunta (el campo presupuesto_cliente queda para uso manual).
+US-CB-05,AC7,No implementado,apps/chatbot/engine/rules/conversation_manager.py:1376-1384,"Solo existe el aviso inverso (servicio que se cotiza únicamente como mano de obra). No hay aviso para servicios ""solo con materiales incluidos""."
+US-CB-06,AC1,Parcial,"apps/chatbot/engine/rules/conversation_manager.py:924-926,965-971,1000-1011",Cantidad solo para servicios cobrados por m² o ml; los cobrados por unidad/paquete no piden cantidad. Rechaza valores <= 0.
+US-CB-06,AC2,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:1032-1043,1051-1063","Etiquetas reales: ""Solo mano de obra"" / ""Mano de obra + materiales""."
+US-CB-06,AC3,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:137-156,1427-1433",Aviso determinista tras la zona; también aplica a zona rural dentro de Popayán. El flujo continúa.
+US-CB-06,AC4,Parcial,apps/chatbot/engine/rules/conversation_manager.py:1440-1445; apps/chatbot/engine/rules/regex_validators.py:481-493,"Solo se analiza el texto del campo ""observaciones""; marca urgencia_detectada=""CRÍTICA""."
+US-CB-06,AC5,Distinto,"apps/chatbot/engine/rules/conversation_manager.py:83-93,1463-1508; apps/agenda/services.py:10-48","El cliente elige UNA franja de lunes en un selector; se crea una Cita ""Propuesta"" con esa fecha y el cierre dice ""separé tu visita técnica para el lunes…""."
+US-CB-06,AC6,Parcial,"apps/chatbot/engine/rules/conversation_manager.py:1251-1288,1314-1387","Muestra rangos mín–máx por servicio y ""Total estimado"" con la nota de referencia, pero ANTES de pedir ubicación/contacto (al cerrar el árbol), no al completar los datos obligatorios."
+US-CB-06,AC7,No implementado,apps/chatbot/engine/rules/conversation_manager.py:1289-1312,No hay paso de confirmación del resumen: se muestra y en el mismo mensaje se hace la primera pregunta de Fase 3.
+US-CB-07,AC1,Implementado,apps/chatbot/engine/rules/conversation_manager.py:68-82,"Pide nombre, celular, correo y dirección (la dirección se pide antes, con los datos del proyecto)."
+US-CB-07,AC2,No implementado,"apps/chatbot/engine/rules/conversation_manager.py:1447-1449,1499-1515",Sin paso de confirmación de los datos de contacto; tras el correo va al horario y cierra.
+US-CB-07,AC3,No implementado,apps/chatbot/engine/; static/js/chat.js,"No hay mención de la Política de privacidad ni enlace a ella en el flujo del chatbot (búsqueda ""privacidad|1581"" sin resultados)."
+US-CB-08,AC1,Parcial,"apps/chatbot/engine/rules/regex_validators.py:109,534-541; apps/chatbot/engine/rules/conversation_manager.py:316,1403-1412","Indica el error, pero tras 2 intentos fallidos (MAX_REINTENTOS) salta el campo y la solicitud se crea sin correo."
+US-CB-08,AC2,Parcial,"apps/chatbot/engine/rules/regex_validators.py:53,91-99,524-531",Exige 10 dígitos que empiecen por 3 (+57 opcional); mismo salto tras 2 intentos.
+US-CB-08,AC3,Implementado,apps/chatbot/engine/rules/conversation_manager.py:1417-1420,
+US-CB-09,AC1,Implementado,apps/chatbot/engine/rules/conversation_manager.py:1499-1515; apps/chatbot/views.py:25-29,
+US-CB-09,AC2,Parcial,apps/chatbot/engine/rules/conversation_manager.py:1503-1514,"Con franja elegida el mensaje no dice que el equipo revisará la solicitud, solo que la contactará para confirmar la visita."
+US-CB-09,AC3,Distinto,apps/chatbot/engine/rules/conversation_manager.py:1503-1508,"Menciona la fecha concreta elegida (""separé tu visita técnica para el lunes…""); no menciona correo ni WhatsApp."
+US-CB-11,AC1,Parcial,apps/chatbot/engine/rules/conversation_manager.py:438-444; apps/chatbot/engine/router.py:314-335,"Respuesta cortés que lista temas, pero sin botones de opciones (options=None)."
+US-CB-11,AC2,Parcial,"apps/chatbot/engine/rules/conversation_manager.py:799-804,806-815,849-851","Dentro del árbol solo las FAQ de reglas se responden y se retoma; otras preguntas se tratan como opción no reconocida. El botón ""Tengo una duda"" pasa a modo IA."
+US-CB-11,AC3,No implementado,apps/chatbot/engine/rules/conversation_manager.py:438-444,Mensaje fijo; no hay contador de reincidencia ni reorientación progresiva.
+US-CB-11,AC4,No verificable estáticamente,apps/chatbot/engine/rules/conversation_manager.py:438-444,"Texto fijo cortés, sin reconocimiento del contenido del mensaje; evaluación de ""empatía"" es subjetiva."
+US-CB-12,AC1,Parcial,"apps/chatbot/engine/adapter.py:11-14,74-81; static/js/chat.js:572-577","El mensaje del servidor remite a WhatsApp, no sugiere reintentar; solo el timeout del navegador sugiere intentar de nuevo."
+US-CB-12,AC2,Implementado,apps/chatbot/engine/adapter.py:79-81; static/js/chat.js:572-577,Excepciones capturadas y registradas en log; mensajes genéricos al usuario.
+US-CB-12,AC3,Implementado,apps/chatbot/engine/router.py:74-99; apps/chatbot/views.py:110,El paso del flujo vive en ChatSession.intake_state y no avanza si el RAG falla.
+US-CB-13,AC1,Implementado,static/js/chat.js:313-315,
+US-CB-13,AC2,Parcial,apps/chatbot/engine/rules/conversation_manager.py:125-130,"Dice ""resolver tus dudas … o ayudarte a iniciar una solicitud de cotización""; no menciona ""visita técnica""."
+US-CB-13,AC3,No implementado,static/js/chat.js:313-315,No aparecen botones después de la bienvenida (ver US-CB-03 AC1).
+US-CB-13,AC4,No verificable estáticamente,apps/chatbot/engine/rules/conversation_manager.py:125-130,Criterio subjetivo de tono.
+US-CB-14,AC1,Implementado,"static/js/chat.js:75-86,524",Indicador se inserta antes del fetch; el umbral de 1 s no se mide.
+US-CB-14,AC2,Implementado,"static/js/chat.js:88-90,548,562",
+US-CB-14,AC3,Implementado,static/js/chat.js:527-529,Permanece hasta la respuesta o hasta el timeout de 180 s.
+US-CB-14,AC4,No verificable estáticamente,chatbot_p8/src/rag_pipeline.py:178-188,num_predict=320 limita la generación; el tiempo real depende del hardware.
+US-GS-01,AC1,Parcial,apps/chatbot/views.py:76-103; apps/portal/models.py:38-131,"Guarda contacto, servicios_detalle (cantidad y preferencia de modalidad por servicio), totales, municipio, zona, aplica_viaticos, urgencia_detectada y observaciones. Las franjas NO se guardan en la Solicitud (van a Appointment.fecha_hora / preferencia_horario_cliente). Guarda además dirección, area_m2, plazo_dias y roles."
+US-GS-01,AC2,Distinto,apps/portal/migrations/0001_initial.py:17; config/settings/base.py:101,"La Solicitud usa BigAutoField (entero autoincremental), no UUID. El UUID existe solo en ChatSession.session_id."
+US-GS-01,AC3,Implementado,apps/portal/models.py:133; config/settings/base.py:89-91,auto_now_add; se almacena en UTC y se muestra en America/Bogota.
+US-GS-01,AC4,Parcial,apps/portal/models.py:68; apps/chatbot/views.py:76,"Default ""pendiente"" sin intervención, pero el modelo no impide crearla con otro estado (p. ej. desde el admin de Django)."
+US-GS-01,AC5,Parcial,"apps/chatbot/views.py:101,111-115; apps/portal/models.py:33-36,131",Transcripción en conversacion_chatbot + FK a la sesión. No se guarda un perfil asignado.
+US-GS-01,AC6,Parcial,"apps/chatbot/views.py:73-75; apps/chatbot/engine/rules/conversation_manager.py:1403-1412,1499-1515","Solo se crea al cerrar el flujo, pero puede cerrarse con campos saltados (correo/celular/nombre None tras 2 intentos fallidos)."
+US-GS-01,AC7,Implementado,apps/portal/models.py:107-125,"La estimación se congela como JSON. Proviene de arbol_servicios.json, no del catálogo del APU."
+US-GS-02,AC1,Parcial,templates/requests_mgmt/solicitud_detail.html:190-346,"Secciones reales: ""Lo que pidió el cliente"", ""Conversación con el chatbot"", ""Contacto"", ""Visita técnica"", ""APU y cotización"", ""Gestión interna"". Viáticos y urgencia son badges; las franjas solo aparecen como ""El cliente prefiere"" de la cita (l. 311)."
+US-GS-02,AC2,Parcial,"templates/requests_mgmt/solicitud_detail.html:150-160,267-286",Botones WhatsApp/Llamar/Correo (mailto) arriba; los datos de contacto están en la columna lateral. El celular se muestra sin formatear.
+US-GS-02,AC3,Implementado,templates/requests_mgmt/solicitud_detail.html:242-260,Burbujas diferenciadas cliente/asistente (plegable).
+US-GS-02,AC4,Distinto,"templates/requests_mgmt/solicitud_detail.html:316-319,360-402","No hay botones Aprobar/Descartar: se cambia el estado con un select + ""Guardar"". ""Agendar visita"" solo aparece si no hay cita activa."
+US-GS-02,AC5,Implementado,apps/chatbot/views.py:76-103,Los datos se copian de la ficha del chatbot en el mismo request.
+US-GS-06,AC1,Parcial,templates/requests_mgmt/solicitud_list.html:55-60,"Columnas reales: Recibida, Cliente, Servicio, Ubicación, Estimado (solo mano de obra), Siguiente paso. Faltan ID y Estado."
+US-GS-06,AC2,Distinto,"apps/requests_mgmt/views.py:51,74-79","Orden: urgentes primero y luego fecha descendente. Por defecto muestra solo las pendientes (""Por revisar"")."
+US-GS-06,AC3,Parcial,"templates/requests_mgmt/solicitud_list.html:73-75,89-97","Urgentes con badge ""Urgente"". El estado no se muestra por fila (solo ""Descartada"" en la columna de siguiente paso)."
+US-GS-06,AC4,Parcial,"templates/requests_mgmt/solicitud_list.html:70-72,92","El enlace está en el nombre y en el siguiente paso, no en toda la fila."
+US-GS-06,Siguiente paso (3.6),Distinto,apps/requests_mgmt/flujo.py:72-117; templates/requests_mgmt/solicitud_list.html:89-97,"Existe indicador derivado, con 3 pasos: ""Visita técnica"", ""Armar APU"", ""Enviar cotización"", más ""Completada"" y ""Descartada"". No coincide con los 6 valores del SRS."
+US-GS-07,AC1,Implementado,"apps/requests_mgmt/views.py:23-28,55-59","Etiquetas reales: ""Por revisar"", ""Contactadas"", ""Descartadas"", ""Todas"" (con conteo)."
+US-GS-07,AC2,Implementado,templates/requests_mgmt/solicitud_list.html:100-103,
+US-GS-07,AC3,Implementado,templates/requests_mgmt/solicitud_list.html:24-32,"Pestaña ""Todas""."
+US-GS-07,AC4,Implementado,templates/requests_mgmt/solicitud_list.html:27-28,Pestaña activa resaltada + aria-current.
+US-GS-08,AC1,Implementado,apps/requests_mgmt/views.py:67-73,"Busca además por teléfono, correo, municipio, dirección y servicio."
+US-GS-08,AC2,Implementado,templates/requests_mgmt/solicitud_list.html:102,
+US-GS-08,AC3,Implementado,templates/requests_mgmt/solicitud_list.html:35-37,El estado viaja como campo oculto en la búsqueda.
+US-GS-11,AC1,Parcial,apps/requests_mgmt/views.py:42,"paginate_by = 25 fijo en código (no configurable; el SRS dice ""más de 20"")."
+US-GS-11,AC2,Implementado,templates/requests_mgmt/solicitud_list.html:116-118,
+US-GS-11,AC3,Implementado,templates/requests_mgmt/solicitud_list.html:115,"""Página N de M""."
+US-GS-11,AC4,Implementado,templates/requests_mgmt/solicitud_list.html:26,Los enlaces de filtro no conservan ?page.
+US-GS-12,AC1,Distinto,templates/requests_mgmt/solicitud_detail.html:360-362; apps/requests_mgmt/forms.py:33-35,"No hay botón ""Aprobar"": se elige ""Contactado"" en el select de estado."
+US-GS-12,AC2,Distinto,"apps/requests_mgmt/views.py:153-190; apps/agenda/views.py:36-43,254,279,298; apps/quotations/views.py:281-296","Sin diálogo de confirmación. El paso a ""Contactado"" también ocurre solo al confirmar la cita, al avisar al cliente o al enviar la cotización."
+US-GS-12,AC3,No implementado,apps/portal/models.py:11-157,No existe historial de cambios de estado ni registro del usuario que aprueba.
+US-GS-12,AC4,Distinto,apps/requests_mgmt/flujo.py:72-117,"Sale del filtro ""Por revisar"", pero el siguiente paso es ""Visita técnica"", no ""Agendar visita""."
+US-GS-13,AC1,Parcial,"templates/requests_mgmt/solicitud_detail.html:364-398,408-424","El campo motivo aparece al elegir ""Descartado"" en el select (no hay botón ""Descartar"")."
+US-GS-13,AC2,Implementado,apps/requests_mgmt/forms.py:49-50; apps/requests_mgmt/test_descarte.py:31,
+US-GS-13,AC3,Implementado,apps/portal/models.py:81-85; apps/requests_mgmt/forms.py:33-35,
+US-GS-13,AC4,Parcial,"templates/requests_mgmt/solicitud_detail.html:176-178,354-357","Se ve el motivo, pero no se registra usuario ni fecha del descarte."
+US-GS-14,AC1,Distinto,apps/requests_mgmt/forms.py:23-31; apps/requests_mgmt/views.py:177-184,"El correo NO es automático: el admin elige ""No avisarle / Por WhatsApp / Por correo"". Si elige correo se envía en el mismo request."
+US-GS-14,AC2,Implementado,apps/requests_mgmt/avisos.py:21-30,
+US-GS-14,AC3,Distinto,apps/requests_mgmt/avisos.py:25-28; apps/portal/models.py:78-85; apps/requests_mgmt/test_descarte.py:46,El mensaje INCLUYE el motivo del descarte (decisión explícita y probada en test).
+US-GS-14,AC4,Parcial,apps/requests_mgmt/avisos.py:33-38; templates/requests_mgmt/solicitud_detail.html:164-174,"El enlace precargado aparece solo justo después de descartar con la opción WhatsApp (?aviso_descarte=whatsapp), no de forma permanente en el detalle."
+US-GS-16,AC1,Implementado,apps/requests_mgmt/views.py:161-165; apps/portal/models.py:148-157,
+US-GS-16,AC2,Implementado,"templates/requests_mgmt/solicitud_detail.html:315,348-358",
+US-GS-16,AC3,Distinto,"apps/requests_mgmt/views.py:161-165,200-202","Responde redirect 302 con mensaje flash, no 400/403."
+US-GS-17,AC1,Distinto,"apps/chatbot/views.py:104-105,130-159; apps/requests_mgmt/views.py:193-207","No hay aprobación previa: el chatbot crea la cita ""Propuesta"" automáticamente al cerrar el flujo. El botón ""Agendar visita"" solo recrea una cita si no hay activa."
+US-GS-17,AC2,Parcial,"templates/agenda/appointment_form.html:89-91,260; apps/agenda/forms.py:18-29",Muestra la preferencia del cliente y la dirección; en lugar de selector libre de fecha y hora ofrece franjas de 2 h de los próximos lunes.
+US-GS-17,AC3,Implementado,apps/agenda/disponibilidad.py:617-621; apps/agenda/forms.py:87-89,Solo se ofrecen franjas futuras (desde el próximo lunes); cualquier otro valor se rechaza.
+US-GS-17,AC4,No implementado,"apps/agenda/views.py:183-211,229-263",No hay pantalla de resumen antes de confirmar.
+US-GS-17,AC5,Distinto,"apps/agenda/models.py:7-16,57; apps/agenda/views.py:229-263; apps/requests_mgmt/flujo.py:89-98","Se crea en ""Propuesta"" y pasa a ""Confirmada"" con el botón ""Confirmar visita"". El paso ""Visita técnica"" queda hecho al confirmar; no existe ""Visita programada""."
+US-GS-17,AC6,Distinto,apps/agenda/email.py:44-62; apps/agenda/avisos.py:1-57; apps/agenda/views.py:266-301,Al confirmar se envía correo solo al equipo. Al cliente se le avisa manualmente (botones WhatsApp o correo).
+US-GS-17,AC7,Parcial,apps/requests_mgmt/views.py:198-203; apps/agenda/services.py:39-48,"Bloquea solicitudes descartadas, pero no exige estado ""Contactada"". Creación dentro de transaction.atomic."
+US-GS-18,AC1,Parcial,apps/agenda/views.py:46-123; templates/agenda/appointment_list.html:94-97,"Agrupada por día con cliente, título (servicio) y dirección; no muestra municipio por separado. El enlace a la solicitud está en la cita (appointment_form.html:260)."
+US-GS-18,AC2,Distinto,"apps/agenda/views.py:28-33,60-85","Filtros reales: Todas / Sin horario / Por confirmar / Confirmadas + ""ver pasadas"" (incluye canceladas). No hay filtro por rango de fechas."
+US-GS-18,AC3,Parcial,apps/agenda/views.py:183-211; apps/agenda/forms.py:73-97; apps/agenda/avisos.py:33-35,"Reprogramar = elegir otra franja libre futura. La notificación es manual (aviso ""reprogramada"")."
+US-GS-18,AC4,Parcial,apps/agenda/views.py:214-226; apps/requests_mgmt/flujo.py:56-59,"Cancelación lógica sin pedir motivo; bloqueada si ya hay APU. El paso vuelve a ""Visita técnica""."
+US-GS-18,AC5,No implementado,apps/agenda/models.py:59-61,Solo existe el campo reservado google_event_id; no hay integración ni aviso.
+US-APU-01,AC1,Implementado,apps/catalog/models.py:41-51,"Obligatorios: nombre, unidad, tipo, categoría y precio_base (>0)."
+US-APU-01,AC2,Implementado,apps/catalog/forms.py:79-98; templates/admin_panel/_campo.html,Errores de formulario por campo (edición en línea HTMX).
+US-APU-01,AC3,Implementado,apps/catalog/models.py:59; apps/catalog/views.py:111-147,activo=True por defecto; la fila se inserta con HTMX.
+US-APU-01,AC4,Implementado,"apps/catalog/views.py:70-110,211-215",
+US-APU-01,AC5,Implementado,apps/catalog/views.py:159-168; apps/apu/views.py:94; apps/apu/models.py:50-71,Desactivar no borra; el selector del APU filtra activo=True; las líneas guardan snapshot.
+US-APU-01,AC6,Implementado,templates/catalog/_item_row.html:15-18,"Badge ""Inactivo""."
+US-APU-03,AC1,Implementado,apps/catalog/models.py:83-108,save() fija fecha_actualizacion_precio al cambiar el precio.
+US-APU-03,AC2,Implementado,templates/catalog/item_detail.html:30,
+US-APU-03,AC3,Implementado,apps/catalog/models.py:110-114; templates/catalog/item_detail.html:31-32,
+US-APU-03,AC4,Implementado,apps/apu/models.py:67-71; templates/apu/_item_row.html:8,"Marca además ""revisar vigencia"" a los 90 días (DIAS_VIGENCIA_PRECIO)."
+US-APU-04,AC1,Implementado,templates/catalog/catalog_page.html:51; apps/admin_panel/urls.py:25-26,Incluye plantilla CSV descargable.
+US-APU-04,AC2,Implementado,apps/catalog/importacion.py:213-236,
+US-APU-04,AC3,Implementado,"apps/catalog/importacion.py:94-147,150-197",Informe por fila; las correctas se importan.
+US-APU-04,AC4,Implementado,"apps/catalog/importacion.py:169-195,213-232",Duplicados por nombre normalizado; el admin decide fila por fila actualizar o ignorar.
+US-APU-05,AC1,Implementado,apps/catalog/models.py:127-157; templates/catalog/item_detail.html:58-97,"Precio anterior, nuevo, fecha y variación %."
+US-APU-05,AC2,Implementado,apps/catalog/models.py:94-103,Dentro de transaction.atomic antes del save.
+US-APU-05,AC3,Implementado,"apps/catalog/views.py:324,338-339","Paginado de 10 en 10, sin límite total."
+US-APU-05,AC4,Implementado,apps/catalog/models.py:104-107,Registro inicial con precio_anterior=None.
+US-APU-06,AC1,Implementado,templates/catalog/catalog_page.html:64-67,HTMX con retardo de 350 ms; busca también en palabras clave.
+US-APU-06,AC2,Implementado,apps/catalog/views.py:295-299,
+US-APU-06,AC3,Implementado,apps/catalog/views.py:293-299,No hay filtro por estado (la descripción de la HU lo menciona).
+US-APU-07,AC1,Distinto,apps/catalog/models.py:36-43,"No existe sección de tarifas por actividad: la mano de obra es un ítem del catálogo con tipo=""mano_de_obra"" (con su categoría)."
+US-APU-07,AC2,Implementado,apps/catalog/views.py:70-110,"Cambio en BD, sin despliegue."
+US-APU-07,AC3,Implementado,apps/catalog/models.py:48-51,MinValueValidator(0.01).
+US-APU-07,AC4,Implementado,apps/apu/models.py:50-71,Snapshot de precio por línea.
+US-APU-08,AC1,Distinto,apps/catalog/models.py:160-183,"Parámetro genérico (nombre, porcentaje/valor fijo, aplica_a); no hay concepto de zona ni distancia."
+US-APU-08,AC2,No implementado,apps/apu/views.py:603-634,No se aplica automáticamente: el admin marca cada parámetro en cada APU.
+US-APU-08,AC3,No implementado,apps/catalog/models.py:174; apps/catalog/forms.py:101-115,Sin validación ni confirmación para porcentajes >100 % (ni para negativos).
+US-APU-08,AC4,Distinto,apps/apu/views.py:603-634,No hay recargo automático; sin marcar no se aplica.
+US-APU-08,AC5,Implementado,apps/catalog/views.py:243-265,
+US-APU-10,AC1,Parcial,apps/catalog/forms.py:101-105,AIU se modela creando tres parámetros genéricos (el placeholder lo sugiere); no hay configuración AIU dedicada.
+US-APU-10,AC2,Distinto,"apps/apu/calculo.py:23-41,76-79; apps/apu/views.py:603-634","Solo se aplica si se marca en el APU; no es ""por defecto""."
+US-APU-10,AC3,Parcial,apps/apu/views.py:606-627,"El APU en borrador adopta el nuevo valor solo si se desmarca y vuelve a marcar el parámetro; no hay acción ""recalcular""."
+US-APU-13,AC1,Implementado,apps/apu/models.py:95-97,
+US-APU-13,AC2,Distinto,apps/apu/models.py:50-76; apps/apu/calculo.py:15-20,"No hay estructura ítem→insumos: el APU es una lista plana de líneas agrupadas por servicio y totalizadas por tipo (materiales, mano de obra, servicios)."
+US-APU-13,AC3,No implementado,apps/apu/views.py:439-460,"No hay acción para actualizar precios congelados; si el precio cambió, al agregar el ítem se crea una línea aparte."
+US-APU-15,AC1,Implementado,apps/apu/views.py:545-578,Respuesta HTMX con totales fuera de banda.
+US-APU-15,AC2,Implementado,"apps/apu/views.py:461-464,585-596",
+US-APU-16,AC1,Implementado,apps/apu/models.py:11-47,Persistencia en BD; estado Borrador por defecto.
+US-APU-16,AC2,Implementado,apps/apu/models.py:51-56; apps/apu/calculo.py:15-20,El cálculo nunca relee el catálogo.
+US-APU-17,AC1,Parcial,"apps/apu/views.py:30,331-336,362-364,379-384","Al generar/aprobar el APU queda ""Completo"" y las vistas de edición devuelven 403; pero APUVolverBorradorView reabre cualquier APU sin verificar si su cotización está aprobada o enviada."
+US-APU-17,AC2,Implementado,"templates/apu/apu_build.html:61-66,93,100",
+US-APU-17,AC3,Distinto,apps/apu/models.py:12-14; templates/apu/apu_build.html:12,"No existe el estado ""Aprobado"": el APU solo tiene Borrador/Completo y muestra ""Completo""."
+US-APU-17,AC4,Parcial,"apps/apu/views.py:407-408,427-428,553-554,589-590,610-611; apps/apu/views.py:379-384","Edición de líneas/parámetros/medidas responde 403; un POST directo a /apu/<pk>/volver-a-borrador/ sí reabre el APU (solo el template oculta el botón, apu_build.html:19)."
+US-CO-01,AC1,Implementado,apps/quotations/pdf.py:26-49; apps/quotations/services.py:11-45,Usa datos del APU y el correo; de la solicitud solo llega lo copiado al APU.
+US-CO-01,AC2,No verificable estáticamente,apps/quotations/pdf.py,WeasyPrint; requiere medición.
+US-CO-01,AC3,Distinto,apps/quotations/views.py:84-86; apps/apu/views.py:339-376,"La vista clásica lo bloquea, pero ""Enviar cotización"" desde el APU marca el APU como completo automáticamente y genera."
+US-CO-02,AC1,Implementado,templates/quotations/pdf_cotizacion.html:47-69,"Logo, datos p8, cliente, fecha de emisión, número."
+US-CO-02,AC2,Parcial,templates/quotations/pdf_cotizacion.html:71-97,Tabla y subtotales por tipo; AIU solo si se marcaron parámetros; no hay IVA.
+US-CO-02,AC3,Parcial,templates/quotations/pdf_cotizacion.html:106-111,Condiciones de pago (50/50) y vigencia 30 días fijas en plantilla; sin firma ni sello.
+US-CO-02,AC4,No implementado,templates/quotations/pdf_cotizacion.html; apps/apu/calculo.py,No existe concepto de descuento.
+US-CO-03,AC1,Implementado,apps/quotations/numero.py:24-34; apps/quotations/tests.py:25,
+US-CO-03,AC2,Implementado,apps/quotations/numero.py:1-40,select_for_update en Postgres; en SQLite no bloquea por fila (documentado).
+US-CO-03,AC3,Implementado,apps/quotations/models.py:9-24; apps/quotations/numero.py:25,Contador por año.
+US-CO-03,AC4,Implementado,templates/quotations/pdf_cotizacion.html:56; templates/quotations/quotation_list.html,
+US-CO-04,AC1,Implementado,apps/quotations/models.py:28-37,
+US-CO-04,AC2,Implementado,templates/quotations/_estado_badge.html; apps/admin_panel/views.py:51-53,
+US-CO-04,AC3,Implementado,"apps/quotations/views.py:207-218,299-309",Solo se envía en aprobar_y_enviar; la descarga pública exige aprobada/enviada.
+US-CO-05,AC1,Parcial,apps/quotations/views.py:31-46,"El listado tiene búsqueda y orden, pero no filtro por estado."
+US-CO-05,AC2,Implementado,templates/quotations/quotation_detail.html:73-74; apps/quotations/views.py:147-166,Visor PDF en iframe dentro del detalle.
+US-CO-05,AC3,No verificable estáticamente,templates/quotations/quotation_detail.html:73-74,Depende del visor PDF del navegador.
+US-CO-05,AC4,Implementado,templates/quotations/quotation_detail.html,La vista previa está en la misma página de detalle.
+US-CO-06,AC1,Distinto,templates/quotations/quotation_detail.html:104-131,"Acciones reales: ""Aprobar y enviar"", ""Volver a editar el APU"" y ""Rechazar con un comentario"". No hay ""Devolver""."
+US-CO-06,AC2,Parcial,apps/quotations/views.py:194-218,Registra fecha_aprobacion y aprobada_por y envía en el mismo paso; sin diálogo de confirmación.
+US-CO-06,AC3,Distinto,apps/quotations/models.py:28-32; apps/quotations/views.py:236-262; apps/quotations/forms.py:18-25,"Estado ""Rechazada"" (no ""En corrección""); comentario obligatorio; el APU vuelve a borrador. El comentario se ve solo en la cotización, no en el APU."
+US-CO-06,AC4,Implementado,apps/admin_panel/mixins.py:34-61,Sin sesión redirige al login; sin rol devuelve 403.
+US-CO-07,AC1,Implementado,"apps/quotations/views.py:207-218,265-278",
+US-CO-07,AC2,Implementado,apps/quotations/email.py:11,"""Cotización COT-… — p8 Construcción & Remodelación""."
+US-CO-07,AC3,Parcial,apps/quotations/email.py:12-20,Cordial y con el nombre del proyecto; sin próximos pasos ni datos de contacto de p8.
+US-CO-07,AC4,Parcial,apps/quotations/email.py:22-27; apps/quotations/views.py:299-314; config/urls.py:16,PDF adjunto como COT-AAAA-NNNN.pdf. El enlace público UUID existe pero NO se incluye en el correo (solo en el mensaje de WhatsApp).
+US-CO-07,AC5,Implementado,apps/quotations/views.py:132-143,
+US-CO-07,AC6,Implementado,apps/quotations/views.py:265-271; apps/quotations/models.py:44-47,Mensaje de advertencia + ultimo_error_envio; queda en Aprobada para reenviar.
+US-CO-09,AC1,Implementado,apps/quotations/views.py:272-276,
+US-CO-09,AC2,Implementado,templates/quotations/quotation_detail.html:89,
+US-CO-09,AC3,Implementado,"apps/quotations/views.py:221-233,272-276",
+US-CO-09,AC4,Implementado,apps/quotations/views.py:266-271,
+US-CO-10,AC1,Distinto,apps/quotations/views.py:273; apps/requests_mgmt/flujo.py:106-110; templates/requests_mgmt/solicitud_list.html:95-97,"La cotización pasa a ""Enviada""; en la solicitud el flujo queda completo y el listado muestra ""Completada"", no ""Cotización enviada"". Además la solicitud pendiente pasa a ""Contactado""."
+US-CO-10,AC2,Distinto,templates/requests_mgmt/solicitud_list.html:95-97,"Se muestra ""Completada""."
+US-CO-10,AC3,No implementado,apps/quotations/models.py:49-51,"Solo hay campos de fecha (creación, aprobación, envío); no hay historial de transiciones con responsable."
+US-CO-10,AC4,Implementado,apps/quotations/views.py:266-271,
+US-CO-11,AC1,Parcial,templates/quotations/quotation_detail.html:148-152,"Botón ""Reenviar por correo"" sin diálogo de confirmación."
+US-CO-11,AC2,Implementado,apps/quotations/views.py:221-233,
+US-CO-11,AC3,Implementado,apps/quotations/views.py:268-271,"Muestra la excepción; el texto dice ""quedó aprobada"" aunque ya estuviera enviada."
+US-AUTH-01,AC1,Implementado,apps/admin_panel/views.py:18-27; templates/admin_panel/login.html; apps/admin_panel/urls.py:13,URL /admin-p8/login/.
+US-AUTH-01,AC2,Implementado,apps/admin_panel/views.py:26-27,Redirige al dashboard.
+US-AUTH-01,AC3,Implementado,apps/admin_panel/views.py:18 (LoginView de Django),AuthenticationForm emite un error genérico.
+US-AUTH-01,AC4,Parcial,apps/admin_panel/mixins.py:34-61; apps/admin_panel/roles.py:8-11,"Funciona, pero el código sigue con dos roles (Administrador Principal y Trabajador) y vistas que distinguen por rol; el SRS dice que el rol Trabajador se eliminó."
+US-AUTH-02,AC1,No implementado,config/settings/base.py; config/settings/production.py,"No hay SESSION_COOKIE_AGE ni lógica de inactividad: aplica el valor por defecto de Django (2 semanas, sin expiración por inactividad)."
+US-AUTH-02,AC2,No implementado,apps/admin_panel/mixins.py:52-54,Redirige al login sin mensaje explicativo de expiración.
+US-AUTH-02,AC3,No implementado,config/settings/base.py,SESSION_SAVE_EVERY_REQUEST no está configurado.
+US-AUTH-03,AC1,Implementado,apps/auditoria/signals.py:55-57; apps/auditoria/models.py:16-38,"Registra usuario, fecha y hora, IP, user agent y origen (panel o admin)."
+US-AUTH-03,AC2,Implementado,apps/auditoria/signals.py:60-65,
+US-AUTH-03,AC3,Parcial,apps/auditoria/admin.py:6-21,"Consulta solo en el admin de Django (/admin/), no en el panel: filtros por usuario y fecha, búsqueda por IP."
+US-AUTH-03,AC4,Implementado,"apps/auditoria/models.py:6-13,51-57; apps/auditoria/admin.py:23-30",Inmutable también a nivel de modelo y queryset.
+RNF-SEG-01,—,No implementado,config/settings/production.py:1-24,No hay SECURE_SSL_REDIRECT ni SECURE_HSTS_SECONDS.
+RNF-SEG-02,—,Implementado,config/settings/base.py:81-86,Hasher por defecto de Django (PBKDF2).
+RNF-SEG-03,—,Parcial,"config/settings/base.py:53; apps/chatbot/views.py:43,210","CsrfViewMiddleware activo, pero los endpoints POST del chatbot tienen @csrf_exempt."
+RNF-SEG-05,—,Implementado,static/js/chat.js:64-66; apps/chatbot/engine/glosario.py,DOMPurify sobre el Markdown del bot.
+RNF-SEG-06,—,Parcial,config/settings/base.py:9; chatbot_p8/src/rag_pipeline.py:187; templates/components/footer.html:68,SECRET_KEY con valor por defecto en código; base_url de Ollama y número de WhatsApp del footer fijos en código.
+RNF-SEG-07,—,No implementado,config/settings/base.py; apps/auditoria/,"Se registran los intentos fallidos, pero no hay bloqueo tras 5 intentos."
+RNF-IA-01,—,Parcial,"chatbot_p8/src/rag_pipeline.py:126-169,267","Toda respuesta del RAG pasa por la verificación, pero contra arbol_servicios.json solo si se identifica el servicio."
+RNF-IA-02,—,Implementado,"apps/chatbot/engine/rules/servicios_catalogo.py:5,36; apps/chatbot/engine/rules/conversation_manager.py:1314-1387",Opciones y estimaciones del árbol sin LLM.
+RNF-CF-02,—,Parcial,apps/chatbot/engine/adapter.py:74-81; apps/chatbot/views.py:151-158; apps/quotations/views.py:265-271,Degradación controlada para LLM y correo; Google Calendar no existe.
+RNF-MN-03,—,Implementado,README.md,
+RNF-PT-01,—,No implementado,—,No hay Dockerfile ni docker-compose.yml en el repositorio.
+Tabla LXIV,Pila,Distinto,config/settings/development.py:8-13; requirements.txt:8,Desarrollo en SQLite; el SRS no menciona DRF/drf-spectacular (config/urls.py:20-23) y omite que WeasyPrint requiere GTK3.

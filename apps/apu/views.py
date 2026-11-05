@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import HttpResponse, HttpResponseForbidden
+from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -12,7 +12,6 @@ from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
 from apps.admin_panel.listados import BuscarOrdenarMixin
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
-from apps.admin_panel.roles import is_admin_principal
 from apps.apu.calculo import calcular_totales
 from apps.apu.forms import APUForm, APUItemCantidadForm, APUItemCatalogoForm, APUItemLibreForm
 from apps.apu.mediciones import TIPOS, UNIDADES, UNIDADES_LIBRE, calcular, describir, tipo_sugerido
@@ -227,10 +226,7 @@ class APUAccessMixin(RoleRequiredMixin):
 # ══════════════════════════════════════════════════════════════════════════
 
 class APUListView(BuscarOrdenarMixin, PanelViewMixin, ListView):
-    """Trabajador ve sus propios APUs; Administrador Principal ve todos —
-    es solo el alcance del LISTADO. Confirmado explícitamente: cualquiera
-    de los dos roles puede abrir/editar cualquier APU por URL directa, no
-    es una frontera de seguridad entre usuarios."""
+    """Todos los APU (el Administrador Principal es el único rol del panel)."""
     model = APU
     template_name = 'apu/apu_list.html'
     context_object_name = 'apus'
@@ -245,10 +241,7 @@ class APUListView(BuscarOrdenarMixin, PanelViewMixin, ListView):
     }
 
     def get_queryset(self):
-        qs = APU.objects.select_related('creado_por')
-        if not is_admin_principal(self.request.user):
-            qs = qs.filter(creado_por=self.request.user)
-        return self.buscar_y_ordenar(qs)
+        return self.buscar_y_ordenar(APU.objects.select_related('creado_por'))
 
 
 class APUCreateView(PanelViewMixin, CreateView):
@@ -339,11 +332,9 @@ class APUMarcarCompletoView(APUAccessMixin, View):
 class APUEnviarCotizacionView(APUAccessMixin, View):
     """POST — "Enviar cotización", desde el propio APU: lo marca completo,
     genera (o regenera, si la anterior fue rechazada) el PDF y:
-      - Administrador Principal + "Enviar al cliente": la aprueba y la envía
-        en el mismo paso. Antes eran 3 pantallas (marcar completo -> pedir
-        de nuevo el correo -> aprobar viendo otra vez los mismos totales).
-      - "Revisar el PDF primero" (admin), o un Trabajador: queda pendiente
-        de aprobación y se abre la cotización.
+      - "Enviar sin revisar": la aprueba y la envía en el mismo paso.
+      - "Revisar el PDF y enviar": queda pendiente de aprobación (revisión
+        del PDF antes de enviar) y se abre la vista previa.
     """
 
     def post(self, request, pk):
@@ -363,22 +354,28 @@ class APUEnviarCotizacionView(APUAccessMixin, View):
         apu.save(update_fields=['estado', 'fecha_actualizacion'])
         quotation = crear_o_regenerar_cotizacion(apu, form.cleaned_data['cliente_email'])
 
-        if request.POST.get('accion') == 'enviar' and is_admin_principal(request.user):
+        if request.POST.get('accion') == 'enviar':
             aprobar_y_enviar(request, quotation)
-        elif is_admin_principal(request.user):
-            messages.success(request, f'Cotización {quotation.numero_cotizacion} lista. Revisa el PDF y pulsa '
-                                      '«Aprobar y enviar».')
-            # Directo a la vista previa del PDF, con las acciones al lado.
-            return redirect(reverse('admin_panel:cotizacion_detalle', args=[quotation.pk]) + '#vista-previa')
-        else:
-            messages.success(request, f'Cotización {quotation.numero_cotizacion} generada y enviada a '
-                                      'aprobación: un Administrador Principal la revisa y se la manda al cliente.')
-        return redirect('admin_panel:cotizacion_detalle', pk=quotation.pk)
+            return redirect('admin_panel:cotizacion_detalle', pk=quotation.pk)
+        messages.success(request, f'Cotización {quotation.numero_cotizacion} lista. Revisa el PDF y pulsa '
+                                  '«Aprobar y enviar».')
+        # Directo a la vista previa del PDF, con las acciones al lado.
+        return redirect(reverse('admin_panel:cotizacion_detalle', args=[quotation.pk]) + '#vista-previa')
 
 
 class APUVolverBorradorView(APUAccessMixin, View):
+    """POST — reabre un APU completo para editarlo. Se rechaza en el servidor
+    (no solo ocultando el botón en apu_build.html) si su cotización ya está
+    Aprobada o Enviada: el PDF que tiene el cliente quedaría con otro total."""
+
     def post(self, request, pk):
         apu = get_object_or_404(APU, pk=pk)
+        cotizacion = Quotation.objects.filter(apu=apu).first()
+        if cotizacion and cotizacion.estado in (Quotation.Estado.APROBADA, Quotation.Estado.ENVIADA):
+            return HttpResponseForbidden(
+                f'La cotización {cotizacion.numero_cotizacion} ya está '
+                f'{cotizacion.get_estado_display().lower()}: este APU no se puede reabrir.'
+            )
         apu.estado = APU.Estado.BORRADOR
         apu.save(update_fields=['estado', 'fecha_actualizacion'])
         return redirect('admin_panel:apu_detalle', pk=apu.pk)
@@ -454,6 +451,7 @@ class APUItemAddCatalogoView(APUAccessMixin, View):
                 catalog_item=catalog_item,
                 cantidad=form.cleaned_data['cantidad'],
                 precio_unitario_snapshot=catalog_item.precio_base,
+                fecha_precio_snapshot=catalog_item.fecha_precio,
                 tipo_snapshot=catalog_item.tipo,
                 servicio=estado['servicio'],
             )
@@ -614,6 +612,9 @@ class APUParametroToggleView(APUAccessMixin, View):
         if existente:
             existente.delete()
             marcado = False
+        elif not parametro.activo:
+            # Solo se agregan los activos; quitar uno ya marcado siempre se puede.
+            raise Http404('El parámetro de costo está inactivo.')
         else:
             APUCostParameter.objects.create(
                 apu=apu,

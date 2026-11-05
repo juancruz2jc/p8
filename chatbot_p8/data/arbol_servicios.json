@@ -120,8 +120,8 @@
       "descripcion": "Se retira la cerámica existente de manera controlada para dar paso a la remodelación. Es el primer paso obligatorio en cualquier trabajo de cambio de piso.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 8000,
-        "max": 15000
+        "min": 20000,
+        "max": 20000
       },
       "precio_con_materiales": null,
       "es_sobrecosto": false,
@@ -133,7 +133,9 @@
       "observaciones": "Incluye retiro, limpieza y disposición de escombros.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "2",
@@ -143,8 +145,8 @@
       "descripcion": "Cuando el repello (capa de cemento y arena bajo la cerámica) se encuentra en buenas condiciones —sin humedad, sin desprendimientos ni trabajos defectuosos— se instala la nueva cerámica directamente sobre él, sin necesidad de reponerlo.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 25000,
-        "max": 35000
+        "min": 70000,
+        "max": 70000
       },
       "precio_con_materiales": {
         "min": 55000,
@@ -159,7 +161,9 @@
       "observaciones": "Total incluye cerámica económica/media y pegante. Sube con cerámica de mayor gama.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "3",
@@ -169,8 +173,8 @@
       "descripcion": "Cuando el repello existente está afectado por humedad, mal ejecutado originalmente o deteriorado, debe retirarse por completo y reponerse antes de instalar la cerámica nueva.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 45000,
-        "max": 60000
+        "min": 35000,
+        "max": 35000
       },
       "precio_con_materiales": {
         "min": 80000,
@@ -186,7 +190,9 @@
       "observaciones": "Mano de obra incluye demolición del repello dañado, repello nuevo y enchape.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "4",
@@ -196,8 +202,8 @@
       "descripcion": "Cuando el piso está en obra negra o totalmente deteriorado, se construye toda la base desde cero. El primario es una capa estructural compuesta de arena, cemento y triturado que da solidez y nivel al piso.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 60000,
-        "max": 80000
+        "min": 68000,
+        "max": 68000
       },
       "precio_con_materiales": {
         "min": 110000,
@@ -213,7 +219,9 @@
       "observaciones": "El proceso más completo; garantiza mayor durabilidad y calidad del piso terminado.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "5",
@@ -223,8 +231,8 @@
       "descripcion": "Se retiran paredes existentes para modificar la distribución del espacio.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 18000,
-        "max": 28000
+        "min": 12000,
+        "max": 12000
       },
       "precio_con_materiales": null,
       "es_sobrecosto": false,
@@ -236,7 +244,9 @@
       "observaciones": "Muros de carga o de gran espesor pueden costar más.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "6a",
@@ -246,8 +256,8 @@
       "descripcion": "Se usa cuando hay irregularidades grandes en la pared. Nivela y llena los huecos pronunciados.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 14000,
-        "max": 20000
+        "min": 12000,
+        "max": 12000
       },
       "precio_con_materiales": {
         "min": 22000,
@@ -261,7 +271,9 @@
       "observaciones": "Para irregularidades grandes; mayor consumo de mezcla.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "6b",
@@ -271,8 +283,8 @@
       "descripcion": "Es la capa estándar de cemento y arena que nivela la pared y la prepara para recibir el estuco.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 12000,
-        "max": 18000
+        "min": 14000,
+        "max": 14000
       },
       "precio_con_materiales": {
         "min": 18000,
@@ -286,7 +298,9 @@
       "observaciones": "El repello estándar más solicitado.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "6c",
@@ -296,8 +310,8 @@
       "descripcion": "Es una mezcla de alta resistencia, ideal para áreas húmedas como baños y cocinas, o para muros exteriores donde se requiere mayor impermeabilización.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 16000,
-        "max": 24000
+        "min": 14000,
+        "max": 14000
       },
       "precio_con_materiales": {
         "min": 26000,
@@ -310,7 +324,9 @@
       "observaciones": "Para baños, cocinas y muros exteriores.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "7a",
@@ -320,7 +336,7 @@
       "descripcion": "Es la aplicación de una sola mano de estuco sobre el repello. Es el acabado mínimo necesario para poder pintar la pared.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 7000,
+        "min": 10000,
         "max": 10000
       },
       "precio_con_materiales": {
@@ -335,7 +351,9 @@
       "observaciones": "Acabado mínimo para pintar; total con estuco en polvo.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "7b",
@@ -345,8 +363,8 @@
       "descripcion": "Se aplican dos manos de estuco para obtener una superficie más lisa y uniforme. Requiere lijado entre manos.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 12000,
-        "max": 17000
+        "min": 15000,
+        "max": 15000
       },
       "precio_con_materiales": {
         "min": 18000,
@@ -360,7 +378,9 @@
       "observaciones": "Incluye lijado entre manos.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "7c",
@@ -369,11 +389,11 @@
       "nombre": "Estuco acrílico (en vez de polvo)",
       "descripcion": "Estuco acrílico (preparado), que viene listo para aplicar, ofrece mayor flexibilidad, adherencia y resistencia a la humedad.",
       "unidad_cobro": "sobrecosto",
-      "precio_solo_mano_obra": {
+      "precio_solo_mano_obra": null,
+      "precio_con_materiales": {
         "min": 6000,
         "max": 10000
       },
-      "precio_con_materiales": null,
       "es_sobrecosto": true,
       "roles": [
         "Estucador"
@@ -382,7 +402,9 @@
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sobrecosto expresado con una sola cifra, sin distinguir mano de obra vs. total; se asignó a 'precio_solo_mano_obra' por convención del parser (revisar manualmente)."
+        "Sobrecosto expresado con una sola cifra, sin distinguir mano de obra vs. total; se asignó a 'precio_solo_mano_obra' por convención del parser (revisar manualmente).",
+        "Valor de 'Solo mano de obra' no reconocido en 04_Precios: 'similar a 7a/7b'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -408,7 +430,8 @@
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general: el bloque abre con 'Definiciones:' (lista de técnicas) en vez de un párrafo descriptivo corto. 'descripcion' quedó en null."
+        "Sin párrafo de descripción general: el bloque abre con 'Definiciones:' (lista de técnicas) en vez de un párrafo descriptivo corto. 'descripcion' quedó en null.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -419,8 +442,8 @@
       "descripcion": "Primera mano o fondeo, también llamada fondo o sellador. Es la capa más económica, prepara la superficie y mejora la adherencia de las manos siguientes.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 3500,
-        "max": 5000
+        "min": 6000,
+        "max": 6000
       },
       "precio_con_materiales": {
         "min": 6000,
@@ -434,7 +457,9 @@
       "observaciones": "Capa base/selladora; puede quedar con transparencia.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "8b",
@@ -444,8 +469,8 @@
       "descripcion": "Mejora la cobertura y uniformidad del color, siendo la recomendación mínima para obtener un buen resultado estético.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 6000,
-        "max": 9000
+        "min": 12000,
+        "max": 12000
       },
       "precio_con_materiales": {
         "min": 9000,
@@ -458,7 +483,9 @@
       "observaciones": "Precio acumulado por 2 manos.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "8c",
@@ -468,8 +495,8 @@
       "descripcion": "Cada mano extra mejora la uniformidad, la profundidad del color y la durabilidad de la pintura.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 9000,
-        "max": 13000
+        "min": 18000,
+        "max": 18000
       },
       "precio_con_materiales": {
         "min": 13000,
@@ -482,7 +509,9 @@
       "observaciones": "Cada mano adicional: +$3.000–$4.500 (M.O.) / +$4.000–$6.000 (total) por m².",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "8d",
@@ -492,8 +521,8 @@
       "descripcion": "Pintura exterior con resistencia a la intemperie, radiación solar y cambios climáticos.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 9000,
-        "max": 13000
+        "min": 8000,
+        "max": 8000
       },
       "precio_con_materiales": {
         "min": 14000,
@@ -507,7 +536,9 @@
       "observaciones": "Mayor costo de material por resistencia a la intemperie.",
       "categoria": "fachada_exteriores",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "9",
@@ -517,8 +548,8 @@
       "descripcion": "Es el retiro del cielo raso existente, ya sea que esté en buen o mal estado, para preparar el espacio antes de instalar uno nuevo.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 10000,
-        "max": 16000
+        "min": 20000,
+        "max": 20000
       },
       "precio_con_materiales": null,
       "es_sobrecosto": false,
@@ -529,7 +560,9 @@
       "observaciones": "Incluye evaluación de la estructura de soporte.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "10a",
@@ -539,8 +572,8 @@
       "descripcion": "Es plástico resistente a la humedad. Ideal para baños, cocinas y áreas exteriores. Tiene fácil mantenimiento, no se mancha ni se pudre con el tiempo.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 15000,
-        "max": 22000
+        "min": 18000,
+        "max": 18000
       },
       "precio_con_materiales": {
         "min": 35000,
@@ -554,7 +587,9 @@
       "observaciones": "Ideal para baños y zonas húmedas.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "10b",
@@ -564,8 +599,8 @@
       "descripcion": "Es una placa de yeso. Tiene un acabado liso y elegante. Se puede estucar y pintar igual que una pared normal.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 16000,
-        "max": 24000
+        "min": 36000,
+        "max": 36000
       },
       "precio_con_materiales": {
         "min": 35000,
@@ -580,7 +615,9 @@
       "observaciones": "Incluye estructura metálica y tratamiento de juntas (3 manos de masilla).",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "10c",
@@ -590,8 +627,8 @@
       "descripcion": "Es una placa de fibrocemento, resistente tanto a la humedad como al fuego.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 20000,
-        "max": 28000
+        "min": 40000,
+        "max": 40000
       },
       "precio_con_materiales": {
         "min": 55000,
@@ -604,7 +641,9 @@
       "observaciones": "Resistente a humedad y fuego.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "10d",
@@ -614,8 +653,8 @@
       "descripcion": "Es un panel traslúcido o transparente que permite el paso de la luz natural.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 18000,
-        "max": 26000
+        "min": 27000,
+        "max": 27000
       },
       "precio_con_materiales": {
         "min": 60000,
@@ -628,7 +667,9 @@
       "observaciones": "Para cubiertas translúcidas de patios y terrazas.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "10e",
@@ -649,7 +690,9 @@
       "observaciones": "Este valor YA es solo mano de obra de instalación.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "11",
@@ -659,7 +702,7 @@
       "descripcion": "Reemplazo de tuberías existentes o nuevas instalaciones de agua fría y caliente.",
       "unidad_cobro": "ml",
       "precio_solo_mano_obra": {
-        "min": 18000,
+        "min": 28000,
         "max": 28000
       },
       "precio_con_materiales": {
@@ -675,7 +718,9 @@
       "observaciones": "Incluye apertura y resane de regatas y prueba de presión.",
       "categoria": "plomeria_electricidad",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "12",
@@ -685,8 +730,8 @@
       "descripcion": "Reemplazo del sistema de drenaje de aguas residuales.",
       "unidad_cobro": "ml",
       "precio_solo_mano_obra": {
-        "min": 22000,
-        "max": 35000
+        "min": 40000,
+        "max": 40000
       },
       "precio_con_materiales": {
         "min": 45000,
@@ -701,7 +746,9 @@
       "observaciones": "Incluye demolición del trayecto y accesorios.",
       "categoria": "plomeria_electricidad",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "13a",
@@ -711,8 +758,8 @@
       "descripcion": null,
       "unidad_cobro": "unidad",
       "precio_solo_mano_obra": {
-        "min": 150000,
-        "max": 250000
+        "min": 60000,
+        "max": 60000
       },
       "precio_con_materiales": null,
       "es_sobrecosto": false,
@@ -723,7 +770,8 @@
       "categoria": "plomeria_electricidad",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -734,8 +782,8 @@
       "descripcion": null,
       "unidad_cobro": "unidad",
       "precio_solo_mano_obra": {
-        "min": 100000,
-        "max": 180000
+        "min": 35000,
+        "max": 35000
       },
       "precio_con_materiales": null,
       "es_sobrecosto": false,
@@ -747,7 +795,8 @@
       "categoria": "plomeria_electricidad",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -758,8 +807,8 @@
       "descripcion": null,
       "unidad_cobro": "unidad",
       "precio_solo_mano_obra": {
-        "min": 120000,
-        "max": 220000
+        "min": 20000,
+        "max": 20000
       },
       "precio_con_materiales": null,
       "es_sobrecosto": false,
@@ -771,7 +820,8 @@
       "categoria": "plomeria_electricidad",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -782,8 +832,8 @@
       "descripcion": null,
       "unidad_cobro": "unidad",
       "precio_solo_mano_obra": {
-        "min": 150000,
-        "max": 320000
+        "min": 40000,
+        "max": 40000
       },
       "precio_con_materiales": null,
       "es_sobrecosto": false,
@@ -796,7 +846,8 @@
       "categoria": "plomeria_electricidad",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -807,8 +858,8 @@
       "descripcion": null,
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 35000,
-        "max": 50000
+        "min": 40000,
+        "max": 40000
       },
       "precio_con_materiales": {
         "min": 70000,
@@ -823,7 +874,8 @@
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -834,8 +886,8 @@
       "descripcion": null,
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 18000,
-        "max": 28000
+        "min": 45000,
+        "max": 45000
       },
       "precio_con_materiales": {
         "min": 55000,
@@ -849,7 +901,8 @@
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -860,8 +913,8 @@
       "descripcion": null,
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 20000,
-        "max": 30000
+        "min": 45000,
+        "max": 45000
       },
       "precio_con_materiales": {
         "min": 50000,
@@ -875,7 +928,8 @@
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -886,8 +940,8 @@
       "descripcion": null,
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 25000,
-        "max": 45000
+        "min": 55000,
+        "max": 55000
       },
       "precio_con_materiales": {
         "min": 65000,
@@ -901,7 +955,8 @@
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -912,8 +967,8 @@
       "descripcion": null,
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 30000,
-        "max": 45000
+        "min": 55000,
+        "max": 55000
       },
       "precio_con_materiales": {
         "min": 60000,
@@ -927,7 +982,8 @@
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -939,7 +995,7 @@
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
         "min": 25000,
-        "max": 45000
+        "max": 25000
       },
       "precio_con_materiales": {
         "min": 45000,
@@ -953,7 +1009,8 @@
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -964,8 +1021,8 @@
       "descripcion": "Sistema constructivo con perfiles de acero galvanizado como estructura y placas de yeso como cerramiento.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 20000,
-        "max": 30000
+        "min": 50000,
+        "max": 50000
       },
       "precio_con_materiales": {
         "min": 55000,
@@ -979,7 +1036,9 @@
       "observaciones": "Incluye estructura metálica y tratamiento de juntas (3 manos de masilla).",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "21",
@@ -989,8 +1048,8 @@
       "descripcion": "Muros en fibrocemento, resistentes a la humedad, ideales para cocinas y baños.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 25000,
-        "max": 35000
+        "min": 60000,
+        "max": 60000
       },
       "precio_con_materiales": {
         "min": 65000,
@@ -1003,7 +1062,9 @@
       "observaciones": "Recomendado para zonas húmedas.",
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "22",
@@ -1034,7 +1095,9 @@
       "observaciones": "Baño estándar 3–5 m². M.O. es la parte de instalación/acabados; el resto son aparatos y materiales.",
       "categoria": "bano_cocina_integral",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "23",
@@ -1065,7 +1128,9 @@
       "observaciones": "Cocina estándar 8–12 m². Varía mucho según material de mesón y muebles.",
       "categoria": "bano_cocina_integral",
       "incluido_sin_costo": false,
-      "advertencias": []
+      "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
     },
     {
       "id": "24a",
@@ -1075,8 +1140,8 @@
       "descripcion": null,
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 60000,
-        "max": 90000
+        "min": 37000,
+        "max": 37000
       },
       "precio_con_materiales": {
         "min": 250000,
@@ -1091,7 +1156,8 @@
       "categoria": "bano_cocina_integral",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -1102,8 +1168,8 @@
       "descripcion": null,
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 70000,
-        "max": 100000
+        "min": 37000,
+        "max": 37000
       },
       "precio_con_materiales": {
         "min": 350000,
@@ -1117,7 +1183,8 @@
       "categoria": "bano_cocina_integral",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -1128,8 +1195,8 @@
       "descripcion": null,
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 80000,
-        "max": 120000
+        "min": 37000,
+        "max": 37000
       },
       "precio_con_materiales": {
         "min": 400000,
@@ -1143,7 +1210,8 @@
       "categoria": "bano_cocina_integral",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -1154,8 +1222,8 @@
       "descripcion": null,
       "unidad_cobro": "unidad",
       "precio_solo_mano_obra": {
-        "min": 100000,
-        "max": 180000
+        "min": 60000,
+        "max": 60000
       },
       "precio_con_materiales": {
         "min": 250000,
@@ -1170,7 +1238,8 @@
       "categoria": "carpinteria",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -1181,8 +1250,8 @@
       "descripcion": null,
       "unidad_cobro": "unidad",
       "precio_solo_mano_obra": {
-        "min": 180000,
-        "max": 300000
+        "min": 60000,
+        "max": 60000
       },
       "precio_con_materiales": {
         "min": 500000,
@@ -1197,7 +1266,8 @@
       "categoria": "carpinteria",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -1224,7 +1294,8 @@
       "categoria": "carpinteria",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -1250,7 +1321,8 @@
       "categoria": "carpinteria",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -1277,7 +1349,8 @@
       "categoria": "carpinteria",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -1288,8 +1361,8 @@
       "descripcion": null,
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 25000,
-        "max": 40000
+        "min": 36000,
+        "max": 36000
       },
       "precio_con_materiales": {
         "min": 40000,
@@ -1306,7 +1379,8 @@
       "categoria": "fachada_exteriores",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -1317,8 +1391,8 @@
       "descripcion": null,
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 30000,
-        "max": 45000
+        "min": 50000,
+        "max": 50000
       },
       "precio_con_materiales": {
         "min": 60000,
@@ -1333,7 +1407,8 @@
       "categoria": "fachada_exteriores",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -1344,7 +1419,7 @@
       "descripcion": null,
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 70000,
+        "min": 100000,
         "max": 100000
       },
       "precio_con_materiales": {
@@ -1361,7 +1436,8 @@
       "categoria": "fachada_exteriores",
       "incluido_sin_costo": false,
       "advertencias": [
-        "Sin párrafo de descripción general antes de 'Roles Involucrados'."
+        "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
     {
@@ -1372,8 +1448,8 @@
       "descripcion": "Proceso de ajuste del nivel del suelo para que el terreno quede completamente plano y apto para construir. Dependiendo de la topografía natural del lote, puede requerir retirar tierra (corte) o agregar material (relleno).",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 8000,
-        "max": 15000
+        "min": 22000,
+        "max": 22000
       },
       "precio_con_materiales": {
         "min": 18000,
@@ -1389,7 +1465,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1400,8 +1476,8 @@
       "descripcion": "Retiro de la capa vegetal superficial (tierra orgánica, raíces, pasto y escombros) antes de comenzar la construcción. La tierra orgánica no es apta para soportar cargas estructurales.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 4000,
-        "max": 7000
+        "min": 20000,
+        "max": 20000
       },
       "precio_con_materiales": null,
       "es_sobrecosto": false,
@@ -1414,7 +1490,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1425,8 +1501,8 @@
       "descripcion": "Instalación del sistema de tuberías subterráneas para el manejo de aguas residuales antes de la cimentación. Este sistema debe quedar enterrado y corriendo a las cotas (profundidades) correctas antes de vaciar pisos o placas.",
       "unidad_cobro": "ml",
       "precio_solo_mano_obra": {
-        "min": 22000,
-        "max": 35000
+        "min": 40000,
+        "max": 40000
       },
       "precio_con_materiales": {
         "min": 45000,
@@ -1443,7 +1519,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1473,7 +1549,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1502,7 +1578,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1513,8 +1589,8 @@
       "descripcion": "Construcción de los muros de la edificación en unidades de mampostería (bloque de concreto, ladrillo o bloque de arcilla), conformando los espacios interiores y exteriores de la obra.",
       "unidad_cobro": "m² de muro",
       "precio_solo_mano_obra": {
-        "min": 22000,
-        "max": 32000
+        "min": 36000,
+        "max": 36000
       },
       "precio_con_materiales": {
         "min": 55000,
@@ -1531,7 +1607,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1542,8 +1618,8 @@
       "descripcion": "Instalación del sistema de columnas y vigas de concreto reforzado que da rigidez y resistencia sísmica a la edificación. Trabajan en conjunto con los muros de mampostería.",
       "unidad_cobro": "m² de área construida",
       "precio_solo_mano_obra": {
-        "min": 60000,
-        "max": 90000
+        "min": 250000,
+        "max": 250000
       },
       "precio_con_materiales": {
         "min": 150000,
@@ -1560,7 +1636,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1571,8 +1647,8 @@
       "descripcion": "Sistema constructivo con perfiles de acero galvanizado (canal y parante) como estructura y placas de yeso (drywall) o fibrocemento como cerramiento. Muy utilizado para ampliaciones, segundos pisos livianos, divisiones interiores y locales comerciales.",
       "unidad_cobro": "m² de muro/panel",
       "precio_solo_mano_obra": {
-        "min": 25000,
-        "max": 35000
+        "min": 50000,
+        "max": 50000
       },
       "precio_con_materiales": {
         "min": 70000,
@@ -1590,7 +1666,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1599,7 +1675,7 @@
       "seccion": null,
       "nombre": "Construcción mixta (tradicional + liviana)",
       "descripcion": "Combinación de mampostería tradicional con elementos de construcción liviana. Muy utilizada en ampliaciones sobre estructuras existentes, locales comerciales y proyectos donde se requiere rapidez en algunas áreas y solidez en otras.",
-      "unidad_cobro": "Paquete combinado",
+      "unidad_cobro": "Paquete (combinado)",
       "precio_solo_mano_obra": null,
       "precio_con_materiales": null,
       "es_sobrecosto": false,
@@ -1613,8 +1689,9 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Servicio con precio variable/no tabulado en 04_Precios (no hay 'Solo mano de obra'/'Mano de obra + materiales', sino una línea 'Precio:' descriptiva): '- Precio: Según proporción de cada sistema definido en el diseño del proyecto.'.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Valor de 'Solo mano de obra' no reconocido en 04_Precios: 'según proporción'.",
+        "Valor de 'Mano de obra + materiales' no reconocido en 04_Precios: 'según proporción'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1625,8 +1702,8 @@
       "descripcion": "Losa de concreto reforzado que separa un nivel de otro dentro de la edificación, transmitiendo las cargas hacia las columnas y vigas.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 60000,
-        "max": 85000
+        "min": 80000,
+        "max": 80000
       },
       "precio_con_materiales": {
         "min": 160000,
@@ -1642,7 +1719,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1653,8 +1730,8 @@
       "descripcion": "Alternativa a la losa maciza, más liviana y económica para luces medianas. Reduce la cantidad de concreto y acero necesarios en comparación con una losa maciza.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 50000,
-        "max": 70000
+        "min": 65000,
+        "max": 65000
       },
       "precio_con_materiales": {
         "min": 130000,
@@ -1670,7 +1747,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1681,7 +1758,7 @@
       "descripcion": "Armado del esqueleto estructural que sostiene el techo de la edificación, previo a la instalación de la teja o el material de cubierta final.",
       "unidad_cobro": "m² de cubierta",
       "precio_solo_mano_obra": {
-        "min": 30000,
+        "min": 45000,
         "max": 45000
       },
       "precio_con_materiales": {
@@ -1699,7 +1776,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1710,7 +1787,7 @@
       "descripcion": "Instalación de la tubería de agua fría y caliente que abastece los puntos de consumo: duchas, lavamanos, lavaplatos, lavadero, inodoros y llaves exteriores.",
       "unidad_cobro": "ml",
       "precio_solo_mano_obra": {
-        "min": 18000,
+        "min": 28000,
         "max": 28000
       },
       "precio_con_materiales": {
@@ -1728,7 +1805,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1739,8 +1816,8 @@
       "descripcion": "Instalación del sistema de drenaje de aguas residuales desde los puntos de descarga (inodoros, duchas, lavamanos, lavaplatos) hasta la red de alcantarillado o pozo séptico. Incluye la red de ventilación para evitar malos olores.",
       "unidad_cobro": "ml",
       "precio_solo_mano_obra": {
-        "min": 22000,
-        "max": 35000
+        "min": 40000,
+        "max": 40000
       },
       "precio_con_materiales": {
         "min": 45000,
@@ -1757,7 +1834,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1768,8 +1845,8 @@
       "descripcion": "Instalación de la conexión eléctrica que trae la energía desde la red pública hasta el inmueble, junto con la ductería que distribuye el cableado por toda la construcción.",
       "unidad_cobro": "Paquete/fijo",
       "precio_solo_mano_obra": {
-        "min": 800000,
-        "max": 1800000
+        "min": 35000,
+        "max": 35000
       },
       "precio_con_materiales": {
         "min": 1500000,
@@ -1786,7 +1863,8 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Unidad de cobro fijada a 'Paquete/fijo' por UNIDAD_COBRO_OVERRIDE (el 04_Precios dice 'ml').",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1797,8 +1875,8 @@
       "descripcion": "Instalación del tablero de distribución principal y el cableado de los circuitos que alimentan cada zona de la construcción, antes de la instalación de puntos finales (tomas e iluminación).",
       "unidad_cobro": "Paquete/fijo",
       "precio_solo_mano_obra": {
-        "min": 600000,
-        "max": 1200000
+        "min": 160000,
+        "max": 160000
       },
       "precio_con_materiales": {
         "min": 1200000,
@@ -1814,7 +1892,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1842,7 +1920,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1853,8 +1931,8 @@
       "descripcion": "Estructuras que retienen el terreno en lotes con desnivel, evitando deslizamientos y permitiendo aprovechar el área útil del terreno.",
       "unidad_cobro": "m² de muro",
       "precio_solo_mano_obra": {
-        "min": 80000,
-        "max": 120000
+        "min": 466000,
+        "max": 466000
       },
       "precio_con_materiales": {
         "min": 220000,
@@ -1871,7 +1949,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1901,7 +1979,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
     {
@@ -1923,7 +2001,7 @@
       "incluido_sin_costo": true,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (sección PRECIOS DE CONSTRUCCIÓN)."
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     }
   ]

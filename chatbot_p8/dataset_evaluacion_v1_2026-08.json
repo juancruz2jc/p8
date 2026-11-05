@@ -1,0 +1,82 @@
+[
+  {
+    "question": "¿Cuánto cuesta el cambio de cerámica sobre repello en buen estado?",
+    "ground_truth": "El cambio de cerámica sobre repello en buen estado (Servicio 2), que es la opción más económica cuando el sustrato no necesita reposición, cuesta entre $25.000 y $35.000 pesos colombianos por metro cuadrado solo en mano de obra, o entre $55.000 y $80.000 por metro cuadrado incluyendo mano de obra y materiales."
+  },
+  {
+    "question": "¿Cuánto vale instalar cerámica desde cero incluyendo primario y repello?",
+    "ground_truth": "La construcción desde cero con primario, repello y cerámica (Servicio 4) es la opción más completa y costosa, con un precio de $60.000 a $80.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $110.000 a $150.000 por metro cuadrado incluyendo mano de obra y materiales."
+  },
+  {
+    "question": "¿Cuánto cuesta el estuco doble mano?",
+    "ground_truth": "El estuco doble mano (Servicio 7b), que es el acabado premium con lijado entre manos, tiene un precio de $12.000 a $17.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $18.000 a $26.000 por metro cuadrado incluyendo mano de obra y materiales."
+  },
+  {
+    "question": "¿Qué precio tiene el cielo raso en PVC instalado?",
+    "ground_truth": "El cielo raso en PVC (Servicio 10a), ideal para baños y zonas húmedas, cuesta entre $15.000 y $22.000 pesos colombianos por metro cuadrado solo en mano de obra, o entre $35.000 y $50.000 por metro cuadrado incluyendo mano de obra y materiales."
+  },
+  {
+    "question": "¿Cuánto cuesta demoler una pared?",
+    "ground_truth": "La demolición de paredes (Servicio 5) tiene un precio de $18.000 a $28.000 pesos colombianos por metro cuadrado, solo en mano de obra (no aplica material porque es demolición). Muros de carga o de gran espesor pueden costar más."
+  },
+  {
+    "question": "¿Cuánto vale la cimentación tradicional con zapatas, solo mano de obra?",
+    "ground_truth": "La cimentación tradicional con zapatas, columnas y vigas de amarre (Servicio 4 de construcción), solo en mano de obra sin incluir materiales, cuesta entre $70.000 y $100.000 pesos colombianos por metro cuadrado de área construida."
+  },
+  {
+    "question": "¿Qué precio tiene la pintura de tres manos en vinilo, solo mano de obra?",
+    "ground_truth": "La pintura de tres manos o más (Servicio 8c), acumulado y solo en mano de obra, tiene un precio de $9.000 a $13.000 pesos colombianos por metro cuadrado."
+  },
+  {
+    "question": "¿Cuánto cuesta instalar cielo raso en Superboard o fibrocemento?",
+    "ground_truth": "El cielo raso en superboard o fibrocemento (Servicio 10c), resistente a humedad y fuego, cuesta entre $20.000 y $28.000 pesos colombianos por metro cuadrado solo en mano de obra, o entre $55.000 y $75.000 por metro cuadrado incluyendo mano de obra y materiales."
+  },
+  {
+    "question": "¿Cuánto vale el repello fino o enrepello por metro cuadrado?",
+    "ground_truth": "El repello fino o enrepello (Servicio 6b), que es el tipo estándar más solicitado, tiene un precio de $12.000 a $18.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $18.000 a $26.000 por metro cuadrado incluyendo mano de obra y materiales."
+  },
+  {
+    "question": "¿Cuánto cuesta la nivelación de terreno?",
+    "ground_truth": "La nivelación de terreno (Servicio 1 de construcción), que incluye corte o relleno más compactación, tiene un precio de $8.000 a $15.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $18.000 a $40.000 por metro cuadrado incluyendo mano de obra y materiales, dependiendo del tipo de material de relleno."
+  },
+  {
+    "question": "¿Qué precio tiene la construcción liviana en drywall o Steel Framing?",
+    "ground_truth": "La construcción liviana con panel yeso o Steel Framing (Servicio 8 de construcción) cuesta entre $25.000 y $35.000 pesos colombianos por metro cuadrado de muro/panel solo en mano de obra, o entre $70.000 y $100.000 por metro cuadrado incluyendo mano de obra y materiales."
+  },
+  {
+    "question": "¿Cuánto cuesta la instalación de red hidráulica de agua potable?",
+    "ground_truth": "La red hidráulica de agua potable (Servicio 11 en remodelación / Servicio 13 en construcción, mismo precio de referencia) cuesta entre $18.000 y $28.000 pesos colombianos por metro lineal solo en mano de obra, o entre $35.000 y $55.000 por metro lineal incluyendo mano de obra y materiales."
+  },
+  {
+    "question": "¿Cuánto vale levantar muros en mampostería o ladrillo, solo mano de obra?",
+    "ground_truth": "El levantamiento de muros en mampostería, ya sea en bloque o ladrillo (Servicio 6 de construcción), solo en mano de obra, tiene un precio de $22.000 a $32.000 pesos colombianos por metro cuadrado de muro."
+  },
+  {
+    "question": "¿Cuánto cuesta la cimentación en losa o placa de cimentación, solo mano de obra?",
+    "ground_truth": "La cimentación en losa o placa de cimentación (Servicio 5 de construcción), solo en mano de obra, cuesta entre $90.000 y $120.000 pesos colombianos por metro cuadrado de área construida. Es recomendada en suelos de baja capacidad portante y suele costar más que la cimentación tradicional con zapatas."
+  },
+  {
+    "question": "¿Cuánto vale el sobrecosto por estuco veneciano, periciano o bocallana?",
+    "ground_truth": "El sobrecosto por método codal, periciano, codaliado o bocallana (Servicio 7d) es un adicional de $8.000 a $18.000 pesos colombianos por metro cuadrado solo en mano de obra, o de $9.000 a $20.000 por metro cuadrado incluyendo mano de obra y materiales, sobre el precio base del estuco."
+  },
+  {
+    "question": "¿Para qué sirve el primario en la construcción de pisos?",
+    "ground_truth": "El primario es una capa estructural compuesta de arena, cemento y triturado que da solidez y nivel al piso. Es el primer paso en la construcción de pisos desde cero, sobre el que se aplica el repello fino y luego la cerámica."
+  },
+  {
+    "question": "¿Cuándo conviene usar losa de cimentación en lugar de zapatas tradicionales?",
+    "ground_truth": "La losa de cimentación es una losa de concreto reforzado que cubre toda el área de la construcción y reparte las cargas de manera uniforme sobre el suelo. Es ideal para terrenos con capacidad portante baja o heterogénea, donde las zapatas tradicionales no son adecuadas."
+  },
+  {
+    "question": "¿Qué ventajas tiene la construcción liviana Steel Framing sobre la mampostería tradicional?",
+    "ground_truth": "La construcción liviana o Steel Framing es hasta 3 veces más rápida que la mampostería tradicional, genera muy poco escombro (proceso en seco), es mucho más liviana permitiendo construir sobre estructuras existentes sin sobrecargarlas, y los muros no estructurales son fáciles de modificar o demoler, ideal para remodelaciones futuras."
+  },
+  {
+    "question": "¿Por qué hay que instalar las tuberías sanitarias antes de construir la cimentación?",
+    "ground_truth": "Las redes de aguas negras (Servicio 3 de construcción) deben instalarse antes de la cimentación porque deben quedar enterradas a las profundidades y pendientes correctas para garantizar el flujo por gravedad. Modificarlas después, una vez vaciados los pisos o placas, implica demoler esas estructuras ya construidas."
+  },
+  {
+    "question": "¿Qué material es mejor para cielo raso en baños y cocinas?",
+    "ground_truth": "Para baños y cocinas se recomiendan el PVC (Servicio 10a) o el Superboard/fibrocemento (Servicio 10c), ya que ambos son resistentes a la humedad. El drywall estándar (pañete) no se recomienda para zonas húmedas."
+  }
+]

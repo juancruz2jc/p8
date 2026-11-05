@@ -26,8 +26,8 @@ def crear_cita_desde_solicitud(
     'propuesta' aunque tenga fecha: el admin la confirma desde el panel.
 
     `descripcion` puede ser la unión de varios servicios — se recorta para
-    no exceder `Appointment.titulo` (CharField(200)), que Postgres sí hace
-    respetar a nivel de base de datos."""
+    no exceder `Appointment.titulo` (CharField(200)): SQLite no hace respetar
+    ese largo, pero el formulario del panel sí lo valida al editar la cita."""
     titulo = f"Visita técnica — {inquiry.descripcion or inquiry.get_tipo_proyecto_display()}"
     # "Carrera 9 # 4-35, barrio Valencia, Popayán": es lo que el equipo ve
     # en la agenda y lo que recibe el cliente en el correo de confirmación.

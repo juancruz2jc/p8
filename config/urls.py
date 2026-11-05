@@ -1,16 +1,33 @@
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.static import serve
+from drf_spectacular.views import (
+    SpectacularAPIView,
+    SpectacularRedocView,
+    SpectacularSwaggerView,
+)
 
 from apps.quotations.views import QuotationPublicDownloadView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('admin-p8/', include('apps.admin_panel.urls')),
-    # Pública a propósito — sin login, fuera de /admin-p8/. El public_token
-    # (UUID) es la única credencial (Fase 2d, Paso 6).
     path('cotizaciones/<uuid:public_token>/descargar/', QuotationPublicDownloadView.as_view(), name='quotation_public_download'),
     path('', include('apps.portal.urls')),
     path('chatbot/', include('apps.chatbot.urls')),
+
+    # OpenAPI Schema & Docs
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/docs/swagger/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('api/docs/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# static() no hace nada con DEBUG=False. En producción solo se sirven las fotos
+# del portafolio: media/cotizaciones/ tiene nombres adivinables (COT-AAAA-NNNN.pdf)
+# con datos de clientes, y esos PDF solo salen por las vistas con token o sesión.
+if not settings.DEBUG:
+    urlpatterns += [
+        re_path(r'^media/(?P<path>projects/.+)$', serve, {'document_root': settings.MEDIA_ROOT}),
+    ]

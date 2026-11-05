@@ -10,6 +10,8 @@ Máquina de estados (FSM) del motor de reglas. Implementa:
         -> Fase 2: identificación de roles (interna/silenciosa; solo se
            vuelve pregunta visible si la navegación no resolvió un único
            servicio — ver `_avanzar_arbol`, rama de desambiguación)
+        -> autorización de tratamiento de datos (Ley 1581 de 2012; ver
+           `_avanzar_arbol_autorizacion`)
         -> Fase 3: captura de contacto (observaciones, nombre, celular,
            correo, horario de la visita) -> ficha de proyecto
 
@@ -32,6 +34,7 @@ sesión de Django.
 import copy
 import re
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Optional
 
 from . import medidas_ejemplo as medidas
@@ -212,6 +215,16 @@ SENTINEL_SEGUIMOS = "__seguimos__"
 SENTINEL_AGREGAR_SERVICIO = "__agregar_servicio__"
 SENTINEL_IR_COTIZACION = "__ir_cotizacion__"
 
+# Autorización de tratamiento de datos (Ley 1581 de 2012, arts. 9 y 12):
+# paso "autorizacion_datos" del árbol, entre "Ir a la cotización" y la
+# primera pregunta de Fase 3 — antes de pedir cualquier dato personal. Es un
+# paso del árbol (no una bandera aparte) para que "← Volver" use la misma
+# pila de snapshots que el resto. Ver `_avanzar_arbol_autorizacion`.
+SENTINEL_ACEPTO_DATOS = "__acepto_datos__"
+SENTINEL_NO_ACEPTO_DATOS = "__no_acepto_datos__"
+FRASES_ACEPTO_DATOS = {"acepto", "si acepto", "autorizo", "si autorizo", "si"}
+FRASES_NO_ACEPTO_DATOS = {"no acepto", "no autorizo", "no"}
+
 # (categoria, id) de los 9 servicios (de los 10 totales en
 # arbol_servicios.json con `precio_con_materiales` null) donde la fuente
 # original dice literalmente "N/A" en la columna de materiales:
@@ -343,13 +356,18 @@ class ConversationManager:
 
     MENSAJE_BIENVENIDA = MENSAJE_BIENVENIDA
 
-    def __init__(self, agenda=None):
+    def __init__(self, agenda=None, url_politica: str = "/politica-privacidad/",
+                 url_whatsapp: Optional[str] = None):
         """`agenda`: proveedor de franjas para el paso "horario_visita" (ver
         `apps.agenda.disponibilidad.AgendaChatbot`, que es el que inyecta
         `router.py`). Debe ofrecer `selector() -> dict | None`,
         `reservable(valor) -> dict | None` y `es_valor_de_franja(valor)`.
-        Se inyecta para que este módulo siga sin depender de Django."""
+        `url_politica` / `url_whatsapp`: enlaces del paso de autorización de
+        datos (`router.py` los resuelve con `reverse_lazy` y settings). Se
+        inyectan para que este módulo siga sin depender de Django."""
         self.agenda = agenda
+        self.url_politica = url_politica
+        self.url_whatsapp = url_whatsapp
 
     # ------------------------------------------------------------------
     # Punto de entrada principal
@@ -599,6 +617,8 @@ class ConversationManager:
             return self._texto_pregunta_mas_info(sesion), self._opciones_mas_info(sesion)
         if sesion.arbol_paso == "agregar_servicio":
             return self._texto_pregunta_agregar_servicio(sesion), self._opciones_agregar_servicio()
+        if sesion.arbol_paso == "autorizacion_datos":
+            return self._texto_autorizacion_datos(), self._opciones_autorizacion_datos()
         return self._texto_menu_categoria(), self._opciones_categoria()
 
     # Etiquetas cortas de una sola línea para los BOTONES del menú de
@@ -831,6 +851,8 @@ class ConversationManager:
             return self._avanzar_arbol_mas_info(sesion, valor)
         if sesion.arbol_paso == "agregar_servicio":
             return self._avanzar_arbol_agregar_servicio(sesion, valor)
+        if sesion.arbol_paso == "autorizacion_datos":
+            return self._avanzar_arbol_autorizacion(sesion, valor)
         # "servicio" o "desambiguacion"
         return self._avanzar_arbol_servicio(sesion, valor)
 
@@ -1203,10 +1225,71 @@ class ConversationManager:
                     "ficha_proyecto": None, "options": opciones}
         if valor == SENTINEL_IR_COTIZACION:
             self._apilar_estado(sesion)
-            return self._cerrar_fase1_e_iniciar_contacto(sesion)
+            sesion.arbol_paso = "autorizacion_datos"
+            respuesta = (
+                f"{self._formatear_resumen_servicios(sesion)}\n\n"
+                + self._texto_autorizacion_datos()
+            )
+            return {"respuesta": respuesta, "estado": "arbol", "ficha_proyecto": None,
+                    "options": self._opciones_autorizacion_datos()}
         texto, opciones = self._render_menu_actual(sesion)
         return {"respuesta": "No reconocí esa opción. " + texto,
                 "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+
+    # ------------------------------------------------------------------
+    # Autorización de tratamiento de datos (Ley 1581 de 2012)
+    # ------------------------------------------------------------------
+    def _texto_autorizacion_datos(self) -> str:
+        return (
+            "Antes de pedirte tus datos: para registrar tu solicitud necesitamos "
+            "la dirección del trabajo, tu nombre, celular y correo. Los usaremos "
+            "solo para contactarte y gestionar tu solicitud, tu visita técnica y tu "
+            f"cotización, según nuestra [Política de privacidad]({self.url_politica}) "
+            "(Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales "
+            "para este fin?"
+        )
+
+    def _opciones_autorizacion_datos(self) -> list:
+        return [
+            {"label": "Acepto", "value": SENTINEL_ACEPTO_DATOS},
+            {"label": "No acepto", "value": SENTINEL_NO_ACEPTO_DATOS},
+            _opcion_volver(),
+        ]
+
+    def _avanzar_arbol_autorizacion(self, sesion: SesionChat, valor: str) -> dict:
+        """"Acepto": registra la fecha de la autorización y arranca Fase 3
+        (apilando este paso, para que "← Volver" desde la primera pregunta
+        de contacto regrese aquí). "No acepto": no se pide ni guarda ningún
+        dato personal; sale del árbol al asesor sin perder este punto, igual
+        que "Tengo una duda" — "quiero cotizar" vuelve a mostrar este paso."""
+        frase = re.sub(r"[^\w\s]", "", rv.normalizar(valor)).strip()
+        if valor == SENTINEL_ACEPTO_DATOS or frase in FRASES_ACEPTO_DATOS:
+            self._apilar_estado(sesion)
+            sesion.datos = {"autorizacion_datos_fecha": datetime.now(timezone.utc).isoformat()}
+            resultado = self._cerrar_fase1_e_iniciar_contacto(sesion)
+            resultado["respuesta"] = "¡Gracias! " + resultado["respuesta"]
+            return resultado
+        if valor == SENTINEL_NO_ACEPTO_DATOS or frase in FRASES_NO_ACEPTO_DATOS:
+            sesion.en_arbol = False
+            contacto = (
+                f"por [WhatsApp]({self.url_whatsapp})" if self.url_whatsapp else "por WhatsApp"
+            )
+            return {
+                "respuesta": (
+                    "Entiendo, y respetamos tu decisión. Sin tu autorización no podemos "
+                    "registrar la solicitud. No registraremos tu solicitud ni te "
+                    "pediremos datos personales. "
+                    f"Si prefieres, puedes escribirnos directamente {contacto}, o "
+                    "seguir preguntándome lo que necesites sobre nuestros servicios. "
+                    "Si cambias de opinión, dime 'quiero cotizar' y retomamos aquí."
+                ),
+                "estado": "ai_handoff", "ficha_proyecto": None,
+                "options": [{"label": "Quiero cotizar", "value": "Quiero cotizar"}],
+            }
+        return {"respuesta": "Para continuar, elige una de las opciones. "
+                             + self._texto_autorizacion_datos(),
+                "estado": "arbol", "ficha_proyecto": None,
+                "options": self._opciones_autorizacion_datos()}
 
     def _campos_contacto_efectivos(self, sesion: SesionChat) -> list:
         """Filtra `CAMPOS_CONTACTO` según lo que ya se sabe de la sesión.
@@ -1270,14 +1353,14 @@ class ConversationManager:
                 hay_con_precio = True
                 total_min += rango["min"]
                 total_max += rango["max"]
-                lineas.append(f"• {nombre}: {rv.formatear_cop(rango['min'])} – {rv.formatear_cop(rango['max'])}")
+                lineas.append(f"• {nombre}: {rv.formatear_rango_cop(rango)}")
             else:
                 hay_sin_precio = True
                 lineas.append(f"• {nombre}: se cotiza en la visita técnica")
 
         if hay_con_precio:
             lineas.append("")
-            lineas.append(f"Total estimado: {rv.formatear_cop(total_min)} – {rv.formatear_cop(total_max)}")
+            lineas.append(f"Total estimado: {rv.formatear_rango_cop({'min': total_min, 'max': total_max})}")
         if hay_sin_precio:
             lineas.append(
                 "\n_Uno o más servicios de tu solicitud se cotizan directamente en "
@@ -1301,12 +1384,10 @@ class ConversationManager:
             if area_conocida is not None:
                 sesion.datos[CAMPO_AREA_CONDICIONAL] = area_conocida
 
+        # El resumen de servicios ya se mostró en el paso de autorización de
+        # datos, justo antes de este (ver `_avanzar_arbol_agregar_servicio`).
         primer_campo, primera_pregunta = self._campos_contacto_efectivos(sesion)[0]
-        respuesta = (
-            f"{self._formatear_resumen_servicios(sesion)}\n\n"
-            "Para que nuestro equipo revise tu solicitud y te contacte, "
-            + primera_pregunta
-        )
+        respuesta = "Para que nuestro equipo revise tu solicitud y te contacte, " + primera_pregunta
         return {"respuesta": respuesta, "estado": "contacto", "ficha_proyecto": None,
                 "options": self._opciones_contacto(primer_campo),
                 "selector": self._selector_contacto(primer_campo)}
@@ -1352,26 +1433,16 @@ class ConversationManager:
             unidad_natural = self._unidad_natural(unidad)
             lineas.append(f"Con {cantidad_fmt} {unidad_natural} aproximados, el total estimado es:")
             if total_mo and mostrar_mo:
-                lineas.append(
-                    f"• Solo mano de obra: {rv.formatear_cop(total_mo['min'])} – {rv.formatear_cop(total_mo['max'])}"
-                )
+                lineas.append(f"• Solo mano de obra: {rv.formatear_rango_cop(total_mo)}")
             if total_con_mat and mostrar_materiales:
-                lineas.append(
-                    f"• Mano de obra + materiales: {rv.formatear_cop(total_con_mat['min'])} – "
-                    f"{rv.formatear_cop(total_con_mat['max'])}"
-                )
+                lineas.append(f"• Mano de obra + materiales: {rv.formatear_rango_cop(total_con_mat)}")
         else:
             sufijo_unidad = f" por {unidad}" if unidad and unidad not in ("paquete", "sobrecosto") else ""
             lineas.append("Rango de referencia:")
             if mo and mostrar_mo:
-                lineas.append(
-                    f"• Solo mano de obra: {rv.formatear_cop(mo['min'])} – {rv.formatear_cop(mo['max'])}{sufijo_unidad}"
-                )
+                lineas.append(f"• Solo mano de obra: {rv.formatear_rango_cop(mo)}{sufijo_unidad}")
             if con_materiales and mostrar_materiales:
-                lineas.append(
-                    f"• Mano de obra + materiales: {rv.formatear_cop(con_materiales['min'])} – "
-                    f"{rv.formatear_cop(con_materiales['max'])}{sufijo_unidad}"
-                )
+                lineas.append(f"• Mano de obra + materiales: {rv.formatear_rango_cop(con_materiales)}{sufijo_unidad}")
 
         if (
             con_materiales is None
@@ -1606,6 +1677,9 @@ class ConversationManager:
             # `apps.agenda.disponibilidad.parsear_valor_franja`) o None si
             # la solicitud se cerró sin horario.
             "horario_visita": datos.get(CAMPO_HORARIO_VISITA),
+            # ISO 8601 (UTC) del momento en que el cliente tocó "Acepto" en
+            # el paso de autorización de datos (Ley 1581 de 2012).
+            "autorizacion_datos_fecha": datos.get("autorizacion_datos_fecha"),
             "area_m2": datos.get("area_m2"),
             "plazo_dias": datos.get("plazo_dias"),
             "ubicacion_municipio": datos.get("ubicacion_municipio") or "",

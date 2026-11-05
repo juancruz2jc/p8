@@ -2,14 +2,22 @@ import json
 import logging
 import uuid
 from django.core.exceptions import ValidationError
-from django.http import JsonResponse
 from django.urls import reverse
-from django.views import View
+from django.utils.dateparse import parse_datetime
 from django.views.generic import TemplateView
-from django.utils.decorators import method_decorator
-from django.views.decorators.csrf import csrf_exempt
+from drf_spectacular.utils import OpenApiExample, OpenApiParameter, extend_schema
+from rest_framework.negotiation import BaseContentNegotiation
+from rest_framework.parsers import JSONParser
+from rest_framework.permissions import AllowAny
+from rest_framework.renderers import JSONRenderer
+from rest_framework.response import Response
+from rest_framework.views import APIView
 from .models import ChatSession, ChatMessage
 from .engine import router
+from .serializers import (
+    ErrorSerializer, EstadoRespuestaSerializer, MensajeEntradaSerializer,
+    MensajeRespuestaSerializer, SesionNuevaRespuestaSerializer,
+)
 from apps.agenda.disponibilidad import etiqueta_franja, parsear_valor_franja
 from apps.agenda.email import enviar_notificacion_cita_nueva
 from apps.agenda.services import crear_cita_desde_solicitud
@@ -40,29 +48,126 @@ class ChatView(TemplateView):
     template_name = 'chatbot/chat_full.html'
 
 
-@method_decorator(csrf_exempt, name='dispatch')
-class ChatMessageView(View):
-    """POST /chatbot/api/message/ — receives a user message, returns bot reply."""
+class _NegociacionSoloJSON(BaseContentNegotiation):
+    """Siempre responde JSON, sin mirar el header Accept: con solo
+    JSONRenderer, la negociación por defecto de DRF devolvería 406 a un
+    cliente que pida, por ejemplo, solo text/html."""
 
+    def select_parser(self, request, parsers):
+        return parsers[0] if parsers else None
+
+    def select_renderer(self, request, renderers, format_suffix=None):
+        return renderers[0], renderers[0].media_type
+
+
+class _ChatAPIView(APIView):
+    """Base de los endpoints JSON del widget. Sin autenticación a propósito:
+    con SessionAuthentication, DRF exigiría CSRF en cuanto el navegador
+    tuviera una sesión del panel abierta y el chat dejaría de funcionar para
+    el administrador. `APIView.as_view()` ya marca la vista como exenta de
+    CSRF (RNF-SEG-03); el cuerpo se lee de `request.body`, no de
+    `request.data`, para no depender del Content-Type (igual que antes)."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    renderer_classes = [JSONRenderer]
+    parser_classes = [JSONParser]
+    content_negotiation_class = _NegociacionSoloJSON
+
+
+_EJEMPLO_SESSION_ID = '3f2b8c1e-5d4a-4b7e-9c2f-1a6d8e0b7c45'
+_EJEMPLO_SELECTOR = {
+    'placeholder': 'Elige día y hora de la visita',
+    'groups': [{
+        'label': 'lunes 2 de noviembre',
+        'options': [
+            {'label': '8:00 a. m. – 10:00 a. m.', 'value': '__franja__2026-11-02T08:00',
+             'display': 'lunes 2 de noviembre, 8:00 a. m. – 10:00 a. m.'},
+        ],
+    }],
+}
+_RESPUESTAS_ERROR = {400: ErrorSerializer}
+
+
+class ChatMessageView(_ChatAPIView):
+    """POST /chatbot/api/mensaje/ — recibe un mensaje del usuario y devuelve
+    la respuesta del asistente."""
+
+    @extend_schema(
+        tags=['Chatbot'],
+        operation_id='chatbot_enviar_mensaje',
+        summary='Enviar un mensaje al asistente',
+        description=(
+            'Procesa un mensaje del usuario con el motor de reglas o, si la conversación pasó al '
+            'asesor, con el modelo de lenguaje. Devuelve la respuesta, el modo que respondió y, '
+            'cuando aplica, los botones (`options`) o el menú de franjas de visita (`selector`). '
+            'Si el turno cierra la solicitud, crea la solicitud y su cita propuesta. '
+            'Endpoint anónimo y exento de CSRF (RNF-SEG-03).'
+        ),
+        request=MensajeEntradaSerializer,
+        responses={200: MensajeRespuestaSerializer, **_RESPUESTAS_ERROR},
+        examples=[
+            OpenApiExample(
+                'Mensaje escrito', request_only=True,
+                value={'message': 'Quiero remodelar el baño', 'session_id': _EJEMPLO_SESSION_ID},
+            ),
+            OpenApiExample(
+                'Clic en un botón', request_only=True,
+                value={'message': '__acepto_datos__', 'display': 'Acepto', 'session_id': _EJEMPLO_SESSION_ID},
+            ),
+            OpenApiExample(
+                'Respuesta con botones', response_only=True, status_codes=['200'],
+                value={
+                    'reply': '¿Qué tipo de servicio necesitas?',
+                    'session_id': _EJEMPLO_SESSION_ID, 'mode': 'intake',
+                    'options': [{'label': 'Pisos', 'value': 'pisos'}, {'label': 'Pintura', 'value': 'pintura'}],
+                    'selector': None,
+                },
+            ),
+            OpenApiExample(
+                'Respuesta del asesor IA', response_only=True, status_codes=['200'],
+                value={
+                    'reply': 'El estuco acrílico se aplica sobre el revoque seco...',
+                    'session_id': _EJEMPLO_SESSION_ID, 'mode': 'ai',
+                    'options': [{'label': 'Quiero cotizar', 'value': 'Quiero cotizar'}],
+                    'selector': None,
+                },
+            ),
+            OpenApiExample(
+                'Respuesta con franjas de visita', response_only=True, status_codes=['200'],
+                value={
+                    'reply': '¿Qué día y hora te queda bien para la visita técnica?',
+                    'session_id': _EJEMPLO_SESSION_ID, 'mode': 'intake',
+                    'options': [{'label': '← Volver', 'value': '__volver__'}],
+                    'selector': _EJEMPLO_SELECTOR,
+                },
+            ),
+            OpenApiExample('JSON inválido', response_only=True, status_codes=['400'], value={'error': 'JSON inválido'}),
+            OpenApiExample('Mensaje vacío', response_only=True, status_codes=['400'], value={'error': 'Mensaje vacío'}),
+        ],
+    )
     def post(self, request):
         try:
             body = json.loads(request.body)
         except (json.JSONDecodeError, ValueError):
-            return JsonResponse({'error': 'JSON inválido'}, status=400)
+            return Response({'error': 'JSON inválido'}, status=400)
+        if not isinstance(body, dict):
+            return Response({'error': 'JSON inválido'}, status=400)
 
-        message = body.get('message', '').strip()
-        if not message:
-            return JsonResponse({'error': 'Mensaje vacío'}, status=400)
+        entrada = MensajeEntradaSerializer(data=body)
+        if not entrada.is_valid():
+            return Response({'error': 'Mensaje vacío'}, status=400)
+        message = entrada.validated_data['message']
 
         # `display`: el label legible que el usuario vio en su propia
         # burbuja cuando el mensaje viene de un botón (value != label). Si
         # el frontend no lo manda (o coincide con `message`, ej. texto
         # escrito a mano), se guarda vacío — ver ChatMessage.display_content.
-        display = body.get('display', '').strip()
+        display = entrada.validated_data['display']
         if display == message:
             display = ''
 
-        session_id = body.get('session_id')
+        session_id = entrada.validated_data['session_id']
         session = self._get_or_create_session(request, session_id)
 
         ChatMessage.objects.create(session=session, role='user', content=message, display_content=display)
@@ -100,6 +205,7 @@ class ChatMessageView(View):
                 servicios_detalle=ficha.get('servicios_detalle') or [],
                 conversacion_chatbot=session.get_history(),
                 creado_por_ip=_get_client_ip(request),
+                autorizacion_datos_fecha=parse_datetime(ficha.get('autorizacion_datos_fecha') or ''),
             )
             fecha_hora = parsear_valor_franja(ficha.get('horario_visita') or '')
             cita = self._crear_cita_y_notificar(request, inquiry, fecha_hora)
@@ -114,7 +220,7 @@ class ChatMessageView(View):
             inquiry.conversacion_chatbot = session.get_history()
             inquiry.save(update_fields=['conversacion_chatbot'])
 
-        return JsonResponse({
+        return Response({
             'reply': reply,
             'session_id': str(session.session_id),
             'mode': resultado['mode'],
@@ -176,7 +282,7 @@ class ChatMessageView(View):
         )
 
 
-class ChatStateView(View):
+class ChatStateView(_ChatAPIView):
     """GET /chatbot/api/estado/?session_id=... — reconstrucción de solo
     lectura para que el widget recupere, al reabrirse, el historial real
     (desde `ChatMessage`, no desde sessionStorage) y los `options` del
@@ -187,18 +293,54 @@ class ChatStateView(View):
     haya navegado a otra página mientras se procesaba (ver resumen del
     Paso 3) — este endpoint es lo que permite volver a verla."""
 
+    @extend_schema(
+        tags=['Chatbot'],
+        operation_id='chatbot_consultar_estado',
+        summary='Consultar el estado de una conversación',
+        description=(
+            'Devuelve, sin modificar nada, el historial de la conversación y los botones o el menú '
+            'de franjas del paso en que quedó, para que el widget la reconstruya al reabrirse. '
+            'Si no se envía `session_id` o la sesión no existe, responde 200 con un estado vacío '
+            '(`session_id` null, `mode` intake, `history` vacío).'
+        ),
+        parameters=[
+            OpenApiParameter(
+                'session_id', str, OpenApiParameter.QUERY, required=False,
+                description='UUID de la conversación. Opcional: sin él se devuelve un estado vacío.',
+            ),
+        ],
+        responses={200: EstadoRespuestaSerializer},
+        examples=[
+            OpenApiExample(
+                'Conversación en curso', response_only=True, status_codes=['200'],
+                value={
+                    'session_id': _EJEMPLO_SESSION_ID, 'mode': 'intake',
+                    'history': [
+                        {'role': 'user', 'content': 'Quiero remodelar el baño'},
+                        {'role': 'assistant', 'content': '¿Qué tipo de servicio necesitas?'},
+                    ],
+                    'options': [{'label': 'Pisos', 'value': 'pisos'}, {'label': 'Pintura', 'value': 'pintura'}],
+                    'selector': None,
+                },
+            ),
+            OpenApiExample(
+                'Sesión inexistente', response_only=True, status_codes=['200'],
+                value={'session_id': None, 'mode': 'intake', 'history': [], 'options': None, 'selector': None},
+            ),
+        ],
+    )
     def get(self, request):
         session_id = request.GET.get('session_id')
         if not session_id:
-            return JsonResponse({'session_id': None, 'mode': 'intake', 'history': [], 'options': None, 'selector': None})
+            return Response({'session_id': None, 'mode': 'intake', 'history': [], 'options': None, 'selector': None})
 
         try:
             session = ChatSession.objects.get(session_id=session_id)
         except (ChatSession.DoesNotExist, ValueError, ValidationError):
-            return JsonResponse({'session_id': None, 'mode': 'intake', 'history': [], 'options': None, 'selector': None})
+            return Response({'session_id': None, 'mode': 'intake', 'history': [], 'options': None, 'selector': None})
 
         estado = router.obtener_estado_actual(session)
-        return JsonResponse({
+        return Response({
             'session_id': str(session.session_id),
             'mode': estado['mode'],
             'history': session.get_history(),
@@ -207,11 +349,29 @@ class ChatStateView(View):
         })
 
 
-@method_decorator(csrf_exempt, name='dispatch')
-class NewSessionView(View):
+class NewSessionView(_ChatAPIView):
+    """POST /chatbot/api/sesion/nueva/ — abre una conversación vacía."""
+
+    @extend_schema(
+        tags=['Chatbot'],
+        operation_id='chatbot_crear_sesion',
+        summary='Crear una sesión de chat',
+        description=(
+            'Abre una conversación nueva y devuelve su `session_id`. No recibe cuerpo. '
+            'Endpoint anónimo y exento de CSRF (RNF-SEG-03).'
+        ),
+        request=None,
+        responses={200: SesionNuevaRespuestaSerializer},
+        examples=[
+            OpenApiExample(
+                'Sesión creada', response_only=True, status_codes=['200'],
+                value={'session_id': _EJEMPLO_SESSION_ID},
+            ),
+        ],
+    )
     def post(self, request):
         session = ChatSession.objects.create(
             client_ip=_get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:500],
         )
-        return JsonResponse({'session_id': str(session.session_id)})
+        return Response({'session_id': str(session.session_id)})

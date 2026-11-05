@@ -10,4 +10,4 @@ cuéntame algo curioso sobre la construcción en Colombia
 ¿Es seguro contratarlos? ¿Tienen todo en regla con la seguridad laboral?
 
 #bot
-contratar
+seguridad

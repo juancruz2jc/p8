@@ -15,11 +15,9 @@
        al tocarlo, el formulario se abre aquí mismo, arriba de la tabla. -->
   <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
     <h2 class="font-heading font-700 text-lg text-dark">Categorías</h2>
-    {% if can_write %}
     <div id="categoria-new-slot" class="has-[form]:basis-full">
       {% include "catalog/_categoria_new_trigger.html" %}
     </div>
-    {% endif %}
   </div>
   <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
     <table class="w-full text-sm">
@@ -27,7 +25,7 @@
         <tr class="text-left text-gray-500 border-b border-gray-100">
           <th scope="col" class="px-4 py-3 font-600">Nombre</th>
           <th scope="col" class="px-4 py-3 font-600">Estado</th>
-          {% if can_write %}<th scope="col" class="px-4 py-3 font-600 text-right">Acciones</th>{% endif %}
+          <th scope="col" class="px-4 py-3 font-600 text-right">Acciones</th>
         </tr>
       </thead>
       <tbody id="categorias-tbody">
@@ -46,11 +44,12 @@
 <section>
   <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
     <h2 class="font-heading font-700 text-lg text-dark">Ítems del catálogo</h2>
-    {% if can_write %}
-    <div id="item-new-slot" class="has-[form]:basis-full">
-      {% include "catalog/_item_new_trigger.html" %}
+    <div class="flex flex-wrap items-center gap-2 has-[form]:basis-full">
+      <a href="{% url 'admin_panel:catalogo_importar' %}" class="btn-secondary text-sm"><i data-lucide="file-up" class="w-4 h-4" aria-hidden="true"></i> Importar CSV</a>
+      <div id="item-new-slot" class="has-[form]:basis-full">
+        {% include "catalog/_item_new_trigger.html" %}
+      </div>
     </div>
-    {% endif %}
   </div>
 
   <!-- Filtra sin recargar (como el buscador del APU): htmx trae la página y
@@ -92,7 +91,7 @@
           <th scope="col" class="px-4 py-3 font-600">Unidad</th>
           <th scope="col" class="px-4 py-3 font-600">Precio base</th>
           <th scope="col" class="px-4 py-3 font-600">Estado</th>
-          {% if can_write %}<th scope="col" class="px-4 py-3 font-600 text-right">Acciones</th>{% endif %}
+          <th scope="col" class="px-4 py-3 font-600 text-right">Acciones</th>
         </tr>
       </thead>
       <tbody id="items-tbody">
