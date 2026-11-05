@@ -1,0 +1,211 @@
+{% extends "admin_panel/_panel_base.html" %}
+{% load solicitudes %}
+
+{% block title %}Importar catálogo — Panel p8{% endblock %}
+
+{% block panel_content %}
+<a href="{% url 'admin_panel:catalogo' %}" class="inline-flex items-center gap-1.5 text-gray-600 text-sm hover:text-primary transition mb-4">
+  <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i> Volver al catálogo
+</a>
+
+<div class="mb-6">
+  <span class="section-tag">Catálogo</span>
+  <h1 class="font-heading font-800 text-2xl text-dark mt-2">Importar desde CSV</h1>
+  <p class="text-gray-600 text-sm mt-1">Carga muchos ítems a la vez. Primero revisas el informe y nada se guarda hasta que confirmas.</p>
+</div>
+
+{% if resumen %}
+<!-- ═══ Paso 3: resultado ═══ -->
+<section aria-labelledby="resultado-titulo" class="panel-card p-5 sm:p-6 max-w-2xl">
+  <h2 id="resultado-titulo" class="font-heading font-700 text-lg text-dark mb-4 flex items-center gap-2">
+    <i data-lucide="circle-check" class="w-5 h-5 text-green-700" aria-hidden="true"></i> Importación terminada
+  </h2>
+  <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mb-5">
+    <div class="rounded-lg bg-green-50 p-3"><dt class="text-green-800 text-xs">Creados</dt><dd class="font-800 text-xl text-green-800">{{ resumen.creados }}</dd></div>
+    <div class="rounded-lg bg-blue-50 p-3"><dt class="text-blue-800 text-xs">Actualizados</dt><dd class="font-800 text-xl text-blue-800">{{ resumen.actualizados }}</dd></div>
+    <div class="rounded-lg bg-gray-100 p-3"><dt class="text-gray-700 text-xs">Duplicados ignorados</dt><dd class="font-800 text-xl text-gray-700">{{ resumen.ignorados }}</dd></div>
+    <div class="rounded-lg bg-red-50 p-3"><dt class="text-red-800 text-xs">Filas con error</dt><dd class="font-800 text-xl text-red-800">{{ resumen.con_error }}</dd></div>
+  </dl>
+  {% if resumen.categorias_creadas %}<p class="text-sm text-gray-700 mb-4">Se crearon {{ resumen.categorias_creadas }} categoría{{ resumen.categorias_creadas|pluralize }} nueva{{ resumen.categorias_creadas|pluralize }}.</p>{% endif %}
+  {% if resumen.con_error %}<p class="text-sm text-gray-700 mb-4">Las filas con error no se importaron: corrígelas en el archivo y súbelo de nuevo (los ítems que ya entraron saldrán como duplicados).</p>{% endif %}
+  <div class="flex flex-wrap gap-2">
+    <a href="{% url 'admin_panel:catalogo' %}" class="btn-primary text-sm">Ver el catálogo</a>
+    <a href="{% url 'admin_panel:catalogo_importar' %}" class="btn-secondary text-sm">Importar otro archivo</a>
+  </div>
+</section>
+
+{% elif analisis %}
+<!-- ═══ Paso 2: informe y decisión sobre los duplicados ═══ -->
+<p class="text-sm text-gray-700 mb-4">Archivo: <strong class="text-dark">{{ analisis.archivo }}</strong></p>
+<ul class="flex flex-wrap gap-2 mb-6 text-sm" aria-label="Resumen del archivo">
+  <li class="rounded-full bg-green-50 text-green-800 font-600 px-3 py-1">{{ analisis.nuevas|length }} nueva{{ analisis.nuevas|length|pluralize }}</li>
+  <li class="rounded-full bg-amber-100 text-amber-800 font-600 px-3 py-1">{{ analisis.duplicadas|length }} duplicada{{ analisis.duplicadas|length|pluralize }}</li>
+  <li class="rounded-full bg-red-50 text-red-800 font-600 px-3 py-1">{{ analisis.errores|length }} con error</li>
+</ul>
+
+<form method="post" action="{% url 'admin_panel:catalogo_importar' %}" class="space-y-6">
+  {% csrf_token %}
+  <input type="hidden" name="accion" value="confirmar">
+
+  {% if analisis.errores %}
+  <section aria-labelledby="errores-titulo" class="panel-card p-5 border-l-4" style="border-left-color:var(--color-error);">
+    <h2 id="errores-titulo" class="font-heading font-700 text-dark mb-1">Filas con error</h2>
+    <p class="text-sm text-gray-600 mb-3">Estas filas no se importan. Las demás sí, sin importar estos errores.</p>
+    <div class="overflow-x-auto -mx-1">
+      <table class="w-full text-sm min-w-[480px]">
+        <thead><tr class="text-left text-gray-600 text-xs uppercase tracking-wide border-b border-gray-100">
+          <th scope="col" class="px-1 py-2 font-600">Fila</th>
+          <th scope="col" class="px-1 py-2 font-600">Nombre</th>
+          <th scope="col" class="px-1 py-2 font-600">Problema</th>
+        </tr></thead>
+        <tbody>
+          {% for e in analisis.errores %}
+          <tr class="border-b border-gray-50 last:border-0 align-top">
+            <td class="px-1 py-2 text-gray-700 font-600">{{ e.fila }}</td>
+            <td class="px-1 py-2 text-dark">{{ e.nombre|default:"—" }}</td>
+            <td class="px-1 py-2 text-red-800"><ul class="space-y-0.5">{% for m in e.errores %}<li>{{ m }}</li>{% endfor %}</ul></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if analisis.duplicadas %}
+  <section aria-labelledby="duplicadas-titulo" class="panel-card p-5 border-l-4 border-l-amber-400">
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+      <div>
+        <h2 id="duplicadas-titulo" class="font-heading font-700 text-dark mb-1">Ya existen en el catálogo</h2>
+        <p class="text-sm text-gray-600">Hay un ítem con el mismo nombre. Elige si se actualiza con los datos del archivo o se deja como está.</p>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" data-decidir-todas="actualizar" class="btn-secondary text-xs">Actualizar todas</button>
+        <button type="button" data-decidir-todas="ignorar" class="btn-secondary text-xs">Ignorar todas</button>
+      </div>
+    </div>
+    <div class="overflow-x-auto -mx-1">
+      <table class="w-full text-sm min-w-[560px]">
+        <thead><tr class="text-left text-gray-600 text-xs uppercase tracking-wide border-b border-gray-100">
+          <th scope="col" class="px-1 py-2 font-600">Fila</th>
+          <th scope="col" class="px-1 py-2 font-600">Ítem</th>
+          <th scope="col" class="px-1 py-2 font-600">Precio actual → archivo</th>
+          <th scope="col" class="px-1 py-2 font-600">¿Qué hacer?</th>
+        </tr></thead>
+        <tbody>
+          {% for d in analisis.duplicadas %}
+          <tr class="border-b border-gray-50 last:border-0 align-top">
+            <td class="px-1 py-2 text-gray-700 font-600">{{ d.fila }}</td>
+            <td class="px-1 py-2 text-dark">
+              <a href="{% url 'admin_panel:catalogo_item_detalle' d.existente_id %}" target="_blank" rel="noopener" class="hover:text-primary hover:underline">{{ d.existente_nombre }}</a>
+              <span class="block text-xs text-gray-600">{{ d.categoria }} · {{ d.tipo }} · {{ d.unidad_medida }}</span>
+            </td>
+            <td class="px-1 py-2 whitespace-nowrap">
+              <span class="text-gray-600">{{ d.existente_precio|cop }}</span> →
+              <span class="font-600 {% if d.existente_precio != d.precio_base %}text-dark{% else %}text-gray-600{% endif %}">{{ d.precio_base|cop }}</span>
+            </td>
+            <td class="px-1 py-2">
+              <fieldset class="flex gap-4">
+                <legend class="sr-only">Fila {{ d.fila }}: {{ d.nombre }}</legend>
+                <label class="inline-flex items-center gap-1.5 min-h-[2rem]"><input type="radio" name="decision-{{ d.fila }}" value="actualizar" class="text-primary focus:ring-primary"> Actualizar</label>
+                <label class="inline-flex items-center gap-1.5 min-h-[2rem]"><input type="radio" name="decision-{{ d.fila }}" value="ignorar" checked class="text-primary focus:ring-primary"> Ignorar</label>
+              </fieldset>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if analisis.nuevas %}
+  <section aria-labelledby="nuevas-titulo" class="panel-card p-5">
+    <details>
+      <summary class="cursor-pointer">
+        <h2 id="nuevas-titulo" class="inline font-heading font-700 text-dark">Ítems nuevos</h2>
+        <span class="text-sm text-gray-600"> ({{ analisis.nuevas|length }})</span>
+      </summary>
+      <div class="overflow-x-auto -mx-1 mt-3 max-h-96 overflow-y-auto">
+        <table class="w-full text-sm min-w-[560px]">
+          <thead><tr class="text-left text-gray-600 text-xs uppercase tracking-wide border-b border-gray-100">
+            <th scope="col" class="px-1 py-2 font-600">Fila</th>
+            <th scope="col" class="px-1 py-2 font-600">Nombre</th>
+            <th scope="col" class="px-1 py-2 font-600">Categoría</th>
+            <th scope="col" class="px-1 py-2 font-600">Tipo · unidad</th>
+            <th scope="col" class="px-1 py-2 font-600">Precio</th>
+          </tr></thead>
+          <tbody>
+            {% for n in analisis.nuevas %}
+            <tr class="border-b border-gray-50 last:border-0">
+              <td class="px-1 py-2 text-gray-700">{{ n.fila }}</td>
+              <td class="px-1 py-2 text-dark">{{ n.nombre }}</td>
+              <td class="px-1 py-2 text-gray-700">{{ n.categoria }}</td>
+              <td class="px-1 py-2 text-gray-700">{{ n.tipo }} · {{ n.unidad_medida }}</td>
+              <td class="px-1 py-2 text-dark font-600 whitespace-nowrap">{{ n.precio_base|cop }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+    {% if analisis.categorias_nuevas %}
+    <p class="text-sm text-gray-700 mt-3"><strong class="text-dark">Categorías que se crearán:</strong> {{ analisis.categorias_nuevas|join:", " }}</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <div class="flex flex-wrap gap-2">
+    {% if analisis.nuevas or analisis.duplicadas %}
+    <button type="submit" class="btn-primary text-sm"><i data-lucide="upload" class="w-4 h-4" aria-hidden="true"></i> Confirmar importación</button>
+    {% endif %}
+    <a href="{% url 'admin_panel:catalogo_importar' %}" class="btn-secondary text-sm">Subir otro archivo</a>
+  </div>
+</form>
+
+<script>
+  // "Actualizar todas" / "Ignorar todas": marca la misma opción en cada duplicado.
+  document.querySelectorAll('[data-decidir-todas]').forEach(function (boton) {
+    boton.addEventListener('click', function () {
+      const valor = boton.dataset.decidirTodas;
+      document.querySelectorAll('input[type=radio][name^="decision-"][value="' + valor + '"]')
+        .forEach(function (radio) { radio.checked = true; });
+    });
+  });
+</script>
+
+{% else %}
+<!-- ═══ Paso 1: subir el archivo ═══ -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <section aria-labelledby="subir-titulo" class="panel-card p-5 sm:p-6">
+    <h2 id="subir-titulo" class="font-heading font-700 text-dark mb-3">Subir archivo</h2>
+    <form method="post" enctype="multipart/form-data" action="{% url 'admin_panel:catalogo_importar' %}" class="space-y-4">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="analizar">
+      <div>
+        <label for="archivo-csv" class="block text-xs font-600 text-gray-700 mb-1">Archivo CSV (máx. 2 MB)</label>
+        <input id="archivo-csv" type="file" name="archivo" accept=".csv,text/csv" required
+               {% if error %}aria-invalid="true" aria-describedby="archivo-error"{% endif %}
+               class="block w-full text-sm text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:font-600 file:text-dark hover:file:bg-gray-200">
+        {% if error %}<p id="archivo-error" class="text-xs mt-1" style="color:var(--color-error);">{{ error }}</p>{% endif %}
+      </div>
+      <button type="submit" class="btn-primary text-sm"><i data-lucide="file-search" class="w-4 h-4" aria-hidden="true"></i> Revisar archivo</button>
+    </form>
+  </section>
+
+  <section aria-labelledby="formato-titulo" class="panel-card p-5 sm:p-6">
+    <h2 id="formato-titulo" class="font-heading font-700 text-dark mb-3">Formato</h2>
+    <ul class="text-sm text-gray-700 space-y-1.5 mb-4 list-disc pl-5">
+      <li>Primera fila con los encabezados: <code class="text-xs bg-gray-100 px-1 rounded">nombre, categoria, tipo, unidad_medida, precio_base</code> y, opcionales, <code class="text-xs bg-gray-100 px-1 rounded">palabras_clave, activo</code>.</li>
+      <li><strong>tipo:</strong> material, mano_de_obra o servicio.</li>
+      <li><strong>unidad_medida:</strong> m2, ml, unidad o paquete.</li>
+      <li><strong>precio_base:</strong> en pesos; sirve 45000, 45.000 o $45.000.</li>
+      <li><strong>activo:</strong> sí o no (vacío = sí).</li>
+      <li>Si la categoría no existe, se crea. Si ya hay un ítem con el mismo nombre, eliges si se actualiza o se ignora.</li>
+      <li>Separado por comas o por punto y coma (como lo guarda Excel).</li>
+    </ul>
+    <a href="{% url 'admin_panel:catalogo_plantilla_csv' %}" class="btn-secondary text-sm"><i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i> Descargar plantilla</a>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

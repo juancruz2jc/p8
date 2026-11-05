@@ -28,7 +28,7 @@
         <th scope="col" class="px-4 py-3 font-600">Aplica a</th>
         <th scope="col" class="px-4 py-3 font-600">Valor</th>
         <th scope="col" class="px-4 py-3 font-600">Estado</th>
-        {% if can_write %}<th scope="col" class="px-4 py-3 font-600 text-right">Acciones</th>{% endif %}
+        <th scope="col" class="px-4 py-3 font-600 text-right">Acciones</th>
       </tr>
     </thead>
     <tbody id="parametros-tbody">
@@ -40,11 +40,9 @@
     </tbody>
   </table>
 </div>
-{% if can_write %}
 <div id="parametro-new-slot" class="mt-3">
   {% include "catalog/_parametro_new_trigger.html" %}
 </div>
-{% endif %}
 {% endblock %}
 
 {% block extra_js %}

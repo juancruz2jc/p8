@@ -3,7 +3,10 @@
   <td class="px-4 py-3 text-dark">{{ item.descripcion }}</td>
   <td class="px-4 py-3 text-gray-500">{{ item.get_tipo_snapshot_display }}</td>
   <td class="px-4 py-3 text-gray-500">{{ item.cantidad }}</td>
-  <td class="px-4 py-3 text-gray-500">{{ item.precio_unitario_snapshot|cop }}</td>
+  <td class="px-4 py-3 text-gray-500">
+    {{ item.precio_unitario_snapshot|cop }}
+    {% include "catalog/_fecha_precio.html" with fecha=item.fecha_precio_snapshot desactualizado=item.precio_desactualizado %}
+  </td>
   <td class="px-4 py-3 text-dark font-600">{{ item.subtotal|cop }}</td>
   {% if apu.es_editable %}
   <td class="px-4 py-3 text-right whitespace-nowrap">

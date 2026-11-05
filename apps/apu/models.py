@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 
-from apps.catalog.models import CatalogItem, CostParameter
+from apps.catalog.models import CatalogItem, CostParameter, precio_desactualizado
 
 
 class APU(models.Model):
@@ -64,6 +64,10 @@ class APUItem(models.Model):
         validators=[MinValueValidator(Decimal('0.01'), message='La cantidad debe ser mayor a 0.')],
     )
     precio_unitario_snapshot = models.DecimalField(max_digits=12, decimal_places=2)
+    # Desde cuándo regía en el catálogo el precio copiado (CatalogItem.
+    # fecha_precio), para juzgar su vigencia. Vacía en líneas libres (precio
+    # escrito a mano) y en líneas anteriores a este campo.
+    fecha_precio_snapshot = models.DateTimeField(null=True, blank=True, verbose_name='Fecha del precio usado')
     tipo_snapshot = models.CharField(max_length=20, choices=CatalogItem.TipoItem.choices)
     # A qué servicio del APU pertenece la línea (p. ej. "Pintura — 2ª mano"):
     # agrupa la tabla por servicio y alimenta el historial de las
@@ -91,6 +95,10 @@ class APUItem(models.Model):
     @property
     def subtotal(self):
         return self.cantidad * self.precio_unitario_snapshot
+
+    @property
+    def precio_desactualizado(self) -> bool:
+        return precio_desactualizado(self.fecha_precio_snapshot)
 
 
 class APUCostParameter(models.Model):

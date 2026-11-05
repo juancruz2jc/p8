@@ -25,6 +25,22 @@
         <dd class="text-dark font-700 text-lg">{{ item.precio_base|cop }}</dd>
       </div>
       <div>
+        <dt class="text-gray-500">Última actualización de precio</dt>
+        <dd class="{% if item.precio_desactualizado %}text-amber-800{% else %}text-dark{% endif %} font-600">
+          {{ item.fecha_precio|date:"d/m/Y, H:i" }}
+          {% if not item.fecha_actualizacion_precio %}
+          <span class="block text-xs font-400 text-gray-500">El precio no ha cambiado: se muestra la fecha de creación del ítem.</span>
+          {% endif %}
+          {% if item.precio_desactualizado %}
+          <span class="block text-xs font-400">Tiene más de 3 meses: revisa si sigue vigente.</span>
+          {% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-gray-500">Creado</dt>
+        <dd class="text-dark">{{ item.fecha_creacion|date:"d/m/Y" }}</dd>
+      </div>
+      <div>
         <dt class="text-gray-500">Estado</dt>
         <dd>
           {% if item.activo %}
@@ -36,36 +52,50 @@
       </div>
     </dl>
 
-    {% if can_write %}
-    <form method="post" action="{% url 'admin_panel:catalogo_item_registrar_precio' item.pk %}" class="mt-6 pt-6 border-t border-gray-100">
-      {% csrf_token %}
-      <p class="text-xs text-gray-500 mb-3">
-        Guarda el precio base de hoy ({{ item.precio_base }}) como una entrada nueva del historial. No pasa automáticamente al editar el precio — es una acción aparte y deliberada.
-      </p>
-      <button type="submit" class="btn-primary text-sm w-full justify-center">
-        <i data-lucide="save" class="w-4 h-4"></i>
-        Registrar precio actual en historial
-      </button>
-    </form>
-    {% endif %}
   </div>
 
-  <!-- Historial de precios -->
-  <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-    <h2 class="font-heading font-700 text-dark mb-4">Historial de precios</h2>
-    {% if historial %}
-    <ul class="divide-y divide-gray-50">
-      {% for entrada in historial %}
-      <li class="flex items-center justify-between py-3 text-sm">
-        <span class="text-gray-500">{{ entrada.fecha|date:"d/m/Y" }}</span>
-        <span class="text-dark font-600">{{ entrada.precio|cop }}</span>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p class="text-gray-500 text-sm">Todavía no se registró ningún precio en el historial.</p>
-    {% endif %}
-  </div>
+  <!-- Historial de precios: lo llena solo CatalogItem.save() en cada cambio. -->
+  <section aria-labelledby="historial-titulo" class="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-6 min-w-0">
+    <h2 id="historial-titulo" class="font-heading font-700 text-dark mb-1">Historial de precios</h2>
+    <p class="text-xs text-gray-500 mb-4">Cada cambio del precio base queda registrado solo, del más reciente al más antiguo.</p>
+    <div class="overflow-x-auto -mx-1">
+      <table class="w-full text-sm min-w-[460px]">
+        <caption class="sr-only">Cambios de precio de {{ item.nombre }}</caption>
+        <thead>
+          <tr class="text-left text-gray-500 border-b border-gray-100">
+            <th scope="col" class="px-1 py-2 font-600">Fecha del cambio</th>
+            <th scope="col" class="px-1 py-2 font-600">Precio anterior</th>
+            <th scope="col" class="px-1 py-2 font-600">Precio nuevo</th>
+            <th scope="col" class="px-1 py-2 font-600 text-right">Variación</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entrada in historial %}
+          <tr class="border-b border-gray-50 last:border-0">
+            <td class="px-1 py-3 text-gray-600 whitespace-nowrap">{{ entrada.fecha|date:"d/m/Y, H:i" }}</td>
+            {% if entrada.es_precio_inicial %}
+            <td class="px-1 py-3 text-gray-500"><span class="inline-block text-xs font-600 bg-gray-100 px-2 py-0.5 rounded-full">Precio inicial</span></td>
+            {% else %}
+            <td class="px-1 py-3 text-gray-600 whitespace-nowrap">{{ entrada.precio_anterior|cop }}</td>
+            {% endif %}
+            <td class="px-1 py-3 text-dark font-600 whitespace-nowrap">{{ entrada.precio|cop }}</td>
+            <td class="px-1 py-3 text-right whitespace-nowrap">
+              {% with v=entrada.variacion_pct %}
+              {% if v is None %}<span class="text-gray-400">—</span>
+              {% elif v > 0 %}<span class="text-red-700 font-600">+{{ v|floatformat:1 }} %</span>
+              {% elif v < 0 %}<span class="text-green-700 font-600">{{ v|floatformat:1 }} %</span>
+              {% else %}<span class="text-gray-500">0 %</span>{% endif %}
+              {% endwith %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="px-1 py-6 text-center text-gray-500">Sin registros de precio.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "admin_panel/_paginacion.html" with pagina=historial param="pag" etiqueta="cambios" %}
+  </section>
 
 </div>
 {% endblock %}

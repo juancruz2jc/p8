@@ -1,19 +1,19 @@
 from urllib.parse import urlencode
 
+from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
-from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
 from django.views.generic.edit import CreateView, UpdateView
 
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
-from apps.admin_panel.roles import ADMIN_GROUP
+from apps.catalog import importacion
 from apps.catalog.forms import CategoriaItemForm, CatalogItemForm, CostParameterForm
-from apps.catalog.models import CategoriaItem, CatalogItem, CostParameter, PriceHistory
+from apps.catalog.models import CategoriaItem, CatalogItem, CostParameter
 
 # ══════════════════════════════════════════════════════════════════════════
 # Base reutilizable: "listado con edición inline de fila vía HTMX".
@@ -37,12 +37,7 @@ from apps.catalog.models import CategoriaItem, CatalogItem, CostParameter, Price
 
 class RowFragmentView(RoleRequiredMixin):
     """Base común de todas las vistas que devuelven UN fragmento de fila
-    (nunca una página completa). Solo Administrador Principal puede crear/
-    editar/activar-desactivar (Anexo 1, Fase 2b: el Trabajador ve los
-    listados completos pero no puede escribir — bloqueado acá con 403
-    explícito si entra por URL directa, y oculto en la UI vía `can_write`
-    en las páginas de listado)."""
-    allowed_groups = (ADMIN_GROUP,)
+    (nunca una página completa)."""
     model = None
     row_template = None
     row_context_object_name = 'obj'
@@ -50,7 +45,7 @@ class RowFragmentView(RoleRequiredMixin):
     def render_row(self, obj, **extra_context):
         html = render_to_string(
             self.row_template,
-            {self.row_context_object_name: obj, 'can_write': True, **extra_context},
+            {self.row_context_object_name: obj, **extra_context},
             request=self.request,
         )
         return HttpResponse(html)
@@ -133,7 +128,7 @@ class RowCreateView(RowFragmentView, CreateView):
         self.object = form.save()
         row_html = render_to_string(
             self.row_template,
-            {self.row_context_object_name: self.object, 'can_write': True},
+            {self.row_context_object_name: self.object},
             request=self.request,
         )
         trigger_html = render_to_string(self.trigger_template, {}, request=self.request)
@@ -266,9 +261,7 @@ class ParametroToggleActiveView(RowToggleActiveView):
 
 # ══════════════════════════════════════════════════════════════════════════
 # Páginas completas (extienden templates/admin_panel/_panel_base.html —
-# nav, sidebar, can_write, etc. vía PanelViewMixin). Visibles para AMBOS
-# roles (Anexo 1 Fase 2b: visibilidad de módulo no cambia, solo la
-# capacidad de escritura dentro de él).
+# nav, sidebar, etc. vía PanelViewMixin).
 # ══════════════════════════════════════════════════════════════════════════
 
 # Listas paginadas: con muchos ítems la página no debe crecer sin fin.
@@ -318,10 +311,15 @@ class ParametrosCostoPageView(PanelViewMixin, TemplateView):
         return ctx
 
 
+# Página del historial de precios de un ítem: los últimos 10 cambios y
+# paginación para ver los anteriores.
+HISTORIAL_POR_PAGINA = 10
+
+
 class CatalogItemDetailView(PanelViewMixin, TemplateView):
-    """Detalle de un ítem del catálogo: datos + historial de precios +
-    botón "Registrar precio actual en historial" (acción manual, separada
-    de la edición del precio — ver RegistrarPrecioActualView)."""
+    """Detalle de un ítem del catálogo: datos + historial de cambios de
+    precio (precio anterior → nuevo, del más reciente al más antiguo). El
+    historial lo llena solo CatalogItem.save(); aquí solo se consulta."""
     template_name = 'catalog/item_detail.html'
     active_nav_key = 'catalogo'
 
@@ -329,23 +327,65 @@ class CatalogItemDetailView(PanelViewMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         item = get_object_or_404(CatalogItem, pk=kwargs['pk'])
         ctx['item'] = item
-        ctx['historial'] = item.historial_precios.all()
+        ctx['historial'] = Paginator(item.historial_precios.all(), HISTORIAL_POR_PAGINA).get_page(
+            self.request.GET.get('pag'))
         return ctx
 
 
-class RegistrarPrecioActualView(RoleRequiredMixin, View):
-    """POST .../<pk>/registrar-precio/ — crea un PriceHistory con el
-    precio_base ACTUAL del ítem y la fecha de hoy. Deliberadamente NO
-    automático: editar precio_base (ItemEditRowView) no toca el historial;
-    esta es la única forma de agregar una entrada, a propósito, cuando el
-    Administrador Principal decide "dejar constancia" del precio vigente."""
-    allowed_groups = (ADMIN_GROUP,)
+# ══════════════════════════════════════════════════════════════════════════
+# Importación masiva desde CSV (ver apps/catalog/importacion.py). Dos pasos
+# en la misma página: subir el archivo -> informe (nuevas, duplicadas con
+# la decisión de actualizar o ignorar, filas con error) -> confirmar. El
+# análisis se guarda en la sesión entre un paso y otro.
+# ══════════════════════════════════════════════════════════════════════════
 
-    def post(self, request, pk):
-        item = get_object_or_404(CatalogItem, pk=pk)
-        PriceHistory.objects.create(
-            catalog_item=item,
-            precio=item.precio_base,
-            fecha=timezone.localdate(),
-        )
-        return redirect('admin_panel:catalogo_item_detalle', pk=item.pk)
+SESION_IMPORTACION = 'catalogo_importacion'
+
+
+class ImportarCatalogoView(PanelViewMixin, TemplateView):
+    template_name = 'catalog/importar.html'
+    active_nav_key = 'catalogo'
+
+    def get(self, request, *args, **kwargs):
+        request.session.pop(SESION_IMPORTACION, None)
+        return super().get(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        if request.POST.get('accion') == 'confirmar':
+            return self._confirmar(request)
+        return self._analizar(request)
+
+    def _analizar(self, request):
+        archivo = request.FILES.get('archivo')
+        if not archivo:
+            return self.render_to_response(self.get_context_data(error='Elige un archivo CSV.'))
+        if not archivo.name.lower().endswith(('.csv', '.txt')):
+            return self.render_to_response(self.get_context_data(error='El archivo debe ser .csv.'))
+        if archivo.size > importacion.MAX_BYTES:
+            return self.render_to_response(self.get_context_data(error='El archivo pesa más de 2 MB.'))
+        try:
+            analisis = importacion.analizar_csv(archivo.read())
+        except ValueError as exc:
+            return self.render_to_response(self.get_context_data(error=str(exc)))
+        analisis['archivo'] = archivo.name
+        request.session[SESION_IMPORTACION] = analisis
+        return self.render_to_response(self.get_context_data(analisis=analisis))
+
+    def _confirmar(self, request):
+        analisis = request.session.pop(SESION_IMPORTACION, None)
+        if not analisis:
+            messages.error(request, 'La importación expiró o ya se aplicó. Vuelve a subir el archivo.')
+            return redirect('admin_panel:catalogo_importar')
+        filas = {d['fila'] for d in analisis['duplicadas']
+                 if request.POST.get(f"decision-{d['fila']}") == 'actualizar'}
+        resumen = importacion.importar(analisis, filas)
+        return self.render_to_response(self.get_context_data(resumen=resumen, analisis=analisis))
+
+
+class PlantillaCatalogoCSVView(RoleRequiredMixin, View):
+    """GET — CSV de ejemplo con las columnas que espera la importación."""
+
+    def get(self, request):
+        respuesta = HttpResponse(importacion.plantilla_csv(), content_type='text/csv; charset=utf-8')
+        respuesta['Content-Disposition'] = 'attachment; filename="plantilla_catalogo.csv"'
+        return respuesta

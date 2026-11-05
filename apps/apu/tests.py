@@ -2,11 +2,13 @@ from decimal import Decimal
 
 from django.contrib.auth.models import Group, User
 from django.test import TestCase
+from django.urls import reverse
 
 from apps.apu.calculo import calcular_totales
 from apps.apu.models import APU, APUCostParameter, APUItem, APUMedicion
 from apps.catalog.models import CatalogItem, CostParameter
 from apps.portal.models import ProjectInquiry
+from apps.quotations.models import Quotation
 
 
 class CalcularTotalesTests(TestCase):
@@ -98,10 +100,10 @@ class APUDesdeSolicitudTests(TestCase):
     primera línea."""
 
     def setUp(self):
-        self.trabajador = User.objects.create_user('trab_apu_inq', password='pass12345')
-        self.trabajador.groups.add(Group.objects.get(name='Trabajador'))
+        self.usuario = User.objects.create_user('usuario_apu_inq', password='pass12345')
+        self.usuario.groups.add(Group.objects.get(name='Administrador Principal'))
         self.ct = self.client_class()
-        self.ct.login(username='trab_apu_inq', password='pass12345')
+        self.ct.login(username='usuario_apu_inq', password='pass12345')
 
     def test_crear_apu_desde_solicitud_guarda_el_vinculo_y_precarga_cliente(self):
         inquiry = ProjectInquiry.objects.create(
@@ -296,7 +298,7 @@ class LineasEnLaTablaTests(TestCase):
     def setUp(self):
         from apps.catalog.models import CategoriaItem
         self.user = User.objects.create_user('u_lineas', password='pass12345')
-        self.user.groups.add(Group.objects.get(name='Trabajador'))
+        self.user.groups.add(Group.objects.get(name='Administrador Principal'))
         self.client.login(username='u_lineas', password='pass12345')
         self.apu = APU.objects.create(creado_por=self.user, nombre_proyecto='Baño', cliente_nombre='Ana')
         categoria = CategoriaItem.objects.create(nombre='Pisos')
@@ -666,3 +668,78 @@ class MedidasEnElAPUTests(TestCase):
         self.assertNotContains(r, 'Guardar medida')
         r = self.client.post(self.agregar, {'servicio': self.pintura, 'tipo': 'lineal', 'longitud': '5'})
         self.assertEqual(r.status_code, 403)
+
+
+class VolverABorradorTests(TestCase):
+    """«Volver a borrador» se valida en el servidor: con la cotización
+    Aprobada o Enviada, un POST directo no reabre el APU."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user('admin_volver_apu', password='pass12345')
+        self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
+        self.client.login(username='admin_volver_apu', password='pass12345')
+        self.apu = APU.objects.create(creado_por=self.admin, nombre_proyecto='Cocina', cliente_nombre='Cliente',
+                                      estado=APU.Estado.COMPLETO)
+        self.url = f'/admin-p8/apu/{self.apu.pk}/volver-a-borrador/'
+
+    def _cotizacion(self, estado):
+        return Quotation.objects.create(numero_cotizacion='COT-V-1', apu=self.apu, cliente_email='x@correo.com',
+                                        pdf_file='x.pdf', estado=estado)
+
+    def test_cotizacion_enviada_no_se_reabre(self):
+        self._cotizacion(Quotation.Estado.ENVIADA)
+        r = self.client.post(self.url)
+        self.assertEqual(r.status_code, 403)
+        self.apu.refresh_from_db()
+        self.assertEqual(self.apu.estado, APU.Estado.COMPLETO)
+
+    def test_cotizacion_aprobada_no_se_reabre(self):
+        self._cotizacion(Quotation.Estado.APROBADA)
+        self.assertEqual(self.client.post(self.url).status_code, 403)
+        self.apu.refresh_from_db()
+        self.assertEqual(self.apu.estado, APU.Estado.COMPLETO)
+
+    def test_sin_cotizacion_o_rechazada_si_se_reabre(self):
+        r = self.client.post(self.url)
+        self.assertRedirects(r, f'/admin-p8/apu/{self.apu.pk}/', fetch_redirect_response=False)
+        self.apu.refresh_from_db()
+        self.assertEqual(self.apu.estado, APU.Estado.BORRADOR)
+
+        self.apu.estado = APU.Estado.COMPLETO
+        self.apu.save()
+        self._cotizacion(Quotation.Estado.RECHAZADA)
+        self.client.post(self.url)
+        self.apu.refresh_from_db()
+        self.assertEqual(self.apu.estado, APU.Estado.BORRADOR)
+
+
+class ParametroInactivoTests(TestCase):
+    """Un parámetro inactivo no se agrega con un POST directo, pero el que ya
+    estaba marcado en el APU se puede quitar."""
+
+    def setUp(self):
+        self.user = User.objects.create_user('admin_parametros', password='x')
+        self.user.groups.add(Group.objects.get(name='Administrador Principal'))
+        self.client.force_login(self.user)
+        self.apu = APU.objects.create(creado_por=self.user, nombre_proyecto='Baño', cliente_nombre='Ana')
+        self.parametro = CostParameter.objects.create(
+            nombre='Zona rural', tipo='porcentaje', aplica_a='total_general', valor=Decimal('10'), activo=False,
+        )
+        self.url = reverse('admin_panel:apu_parametro_toggle', args=[self.apu.pk, self.parametro.pk])
+
+    def test_no_se_puede_agregar_un_parametro_inactivo(self):
+        self.assertEqual(self.client.post(self.url).status_code, 404)
+        self.assertFalse(APUCostParameter.objects.filter(apu=self.apu).exists())
+
+    def test_si_se_puede_quitar_uno_que_ya_estaba_en_el_apu(self):
+        APUCostParameter.objects.create(
+            apu=self.apu, cost_parameter=self.parametro, nombre_snapshot='Zona rural', tipo_snapshot='porcentaje',
+            aplica_a_snapshot='total_general', valor_snapshot=Decimal('10'),
+        )
+        self.assertEqual(self.client.post(self.url).status_code, 200)
+        self.assertFalse(APUCostParameter.objects.filter(apu=self.apu).exists())
+
+    def test_un_parametro_activo_se_sigue_agregando(self):
+        CostParameter.objects.filter(pk=self.parametro.pk).update(activo=True)
+        self.assertEqual(self.client.post(self.url).status_code, 200)
+        self.assertTrue(APUCostParameter.objects.filter(apu=self.apu).exists())

@@ -1,0 +1,10 @@
+<!-- COMPONENTE: fecha del precio (auditoría de vigencia).
+     Uso: include con fecha=... desactualizado=... y, opcional, prefijo="Precio del".
+     En ámbar si el precio tiene más de DIAS_VIGENCIA_PRECIO días (apps/catalog/models.py). -->
+{% if fecha %}
+<span class="block text-[11px] font-400 mt-0.5 whitespace-nowrap {% if desactualizado %}text-amber-800{% else %}text-gray-500{% endif %}"
+      title="{% if desactualizado %}Precio con más de 3 meses: conviene revisar su vigencia{% else %}Fecha del precio{% endif %}">
+  {% if desactualizado %}<i data-lucide="clock" class="w-3 h-3 inline-block align-text-bottom" aria-hidden="true"></i>{% endif %}
+  {{ prefijo|default:"Precio del" }} {{ fecha|date:"d/m/Y" }}{% if desactualizado %}<span class="sr-only"> (más de 3 meses, revisar vigencia)</span>{% endif %}
+</span>
+{% endif %}
