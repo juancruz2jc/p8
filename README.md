@@ -6,16 +6,6 @@ panel administrativo, y un chatbot con motor de reglas (árbol de decisión
 guiado) + un asesor conversacional basado en RAG (Retrieval-Augmented
 Generation).
 
-## Antes de compartir este README con el equipo
-
-Faltan dos datos que solo tú puedes confirmar con certeza — complétalos
-antes de pasarle esto a tus compañeros:
-
-- **Versión de Python usada**: revisa con `python --version` en tu venv
-  activo, y reemplaza el placeholder de la sección de requisitos.
-- **Modelo exacto de Ollama**: revisa con `ollama list` cuál tienes
-  descargado y en uso, y reemplaza el placeholder correspondiente.
-
 ## Estructura del repositorio
 
 ```
@@ -44,12 +34,11 @@ Web_p8/
 
 ## Requisitos previos
 
-- **Python** `[completar versión exacta aquí]`
+- **Python** 3.12.2
 - **Node.js** (para correr la suite de Botium y para recompilar los estilos
   de Tailwind — cualquier versión LTS reciente debería servir; producción no
   lo necesita)
-- **Ollama**, con el modelo `[completar nombre exacto del modelo aquí]`
-  descargado localmente
+- **Ollama**, con el modelo `qwen2.5:7b` descargado localmente
 - Git
 
 ## Instalación paso a paso
@@ -102,7 +91,7 @@ Sigue las instrucciones de [ollama.com](https://ollama.com) para instalar,
 luego:
 
 ```powershell
-ollama pull [nombre-exacto-del-modelo]
+ollama pull qwen2.5:7b
 ```
 
 ### 6. Migraciones y datos iniciales
@@ -162,7 +151,7 @@ python evaluar_chatbot.py --smoke   # rápida, ~20 min
 python evaluar_chatbot.py           # completa, ~2h
 ```
 
-## Estilos (Tailwind)
+### Estilos (Tailwind)
 
 El portal usa una hoja de Tailwind **3.4.17** compilada,
 `static/css/tailwind.css`, que se versiona en el repositorio (producción no
@@ -184,6 +173,86 @@ Tailwind desde el CDN.
 Con `DEBUG=False`, los estáticos se sirven desde el manifiesto de WhiteNoise
 (nombres con hash, caché de un año, copias `.gz` y `.br`): ejecuta
 `python manage.py collectstatic` después de cualquier cambio en `static/`.
+
+## Puesta en producción local (Windows + Cloudflare Tunnel + SQLite)
+
+Producción corre en este equipo: Waitress sirve Django solo en `127.0.0.1:8765`
+y un túnel rápido de Cloudflare lo publica en
+`https://<aleatorio>.trycloudflare.com`. SQLite es el único motor de base de datos.
+
+### Requisitos
+
+- Dependencias de `requirements.txt` instaladas en `venv/` (incluye Waitress).
+- `cloudflared` instalado y disponible en el `PATH`.
+- Ollama corriendo con `qwen2.5:7b`. Sin él, el árbol de botones sigue
+  funcionando y el asesor remite a WhatsApp.
+- Runtime GTK3, que WeasyPrint necesita para generar los PDF.
+- El equipo no debe suspenderse: revisa las opciones de energía de Windows.
+
+### Configuración
+
+Crea `.env.produccion` a partir de `.env.example`. Está ignorado por git y es
+independiente de `.env`, que sigue siendo el de desarrollo. Como mínimo:
+
+| Variable | Valor |
+|---|---|
+| `DJANGO_SECRET_KEY` | Aleatoria, de al menos 50 caracteres; el comando está en `.env.example` |
+| `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | Cuenta de Gmail y contraseña de aplicación. Sin esto no salen avisos ni cotizaciones |
+| `NOTIFICACIONES_ADMIN_EMAIL` | Buzón del equipo |
+| `WHATSAPP_NUMBER` | Número real de p8 |
+| `DJANGO_RESPALDOS_DIR` | Carpeta de respaldos |
+| `DJANGO_SQLITE_PATH` | Opcional. Vacío usa `db.sqlite3` de la raíz |
+
+Si `DJANGO_SQLITE_PATH` queda vacío, desarrollo y producción usan **la misma
+base**: lo que hagas con `runserver` o con `limpiar_agenda` afecta los datos
+reales. Las pruebas no la tocan.
+
+### Arrancar y detener
+
+```powershell
+powershell -ExecutionPolicy Bypass -File operacion\start_produccion.ps1
+```
+
+El script comprueba Ollama, corre `migrate` y `collectstatic`, arranca Waitress y
+el túnel, y muestra la URL pública, que también queda en
+`logs_produccion\url_publica.txt`. **Ctrl+C** detiene todo. Los registros están
+en `logs_produccion\`.
+
+### Respaldo diario
+
+```powershell
+# Programarlo (una sola vez), a las 2:00 a. m.
+powershell -ExecutionPolicy Bypass -File operacion\programar_respaldo.ps1
+# Probarlo ahora
+Start-ScheduledTask -TaskName 'p8 Respaldo diario'
+Get-Content logs_produccion\respaldo.log -Tail 10
+```
+
+- Crea `db-AAAAMMDD-HHMMSS.sqlite3` y `media-AAAAMMDD-HHMMSS.zip`, y conserva los
+  últimos `DJANGO_RESPALDOS_CONSERVAR` (14 por defecto).
+- Usa la API de respaldo de SQLite. **No copies `db.sqlite3` a mano mientras el
+  sistema está en uso**: con WAL, parte de los datos está en `db.sqlite3-wal`.
+- La tarea corre con tu sesión de Windows iniciada. Si el equipo estaba apagado a
+  esa hora, corre cuando vuelva a estar disponible.
+- Un respaldo en el mismo disco no protege contra una falla del disco: cópialo
+  periódicamente a un USB. Contiene datos personales, así que no lo subas a una
+  carpeta compartida.
+- No se respalda el índice de ChromaDB (se regenera con `scripts/indexar.py`) ni
+  `.env.produccion` (guárdalo aparte, porque tiene secretos).
+
+Para restaurar: detén producción, reemplaza `db.sqlite3` por el respaldo, borra
+`db.sqlite3-wal` y `db.sqlite3-shm` si existen, y descomprime el `.zip` en `media/`.
+
+### Limitaciones
+
+- La URL cambia cada vez que se reinicia el túnel. Dejan de funcionar los enlaces
+  ya enviados (cotizaciones por WhatsApp y avisos internos por correo) y hay que
+  volver a iniciar sesión. Reenviar la cotización desde el panel genera el enlace
+  con la URL vigente.
+- Cloudflare presenta los túneles rápidos como herramienta de prueba: sin garantía
+  de disponibilidad y con un máximo de 200 peticiones simultáneas.
+- Cloudflare corta una respuesta a los 125 s. Si el asesor tarda más, el cliente
+  ve un error, aunque la respuesta queda guardada en la conversación.
 
 ## Advertencias operativas — leer antes de reportar un bug
 

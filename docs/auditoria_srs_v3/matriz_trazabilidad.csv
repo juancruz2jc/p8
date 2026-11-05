@@ -1,0 +1,238 @@
+﻿historia,ac,estado,evidencia (archivo:línea),observación
+US-PP-01,AC1,Implementado,templates/portal/home.html:16-60,
+US-PP-01,AC2,Implementado,templates/portal/home.html:47,
+US-PP-01,AC3,No verificable estáticamente,—,Sin reporte de Lighthouse en el repositorio.
+US-PP-01,AC4,Implementado,templates/portal/home.html:133,
+US-PP-02,AC1,Implementado,templates/portal/about.html:22-81,
+US-PP-03,AC1,Implementado,templates/portal/projects.html:43-52,
+US-PP-03,AC2,Implementado,templates/portal/projects.html:49-52; apps/portal/models.py:192-199,"loading=""lazy"" y fondo con el color de la categoría."
+US-PP-04,AC1,Implementado,templates/components/footer.html:55-79,
+US-PP-04,AC2,Implementado,templates/components/footer.html:90-92,
+US-PP-05,AC1,No verificable estáticamente,templates/base.html; static/css/custom.css,
+US-PP-05,AC2,Implementado,templates/portal/projects.html:43,
+US-PP-05,AC3,No verificable estáticamente,templates/portal/*.html,
+US-PP-05,AC4,No verificable estáticamente,—,
+US-PP-06,AC1,Implementado,templates/base.html:106; templates/components/chat_widget.html:4-14,
+US-PP-06,AC2,Implementado,templates/components/chat_widget.html:17-21,
+US-PP-06,AC3,Implementado,"static/js/chat.js:22-42,321-375; apps/chatbot/views.py:181-209",
+US-PP-06,AC4,Implementado,"static/css/custom.css:521-523,1311-1315; templates/base.html:106-107","position: fixed en la esquina inferior derecha, junto al botón de WhatsApp."
+US-PP-07,AC1,Implementado,"templates/portal/privacy_policy.html:17,50",
+US-PP-07,AC2,Implementado,templates/portal/terms_conditions.html,
+US-PP-07,AC3,Implementado,templates/base.html (navbar),Por navegación del navegador o del navbar.
+US-CB-01,AC1,Implementado,apps/chatbot/views.py:44-48,
+US-CB-01,AC2,Implementado,apps/chatbot/views.py:48-130,
+US-CB-01,AC3,No verificable estáticamente,static/js/chat.js,
+US-CB-02,AC1,No verificable estáticamente,apps/chatbot/engine/rules/nlp_engine.py; chatbot_p8/src/rag_pipeline.py,Requiere ejecución (Botium).
+US-CB-02,AC2,No verificable estáticamente,apps/chatbot/engine/glosario.py; apps/chatbot/engine/rules/servicios_catalogo.py,
+US-CB-02,AC3,No verificable estáticamente,apps/chatbot/engine/rules/nlp_engine.py,
+US-CB-03,AC1,Implementado,apps/chatbot/engine/rules/conversation_manager.py:128-133; static/js/chat.js:313-315,La bienvenida ofrece resolver dudas o iniciar una solicitud de cotización.
+US-CB-03,AC2,Implementado,apps/chatbot/engine/router.py:305-310; apps/chatbot/engine/rules/conversation_manager.py:435-437,"Si hay un tema recordado, antes de entrar pregunta «¿Es sobre X?» (router.py:300-301)."
+US-CB-03,AC3,Implementado,apps/chatbot/engine/router.py:321-379,"Matiz: con la sesión ya en modo IA, las FAQ también las responde el asesor (router.py:316)."
+US-CB-03,AC4,Implementado,"apps/chatbot/engine/router.py:70,375-378","Igual que en AC2, puede mediar la confirmación de tema."
+US-CB-03,AC5,Implementado,"apps/chatbot/models.py:6,13; apps/chatbot/engine/router.py:267,347",
+US-CB-04,AC1,Implementado,chatbot_p8/src/rag_pipeline.py:257-267; chatbot_p8/src/prompts.py:14-23,
+US-CB-04,AC2,Implementado,chatbot_p8/src/rag_pipeline.py:126-169,
+US-CB-04,AC3,No verificable estáticamente,"chatbot_p8/src/prompts.py:14-23,134-135",Solo lo controla el prompt.
+US-CB-04,AC4,No verificable estáticamente,chatbot_p8/src/prompts.py:141-161,"El prompt coincide con la redacción, pero el control es solo por prompt (no determinista)."
+US-CB-04,AC5,Implementado,"apps/chatbot/engine/router.py:70,370-379; apps/chatbot/engine/respuesta_rag.py",
+US-CB-05,AC1,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:8-16,71-97",
+US-CB-05,AC2,Implementado,apps/chatbot/views.py:119-130,Ahora remite a 3.1.4 (I-06 corregida).
+US-CB-05,AC3,Implementado,apps/chatbot/engine/rules/conversation_manager.py:1208-1225,
+US-CB-05,AC4,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:702-748,750-794",
+US-CB-05,AC5,Implementado,apps/chatbot/engine/rules/conversation_manager.py:1377-1384,
+US-CB-05,AC6,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:54-58,71-97",
+US-CB-05,AC7,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:228-254,1136-1150,1456-1464",Redacción ajustada a los servicios confirmados. [v2.1: Parcial]
+US-CB-06,AC1,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:946-954,987-993,1022-1033",Además se exige precio real: un servicio por m² sin precio no pide cantidad.
+US-CB-06,AC2,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:1054-1065,1073-1085",
+US-CB-06,AC3,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:140-159,1507-1513",
+US-CB-06,AC4,Implementado,apps/chatbot/engine/rules/conversation_manager.py:1520-1525; apps/chatbot/engine/rules/regex_validators.py:481-493,
+US-CB-06,AC5,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:86-96,1533-1538,1543-1588; apps/agenda/disponibilidad.py:600-605",Incluye ya el caso sin horario.
+US-CB-06,AC6,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:1226-1234,1333-1370","Muestra el rango de la modalidad elegida; los servicios sin precio quedan «se cotiza en la visita». Desde la v2.3 el resumen acompaña la solicitud de autorización de datos, al pasar a la captura."
+US-CB-06,AC7,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:1543-1557,1579-1595; apps/chatbot/views.py:74-107",
+US-CB-07,AC1,Implementado,"apps/chatbot/engine/rules/conversation_manager.py:217-226,1226-1234,1242-1257; apps/chatbot/engine/router.py:53-54","Paso «autorizacion_datos» antes de la primera pregunta de la Fase 3 (municipio) y de cualquier dato personal: finalidad, enlace a la Política de privacidad (url name privacy_policy) y botones «Acepto», «No acepto» y «← Volver». Tests: apps/chatbot/test_volver_arbol.py:433 (TestAutorizacionDatos)."
+US-CB-07,AC2,Parcial,apps/chatbot/engine/rules/conversation_manager.py:1272-1287; apps/chatbot/test_autorizacion_datos.py:54,"Explica que sin autorización no se registra la solicitud, no crea la solicitud ni guarda datos y pasa al asesor (botón «Quiero cotizar» para retomar). Falla de configuración: el enlace de WhatsApp usa settings.WHATSAPP_NUMBER, que en .env y en el valor por defecto (config/settings/base.py:125) es el de ejemplo (+573000000000); el número real de p8 está fijo en templates/components/footer.html:68 y whatsapp_button.html:3. Con la configuración actual el enlace no llega a p8."
+US-CB-07,AC3,Implementado,apps/chatbot/engine/rules/conversation_manager.py:71-85,
+US-CB-08,AC1,Implementado,"apps/chatbot/engine/rules/regex_validators.py:109,534-541; apps/chatbot/engine/rules/conversation_manager.py:329,1483-1492",
+US-CB-08,AC2,Implementado,"apps/chatbot/engine/rules/regex_validators.py:53,91-99,524-531",
+US-CB-08,AC3,Implementado,apps/chatbot/engine/rules/conversation_manager.py:1497-1500,
+US-CB-09,AC1,Implementado,apps/chatbot/engine/rules/conversation_manager.py:1579-1595,Precondición corregida (I-04).
+US-CB-09,AC2,Implementado,apps/chatbot/engine/rules/conversation_manager.py:1583-1588,
+US-CB-11,AC1,Implementado,apps/chatbot/engine/rules/conversation_manager.py:456-462,
+US-CB-11,AC2,Implementado,apps/chatbot/engine/rules/conversation_manager.py:819-835,
+US-CB-11,AC3,No verificable estáticamente,apps/chatbot/engine/rules/conversation_manager.py:456-462,Criterio subjetivo (empatía). El texto es fijo.
+US-CB-12,AC1,Implementado,"apps/chatbot/engine/adapter.py:11-14,74-81; static/js/chat.js:572-577",
+US-CB-12,AC2,Implementado,apps/chatbot/engine/adapter.py:79-81,
+US-CB-12,AC3,Implementado,apps/chatbot/engine/router.py:81-106,
+US-CB-13,AC1,Implementado,static/js/chat.js:313-315,
+US-CB-13,AC2,Implementado,apps/chatbot/engine/rules/conversation_manager.py:128-133,
+US-CB-13,AC3,No verificable estáticamente,apps/chatbot/engine/rules/conversation_manager.py:128-133,Criterio subjetivo.
+US-CB-14,AC1,Implementado,"static/js/chat.js:75-86,524",
+US-CB-14,AC2,Implementado,"static/js/chat.js:548,562",
+US-CB-14,AC3,Implementado,static/js/chat.js:527-529,Hasta la respuesta o el timeout de 180 s.
+US-CB-14,AC4,No verificable estáticamente,chatbot_p8/src/rag_pipeline.py:178-188,
+US-GS-01,AC1,Implementado,apps/chatbot/views.py:77-105; apps/portal/models.py:38-141; apps/chatbot/test_autorizacion_datos.py:46,"Incluye autorizacion_datos_fecha (portal/models.py:136-141, migración portal/0013), que se llena desde la ficha (chatbot/views.py:104)."
+US-GS-01,AC2,Implementado,apps/portal/migrations/0001_initial.py:17,
+US-GS-01,AC3,Implementado,apps/portal/models.py:139; config/settings/base.py:97-99,
+US-GS-01,AC4,Implementado,apps/portal/models.py:68; apps/chatbot/views.py:77,
+US-GS-01,AC5,Implementado,"apps/chatbot/views.py:77-78,102,113-117",
+US-GS-01,AC6,Implementado,apps/chatbot/views.py:74-76; apps/chatbot/engine/rules/conversation_manager.py:1483-1492,
+US-GS-01,AC7,Implementado,apps/portal/models.py:107-125,
+US-GS-02,AC1,Implementado,"templates/requests_mgmt/solicitud_detail.html:190-346,330",Ya contempla que «APU y cotización» aparece solo con APU.
+US-GS-02,AC2,Implementado,"templates/requests_mgmt/solicitud_detail.html:150-160,267-286",
+US-GS-02,AC3,Implementado,templates/requests_mgmt/solicitud_detail.html:242-260,
+US-GS-02,AC4,Implementado,"templates/requests_mgmt/solicitud_detail.html:315-319,346-402",«Agendar visita» también se oculta si está descartada.
+US-GS-02,AC5,Implementado,apps/chatbot/views.py:77-105,
+US-GS-06,AC1,Implementado,"templates/requests_mgmt/solicitud_list.html:55-60,73-76",
+US-GS-06,AC2,Implementado,"apps/requests_mgmt/views.py:48-53,74-79",
+US-GS-06,AC3,Implementado,"templates/requests_mgmt/solicitud_list.html:73-75,89-90",
+US-GS-06,AC4,Implementado,"templates/requests_mgmt/solicitud_list.html:70-72,92-94",
+US-GS-07,AC1,Implementado,"apps/requests_mgmt/views.py:23-28,55-59",
+US-GS-07,AC2,Implementado,templates/requests_mgmt/solicitud_list.html:100-103,
+US-GS-07,AC3,Implementado,templates/requests_mgmt/solicitud_list.html:24-32,
+US-GS-07,AC4,Implementado,templates/requests_mgmt/solicitud_list.html:27-28,
+US-GS-08,AC1,Implementado,apps/requests_mgmt/views.py:67-73,
+US-GS-08,AC2,Implementado,templates/requests_mgmt/solicitud_list.html:102,
+US-GS-08,AC3,Implementado,templates/requests_mgmt/solicitud_list.html:35-37,
+US-GS-11,AC1,Implementado,apps/requests_mgmt/views.py:42,
+US-GS-11,AC2,Implementado,templates/requests_mgmt/solicitud_list.html:116-118,
+US-GS-11,AC3,Implementado,templates/requests_mgmt/solicitud_list.html:115,
+US-GS-11,AC4,Implementado,templates/requests_mgmt/solicitud_list.html:26,
+US-GS-12,AC1,Implementado,templates/requests_mgmt/solicitud_detail.html:360-362; apps/requests_mgmt/views.py:153-190,
+US-GS-12,AC2,Implementado,"apps/agenda/views.py:36-43,254,279,298; apps/quotations/views.py:274,278-293",
+US-GS-12,AC3,Implementado,apps/requests_mgmt/flujo.py:112-121; apps/requests_mgmt/views.py:57-59,
+US-GS-13,AC1,Implementado,"templates/requests_mgmt/solicitud_detail.html:364-398,408-424",
+US-GS-13,AC2,Implementado,apps/requests_mgmt/forms.py:49-50; apps/requests_mgmt/test_descarte.py:31,
+US-GS-13,AC3,Implementado,apps/portal/models.py:81-85,
+US-GS-13,AC4,Implementado,"templates/requests_mgmt/solicitud_detail.html:176-178,354-357",
+US-GS-14,AC1,Implementado,apps/requests_mgmt/forms.py:23-31; apps/requests_mgmt/views.py:177-190,
+US-GS-14,AC2,Implementado,apps/requests_mgmt/avisos.py:21-30,
+US-GS-14,AC3,Implementado,apps/requests_mgmt/avisos.py:25-28; apps/requests_mgmt/test_descarte.py:46,
+US-GS-14,AC4,Implementado,"apps/requests_mgmt/views.py:145-149,186-187; templates/requests_mgmt/solicitud_detail.html:164-174",
+US-GS-16,AC1,Implementado,apps/requests_mgmt/views.py:161-165; apps/portal/models.py:154-163,
+US-GS-16,AC2,Implementado,"templates/requests_mgmt/solicitud_detail.html:315,348-358",
+US-GS-16,AC3,Implementado,"apps/requests_mgmt/views.py:161-165,200-202",
+US-GS-17,AC1,Implementado,"apps/chatbot/views.py:106-107,132-161; templates/requests_mgmt/solicitud_detail.html:308-312",
+US-GS-17,AC2,Implementado,"templates/agenda/appointment_form.html:89-91,260; apps/agenda/forms.py:18-29,57-71",
+US-GS-17,AC3,Implementado,apps/agenda/disponibilidad.py:617-621; apps/agenda/forms.py:87-89,No hay franjas pasadas en el selector; un valor forzado se rechaza con «Elige uno de los horarios libres de la lista».
+US-GS-17,AC4,Implementado,apps/agenda/views.py:229-263; apps/requests_mgmt/flujo.py:89-90,Exige horario y sin choques.
+US-GS-17,AC5,Implementado,"apps/agenda/email.py:44-62; apps/agenda/views.py:143-154,256-263; apps/agenda/avisos.py:28-57",
+US-GS-17,AC6,Implementado,apps/requests_mgmt/views.py:198-203; apps/agenda/services.py:39-48,
+US-GS-18,AC1,Implementado,apps/agenda/views.py:87-103; templates/agenda/appointment_list.html:94-97; templates/agenda/appointment_form.html:260,
+US-GS-18,AC2,Implementado,"apps/agenda/views.py:28-33,60-85",
+US-GS-18,AC3,Implementado,"apps/agenda/views.py:143-154,189-211; apps/agenda/forms.py:73-97",Restringido a citas Confirmadas. [v2.1: Parcial]
+US-GS-18,AC4,Implementado,apps/agenda/views.py:214-226; apps/agenda/models.py:76-86; templates/agenda/appointment_form.html:266-267,"Restringido a citas Confirmadas, con diálogo. [v2.1: Parcial]"
+US-APU-01,AC1,Implementado,apps/catalog/models.py:41-51,
+US-APU-01,AC2,Implementado,apps/catalog/forms.py:79-98,
+US-APU-01,AC3,Implementado,apps/catalog/models.py:59,
+US-APU-01,AC4,Implementado,"apps/catalog/views.py:64-104,205-209",
+US-APU-01,AC5,Implementado,apps/catalog/views.py:153-162; apps/apu/views.py:93,
+US-APU-01,AC6,Implementado,templates/catalog/_item_row.html:15-18,
+US-APU-03,AC1,Implementado,apps/catalog/models.py:83-108,
+US-APU-03,AC2,Implementado,templates/catalog/item_detail.html:30,
+US-APU-03,AC3,Implementado,apps/catalog/models.py:110-114,
+US-APU-03,AC4,Implementado,apps/apu/models.py:67-71; templates/apu/_item_row.html:8,
+US-APU-04,AC1,Implementado,templates/catalog/catalog_page.html:48,
+US-APU-04,AC2,Implementado,apps/catalog/importacion.py:213-236,
+US-APU-04,AC3,Implementado,apps/catalog/importacion.py:94-197,
+US-APU-04,AC4,Implementado,apps/catalog/importacion.py:169-232,
+US-APU-05,AC1,Implementado,apps/catalog/models.py:127-157; templates/catalog/item_detail.html:58-97,
+US-APU-05,AC2,Implementado,apps/catalog/models.py:94-103,
+US-APU-05,AC3,Implementado,"apps/catalog/views.py:316,330-331",
+US-APU-05,AC4,Implementado,apps/catalog/models.py:104-107,
+US-APU-06,AC1,Implementado,templates/catalog/catalog_page.html:60-63,
+US-APU-06,AC2,Implementado,apps/catalog/views.py:287-291,
+US-APU-06,AC3,Implementado,apps/catalog/views.py:285-291,La descripción de la HU menciona un filtro por estado que no existe (decisión C-05).
+US-APU-07,AC1,Implementado,apps/catalog/models.py:36-51,
+US-APU-07,AC2,Implementado,apps/catalog/views.py:64-104,
+US-APU-07,AC3,Implementado,apps/catalog/models.py:48-51,
+US-APU-07,AC4,Implementado,apps/apu/models.py:50-71,
+US-APU-08,AC1,Implementado,apps/catalog/models.py:160-183; apps/catalog/forms.py:101-115,
+US-APU-08,AC2,Implementado,apps/apu/views.py:600-631,
+US-APU-08,AC3,Implementado,apps/apu/calculo.py:23-41,
+US-APU-08,AC4,Implementado,apps/catalog/views.py:237-259,
+US-APU-10,AC1,Implementado,apps/catalog/models.py:160-183; apps/catalog/forms.py:101-105,
+US-APU-10,AC2,Implementado,"apps/apu/calculo.py:23-41,76-79; apps/apu/views.py:600-631",
+US-APU-10,AC3,Implementado,apps/apu/views.py:603-624,
+US-APU-13,AC1,Implementado,apps/apu/models.py:95-97,"Redacción nueva (líneas, no insumos); coincide."
+US-APU-13,AC2,Implementado,"apps/apu/calculo.py:15-20,44-104; templates/apu/_totales.html",
+US-APU-15,AC1,Implementado,apps/apu/views.py:542-575,
+US-APU-15,AC2,Implementado,"apps/apu/views.py:458-461,582-593",
+US-APU-16,AC1,Implementado,apps/apu/models.py:11-47,
+US-APU-16,AC2,Implementado,apps/apu/models.py:51-56,Sin la remisión al criterio retirado (I-03).
+US-APU-17,AC1,Implementado,"apps/apu/views.py:29,353-355","También se puede marcar Completo sin cotización (APUMarcarCompletoView, l. 331-336)."
+US-APU-17,AC2,Implementado,"templates/apu/apu_build.html:61-66,93,100",
+US-APU-17,AC3,Implementado,apps/apu/models.py:12-14; templates/apu/apu_build.html:12,
+US-APU-17,AC4,Implementado,"apps/apu/views.py:404-405,424-425,471-472,507-513,550-551,586-587,607-608,662-663,684-685",
+US-APU-17,AC5,Implementado,apps/apu/views.py:366-381; apps/apu/tests.py:672,"Responde 403 sin cambiar el estado si la cotización está Aprobada o Enviada; sin cotización o Rechazada, reabre como antes."
+US-CO-01,AC1,Implementado,apps/quotations/pdf.py:26-49; apps/apu/views.py:264-270,Redacción precisada.
+US-CO-01,AC2,No verificable estáticamente,apps/quotations/pdf.py,
+US-CO-01,AC3,Implementado,apps/apu/views.py:332-363; apps/quotations/views.py:80-82,
+US-CO-02,AC1,Implementado,templates/quotations/pdf_cotizacion.html:47-69,
+US-CO-02,AC2,Implementado,templates/quotations/pdf_cotizacion.html:71-103,Los recargos sobre subtotales se suman a cada subtotal y solo se nombran en «Parámetros aplicados»; únicamente los de total general aparecen con su monto.
+US-CO-02,AC3,Implementado,templates/quotations/pdf_cotizacion.html:106-111,"«contra entrega», igual que el PDF."
+US-CO-03,AC1,Implementado,apps/quotations/numero.py:24-34,
+US-CO-03,AC2,Implementado,apps/quotations/numero.py:1-40,
+US-CO-03,AC3,Implementado,apps/quotations/numero.py:25,
+US-CO-03,AC4,Implementado,templates/quotations/pdf_cotizacion.html:56,
+US-CO-04,AC1,Implementado,apps/quotations/models.py:28-37,
+US-CO-04,AC2,Implementado,templates/quotations/_estado_badge.html,
+US-CO-04,AC3,Implementado,"apps/quotations/views.py:201-211,296-306",
+US-CO-05,AC1,Implementado,apps/quotations/views.py:27-42; apps/admin_panel/views.py:58-60,
+US-CO-05,AC2,Implementado,templates/quotations/quotation_detail.html:72-73,
+US-CO-05,AC3,No verificable estáticamente,templates/quotations/quotation_detail.html:72-73,
+US-CO-05,AC4,Implementado,templates/quotations/quotation_detail.html:7-8,[v2.1: Parcial]
+US-CO-06,AC1,Implementado,templates/quotations/quotation_detail.html:98-129,
+US-CO-06,AC2,Implementado,apps/quotations/views.py:189-211,
+US-CO-06,AC3,Implementado,apps/quotations/views.py:228-253; apps/quotations/services.py:23-33; apps/quotations/forms.py:18-25,
+US-CO-06,AC4,Implementado,apps/quotations/views.py:165-186,
+US-CO-06,AC5,Implementado,apps/admin_panel/mixins.py:31-56,
+US-CO-07,AC1,Implementado,"apps/quotations/views.py:201-211,256-275",
+US-CO-07,AC2,Implementado,apps/quotations/email.py:11,
+US-CO-07,AC3,Implementado,apps/quotations/email.py:12-20,
+US-CO-07,AC4,Implementado,apps/quotations/email.py:22-27; apps/quotations/views.py:128-139,
+US-CO-07,AC5,Implementado,apps/quotations/views.py:128-139,
+US-CO-07,AC6,Implementado,apps/quotations/views.py:256-268,
+US-CO-09,AC1,Implementado,apps/quotations/views.py:269-273,
+US-CO-09,AC2,Implementado,templates/quotations/quotation_detail.html:88,
+US-CO-09,AC3,Implementado,"apps/quotations/views.py:214-225,269-275",
+US-CO-09,AC4,Implementado,apps/quotations/views.py:259-268,
+US-CO-10,AC1,Implementado,"apps/quotations/views.py:270-274,278-293; apps/requests_mgmt/flujo.py:106-110",
+US-CO-10,AC2,Implementado,templates/requests_mgmt/solicitud_list.html:95-97,
+US-CO-10,AC3,Implementado,apps/quotations/views.py:259-268,
+US-CO-11,AC1,Implementado,templates/quotations/quotation_detail.html:142-146; apps/quotations/views.py:214-225,
+US-CO-11,AC2,Implementado,"apps/quotations/views.py:259-268; apps/quotations/tests.py:197,213","Con la cotización Enviada dice «ya estaba enviada al cliente, pero el reenvío del correo falló: <causa>»; en otro caso, «quedó aprobada…»."
+US-AUTH-01,AC1,Implementado,apps/admin_panel/views.py:18-34; apps/admin_panel/urls.py:13,
+US-AUTH-01,AC2,Implementado,apps/admin_panel/views.py:33-34,
+US-AUTH-01,AC3,Implementado,apps/admin_panel/views.py:18,
+US-AUTH-01,AC4,Implementado,apps/admin_panel/mixins.py:31-56,Un usuario autenticado sin el grupo Administrador Principal recibe 403 en cada sección. El grupo Trabajador se retiró (migración admin_panel/0002).
+US-AUTH-02,AC1,Implementado,config/settings/base.py:32-33; apps/admin_panel/tests.py:35,SESSION_COOKIE_AGE desde DJANGO_SESSION_COOKIE_AGE (1800 s por defecto). Aplica en todos los entornos (base.py).
+US-AUTH-02,AC2,Implementado,apps/admin_panel/mixins.py:47-49; apps/admin_panel/views.py:26-31; templates/admin_panel/login.html:21-25; apps/admin_panel/tests.py:35,"Redirige a /admin-p8/login/?next=… y el login muestra el mensaje literal del criterio. Si la sesión vence durante una acción HTMX, el login se inserta dentro del fragmento (riesgo conocido)."
+US-AUTH-02,AC3,Implementado,config/settings/base.py:33; apps/admin_panel/tests.py:29,SESSION_SAVE_EVERY_REQUEST = True.
+US-AUTH-03,AC1,Implementado,apps/auditoria/signals.py:55-57,
+US-AUTH-03,AC2,Implementado,apps/auditoria/signals.py:60-65,
+US-AUTH-03,AC3,Implementado,apps/auditoria/admin.py:6-21,
+US-AUTH-03,AC4,Implementado,"apps/auditoria/models.py:6-13,51-57; apps/auditoria/admin.py:23-30",
+RNF-SEG-01,—,Implementado,config/settings/production.py:33-37; apps/admin_panel/tests.py:120,"SECURE_SSL_REDIRECT, SECURE_PROXY_SSL_HEADER, cookies de sesión y CSRF seguras y SECURE_HSTS_SECONDS (3600 por defecto, DJANGO_SECURE_HSTS_SECONDS). check --deploy deja solo W005 y W021 (subdominios y preload de HSTS), esperadas con HSTS corto."
+RNF-SEG-02,—,Implementado,config/settings/base.py:89-94,
+RNF-SEG-03,—,Implementado,"config/settings/base.py:61; apps/chatbot/views.py:44,212",La excepción del chatbot ya está explícita. [v2.2: Parcial]
+RNF-SEG-04,—,Implementado,"apps/ (sin .raw(), cursor() ni extra())",
+RNF-SEG-05,—,Implementado,static/js/chat.js:64-66,
+RNF-SEG-06,—,Implementado,config/settings/production.py:10-12; apps/admin_panel/tests.py:114,Sin DJANGO_SECRET_KEY (o vacía) lanza ImproperlyConfigured. El valor por defecto de base.py:9 queda solo para desarrollo.
+RNF-SEG-08,—,Implementado,apps/chatbot/engine/rules/conversation_manager.py:1226-1291; apps/portal/models.py:136-141; apps/chatbot/views.py:104,"Aviso con finalidad, enlace a la política y autorización expresa antes del primer dato personal; la fecha queda en la solicitud. Ver la falla de configuración del enlace de WhatsApp en US-CB-07 AC2."
+RNF-SEG-09,—,Parcial,"config/settings/production.py:63-67; apps/admin_panel/permissions.py:6-13; apps/admin_panel/tests.py:68,120","En producción, /api/schema/ y /api/docs/ exigen sesión del Administrador Principal (solo autenticación por sesión, sin Basic Auth). En desarrollo siguen abiertos. Solo falta precisar la redacción: «En producción, …» (R-11)."
+RNF-IA-01,—,Implementado,"chatbot_p8/src/rag_pipeline.py:126-169,267",
+RNF-IA-02,—,Implementado,"apps/chatbot/engine/rules/servicios_catalogo.py:5,36",
+RNF-IA-03,—,No verificable estáticamente,chatbot_p8/evaluar_chatbot.py; chatbot_p8/resultados_*.csv,
+RNF-IA-04,—,No verificable estáticamente,tests_botium/generate_convos.py,"Requiere ejecutar Botium. generate_convos.py ya incluye el paso «Acepto» (PREGUNTA_AUTORIZACION, :81) y dos casos nuevos (TC110, TC111); las 46 conversaciones que pasan por la autorización se reprodujeron contra el router sin fallas."
+RNF-CF-02,—,Implementado,apps/chatbot/engine/adapter.py:74-81; apps/quotations/views.py:256-268,
+RNF-CF-04,—,Implementado,config/settings/production.py:39-57; apps/admin_panel/tests.py:120,"LOGGING con handler de consola: django y django.request en ERROR, loggers de la aplicación (apps.*) en WARNING."
+RNF-MN-03,—,Implementado,README.md,
+RNF-PT-02,—,Implementado,config/settings/production.py:1-74; config/settings/base.py:9-11,"Base de datos, hosts, clave secreta, HSTS y correo salen de variables de entorno. No hay Procfile ni comando de arranque; el requisito ya no afirma un despliegue. psycopg2-binary está en requirements.txt pero no instalado en Web_p8/venv."
+"RNF-RD-01..05, CF-01, CF-03, US-01..05, MN-01, MN-02, MN-04",—,No verificable estáticamente,—,
+3.1.4,HTTPS,Implementado,config/settings/production.py:33-37,«En producción … se redirigen y se aplica HSTS»: se cumple en production.py.
+3.1.4,Contrato JSON,Implementado,config/settings/production.py:33-37,«En producción … se redirigen y se aplica HSTS»: se cumple en production.py.
+3.2.6 (intro),Grupo Trabajador,Distinto,apps/admin_panel/roles.py:10; apps/admin_panel/migrations/0002_retirar_rol_trabajador.py; apps/admin_panel/mixins.py:31-56,"Dice que «el código conserva un grupo técnico Trabajador sin usuarios asignados». El código ya no lo conserva: la migración admin_panel/0002 borra el grupo y no hay distinción de permisos por rol. Con las migraciones aplicadas, db.sqlite3 solo tiene el grupo Administrador Principal. Corrección propuesta: R-10."
+Tabla III,Paso 3,Implementado,apps/chatbot/engine/rules/conversation_manager.py:1226-1291,"«autoriza el tratamiento de sus datos» ocurre después de revisar la estimación y antes de la ubicación, como describe la tabla."
+3.6 (Tabla LXX),Estados APU,Implementado,apps/apu/views.py:366-381,"Coincide, incluido el rechazo en el servidor de «volver a borrador» con la cotización Aprobada o Enviada."
+Tabla LXIV,Pila,Implementado,config/settings/development.py:8-13; config/urls.py:20-23; requirements.txt:8,
+Apéndice A.4,Evidencia,Parcial,docs/implementacion_v2.3/cambios.md,"Las 11 filas que citan «Implementación v2.3, fase 1-5» ya tienen respaldo en cambios.md. Falta registrar la fase A (retiro del rol Trabajador), y la fila «Módulo 6 / Introducción» cita roles.py:8-11, que ya no existe así."
