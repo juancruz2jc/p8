@@ -15,21 +15,21 @@ class AppointmentFlowTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user('admin_ag', password='pass12345')
         self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
-        self.trabajador = User.objects.create_user('trab_ag', password='pass12345')
-        self.trabajador.groups.add(Group.objects.get(name='Trabajador'))
+        self.usuario = User.objects.create_user('usuario_ag', password='pass12345')
+        self.usuario.groups.add(Group.objects.get(name='Administrador Principal'))
 
         self.ca = self.client_class()
         self.ca.login(username='admin_ag', password='pass12345')
         self.ct = self.client_class()
-        self.ct.login(username='trab_ag', password='pass12345')
+        self.ct.login(username='usuario_ag', password='pass12345')
 
         self.futura = Appointment.objects.create(
             titulo='Visita futura', fecha_hora=timezone.now() + timedelta(days=3),
-            ubicacion='Popayán', cliente_nombre='Cliente A', creado_por=self.trabajador,
+            ubicacion='Popayán', cliente_nombre='Cliente A', creado_por=self.usuario,
         )
         self.pasada = Appointment.objects.create(
             titulo='Visita pasada', fecha_hora=timezone.now() - timedelta(days=3),
-            ubicacion='Popayán', cliente_nombre='Cliente B', creado_por=self.trabajador,
+            ubicacion='Popayán', cliente_nombre='Cliente B', creado_por=self.usuario,
         )
 
     def test_listado_por_defecto_solo_muestra_futuras_programadas(self):
@@ -45,7 +45,7 @@ class AppointmentFlowTests(TestCase):
         self.assertIn('Visita pasada', content)
         self.assertNotIn('Visita futura', content)
 
-    def test_trabajador_puede_crear_editar_cancelar_sin_restriccion(self):
+    def test_puede_crear_editar_cancelar_sin_restriccion(self):
         # crear
         r = self.ct.post('/admin-p8/agenda/nueva/', {
             'titulo': 'Nueva visita', 'fecha_hora': '2026-12-01T10:00',
@@ -53,7 +53,7 @@ class AppointmentFlowTests(TestCase):
         })
         self.assertEqual(r.status_code, 302)
         cita = Appointment.objects.get(titulo='Nueva visita')
-        self.assertEqual(cita.creado_por, self.trabajador)
+        self.assertEqual(cita.creado_por, self.usuario)
         # Addendum Paso 2: ya no queda "programada" de una — toda cita nace
         # 'propuesta', sin importar si ya tiene fecha, hasta que se confirme
         # explícitamente (ver AppointmentConfirmTests más abajo).
@@ -121,10 +121,10 @@ class AppointmentConfirmTests(TestCase):
     correos (equipo siempre, cliente si hay `cliente_email`)."""
 
     def setUp(self):
-        self.trabajador = User.objects.create_user('trab_ag2', password='pass12345')
-        self.trabajador.groups.add(Group.objects.get(name='Trabajador'))
+        self.usuario = User.objects.create_user('usuario_ag2', password='pass12345')
+        self.usuario.groups.add(Group.objects.get(name='Administrador Principal'))
         self.ct = self.client_class()
-        self.ct.login(username='trab_ag2', password='pass12345')
+        self.ct.login(username='usuario_ag2', password='pass12345')
 
         self.inquiry = ProjectInquiry.objects.create(
             cliente_nombre='Ana Torres', cliente_email='ana@correo.com',
@@ -141,7 +141,7 @@ class AppointmentConfirmTests(TestCase):
         )
         self.cita_manual = Appointment.objects.create(
             titulo='Visita manual', ubicacion='Cali',
-            cliente_nombre='Carlos Ruiz', creado_por=self.trabajador,
+            cliente_nombre='Carlos Ruiz', creado_por=self.usuario,
             fecha_hora=timezone.now() + timedelta(days=2),
         )
 

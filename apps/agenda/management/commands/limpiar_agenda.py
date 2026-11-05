@@ -11,16 +11,18 @@ dejar la agenda limpia antes de una ronda de pruebas.
   crear su cita cuando haga falta. `--con-solicitudes` las borra también,
   junto con las sesiones de chat, para un reinicio completo de datos de
   prueba (APU/Cotizaciones vinculados se conservan: su FK es SET_NULL).
+- Con los settings de producción se niega a correr salvo con
+  `--confirmo-produccion`.
 """
-import shutil
 from pathlib import Path
 
 from django.conf import settings
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from django.utils import timezone
 
 from apps.agenda.models import Appointment
+from apps.core.respaldo import respaldar_sqlite
 
 
 class Command(BaseCommand):
@@ -32,8 +34,17 @@ class Command(BaseCommand):
             '--con-solicitudes', action='store_true',
             help='También borra las solicitudes del chatbot y las sesiones de chat.',
         )
+        parser.add_argument(
+            '--confirmo-produccion', action='store_true',
+            help='Permite correrlo con los settings de producción, sobre datos reales.',
+        )
 
     def handle(self, *args, **options):
+        if settings.ES_PRODUCCION and not options['confirmo_produccion']:
+            raise CommandError(
+                'Este comando borra datos reales. En producción solo corre con --confirmo-produccion.'
+            )
+
         from apps.chatbot.models import ChatSession
         from apps.portal.models import ProjectInquiry
 
@@ -63,13 +74,8 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(f'Listo: se borraron {resumen}.'))
 
-    def _respaldar_sqlite(self) -> Path | None:
-        if connection.vendor != 'sqlite':
-            self.stdout.write(self.style.WARNING(
-                'La base no es SQLite: no se hizo respaldo automático (haz un pg_dump antes si lo necesitas).'
-            ))
-            return None
-        origen = Path(settings.DATABASES['default']['NAME'])
+    def _respaldar_sqlite(self) -> Path:
+        # No se copia el archivo: con WAL, parte de los datos está en -wal.
+        origen = Path(connection.settings_dict['NAME'])
         destino = origen.with_name(f'db.backup-{timezone.localtime():%Y%m%d-%H%M%S}.sqlite3')
-        shutil.copy2(origen, destino)
-        return destino
+        return respaldar_sqlite(origen, destino)
