@@ -1,8 +1,10 @@
 """Filtros para mostrar en el panel, en lenguaje claro, los datos que guarda
 el chatbot (ids de categoría del árbol, rangos de precio en JSON)."""
+import html
 from decimal import Decimal, InvalidOperation
 
 from django import template
+from django.utils.html import strip_tags
 
 from apps.chatbot.engine.rules import servicios_catalogo
 
@@ -58,3 +60,12 @@ def clave(diccionario, nombre):
         return diccionario.get(nombre, '')
     except AttributeError:
         return ''
+
+
+@register.filter
+def texto_chat(contenido) -> str:
+    """Texto plano de un mensaje guardado del chat. Las respuestas del asesor
+    RAG se guardan ya como HTML (enlaces del glosario, comillas como
+    `&quot;`): en el panel se veían las etiquetas y entidades literales. El
+    template lo vuelve a escapar al pintarlo, así que no se inyecta HTML."""
+    return html.unescape(strip_tags(contenido or ''))

@@ -66,7 +66,7 @@
 
 <section aria-label="Siguiente paso" class="mb-6">
   {% if s.estado == 'descartado' %}
-  <p class="text-sm text-gray-700 bg-gray-50 rounded-lg px-4 py-3">Esta solicitud está descartada. Cambia su estado en "Gestión interna", en la ficha de la solicitud, si quieres retomarla.</p>
+  <p class="text-sm text-gray-700 bg-gray-50 rounded-lg px-4 py-3">Esta solicitud está descartada. Descartar es definitivo: ya no avanza en el flujo ni puede cambiar de estado.</p>
   {% elif actual %}
   <!-- Acción del paso actual: lo único que hay que hacer ahora -->
   <div class="flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl px-4 py-4" style="background:#FFF7ED; border:1px solid #FED7AA;">
@@ -74,9 +74,6 @@
       <p class="text-xs font-700 uppercase tracking-wide" style="color:#9A3412;">Siguiente paso · {{ flujo.numero_paso_actual }} de {{ total }}</p>
       <p class="font-700 text-dark">{{ actual.titulo }}</p>
       <p class="text-sm text-gray-700">{% if flujo.instruccion_en_pagina %}{{ flujo.instruccion_en_pagina }}{% else %}{{ actual.detalle }}{% endif %}</p>
-      {% if actual.clave == 'enviar' and flujo.cotizacion_por_enviar and not can_write %}
-      <p class="text-xs text-gray-600 mt-1">Solo un Administrador Principal puede aprobar y enviar cotizaciones: avísale que esta está lista.</p>
-      {% endif %}
     </div>
     {% if not flujo.instruccion_en_pagina %}
     <div class="flex flex-col items-start sm:items-end gap-1.5">

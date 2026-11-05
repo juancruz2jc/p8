@@ -10,8 +10,8 @@ from unittest.mock import patch
 from decimal import Decimal
 
 from django.contrib.auth.models import Group, User
-from django.core.management import call_command
-from django.test import TestCase
+from django.core.management import CommandError, call_command
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from apps.agenda.management.commands import limpiar_agenda
@@ -43,9 +43,7 @@ class SolicitudesPanelTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user('admin_sol', password='pass12345')
         self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
-        self.trabajador = User.objects.create_user('trab_sol', password='pass12345')
-        self.trabajador.groups.add(Group.objects.get(name='Trabajador'))
-        self.client.login(username='trab_sol', password='pass12345')
+        self.client.login(username='admin_sol', password='pass12345')
         self.solicitud = _solicitud()
 
     def test_listado_muestra_por_defecto_solo_las_por_revisar(self):
@@ -128,6 +126,7 @@ class SolicitudesPanelTests(TestCase):
     def test_gestion_guarda_estado_y_notas(self):
         r = self.client.post(f'/admin-p8/solicitudes/{self.solicitud.pk}/gestion/', {
             'estado': 'descartado', 'notas_internas': 'Fuera de cobertura',
+            'motivo_descarte': 'No llegamos a esa zona',  # obligatorio al descartar (ver test_descarte.py)
         })
         self.assertEqual(r.status_code, 302)
         self.solicitud.refresh_from_db()
@@ -254,8 +253,6 @@ class PasosSinDuplicidadTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user('admin_dup', password='pass12345')
         self.admin.groups.add(Group.objects.get(name='Administrador Principal'))
-        self.trabajador = User.objects.create_user('trab_dup', password='pass12345')
-        self.trabajador.groups.add(Group.objects.get(name='Trabajador'))
         self.client.login(username='admin_dup', password='pass12345')
         self.solicitud = _solicitud(cliente_email='ana@correo.com')
 
@@ -339,12 +336,14 @@ class PasosSinDuplicidadTests(TestCase):
         enviar.assert_not_called()
 
     @patch('apps.quotations.views.enviar_correo_cotizacion')
-    def test_trabajador_no_puede_saltarse_la_aprobacion(self, enviar):
+    def test_usuario_sin_rol_no_puede_enviar_la_cotizacion(self, enviar):
         apu = self._apu_con_linea()
-        self.client.login(username='trab_dup', password='pass12345')
-        self.client.post(f'/admin-p8/apu/{apu.pk}/enviar-cotizacion/',
-                         {'cliente_email': 'ana@correo.com', 'accion': 'enviar'})
-        self.assertEqual(Quotation.objects.get(apu=apu).estado, 'pendiente_aprobacion')
+        User.objects.create_user('sin_rol_dup', password='pass12345')
+        self.client.login(username='sin_rol_dup', password='pass12345')
+        r = self.client.post(f'/admin-p8/apu/{apu.pk}/enviar-cotizacion/',
+                             {'cliente_email': 'ana@correo.com', 'accion': 'enviar'})
+        self.assertEqual(r.status_code, 403)
+        self.assertFalse(Quotation.objects.filter(apu=apu).exists())
         enviar.assert_not_called()
 
     def test_no_se_envia_un_apu_sin_lineas_ni_con_correo_invalido(self):
@@ -376,6 +375,17 @@ class LimpiarAgendaCommandTests(TestCase):
             call_command('limpiar_agenda', '--si', stdout=StringIO())
         self.assertEqual(Appointment.objects.count(), 0)
         self.assertTrue(ProjectInquiry.objects.filter(pk=s.pk).exists())
+
+    @override_settings(ES_PRODUCCION=True)
+    def test_en_produccion_no_corre_sin_confirmacion(self):
+        s = _solicitud()
+        Appointment.objects.create(proyecto_inquiry=s, titulo='Visita', ubicacion='X', cliente_nombre='A')
+        with self.assertRaises(CommandError):
+            call_command('limpiar_agenda', '--si', stdout=StringIO())
+        self.assertEqual(Appointment.objects.count(), 1)
+        with patch.object(limpiar_agenda.Command, '_respaldar_sqlite', return_value=None):
+            call_command('limpiar_agenda', '--si', '--confirmo-produccion', stdout=StringIO())
+        self.assertEqual(Appointment.objects.count(), 0)
 
 
 class SinOpcionesQueNoHacenFaltaTests(TestCase):

@@ -3,6 +3,7 @@ from urllib.parse import quote
 from django.contrib import messages
 from django.db.models import Case, Count, IntegerField, Q, Value, When
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.views import View
 from django.views.generic import DetailView, ListView
 
@@ -13,6 +14,9 @@ from apps.quotations.telefono import formatear_telefono_whatsapp
 from apps.requests_mgmt.flujo import (
     CLAVES_PASOS, calcular_flujo, cita_activa, contexto_flujo, cotizaciones, siguiente_paso,
     solicitudes_con_relaciones, titulo_paso,
+)
+from apps.requests_mgmt.avisos import (
+    AVISO_CORREO, AVISO_WHATSAPP, enviar_descarte_correo, mensaje_descarte, url_whatsapp_descarte,
 )
 from apps.requests_mgmt.forms import SolicitudGestionForm
 
@@ -134,21 +138,56 @@ class SolicitudDetailView(PanelViewMixin, DetailView):
                 "por la solicitud que dejaste en nuestro sitio web."
             )
             ctx['whatsapp_url'] = f"https://wa.me/{telefono}?text={quote(mensaje)}"
+
+        # Recién descartada con aviso por WhatsApp: el navegador no deja abrir
+        # wa.me solo desde un POST sin que lo bloquee, así que se deja el botón
+        # a la vista con el mensaje ya escrito (mismo patrón que la cita).
+        if (self.request.GET.get('aviso_descarte') == AVISO_WHATSAPP
+                and solicitud.estado == ProjectInquiry.EstadoSolicitud.DESCARTADO):
+            url = url_whatsapp_descarte(solicitud)
+            if url:
+                ctx['aviso_descarte'] = {'url': url, 'mensaje': mensaje_descarte(solicitud)}
         return ctx
 
 
 class SolicitudGestionView(RoleRequiredMixin, View):
-    """POST — guarda estado + notas internas y vuelve al detalle."""
+    """POST — guarda estado + notas internas y vuelve al detalle. Al
+    descartar exige el motivo y, si el admin lo eligió, le avisa al cliente
+    por correo o le deja listo el mensaje de WhatsApp."""
 
     def post(self, request, pk):
         solicitud = get_object_or_404(ProjectInquiry, pk=pk)
+        detalle_url = reverse('admin_panel:solicitud_detalle', args=[solicitud.pk])
+        if solicitud.esta_descartada:
+            # La ficha ya no muestra el formulario; esto cubre un POST viejo
+            # o hecho a mano. Descartar es definitivo.
+            messages.error(request, 'La solicitud está descartada: ya no se puede cambiar.')
+            return redirect(detalle_url)
         form = SolicitudGestionForm(request.POST, instance=solicitud)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Solicitud actualizada.')
+        if not form.is_valid():
+            # Se vuelve a pintar el detalle con el formulario y sus errores
+            # (antes se redirigía y se perdía lo escrito y el aviso del campo).
+            messages.error(request, 'No se pudo guardar: revisa los campos marcados.')
+            detalle = SolicitudDetailView()
+            detalle.setup(request, pk=pk)
+            detalle.object = detalle.get_object()
+            return detalle.render_to_response(detalle.get_context_data(gestion_form=form))
+
+        form.save()
+        aviso = form.cleaned_data.get('avisar_por')
+        if aviso == AVISO_CORREO:
+            try:
+                enviar_descarte_correo(solicitud)
+            except Exception as exc:
+                messages.warning(request, f'La solicitud quedó descartada, pero no se pudo enviar el correo: {exc}')
+            else:
+                messages.success(request, f'Solicitud descartada. Se le avisó a {solicitud.cliente_email}.')
+        elif aviso == AVISO_WHATSAPP:
+            messages.success(request, 'Solicitud descartada. Abre WhatsApp para enviarle el mensaje al cliente.')
+            return redirect(f'{detalle_url}?aviso_descarte={AVISO_WHATSAPP}')
         else:
-            messages.error(request, 'No se pudo guardar: revisa el estado y las notas.')
-        return redirect('admin_panel:solicitud_detalle', pk=solicitud.pk)
+            messages.success(request, 'Solicitud actualizada.')
+        return redirect(detalle_url)
 
 
 class SolicitudAgendarView(RoleRequiredMixin, View):
@@ -158,6 +197,9 @@ class SolicitudAgendarView(RoleRequiredMixin, View):
 
     def post(self, request, pk):
         solicitud = get_object_or_404(_solicitudes_con_relaciones(), pk=pk)
+        if solicitud.esta_descartada:
+            messages.error(request, 'La solicitud está descartada: no se le puede agendar visita.')
+            return redirect('admin_panel:solicitud_detalle', pk=solicitud.pk)
         cita = cita_activa(solicitud)
         if cita is None:
             cita = crear_cita_desde_solicitud(solicitud)

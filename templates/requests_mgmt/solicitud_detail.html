@@ -39,6 +39,22 @@
   </div>
 </div>
 
+{% if aviso_descarte %}
+<!-- Recién descartada con aviso por WhatsApp: el mensaje queda listo a un clic. -->
+<section aria-labelledby="aviso-descarte-titulo" class="panel-card p-5 mb-6 border-l-4" style="border-left-color:#128C4A;">
+  <h2 id="aviso-descarte-titulo" class="font-heading font-700 text-dark mb-1">Avisarle al cliente por WhatsApp</h2>
+  <p class="text-sm text-gray-600 mb-3">Este es el mensaje que se abrirá en WhatsApp; puedes ajustarlo ahí antes de enviarlo.</p>
+  <blockquote class="text-sm text-gray-800 bg-gray-50 rounded-lg p-3 mb-3 whitespace-pre-line">{{ aviso_descarte.mensaje }}</blockquote>
+  <a href="{{ aviso_descarte.url }}" target="_blank" rel="noopener noreferrer" class="text-sm inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-white font-heading font-700" style="background:#128C4A;">
+    <i data-lucide="message-circle" class="w-4 h-4" aria-hidden="true"></i> Abrir WhatsApp<span class="sr-only"> (abre en otra pestaña)</span>
+  </a>
+</section>
+{% endif %}
+
+{% if solicitud.estado == 'descartado' and solicitud.motivo_descarte %}
+<p class="panel-card px-5 py-3 mb-6 text-sm text-gray-700"><strong class="text-dark">Motivo del descarte:</strong> {{ solicitud.motivo_descarte }}</p>
+{% endif %}
+
 <!-- ═══ Flujo de la solicitud ═══ -->
 {% include "requests_mgmt/_flujo.html" %}
 
@@ -107,12 +123,13 @@
           <h2 id="conversacion-titulo" class="inline font-heading font-700 text-lg text-dark">Conversación con el chatbot</h2>
           <span class="text-sm text-gray-600"> ({{ conversacion|length }} mensajes)</span>
         </summary>
-        <ol class="mt-4 space-y-2 max-h-[32rem] overflow-y-auto pr-1">
+        <!-- Altura acotada con scroll propio. El texto va pegado a las etiquetas
+             a propósito: con whitespace-pre-* la sangría y los saltos del template
+             se pintaban dentro de cada burbuja y la triplicaban de alto. -->
+        <ol class="mt-4 space-y-2 max-h-[min(32rem,60vh)] overflow-y-auto overscroll-contain pr-1">
           {% for m in conversacion %}
           <li class="flex {% if m.role == 'user' %}justify-end{% endif %}">
-            <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap {% if m.role == 'user' %}bg-dark text-white{% else %}bg-gray-100 text-gray-800{% endif %}">
-              <span class="sr-only">{% if m.role == 'user' %}Cliente: {% else %}Asistente: {% endif %}</span>{{ m.content }}
-            </div>
+            <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-line break-words {% if m.role == 'user' %}bg-dark text-white{% else %}bg-gray-100 text-gray-800{% endif %}"><span class="sr-only">{% if m.role == 'user' %}Cliente: {% else %}Asistente: {% endif %}</span>{{ m.content|texto_chat }}</div>
           </li>
           {% empty %}
           <li class="text-sm text-gray-600">No hay mensajes guardados para esta solicitud.</li>
@@ -173,10 +190,12 @@
       <a href="{% url 'admin_panel:cita_editar' cita.pk %}" class="inline-block mt-3 text-sm text-primary font-600 hover:underline">Abrir cita</a>
       {% else %}
       <p class="text-sm text-gray-600 mb-3">Sin cita activa.</p>
+      {% if not solicitud.esta_descartada %}
       <form method="post" action="{% url 'admin_panel:solicitud_agendar' solicitud.pk %}">
         {% csrf_token %}
         <button type="submit" class="btn-secondary text-sm w-full justify-center"><i data-lucide="calendar-plus" class="w-4 h-4" aria-hidden="true"></i> Agendar visita</button>
       </form>
+      {% endif %}
       {% endif %}
     </section>
     {% endif %}
@@ -204,13 +223,81 @@
 
     <section aria-labelledby="gestion-titulo" class="panel-card p-5">
       <h2 id="gestion-titulo" class="font-heading font-700 text-dark mb-3">Gestión interna</h2>
+      {% if solicitud.esta_descartada %}
+      <!-- Descartar es definitivo: sin formulario, solo lo que quedó guardado. -->
+      <p class="text-sm text-gray-700 bg-gray-50 rounded-lg px-3 py-2 mb-3 flex items-start gap-2">
+        <i data-lucide="lock" class="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true"></i>
+        Solicitud descartada. Ya no puede cambiar de estado.
+      </p>
+      <dl class="space-y-2 text-sm">
+        <div><dt class="text-gray-600">Estado</dt><dd class="text-dark">{{ solicitud.get_estado_display }}</dd></div>
+        <div><dt class="text-gray-600">Motivo del descarte</dt><dd class="text-dark whitespace-pre-wrap break-words">{{ solicitud.motivo_descarte|default:"—" }}</dd></div>
+        <div><dt class="text-gray-600">Notas internas</dt><dd class="text-dark whitespace-pre-wrap break-words">{{ solicitud.notas_internas|default:"—" }}</dd></div>
+      </dl>
+      {% else %}
       <form method="post" action="{% url 'admin_panel:solicitud_gestion' solicitud.pk %}" class="space-y-3">
         {% csrf_token %}
         {% include "admin_panel/_campo.html" with campo=gestion_form.estado %}
+
+        <!-- COMPONENTE: descarte (motivo obligatorio + aviso opcional al cliente).
+             Visible solo con estado "Descartado"; el JS de abajo lo muestra/oculta
+             al cambiar el select, y el servidor lo deja abierto si hubo errores. -->
+        <div id="descarte-campos" class="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3"
+             {% if gestion_form.estado.value != 'descartado' %}hidden{% endif %}>
+          {% with campo=gestion_form.motivo_descarte %}
+          <!-- A mano y no con _campo.html: el campo es opcional en el modelo y
+               ese parcial le pondría "(opcional)", pero al descartar es obligatorio. -->
+          <div>
+            <label for="{{ campo.id_for_label }}" class="block text-xs font-600 text-gray-700 mb-1">{{ campo.label }}</label>
+            {{ campo }}
+            <p id="{{ campo.auto_id }}_helptext" class="panel-help">{{ campo.help_text }}</p>
+            {% if campo.errors %}<p id="{{ campo.auto_id }}_error" class="text-xs mt-1" style="color:var(--color-error);">{{ campo.errors.0 }}</p>{% endif %}
+          </div>
+          {% endwith %}
+          <fieldset>
+            <legend class="block text-xs font-600 text-gray-700 mb-1">{{ gestion_form.avisar_por.label }}</legend>
+            <div class="space-y-1.5">
+              {% for radio in gestion_form.avisar_por %}
+              {% with valor=radio.data.value %}
+              <label for="{{ radio.id_for_label }}" class="flex items-center gap-2 text-sm text-gray-700 min-h-[2rem] {% if valor == 'whatsapp' and not solicitud.cliente_telefono or valor == 'correo' and not solicitud.cliente_email %}opacity-50{% endif %}">
+                <input type="radio" name="{{ radio.data.name }}" value="{{ valor }}" id="{{ radio.id_for_label }}"
+                       class="text-primary focus:ring-primary"
+                       {% if radio.data.selected %}checked{% endif %}
+                       {% if valor == 'whatsapp' and not solicitud.cliente_telefono or valor == 'correo' and not solicitud.cliente_email %}disabled{% endif %}>
+                {{ radio.choice_label }}
+                {% if valor == 'whatsapp' and solicitud.cliente_telefono %}<span class="text-xs text-gray-500">({{ solicitud.cliente_telefono }})</span>{% endif %}
+                {% if valor == 'correo' and solicitud.cliente_email %}<span class="text-xs text-gray-500 break-all">({{ solicitud.cliente_email }})</span>{% endif %}
+              </label>
+              {% endwith %}
+              {% endfor %}
+            </div>
+            {% if gestion_form.avisar_por.errors %}<p class="text-xs mt-1" style="color:var(--color-error);">{{ gestion_form.avisar_por.errors.0 }}</p>{% endif %}
+          </fieldset>
+        </div>
+
         {% include "admin_panel/_campo.html" with campo=gestion_form.notas_internas %}
         <button type="submit" class="btn-primary text-sm w-full justify-center"><i data-lucide="save" class="w-4 h-4" aria-hidden="true"></i> Guardar</button>
       </form>
+      {% endif %}
     </section>
   </div>
 </div>
+
+<script>
+  // Muestra el motivo y el aviso al cliente solo cuando el estado elegido es
+  // "Descartado"; el motivo pasa a ser obligatorio también en el navegador.
+  (function () {
+    const estado = document.getElementById('{{ gestion_form.estado.auto_id }}');
+    const bloque = document.getElementById('descarte-campos');
+    const motivo = document.getElementById('{{ gestion_form.motivo_descarte.auto_id }}');
+    if (!estado || !bloque || !motivo) return;
+    function actualizar() {
+      const descartado = estado.value === 'descartado';
+      bloque.hidden = !descartado;
+      motivo.required = descartado;
+    }
+    estado.addEventListener('change', actualizar);
+    actualizar();
+  })();
+</script>
 {% endblock %}

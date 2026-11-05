@@ -2,13 +2,10 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse
 
-from apps.admin_panel.roles import ADMIN_GROUP, ALL_PANEL_GROUPS, WORKER_GROUP, is_admin_principal
+from apps.admin_panel.roles import ADMIN_GROUP
 
-# Los 5 modulos del panel (Fase 2a). Fase 2a: visibles para ambos roles segun
-# la matriz del Anexo 1, Seccion 3 (docs/ANEXO1_SRS_MODULO_ADMINISTRATIVO.md) —
-# la distincion real de PERMISOS DE ACCION dentro de cada modulo (ej. crear vs.
-# aprobar cotizaciones) llega en las fases 2b-2d, cuando cada modulo tenga
-# funcionalidad real. No se sobre-construye eso aca todavia.
+# Modulos del panel. Todos visibles para el unico rol con acceso
+# (Administrador Principal, ver apps/admin_panel/roles.py).
 #
 # Agrupado por proceso (no por modulo tecnico) para el sidebar — GESTION es
 # el dia a dia (lo que un usuario revisa seguido), CONFIGURACION es lo que se
@@ -21,13 +18,13 @@ from apps.admin_panel.roles import ADMIN_GROUP, ALL_PANEL_GROUPS, WORKER_GROUP, 
 # visita → se arma el APU → se genera y envía la cotización. APU vive acá y no
 # en "Configuración": es trabajo diario por cliente, no un dato base.
 NAV_ITEMS = [
-    {'key': 'dashboard', 'label': 'Inicio', 'url_name': 'admin_panel:dashboard', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'layout-dashboard'},
-    {'key': 'solicitudes', 'label': 'Solicitudes', 'url_name': 'admin_panel:solicitudes', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'inbox', 'badge': 'solicitudes_pendientes'},
-    {'key': 'agenda', 'label': 'Agenda', 'url_name': 'admin_panel:agenda', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'calendar-days'},
-    {'key': 'apu', 'label': 'APU', 'url_name': 'admin_panel:apu', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'calculator'},
-    {'key': 'cotizaciones', 'label': 'Cotizaciones', 'url_name': 'admin_panel:cotizaciones', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Gestión', 'icon': 'file-text'},
-    {'key': 'catalogo', 'label': 'Catálogo', 'url_name': 'admin_panel:catalogo', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Configuración', 'icon': 'package'},
-    {'key': 'parametros_costo', 'label': 'Parámetros de costo', 'url_name': 'admin_panel:parametros_costo', 'visible_to': ALL_PANEL_GROUPS, 'group': 'Configuración', 'icon': 'sliders-horizontal'},
+    {'key': 'dashboard', 'label': 'Inicio', 'url_name': 'admin_panel:dashboard', 'group': 'Gestión', 'icon': 'layout-dashboard'},
+    {'key': 'solicitudes', 'label': 'Solicitudes', 'url_name': 'admin_panel:solicitudes', 'group': 'Gestión', 'icon': 'inbox', 'badge': 'solicitudes_pendientes'},
+    {'key': 'agenda', 'label': 'Agenda', 'url_name': 'admin_panel:agenda', 'group': 'Gestión', 'icon': 'calendar-days'},
+    {'key': 'apu', 'label': 'APU', 'url_name': 'admin_panel:apu', 'group': 'Gestión', 'icon': 'calculator'},
+    {'key': 'cotizaciones', 'label': 'Cotizaciones', 'url_name': 'admin_panel:cotizaciones', 'group': 'Gestión', 'icon': 'file-text'},
+    {'key': 'catalogo', 'label': 'Catálogo', 'url_name': 'admin_panel:catalogo', 'group': 'Configuración', 'icon': 'package'},
+    {'key': 'parametros_costo', 'label': 'Parámetros de costo', 'url_name': 'admin_panel:parametros_costo', 'group': 'Configuración', 'icon': 'sliders-horizontal'},
 ]
 
 
@@ -41,13 +38,11 @@ class RoleRequiredMixin(LoginRequiredMixin):
     - Usuario autenticado SIN el rol requerido -> PermissionDenied (403
       explicito, ver templates/403.html), nunca un redirect silencioso.
 
-    Fase 2a: `allowed_groups` por defecto son AMBOS roles (ver NAV_ITEMS /
-    Anexo 1 Seccion 3 — ningun modulo se oculta por completo en esta fase).
-    Fases futuras pueden pasar un subconjunto para bloquear una vista/accion
-    puntual sin tocar este mixin.
+    `allowed_groups`: solo el Administrador Principal (unico rol con acceso
+    al panel desde la v2.3 del SRS).
     """
     login_url = 'admin_panel:login'
-    allowed_groups = ALL_PANEL_GROUPS
+    allowed_groups = (ADMIN_GROUP,)
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
@@ -88,23 +83,10 @@ class PanelContextMixin:
             }
             for item in NAV_ITEMS
         ]
-        ctx['user_role'] = self._get_user_role()
-        # Fase 2b: primer módulo que distingue "acceso completo" (Admin
-        # Principal) de "solo lectura" (Trabajador) DENTRO de un mismo
-        # módulo — a diferencia de Fase 2a, donde la matriz solo ocultaba/
-        # mostraba módulos completos. Infraestructura compartida acá porque
-        # APU/Cotizaciones (fases futuras) van a necesitar la misma señal
-        # para sus propios botones de crear/editar.
-        ctx['can_write'] = is_admin_principal(self.request.user)
+        # Solo se usa junto a RoleRequiredMixin (PanelViewMixin), que ya
+        # garantiza que el usuario tiene el único rol del panel.
+        ctx['user_role'] = ADMIN_GROUP
         return ctx
-
-    def _get_user_role(self):
-        user_groups = set(self.request.user.groups.values_list('name', flat=True))
-        if ADMIN_GROUP in user_groups:
-            return ADMIN_GROUP
-        if WORKER_GROUP in user_groups:
-            return WORKER_GROUP
-        return None
 
 
 class PanelViewMixin(RoleRequiredMixin, PanelContextMixin):

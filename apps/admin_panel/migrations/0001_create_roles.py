@@ -1,6 +1,9 @@
 from django.db import migrations
 
-from apps.admin_panel.roles import ALL_PANEL_GROUPS
+# Nombres congelados (antes se importaban de apps/admin_panel/roles.py): una
+# migración no debe depender del código actual. El grupo Trabajador lo
+# retira 0002_retirar_rol_trabajador.
+ALL_PANEL_GROUPS = ("Administrador Principal", "Trabajador")
 
 
 def create_roles(apps, schema_editor):
