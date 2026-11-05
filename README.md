@@ -45,8 +45,9 @@ Web_p8/
 ## Requisitos previos
 
 - **Python** `[completar versión exacta aquí]`
-- **Node.js** (para correr la suite de Botium — cualquier versión LTS
-  reciente debería servir)
+- **Node.js** (para correr la suite de Botium y para recompilar los estilos
+  de Tailwind — cualquier versión LTS reciente debería servir; producción no
+  lo necesita)
 - **Ollama**, con el modelo `[completar nombre exacto del modelo aquí]`
   descargado localmente
 - Git
@@ -160,6 +161,29 @@ desde `chatbot_p8/`:
 python evaluar_chatbot.py --smoke   # rápida, ~20 min
 python evaluar_chatbot.py           # completa, ~2h
 ```
+
+## Estilos (Tailwind)
+
+El portal usa una hoja de Tailwind **3.4.17** compilada,
+`static/css/tailwind.css`, que se versiona en el repositorio (producción no
+necesita Node). La configuración (colores de marca, fuentes, pesos y
+sombras) está en `tailwind.config.js`; la entrada, en
+`assets/tailwind.input.css`.
+
+Después de agregar o cambiar clases de Tailwind en las plantillas, en
+`static/js/` o en el Python que genera HTML, recompila desde `Web_p8/`:
+```powershell
+npm install          # una vez: instala tailwindcss 3.4.17 (devDependency)
+npm run build:css    # regenera static/css/tailwind.css minificado
+```
+`npm run watch:css` recompila en cada cambio mientras desarrollas. Si una
+clase solo se arma desde JavaScript, agrégala al `safelist` de
+`tailwind.config.js`. El panel (`templates/base_admin.html`) todavía carga
+Tailwind desde el CDN.
+
+Con `DEBUG=False`, los estáticos se sirven desde el manifiesto de WhiteNoise
+(nombres con hash, caché de un año, copias `.gz` y `.br`): ejecuta
+`python manage.py collectstatic` después de cualquier cambio en `static/`.
 
 ## Advertencias operativas — leer antes de reportar un bug
 

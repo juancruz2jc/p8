@@ -18,7 +18,10 @@
      class="hidden"
      role="dialog"
      aria-label="Asistente virtual p8"
-     aria-hidden="true">
+     aria-hidden="true"
+     inert>
+  <!-- Cerrado: aria-hidden + inert (sin foco por teclado). En pantalla
+       completa (celular) chat.js agrega aria-modal="true" y atrapa el foco. -->
 
   <!-- Header -->
   <div class="chat-header">

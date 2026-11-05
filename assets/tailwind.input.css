@@ -1,0 +1,4 @@
+/* Entrada de Tailwind. Salida: static/css/tailwind.css (npm run build:css). */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

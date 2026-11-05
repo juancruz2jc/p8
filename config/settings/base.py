@@ -87,7 +87,15 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# STATICFILES_STORAGE se eliminó en Django 5.1: en Django 6 no tenía efecto.
+# El manifiesto agrega un hash al nombre de cada estático (caché "immutable"
+# de un año en WhiteNoise) y genera copias .gz y .br. Requiere collectstatic
+# antes de arrancar con DEBUG=False. development.py lo reemplaza por el
+# almacenamiento simple para que runserver y las pruebas no dependan de él.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'

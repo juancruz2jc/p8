@@ -17,6 +17,8 @@ Thumbs.db
 
 # Herramienta de build tools/geo-map/ (node_modules, no es dependencia del sitio)
 tools/geo-map/node_modules/
+# Dependencias de compilación de Tailwind (package.json en la raíz)
+/node_modules/
 .tools/
 
 *.log

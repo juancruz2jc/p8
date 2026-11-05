@@ -5,8 +5,8 @@
     <div class="flex items-center justify-between h-16 md:h-18">
 
       <!-- Logo -->
-      <a href="{% url 'home' %}" class="flex items-center gap-3 flex-shrink-0" aria-label="p8 Construcción — Inicio">
-        <img src="{% static 'images/logo/logo-p8-cropped.png' %}"
+      <a href="{% url 'home' %}" class="flex items-center gap-3 flex-shrink-0" aria-label="p8 Construcción & Remodelación — Inicio">
+        <img src="{% static 'images/logo/logo-p8-cropped-96.webp' %}"
              alt="Logo p8 Construcción & Remodelación"
              width="44" height="44"
              class="w-11 h-11 object-contain rounded-lg">
@@ -50,7 +50,7 @@
   <!-- Mobile menu -->
   <div id="mobile-menu"
        class="md:hidden overflow-hidden transition-all duration-300 max-h-0"
-       aria-hidden="true">
+       aria-hidden="true" inert>
     <div class="border-t border-gray-100 bg-white px-4 py-3 flex flex-col gap-1">
       <a href="{% url 'home' %}" class="mobile-nav-link {% if request.resolver_match.url_name == 'home' %}text-primary font-semibold{% endif %}">Inicio</a>
       <a href="{% url 'services' %}" class="mobile-nav-link">Servicios</a>
@@ -59,7 +59,7 @@
       <a href="{% url 'learn' %}" class="mobile-nav-link {% if 'learn' in request.resolver_match.url_name %}text-primary font-semibold{% endif %}">Aprende</a>
       <a href="{% url 'contact' %}" class="mobile-nav-link">Contacto</a>
       <div class="pt-3 pb-1">
-        <button onclick="openChatWidget(); document.getElementById('mobile-menu').style.maxHeight='0'" class="btn-primary w-full justify-center" aria-label="Abrir chatbot">
+        <button onclick="closeMobileMenu(); openChatWidget()" class="btn-primary w-full justify-center">
           <i data-lucide="message-circle" class="w-4 h-4"></i>
           Solicitar Cotización Gratis
         </button>

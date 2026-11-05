@@ -76,7 +76,7 @@
 
         <div class="p-5">
           <h2 class="font-heading font-700 text-dark text-base leading-snug mb-1.5">{{ project.name }}</h2>
-          <p class="text-gray-400 text-xs flex items-center gap-1.5 mb-3">
+          <p class="text-gray-600 text-xs flex items-center gap-1.5 mb-3">
             <i data-lucide="map-pin" class="w-3.5 h-3.5 text-primary"></i>
             {{ project.city }}, {{ project.department }}
           </p>
@@ -85,7 +85,7 @@
 
       </article>
       {% empty %}
-      <div class="col-span-3 text-center py-16 text-gray-400">
+      <div class="col-span-3 text-center py-16 text-gray-600">
         <i data-lucide="folder-open" class="w-12 h-12 mx-auto mb-3 opacity-40"></i>
         <p>Ejecuta <code class="bg-gray-100 px-2 py-0.5 rounded text-sm">python manage.py load_projects</code> para cargar los proyectos.</p>
       </div>
@@ -93,7 +93,7 @@
     </div>
 
     <!-- No results message (hidden by default) -->
-    <div id="no-results" class="hidden text-center py-16 text-gray-400">
+    <div id="no-results" class="hidden text-center py-16 text-gray-600">
       <i data-lucide="search-x" class="w-10 h-10 mx-auto mb-3 opacity-40"></i>
       <p>No hay proyectos en esta categoría.</p>
     </div>

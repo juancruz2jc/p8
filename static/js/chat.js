@@ -442,6 +442,41 @@ if (window.visualViewport) {
 }
 window.addEventListener('resize', ajustarPanelAlViewport);
 MEDIA_COMPACTO.addEventListener?.('change', ajustarPanelAlViewport);
+MEDIA_COMPACTO.addEventListener?.('change', () => actualizarModalidad());
+
+// ─── Accesibilidad: diálogo modal en pantalla completa ────────────────
+// En modo compacto el panel tapa toda la página: es un diálogo modal
+// (aria-modal) y Tab/Shift+Tab no deben salir de él. En escritorio es un
+// panel flotante no modal: se puede seguir usando la página detrás.
+const SELECTOR_ENFOCABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function actualizarModalidad() {
+  const panel = document.getElementById('chat-panel');
+  if (!panel) return;
+  if (chatState.isOpen && esCompacto()) panel.setAttribute('aria-modal', 'true');
+  else panel.removeAttribute('aria-modal');
+}
+
+function atraparFoco(e) {
+  if (e.key !== 'Tab' || !chatState.isOpen || !esCompacto()) return;
+  const panel = document.getElementById('chat-panel');
+  const enfocables = [...panel.querySelectorAll(SELECTOR_ENFOCABLE)]
+    .filter(el => el.offsetParent !== null || el === document.activeElement);
+  if (!enfocables.length) return;
+  const primero = enfocables[0];
+  const ultimo = enfocables[enfocables.length - 1];
+  if (!panel.contains(document.activeElement)) {
+    e.preventDefault();
+    (e.shiftKey ? ultimo : primero).focus();
+  } else if (e.shiftKey && document.activeElement === primero) {
+    e.preventDefault();
+    ultimo.focus();
+  } else if (!e.shiftKey && document.activeElement === ultimo) {
+    e.preventDefault();
+    primero.focus();
+  }
+}
+document.addEventListener('keydown', atraparFoco);
 
 // ─── Widget open/close ────────────────────────────────────────────────
 function openChatWidget() {
@@ -450,8 +485,10 @@ function openChatWidget() {
 
   panel.classList.remove('hidden');
   panel.setAttribute('aria-hidden', 'false');
+  panel.inert = false;
   chatState.isOpen = true;
   document.documentElement.classList.add('chat-abierto');
+  actualizarModalidad();
   ajustarPanelAlViewport();
 
   if (!chatState.initialized) {
@@ -468,8 +505,11 @@ function openChatWidget() {
   // En celular NO se enfoca el campo al abrir: abriría el teclado de
   // inmediato, tapando media pantalla antes de que la persona lea nada (y
   // la mayoría del flujo es con botones).
+  // En pantalla completa el foco pasa al botón de cerrar (no abre el
+  // teclado), para que la navegación por teclado quede dentro del diálogo.
   const input = document.getElementById('chat-input');
   if (input && !esCompacto()) setTimeout(() => input.focus(), 300);
+  else if (esCompacto()) panel.querySelector('.chat-close-btn')?.focus({ preventScroll: true });
 }
 
 function closeChatWidget() {
@@ -478,8 +518,10 @@ function closeChatWidget() {
   document.getElementById('chat-input')?.blur();  // cierra el teclado en celular
   panel.classList.add('hidden');
   panel.setAttribute('aria-hidden', 'true');
+  panel.inert = true;
   chatState.isOpen = false;
   document.documentElement.classList.remove('chat-abierto');
+  actualizarModalidad();
   ajustarPanelAlViewport();
   document.getElementById('chat-widget-btn')?.focus({ preventScroll: true });
 }

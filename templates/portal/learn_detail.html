@@ -34,13 +34,13 @@
     <nav class="mt-14 pt-8 border-t border-gray-100 grid sm:grid-cols-2 gap-4" aria-label="Más artículos">
       {% if articulo_anterior %}
       <a href="{{ articulo_anterior.get_absolute_url }}" class="group block p-5 rounded-xl border border-gray-100 hover:border-primary/40 hover:shadow-sm transition">
-        <span class="text-xs text-gray-400 flex items-center gap-1"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Anterior</span>
+        <span class="text-xs text-gray-600 flex items-center gap-1"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Anterior</span>
         <span class="block font-heading font-700 text-dark mt-1 group-hover:text-primary transition-colors">{{ articulo_anterior.titulo }}</span>
       </a>
       {% else %}<span></span>{% endif %}
       {% if articulo_siguiente %}
       <a href="{{ articulo_siguiente.get_absolute_url }}" class="group block p-5 rounded-xl border border-gray-100 hover:border-primary/40 hover:shadow-sm transition sm:text-right">
-        <span class="text-xs text-gray-400 flex items-center gap-1 sm:justify-end">Siguiente <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
+        <span class="text-xs text-gray-600 flex items-center gap-1 sm:justify-end">Siguiente <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></span>
         <span class="block font-heading font-700 text-dark mt-1 group-hover:text-primary transition-colors">{{ articulo_siguiente.titulo }}</span>
       </a>
       {% endif %}
@@ -55,7 +55,7 @@
 
     <!-- CTA -->
     <div class="mt-12 text-center p-10 rounded-2xl bg-gray-50 border border-gray-100">
-      <h3 class="font-heading font-800 text-dark text-xl mb-2">¿Tienes un proyecto en mente?</h3>
+      <h2 class="font-heading font-800 text-dark text-xl mb-2">¿Tienes un proyecto en mente?</h2>
       <p class="text-gray-500 text-sm mb-5">Cuéntanos qué necesitas y te preparamos una cotización sin costo.</p>
       <button onclick="openChatWidget()" class="btn-primary">
         <i data-lucide="message-circle" class="w-4 h-4"></i>

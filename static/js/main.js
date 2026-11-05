@@ -9,43 +9,50 @@ if (navbar) {
 }
 
 // ─── Mobile hamburger menu ──────────────────────────────────────────
+// Cerrado, el menú lleva aria-hidden e inert: sus enlaces no reciben foco
+// con Tab (antes se podía tabular a enlaces invisibles: auditoría
+// aria-hidden-focus de Lighthouse). Escape lo cierra y devuelve el foco.
 const menuBtn = document.getElementById('menu-btn');
 const mobileMenu = document.getElementById('mobile-menu');
 const hamburgerLines = menuBtn?.querySelectorAll('.hamburger-line');
 
-if (menuBtn && mobileMenu) {
-  menuBtn.addEventListener('click', () => {
-    const isOpen = mobileMenu.style.maxHeight && mobileMenu.style.maxHeight !== '0px';
+function setMobileMenu(open) {
+  if (!menuBtn || !mobileMenu) return;
+  mobileMenu.style.maxHeight = open ? mobileMenu.scrollHeight + 'px' : '0px';
+  mobileMenu.setAttribute('aria-hidden', open ? 'false' : 'true');
+  mobileMenu.inert = !open;
+  menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (hamburgerLines) {
+    // Abierto: las tres líneas forman una X.
+    hamburgerLines[0].style.transform = open ? 'translateY(8px) rotate(45deg)' : '';
+    hamburgerLines[1].style.opacity = open ? '0' : '1';
+    hamburgerLines[2].style.transform = open ? 'translateY(-8px) rotate(-45deg)' : '';
+  }
+}
 
-    if (isOpen) {
-      mobileMenu.style.maxHeight = '0px';
-      mobileMenu.setAttribute('aria-hidden', 'true');
-      menuBtn.setAttribute('aria-expanded', 'false');
-      // Restore hamburger lines
-      if (hamburgerLines) {
-        hamburgerLines[0].style.transform = '';
-        hamburgerLines[1].style.opacity = '1';
-        hamburgerLines[2].style.transform = '';
-      }
-    } else {
-      mobileMenu.style.maxHeight = mobileMenu.scrollHeight + 'px';
-      mobileMenu.setAttribute('aria-hidden', 'false');
-      menuBtn.setAttribute('aria-expanded', 'true');
-      // Animate to X
-      if (hamburgerLines) {
-        hamburgerLines[0].style.transform = 'translateY(8px) rotate(45deg)';
-        hamburgerLines[1].style.opacity = '0';
-        hamburgerLines[2].style.transform = 'translateY(-8px) rotate(-45deg)';
-      }
-    }
-  });
+function isMobileMenuOpen() {
+  return menuBtn?.getAttribute('aria-expanded') === 'true';
+}
+
+// Global: lo usa el botón "Solicitar Cotización Gratis" del menú (navbar.html).
+function closeMobileMenu() {
+  setMobileMenu(false);
+}
+
+if (menuBtn && mobileMenu) {
+  menuBtn.addEventListener('click', () => setMobileMenu(!isMobileMenuOpen()));
 
   // Close mobile menu on outside click
   document.addEventListener('click', (e) => {
-    if (!menuBtn.contains(e.target) && !mobileMenu.contains(e.target)) {
-      mobileMenu.style.maxHeight = '0px';
-      mobileMenu.setAttribute('aria-hidden', 'true');
-      menuBtn.setAttribute('aria-expanded', 'false');
+    if (isMobileMenuOpen() && !menuBtn.contains(e.target) && !mobileMenu.contains(e.target)) {
+      setMobileMenu(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isMobileMenuOpen()) {
+      setMobileMenu(false);
+      menuBtn.focus();
     }
   });
 }
@@ -72,6 +79,9 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     if (target) {
       e.preventDefault();
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Destinos enfocables (p. ej. <main id="contenido" tabindex="-1"> del
+      // enlace "Saltar al contenido"): mover también el foco, no solo el scroll.
+      if (target.hasAttribute('tabindex')) target.focus({ preventScroll: true });
     }
   });
 });
