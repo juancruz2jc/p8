@@ -12,6 +12,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.template.loader import render_to_string
+from django.utils import timezone
 
 
 def _logo_data_uri() -> str:
@@ -32,6 +33,10 @@ def generar_pdf_cotizacion(quotation, totales) -> bytes:
         'items': apu.items.select_related('catalog_item').all(),
         'parametros_aplicados': apu.parametros.all(),
         'logo_data_uri': _logo_data_uri(),
+        # La fecha de emisión es la de generación del PDF, no
+        # `quotation.fecha_creacion`: en una cotización nueva el PDF se
+        # genera antes del primer save(), así que ese campo aún es None.
+        'fecha_emision': timezone.localtime(),
     })
 
     # Import diferido a propósito: `weasyprint` intenta cargar sus
