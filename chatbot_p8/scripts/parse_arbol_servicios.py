@@ -66,6 +66,9 @@ SECTION_HEADER_RE = re.compile(r"^#\s+\*\*SECCI[ÓO]N\s+(\d+):\s*(.+?)\*\*\s*$")
 FAQ_MARKER_RE = re.compile(r"^#\s+\*\*Preguntas Frecuentes", re.IGNORECASE)
 
 RANGE_RE = re.compile(r"\$\s*([\d.]+)\s*[–—-]\s*\$\s*([\d.]+)")
+# Valor único en el .md: el mismo grupo se usa como mínimo y máximo, para
+# que `money()` lo trate igual que un rango.
+SINGLE_VALUE_RE = re.compile(r"\$\s*(([\d.]+))")
 UNIT_RE = re.compile(r"por\s+([^()/\n]+)")
 
 ITALIC_LINE_RE = re.compile(r"^\*(?!\*)([^*]+)\*$")
@@ -299,7 +302,14 @@ def parse_price(block_text: str) -> tuple[dict, list[str]]:
         cl = re.sub(r"^-\s*", "", cl).strip()
         ranges = list(RANGE_RE.finditer(cl))
         if not ranges:
-            continue
+            # Precio de un solo valor ("$39.000 por m²"), como los de la lista
+            # de precios del dueño (2026-07): se toma como rango degenerado
+            # min = max para no perder la unidad de cobro (el precio final lo
+            # fija igual el cruce con 04_Precios).
+            unico = SINGLE_VALUE_RE.search(cl)
+            if not unico:
+                continue
+            ranges = [unico]
 
         unit_m = UNIT_RE.search(cl)
         unit = unit_m.group(1).strip().rstrip(".") if unit_m else None

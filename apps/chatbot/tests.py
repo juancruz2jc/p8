@@ -1324,5 +1324,61 @@ class TestHorarioVisita(unittest.TestCase):
         self.assertIsNone(self.cm.selector_estado_actual(self.sesion))
 
 
+class TestServiciosListaPreciosDueno(unittest.TestCase):
+    """Servicios incorporados desde la lista de precios de la cotización del
+    dueño de P8 (julio de 2026): precio y unidad tal como están en la lista,
+    solo mano de obra, y alcanzables desde el menú."""
+
+    ESPERADOS = {
+        ("pisos_paredes_pintura", "31"): ("Enchape faltante", 39000, "m²"),
+        ("pisos_paredes_pintura", "32"): ("Enchape de lineales y guardaescoba", 20000, "m²"),
+        ("pisos_paredes_pintura", "33"): ("Cambio de carteras de enchape", 22000, "m²"),
+        ("pisos_paredes_pintura", "34"): ("Lineales: estuco", 6000, "m²"),
+        ("pisos_paredes_pintura", "35"): ("Lineales: relleno", 6000, "m²"),
+        ("pisos_paredes_pintura", "36"): ("Lineales: pintura", 4000, "m²"),
+        ("pisos_paredes_pintura", "37"): ("Empaste y pintura de muros", 14000, "m²"),
+        ("pisos_paredes_pintura", "38"): ("Pintura y masilla de cielos", 22000, "m²"),
+        ("pisos_paredes_pintura", "39"): ("Panel de cielos faltantes", 42000, "m²"),
+        ("plomeria_electricidad", "40"): ("Instalación de aparatos de baño", 142605, "baño"),
+    }
+
+    def test_precio_y_unidad_de_la_lista(self):
+        for (cat, sid), (nombre, precio, unidad) in self.ESPERADOS.items():
+            s = catalogo.obtener_servicio(cat, sid)
+            self.assertIsNotNone(s, f"{cat} {sid}")
+            self.assertEqual(s["nombre"], nombre)
+            self.assertEqual(s["unidad_cobro"], unidad)
+            self.assertEqual(s["precio_solo_mano_obra"], {"min": precio, "max": precio})
+            self.assertIsNone(s["precio_con_materiales"])
+
+    def test_alcanzables_desde_el_menu(self):
+        visibles = set()
+        for cat in ("pisos_paredes_pintura", "plomeria_electricidad"):
+            grupos = catalogo.grupos_de_categoria(cat)
+            if not grupos:
+                visibles |= {(cat, sid) for sid in catalogo.servicios_de_categoria(cat)}
+                continue
+            for gid, grupo in grupos.items():
+                sub = catalogo.subgrupos_de_grupo(cat, gid)
+                listas = [s["servicios"] for s in sub.values()] if sub else [grupo["servicios"]]
+                for servicios in listas:
+                    visibles |= {(cat, s["id"]) for s in servicios}
+        for clave in self.ESPERADOS:
+            self.assertIn(clave, visibles)
+
+    def test_pregunta_de_precio_de_enchape_no_cae_en_faq_sin_cifras(self):
+        # Antes, la palabra clave suelta "enchape" de la FAQ `pisos_opciones`
+        # interceptaba estas preguntas y respondía un texto sin precio.
+        for texto in ("¿Cuál es el precio de Enchape faltante?",
+                      "¿Cuál es el precio de Cambio de carteras de enchape?",
+                      "cuánto cuesta el enchape de lineales y guardaescoba"):
+            self.assertNotEqual(clasificar_intencion(texto).faq_id, "pisos_opciones", texto)
+
+    def test_faq_pisos_opciones_sigue_respondiendo_su_pregunta(self):
+        # Sin "quiero": "quiero ... piso" arranca el árbol (intención de cotizar).
+        self.assertEqual(clasificar_intencion("¿cuál es la opción económica para cambiar el piso?").faq_id,
+                         "pisos_opciones")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

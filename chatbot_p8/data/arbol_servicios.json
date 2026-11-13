@@ -7,7 +7,7 @@
       "Servicios_Construccion_P8_ACTUALIZADO.md",
       "04_Precios_Remodelacion_y_Construccion_P8.txt"
     ],
-    "total_servicios": 69
+    "total_servicios": 79
   },
   "categorias": {
     "pisos_paredes_pintura": {
@@ -17,6 +17,9 @@
         "2",
         "3",
         "4",
+        "31",
+        "32",
+        "33",
         "5",
         "6a",
         "6b",
@@ -25,15 +28,21 @@
         "7b",
         "7c",
         "7d",
+        "34",
+        "35",
         "8a",
         "8b",
         "8c",
+        "36",
+        "37",
         "9",
         "10a",
         "10b",
         "10c",
         "10d",
         "10e",
+        "38",
+        "39",
         "14",
         "15",
         "16",
@@ -62,7 +71,8 @@
         "13a",
         "13b",
         "13c",
-        "13d"
+        "13d",
+        "40"
       ]
     },
     "carpinteria": {
@@ -220,6 +230,72 @@
       "categoria": "pisos_paredes_pintura",
       "incluido_sin_costo": false,
       "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
+    },
+    {
+      "id": "31",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "1",
+      "nombre": "Enchape faltante",
+      "descripcion": "Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B01. **Precio:** - Solo mano de obra: $39.000 por m² *Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 39000,
+        "max": 39000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [],
+      "observaciones": "Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección 'Roles Involucrados' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
+    },
+    {
+      "id": "32",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "1",
+      "nombre": "Enchape de lineales y guardaescoba",
+      "descripcion": "Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B02. **Precio:** - Solo mano de obra: $20.000 por m² *Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 20000,
+        "max": 20000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [],
+      "observaciones": "Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección 'Roles Involucrados' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
+    },
+    {
+      "id": "33",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "1",
+      "nombre": "Cambio de carteras de enchape",
+      "descripcion": "Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B03. **Precio:** - Solo mano de obra: $22.000 por m² *Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.* # **SECCIÓN 2: PAREDES — Demolición, Repello y Estuco** ## **Descripción General** Los trabajos en paredes abarcan desde su demolición hasta el acabado final que permite aplicar pintura. Cada etapa tiene diferentes opciones y costos según la calidad de acabado deseada.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 22000,
+        "max": 22000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [],
+      "observaciones": "Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección 'Roles Involucrados' en el documento fuente.",
         "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
@@ -435,6 +511,50 @@
       ]
     },
     {
+      "id": "34",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "2",
+      "nombre": "Lineales: estuco",
+      "descripcion": "Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B04. **Precio:** - Solo mano de obra: $6.000 por m² *Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 6000,
+        "max": 6000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [],
+      "observaciones": "Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección 'Roles Involucrados' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
+    },
+    {
+      "id": "35",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "2",
+      "nombre": "Lineales: relleno",
+      "descripcion": "Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B05. **Precio:** - Solo mano de obra: $6.000 por m² *Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.* # **SECCIÓN 3: PINTURA DE PAREDES** ## **Descripción General** La pintura se aplica siempre sobre el estuco ya terminado y lijado. Se aplica por capas llamadas manos, y cada capa adicional mejora la cobertura, el color y la durabilidad. ### **8. Pintura de paredes (por número de manos)** Es la aplicación de pintura sobre paredes ya estucadas y listas. El cliente elige el número de manos según su presupuesto y el nivel de acabado deseado.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 6000,
+        "max": 6000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [],
+      "observaciones": "Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección 'Roles Involucrados' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
+    },
+    {
       "id": "8a",
       "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
       "seccion": "3",
@@ -537,6 +657,50 @@
       "categoria": "fachada_exteriores",
       "incluido_sin_costo": false,
       "advertencias": [
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
+    },
+    {
+      "id": "36",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "3",
+      "nombre": "Lineales: pintura",
+      "descripcion": "Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B06. **Precio:** - Solo mano de obra: $4.000 por m² *Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 4000,
+        "max": 4000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [],
+      "observaciones": "Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección 'Roles Involucrados' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
+    },
+    {
+      "id": "37",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "3",
+      "nombre": "Empaste y pintura de muros",
+      "descripcion": "Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B07. **Precio:** - Solo mano de obra: $14.000 por m² *Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.* # **SECCIÓN 4: CIELOS RASOS** ## **Descripción General** El cielo raso es el revestimiento que cubre la parte superior de un ambiente. Se puede desmontar el cielo existente y/o instalar uno completamente nuevo en múltiples materiales.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 14000,
+        "max": 14000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [],
+      "observaciones": "Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección 'Roles Involucrados' en el documento fuente.",
         "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
@@ -695,6 +859,50 @@
       ]
     },
     {
+      "id": "38",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "4",
+      "nombre": "Pintura y masilla de cielos",
+      "descripcion": "Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B08. **Precio:** - Solo mano de obra: $22.000 por m² *Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 22000,
+        "max": 22000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [],
+      "observaciones": "Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección 'Roles Involucrados' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
+    },
+    {
+      "id": "39",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "4",
+      "nombre": "Panel de cielos faltantes",
+      "descripcion": "Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B09. **Precio:** - Solo mano de obra: $42.000 por m² *Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.* # **SECCIÓN 5: INSTALACIONES HIDROSANITARIAS (Plomería)** ## **Descripción General** Los trabajos de plomería incluyen cambios de tuberías, instalación de aparatos sanitarios y todos los servicios relacionados con sistemas de agua y drenaje.",
+      "unidad_cobro": "m²",
+      "precio_solo_mano_obra": {
+        "min": 42000,
+        "max": 42000
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [],
+      "observaciones": "Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.",
+      "categoria": "pisos_paredes_pintura",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección 'Roles Involucrados' en el documento fuente.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
+    },
+    {
       "id": "11",
       "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
       "seccion": "5",
@@ -847,6 +1055,28 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
+      ]
+    },
+    {
+      "id": "40",
+      "documento_fuente": "Servicios_Remodelacion_P8_ACTUALIZADO.md",
+      "seccion": "5",
+      "nombre": "Instalación de aparatos de baño",
+      "descripcion": "Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B10. **Precio:** - Solo mano de obra: $142.605 por baño *Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.* # **SECCIÓN 6: PISOS ESPECIALIZADOS** ## **Descripción General** Instalación de pisos con materiales especiales diferentes a cerámica, que requieren técnicas específicas de preparación e instalación.",
+      "unidad_cobro": "baño",
+      "precio_solo_mano_obra": {
+        "min": 142605,
+        "max": 142605
+      },
+      "precio_con_materiales": null,
+      "es_sobrecosto": false,
+      "roles": [],
+      "observaciones": "Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.",
+      "categoria": "plomeria_electricidad",
+      "incluido_sin_costo": false,
+      "advertencias": [
+        "Sin sección 'Roles Involucrados' en el documento fuente.",
         "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },

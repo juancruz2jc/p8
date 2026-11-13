@@ -106,11 +106,14 @@ SUBGRUPOS_GRUPO = {
     ("pisos_paredes_pintura", "2"): {
         "preparacion": {
             "label": "Demolición y repello (preparación de la pared)",
-            "ids": ["5", "6a", "6b", "6c"],
+            # 35 (lineales: relleno) viene de la lista de precios del dueño
+            # (2026-07); va con el repello porque el relleno es preparación.
+            "ids": ["5", "6a", "6b", "6c", "35"],
         },
         "acabado_estuco": {
             "label": "Estuco (acabado final)",
-            "ids": ["7a", "7b", "7c", "7d"],
+            # 34 (lineales: estuco), misma lista de precios del dueño.
+            "ids": ["7a", "7b", "7c", "7d", "34"],
         },
     },
 }

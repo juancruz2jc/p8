@@ -79,6 +79,39 @@ Cuando el piso está en obra negra o totalmente deteriorado, se construye toda l
 
 ---
 
+### **31. Enchape faltante**
+
+Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B01.
+
+**Precio:**
+- Solo mano de obra: $39.000 por m²
+
+*Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*
+
+---
+
+### **32. Enchape de lineales y guardaescoba**
+
+Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B02.
+
+**Precio:**
+- Solo mano de obra: $20.000 por m²
+
+*Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*
+
+---
+
+### **33. Cambio de carteras de enchape**
+
+Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B03.
+
+**Precio:**
+- Solo mano de obra: $22.000 por m²
+
+*Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*
+
+---
+
 # **SECCIÓN 2: PAREDES — Demolición, Repello y Estuco**
 
 ## **Descripción General**
@@ -212,6 +245,28 @@ Estuco acrílico (preparado), que viene listo para aplicar, ofrece mayor flexibi
 
 ---
 
+### **34. Lineales: estuco**
+
+Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B04.
+
+**Precio:**
+- Solo mano de obra: $6.000 por m²
+
+*Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*
+
+---
+
+### **35. Lineales: relleno**
+
+Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B05.
+
+**Precio:**
+- Solo mano de obra: $6.000 por m²
+
+*Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*
+
+---
+
 # **SECCIÓN 3: PINTURA DE PAREDES**
 
 ## **Descripción General**
@@ -279,6 +334,28 @@ Pintura exterior con resistencia a la intemperie, radiación solar y cambios cli
 - Mano de obra + materiales: $14.000 – $22.000 por m²
 
 *Mayor costo de material por resistencia a la intemperie.*
+
+---
+
+### **36. Lineales: pintura**
+
+Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B06.
+
+**Precio:**
+- Solo mano de obra: $4.000 por m²
+
+*Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*
+
+---
+
+### **37. Empaste y pintura de muros**
+
+Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B07.
+
+**Precio:**
+- Solo mano de obra: $14.000 por m²
+
+*Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*
 
 ---
 
@@ -377,6 +454,28 @@ Si el cliente aporta el material de cielo raso, la empresa realiza únicamente l
 
 ---
 
+### **38. Pintura y masilla de cielos**
+
+Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B08.
+
+**Precio:**
+- Solo mano de obra: $22.000 por m²
+
+*Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*
+
+---
+
+### **39. Panel de cielos faltantes**
+
+Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B09.
+
+**Precio:**
+- Solo mano de obra: $42.000 por m²
+
+*Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*
+
+---
+
 # **SECCIÓN 5: INSTALACIONES HIDROSANITARIAS (Plomería)**
 
 ## **Descripción General**
@@ -462,6 +561,17 @@ Reemplazo del sistema de drenaje de aguas residuales.
 
 **Precio: $150.000 – $320.000 por unidad** (Solo mano de obra)  
 *Eléctrico o a gas; el equipo no está incluido en este valor.*
+
+---
+
+### **40. Instalación de aparatos de baño**
+
+Servicio incorporado desde la lista de precios de la cotización del dueño de P8 (julio de 2026), código B10.
+
+**Precio:**
+- Solo mano de obra: $142.605 por baño
+
+*Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026); la lista da solo el valor de mano de obra.*
 
 ---
 

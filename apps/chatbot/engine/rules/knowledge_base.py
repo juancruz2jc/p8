@@ -271,7 +271,12 @@ FAQ_BASE = [
     {
         "id": "pisos_opciones",
         "categoria": "remodelacion",
-        "palabras_clave": ["cambiar el piso", "opcion economica piso", "enchape"],
+        # Sin "enchape" como palabra clave suelta: con el umbral de una
+        # coincidencia interceptaba cualquier pregunta que la mencionara,
+        # incluidas las de precio de servicios de enchape ("¿cuál es el
+        # precio de enchape faltante?"), y respondía este texto sin cifras en
+        # vez de dejar que el asesor citara la tarifa del catálogo.
+        "palabras_clave": ["cambiar el piso", "opcion economica piso"],
         "respuesta": (
             "Si el repello (base bajo la cerámica) está en buen estado, la opción "
             "más económica es cambiar solo la cerámica sobre ese repello. Si el "

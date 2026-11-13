@@ -226,6 +226,17 @@ PERFIL_POR_SERVICIO = {
     (_PISOS, "10c"): "cielo_raso",
     (_PISOS, "10d"): "cielo_raso",
     (_PISOS, "10e"): "cielo_raso",
+    # Servicios de la lista de precios del dueño (2026-07), con perfiles ya
+    # existentes según la superficie que se mide.
+    (_PISOS, "31"): "piso_interior",       # enchape faltante
+    (_PISOS, "32"): "pared_acabado",       # enchape de lineales y guardaescoba
+    (_PISOS, "33"): "pared_acabado",       # cambio de carteras de enchape
+    (_PISOS, "34"): "pared_acabado",       # lineales: estuco
+    (_PISOS, "35"): "pared_acabado",       # lineales: relleno
+    (_PISOS, "36"): "pared_acabado",       # lineales: pintura
+    (_PISOS, "37"): "pared_acabado",       # empaste y pintura de muros
+    (_PISOS, "38"): "cielo_raso",          # pintura y masilla de cielos
+    (_PISOS, "39"): "cielo_raso",          # panel de cielos faltantes
     # Baño o cocina
     ("bano_cocina_integral", "24a"): "meson",
     ("bano_cocina_integral", "24b"): "meson",

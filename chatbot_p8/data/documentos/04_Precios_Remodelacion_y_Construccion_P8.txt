@@ -5,7 +5,7 @@ Base de conocimiento para chatbot de atención al cliente
 ================================================================================
 
 Este documento tiene dos partes:
-- PARTE A: Lista de precios de REMODELACIÓN (servicios 1 a 30).
+- PARTE A: Lista de precios de REMODELACIÓN (servicios 1 a 40).
 - PARTE B: Lista de precios de CONSTRUCCIÓN — obra gris (servicios 1 a 20).
 
 Todos los valores están en pesos colombianos (COP).
@@ -373,6 +373,60 @@ REMODELACIÓN — SERVICIO 30. Construcción de rampas y accesos
 - Solo mano de obra: $100.000
 - Mano de obra + materiales: $180.000 – $280.000
 - Observaciones: Incluye encofrado y fundida en concreto con acabado antideslizante; pasamanos aparte.
+
+================================================================================
+A.11 PRECIOS — SERVICIOS DE LA LISTA DE PRECIOS DEL DUEÑO (JULIO DE 2026)
+================================================================================
+
+REMODELACIÓN — SERVICIO 31. Enchape faltante
+- Tipo de cobro: m²
+- Solo mano de obra: $39.000
+- Observaciones: Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026), código B01; la lista da solo el valor de mano de obra.
+
+REMODELACIÓN — SERVICIO 32. Enchape de lineales y guardaescoba
+- Tipo de cobro: m²
+- Solo mano de obra: $20.000
+- Observaciones: Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026), código B02; la lista da solo el valor de mano de obra.
+
+REMODELACIÓN — SERVICIO 33. Cambio de carteras de enchape
+- Tipo de cobro: m²
+- Solo mano de obra: $22.000
+- Observaciones: Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026), código B03; la lista da solo el valor de mano de obra.
+
+REMODELACIÓN — SERVICIO 34. Lineales: estuco
+- Tipo de cobro: m²
+- Solo mano de obra: $6.000
+- Observaciones: Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026), código B04; la lista da solo el valor de mano de obra.
+
+REMODELACIÓN — SERVICIO 35. Lineales: relleno
+- Tipo de cobro: m²
+- Solo mano de obra: $6.000
+- Observaciones: Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026), código B05; la lista da solo el valor de mano de obra.
+
+REMODELACIÓN — SERVICIO 36. Lineales: pintura
+- Tipo de cobro: m²
+- Solo mano de obra: $4.000
+- Observaciones: Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026), código B06; la lista da solo el valor de mano de obra.
+
+REMODELACIÓN — SERVICIO 37. Empaste y pintura de muros
+- Tipo de cobro: m²
+- Solo mano de obra: $14.000
+- Observaciones: Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026), código B07; la lista da solo el valor de mano de obra.
+
+REMODELACIÓN — SERVICIO 38. Pintura y masilla de cielos
+- Tipo de cobro: m²
+- Solo mano de obra: $22.000
+- Observaciones: Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026), código B08; la lista da solo el valor de mano de obra.
+
+REMODELACIÓN — SERVICIO 39. Panel de cielos faltantes
+- Tipo de cobro: m²
+- Solo mano de obra: $42.000
+- Observaciones: Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026), código B09; la lista da solo el valor de mano de obra.
+
+REMODELACIÓN — SERVICIO 40. Instalación de aparatos de baño
+- Tipo de cobro: baño
+- Solo mano de obra: $142.605
+- Observaciones: Tarifa de la lista de precios de la cotización del dueño de P8 (julio de 2026), código B10; la lista da solo el valor de mano de obra.
 
 
 ################################################################################
