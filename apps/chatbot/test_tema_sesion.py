@@ -172,14 +172,14 @@ class TestConfirmacionDeTema:
         assert "__volver__" in chat.valores()
         # "← Volver" desde ahí regresa al menú de las 7 categorías.
         chat.di("__volver__")
-        assert chat.st["arbol_paso"] == "categoria" and len(chat.valores()) == 7
+        assert chat.st["arbol_paso"] == "categoria" and len(chat.valores()) == 8  # 7 + "Contar mi idea"
 
     def test_no_elegir_otra_muestra_el_menu_normal_de_7_categorias(self, chat):
         chat.di("cuánto cuesta cambiar la cerámica de un baño")
         chat.di("quiero cotizarlo")
         chat.di(NO)
         assert chat.st["en_arbol"] is True and chat.st["arbol_paso"] == "categoria"
-        assert len(chat.valores()) == 7
+        assert len(chat.valores()) == 8  # 7 + "Contar mi idea"
 
     def test_la_confirmacion_persiste_al_reabrir_el_widget(self, chat):
         chat.di("cuánto cuesta cambiar la cerámica de un baño")
@@ -216,12 +216,12 @@ class TestSinTemaPrevio:
         assert chat.tema is None
         assert r["mode"] == "intake"
         assert chat.st["en_arbol"] is True and chat.st["arbol_paso"] == "categoria"
-        assert len(chat.valores()) == 7 and SI not in chat.valores()
+        assert len(chat.valores()) == 8 and SI not in chat.valores()  # 7 + "Contar mi idea"
         assert chat.mock_ia.call_count == 0
 
     def test_clic_viejo_de_confirmacion_sin_tema_no_falla_y_da_el_menu(self, chat):
         chat.di(SI)
-        assert chat.st["arbol_paso"] == "categoria" and len(chat.valores()) == 7
+        assert chat.st["arbol_paso"] == "categoria" and len(chat.valores()) == 8  # 7 + "Contar mi idea"
 
     def test_nueva_consulta_tras_finalizar_olvida_el_tema(self, chat):
         chat.di("cuánto cuesta cambiar la cerámica de un baño")

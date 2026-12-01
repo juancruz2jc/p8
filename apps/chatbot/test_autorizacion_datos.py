@@ -23,8 +23,8 @@ from apps.chatbot.models import ChatSession
 from apps.portal.models import ProjectInquiry
 
 HASTA_AUTORIZACION = ['quiero cotizar', 'plomeria_electricidad', '13a', '__seguimos__', '__ir_cotizacion__']
-FASE3 = ['Popayán', 'urbana', 'Carrera 9 # 4-35, barrio Valencia', '80 m2', '2 meses', 'no',
-         'Ana Torres', '3109876543', 'ana.autoriza@correo.com', PRIMERA_FRANJA]
+FASE3 = ['propietario', '__sin_mapa__', 'Popayán', 'urbana', 'Carrera 9 # 4-35, barrio Valencia', 'no', '80 m2', '2 meses', 'no',
+         'Ana Torres', '3109876543', 'ana.autoriza@correo.com', '__confirmar_resumen__', PRIMERA_FRANJA]
 
 
 class AutorizacionDatosTests(TestCase):

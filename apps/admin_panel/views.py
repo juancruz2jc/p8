@@ -1,5 +1,6 @@
 from django.contrib.auth.views import LoginView as DjangoLoginView
 from django.contrib.auth.views import LogoutView as DjangoLogoutView
+from django.db.models import Count
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.generic import TemplateView
@@ -8,6 +9,7 @@ from apps.admin_panel.mixins import PanelViewMixin
 from apps.agenda.models import Appointment
 from apps.apu.models import APU
 from apps.catalog.models import CatalogItem, CostParameter
+from apps.chatbot.models import ChatSession
 from apps.portal.models import ProjectInquiry
 from apps.quotations.models import Quotation
 from apps.requests_mgmt.flujo import (
@@ -65,6 +67,13 @@ class DashboardView(PanelViewMixin, TemplateView):
         # peso de negocio que mostrar, así que el catálogo activo (lo que
         # alimenta cada APU) es el dato con más sentido disponible hoy.
         ctx['kpi_servicios_catalogo'] = CatalogItem.objects.filter(activo=True).count()
+
+        # ── Sesiones del chatbot por nivel (solo conteos, sin datos personales)
+        conteo = dict(ChatSession.objects.exclude(nivel='').values_list('nivel').annotate(n=Count('pk')))
+        ctx['sesiones_por_nivel'] = [
+            {'nivel': nivel, 'conteo': conteo.get(nivel, 0)}
+            for nivel in ('Prioritario', 'Calificado', 'Explorador', 'Curioso')
+        ]
 
         # ── Cotizaciones recientes ───────────────────────────────────────
         ctx['cotizaciones_recientes'] = Quotation.objects.select_related('apu').all()[:8]

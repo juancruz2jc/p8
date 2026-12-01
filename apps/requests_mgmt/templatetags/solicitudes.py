@@ -10,6 +10,20 @@ from apps.chatbot.engine.rules import servicios_catalogo
 
 register = template.Library()
 
+# Distintivo de nivel de la calificación (solo clases ya compiladas en
+# static/css/tailwind.css). Las solicitudes antiguas: "Sin calificar".
+_CLASES_NIVEL = {
+    'Prioritario': 'bg-primary text-white',
+    'Calificado': 'bg-green-100 text-green-800',
+    'Explorador': 'bg-amber-100 text-amber-900',
+    'Curioso': 'bg-gray-200 text-gray-700',
+}
+
+
+@register.filter
+def clase_nivel(nivel) -> str:
+    return _CLASES_NIVEL.get(nivel or '', 'bg-gray-100 text-gray-700 border border-gray-300')
+
 
 @register.filter
 def cop(valor) -> str:

@@ -52,7 +52,7 @@ Ley 1581
 __acepto_datos__
 
 #bot
-municipio
+te describe mejor
 
 #me
 __volver__

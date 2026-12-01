@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B02",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "0738bc70-f983-44cb-9403-5f86a842f96d",
+  "inicio": "2026-11-13T00:00:44-05:00",
+  "fin": "2026-11-13T00:01:13-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-13T00:00:44-05:00",
+      "t_respuesta": "2026-11-13T00:01:13-05:00",
+      "duracion_s": 29.58,
+      "http": 200,
+      "message": "¿Cuál es el precio de Enchape de lineales y guardaescoba?",
+      "display": "¿Cuál es el precio de Enchape de lineales y guardaescoba?",
+      "nota": "",
+      "reply": "El contexto no menciona precios para el <a href=\"/aprende/que-es-enchapar/\" class=\"chat-glosario-term\" title=\"Enchapar es instalar cerámica, porcelanato u otro material similar sobre un piso o una pared — es el proceso que le da a un espacio su acabado final visible en pisos, baños y cocinas.\">enchape</a> de lineales y guardaescoba. Para obtener este dato, necesitamos que completes el proceso de cotización.\n\nSi te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El contexto no menciona precios para el enchape de lineales y guardaescoba. Para obtener este dato, necesitamos que completes el proceso de cotización.",
+          "final": "El contexto no menciona precios para el enchape de lineales y guardaescoba. Para obtener este dato, necesitamos que completes el proceso de cotización."
+        }
+      ],
+      "logs_pipeline": []
+    }
+  ]
+}

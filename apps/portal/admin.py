@@ -37,9 +37,11 @@ class ProjectInquiryAdmin(admin.ModelAdmin):
     ]
     list_filter = [
         'estado', 'categoria_servicio', 'cotizacion_tras_visita', 'tipo_proyecto',
-        'ubicacion_zona', 'aplica_viaticos', 'urgencia_detectada',
+        'ubicacion_zona', 'aplica_viaticos', 'urgencia_detectada', 'fuente_ubicacion', 'departamento',
+        'nivel', 'perfil',
     ]
-    search_fields = ['cliente_nombre', 'cliente_email', 'cliente_telefono', 'ubicacion_municipio', 'direccion']
+    search_fields = ['cliente_nombre', 'cliente_email', 'cliente_telefono', 'ubicacion_municipio', 'direccion',
+                     'referencia', 'departamento']
     list_editable = ['estado']
     readonly_fields = [
         'session', 'conversacion_chatbot', 'creado_por_ip', 'fecha_creacion', 'fecha_actualizacion',

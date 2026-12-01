@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B10",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "548cb1e4-40f3-4eee-be3c-3aa9c870c4da",
+  "inicio": "2026-11-13T00:04:51-05:00",
+  "fin": "2026-11-13T00:05:20-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-13T00:04:51-05:00",
+      "t_respuesta": "2026-11-13T00:05:20-05:00",
+      "duracion_s": 29.29,
+      "http": 200,
+      "message": "¿Cuál es el precio de Instalación de aparatos de baño (un baño)?",
+      "display": "¿Cuál es el precio de Instalación de aparatos de baño (un baño)?",
+      "nota": "",
+      "reply": "El precio de la instalación de aparatos de baño es de $142.605. Este valor corresponde solo a la mano de obra.\n\nSi te animas con tu baño o tu cocina, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El precio de la instalación de aparatos de baño es de $142.605. Este valor corresponde solo a la mano de obra.",
+          "final": "El precio de la instalación de aparatos de baño es de $142.605. Este valor corresponde solo a la mano de obra."
+        }
+      ],
+      "logs_pipeline": []
+    }
+  ]
+}

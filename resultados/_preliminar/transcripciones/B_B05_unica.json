@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B05",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "ee03789c-b8f9-4a40-9a13-6d8c6e7810ed",
+  "inicio": "2026-11-12T22:32:57-05:00",
+  "fin": "2026-11-12T22:33:30-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-12T22:32:57-05:00",
+      "t_respuesta": "2026-11-12T22:33:30-05:00",
+      "duracion_s": 32.87,
+      "http": 200,
+      "message": "¿Cuál es el precio de Lineales: relleno?",
+      "display": "¿Cuál es el precio de Lineales: relleno?",
+      "nota": "",
+      "reply": "No tenemos información específica sobre el precio de los lineales de relleno en el contexto proporcionado. Para obtener este dato, te recomendamos que inicies tu solicitud de cotización y nos proporciones más detalles sobre tu proyecto.\n\nEn p8 el precio que acordamos es fijo, sin sorpresas, y la mano de obra tiene 3 meses de garantía. ¿Arrancamos con tu cotización?",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "No tenemos información específica sobre el precio de los lineales de relleno en el contexto proporcionado. Para obtener este dato, te recomendamos que inicies tu solicitud de cotización y nos proporciones más detalles sobre tu proyecto.",
+          "final": "No tenemos información específica sobre el precio de los lineales de relleno en el contexto proporcionado. Para obtener este dato, te recomendamos que inicies tu solicitud de cotización y nos proporciones más detalles sobre tu proyecto."
+        }
+      ],
+      "logs_pipeline": []
+    }
+  ]
+}

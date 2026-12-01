@@ -35,8 +35,12 @@ from apps.agenda.disponibilidad import AgendaChatbot
 
 from . import adapter
 from . import glosario
+from .geocodificador import obtener_geocodificador
 from .respuesta_rag import gancho_cotizar
 from .rules import servicios_catalogo as catalogo
+from .rules import ubicacion
+from .rules.comprension_turno import ClienteOllamaTurno, ComprensionTurno
+from .rules.idea_cliente import ClienteOllamaIdea
 from .rules.conversation_manager import (
     SENTINEL_TEMA_NO, SENTINEL_TEMA_SI, ConversationManager, SesionChat,
 )
@@ -52,6 +56,15 @@ _manager = ConversationManager(
     agenda=AgendaChatbot(),
     url_politica=reverse_lazy("privacy_policy"),
     url_whatsapp=f"https://wa.me/{settings.WHATSAPP_NUMBER.replace('+', '').replace(' ', '')}",
+    # Respaldo LLM de la comprensión del turno (cliente propio, timeout 25 s).
+    comprension=ComprensionTurno(cliente_llm=ClienteOllamaTurno(base_url=settings.OLLAMA_BASE_URL)),
+    # Geocodificación inversa solo desde el servidor (GEOCODER=nominatim|ninguno).
+    geocodificador=obtener_geocodificador(),
+    base_coordenadas=(settings.BASE_LAT, settings.BASE_LNG),
+    # Relación con p8 (solicitud o cotización aprobada anterior), desde la base.
+    consultar_relacion=lambda celular, correo: _relacion_previa(celular, correo),
+    # "Contar mi idea": mismo modelo, num_ctx y timeout que la comprensión del turno.
+    extractor_idea=ClienteOllamaIdea(base_url=settings.OLLAMA_BASE_URL),
 )
 
 # Literal sin tilde: se evalúa contra `normalizar(message)`, igual que las
@@ -69,12 +82,21 @@ HANDOFF_IA_REGEX = re.compile(
 # explorando una categoría, retoma ahí; si no, arranca desde el menú.
 OPCION_COTIZAR_DESDE_RAG = {"label": "Quiero cotizar", "value": "Quiero cotizar"}
 
+# P4: en estos niveles el asesor no presiona (sin gancho comercial; el botón
+# "Quiero cotizar" sigue disponible), PERO solo si la sesión ya respondió la
+# pregunta de perfil (Fase 3 iniciada). Antes de eso el gancho sale siempre:
+# sin perfil, el puntaje máximo posible es 23 y todos serían "Curioso".
+NIVELES_SIN_GANCHO = {"Curioso"}
+
 _ESTADO_FIELDS = (
     "en_arbol", "arbol_paso", "arbol_categoria", "arbol_grupo", "arbol_subgrupo",
     "arbol_candidatos", "arbol_resultado", "servicios_acumulados", "servicios_con_mas_info",
     "arbol_historial", "en_contacto", "indice_contacto", "datos",
     "finalizada", "reintentos_campo_actual",
     "tema_sesion", "contador_turnos", "confirmando_tema",
+    "correccion", "municipio_candidatos",
+    "en_resumen", "resumen_confirmado", "observacion_pendiente", "esperando_pregunta",
+    "no_entendidos_llm_seguidos", "calificacion", "idea", "idea_aplicada",
 )
 
 
@@ -99,11 +121,59 @@ def _cargar_sesion_fsm(session) -> SesionChat:
     sesion.tema_sesion = data.get("tema_sesion")
     sesion.contador_turnos = data.get("contador_turnos", 0)
     sesion.confirmando_tema = data.get("confirmando_tema", False)
+    sesion.correccion = data.get("correccion")
+    sesion.municipio_candidatos = list(data.get("municipio_candidatos") or [])
+    sesion.en_resumen = data.get("en_resumen", False)
+    sesion.resumen_confirmado = data.get("resumen_confirmado", False)
+    sesion.observacion_pendiente = data.get("observacion_pendiente")
+    sesion.esperando_pregunta = data.get("esperando_pregunta", False)
+    sesion.no_entendidos_llm_seguidos = data.get("no_entendidos_llm_seguidos", 0)
+    sesion.calificacion = data.get("calificacion")
+    sesion.idea = data.get("idea")
+    sesion.idea_aplicada = data.get("idea_aplicada")
     return sesion
 
 
 def _guardar_sesion_fsm(session, sesion: SesionChat) -> None:
+    # Calificación progresiva en cada turno (también si nunca hay solicitud):
+    # el panel solo muestra cuántas sesiones hay por nivel.
+    calificacion = _manager.actualizar_calificacion(sesion)
+    if calificacion:
+        session.puntaje = calificacion["puntaje"]
+        session.nivel = calificacion["nivel"]
     session.intake_state = {campo: getattr(sesion, campo) for campo in _ESTADO_FIELDS}
+
+
+def recalificar_sin_franja(session) -> Optional[dict]:
+    """Para views.py: la franja elegida se ocupó justo al crear la cita."""
+    sesion = _cargar_sesion_fsm(session)
+    calificacion = _manager.recalificar_sin_franja(sesion)
+    if calificacion:
+        _guardar_sesion_fsm(session, sesion)  # finalizada: no se vuelve a recalcular
+    return calificacion
+
+
+def _relacion_previa(celular: Optional[str], correo: Optional[str]) -> Optional[str]:
+    """Relación con p8 por celular o correo. Se consulta ANTES de crear la
+    solicitud actual (y la calificación no se recalcula después), así que
+    nunca se cuenta a sí misma."""
+    from django.db.models import Q
+
+    from apps.portal.models import ProjectInquiry
+    from apps.quotations.models import Quotation
+
+    filtro = Q()
+    if celular:
+        filtro |= Q(cliente_telefono=celular)
+    if correo:
+        filtro |= Q(cliente_email__iexact=correo)
+    if not filtro:
+        return None
+    anteriores = ProjectInquiry.objects.filter(filtro)
+    if Quotation.objects.filter(apu__proyecto_inquiry__in=anteriores,
+                                estado=Quotation.Estado.APROBADA).exists():
+        return "cotizacion_aprobada"
+    return "solicitud_anterior" if anteriores.exists() else None
 
 
 def _recordar_tema(sesion: SesionChat, categoria: str) -> None:
@@ -253,6 +323,26 @@ def handle_message(session, message: str) -> dict:
             _log_turno(intencion_nombre, modo_previo, "intake")
             return resultado_router
 
+        if resultado.get("estado") == "pregunta_rag":
+            # Pregunta a mitad del árbol o de Fase 3 (ver comprension_turno):
+            # responde el asesor RAG (con su verificador de precios) y se
+            # repite la pregunta pendiente, sin cambiar de modo ni de paso.
+            hint = catalogo.hint_busqueda_categoria(sesion.arbol_categoria)
+            if ubicacion.menciona_fuera_de_colombia(resultado["pregunta_rag"]):
+                respuesta_rag = ubicacion.MENSAJE_SOLO_COLOMBIA_INFO
+            else:
+                respuesta_rag = glosario.resaltar_terminos(
+                    adapter.get_response(resultado["pregunta_rag"], hint_busqueda=hint)
+                )
+            _guardar_sesion_fsm(session, sesion)
+            session.mode = "intake"
+            _log_turno("pregunta_en_flujo", modo_previo, "intake")
+            return {
+                "reply": respuesta_rag + "\n\n" + resultado["respuesta"],
+                "mode": "intake", "ficha_proyecto": None,
+                "options": resultado.get("options"), "selector": resultado.get("selector"),
+            }
+
         # Elegir una categoría en el árbol es la señal de tema más fuerte: se
         # recuerda igual que una mención al asesor, para que el hint y la
         # confirmación de tema no se queden con un tema anterior más viejo.
@@ -356,7 +446,11 @@ def handle_message(session, message: str) -> dict:
         # específica de otro tema, el propio retriever la prioriza sobre
         # el hint (ver `_recuperar_documentos` en rag_pipeline.py).
         hint_busqueda = _hint_de_recuperacion(sesion, message)
-        reply = adapter.get_response(message, hint_busqueda=hint_busqueda)
+        # Obras fuera de Colombia: respuesta fija, nunca del LLM (un asesor
+        # RAG llegó a ofrecerlas "cobrando viáticos"; p8 no las toma).
+        fuera_de_colombia = ubicacion.menciona_fuera_de_colombia(message)
+        reply = (ubicacion.MENSAJE_SOLO_COLOMBIA_INFO if fuera_de_colombia
+                 else adapter.get_response(message, hint_busqueda=hint_busqueda))
         # Fase 2 del glosario educativo: el texto del RAG es de un LLM, así
         # que `resaltar_terminos` lo escapa como HTML antes de envolver
         # cualquier término reconocido — ver `glosario.py` para el porqué.
@@ -372,9 +466,15 @@ def handle_message(session, message: str) -> dict:
         if categoria_del_mensaje is not None:
             _recordar_tema(sesion, categoria_del_mensaje)
             _guardar_sesion_fsm(session, sesion)
-        if reply != adapter.MENSAJE_NO_DISPONIBLE:
-            categoria_gancho = categoria_del_mensaje or (sesion.tema_sesion or {}).get("categoria")
-            reply += "\n\n" + gancho_cotizar(categoria_gancho, sesion.contador_turnos)
+        if reply != adapter.MENSAJE_NO_DISPONIBLE and not fuera_de_colombia:
+            # El gancho sale siempre hasta que exista perfil. Con perfil
+            # respondido (Fase 3 iniciada) y nivel Curioso no se presiona:
+            # sin gancho, solo queda el botón.
+            nivel = (_manager.actualizar_calificacion(sesion) or {}).get("nivel")
+            sin_gancho = bool(sesion.datos.get("perfil")) and nivel in NIVELES_SIN_GANCHO
+            if not sin_gancho:
+                categoria_gancho = categoria_del_mensaje or (sesion.tema_sesion or {}).get("categoria")
+                reply += "\n\n" + gancho_cotizar(categoria_gancho, sesion.contador_turnos)
             options = [dict(OPCION_COTIZAR_DESDE_RAG)]
         resultado_router = {"reply": reply, "mode": "ai", "ficha_proyecto": None, "options": options}
 

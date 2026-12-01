@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B09",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "da3f48d1-3dcf-457e-b696-eeb5a385cb9b",
+  "inicio": "2026-11-12T22:35:09-05:00",
+  "fin": "2026-11-12T22:35:42-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-12T22:35:09-05:00",
+      "t_respuesta": "2026-11-12T22:35:42-05:00",
+      "duracion_s": 33.26,
+      "http": 200,
+      "message": "¿Cuál es el precio de Panel de cielos faltantes?",
+      "display": "¿Cuál es el precio de Panel de cielos faltantes?",
+      "nota": "",
+      "reply": "No hay información específica sobre el precio del panel de cielos faltantes en los documentos proporcionados. Para obtener este dato, por favor inicia tu solicitud de cotización y nuestro equipo revisará el servicio para darte un precio exacto.\n\nSi te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "No hay información específica sobre el precio del panel de cielos faltantes en los documentos proporcionados. Para obtener este dato, por favor inicia tu solicitud de cotización y nuestro equipo revisará el servicio para darte un precio exacto.",
+          "final": "No hay información específica sobre el precio del panel de cielos faltantes en los documentos proporcionados. Para obtener este dato, por favor inicia tu solicitud de cotización y nuestro equipo revisará el servicio para darte un precio exacto."
+        }
+      ],
+      "logs_pipeline": []
+    }
+  ]
+}

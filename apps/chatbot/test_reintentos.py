@@ -63,8 +63,10 @@ class TestReintentosContacto:
         cm.procesar_mensaje(sesion, SENTINEL_SEGUIMOS)
         cm.procesar_mensaje(sesion, SENTINEL_IR_COTIZACION)
         cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)
+        cm.procesar_mensaje(sesion, "propietario")  # perfil
+        cm.procesar_mensaje(sesion, "__sin_mapa__")  # camino escrito
         assert sesion.en_contacto is True
-        assert sesion.indice_contacto == _i("ubicacion_municipio") == 0
+        assert sesion.indice_contacto == _i("ubicacion_municipio") == 2
 
     def _avanzar_hasta_observaciones(self, cm: ConversationManager, sesion: SesionChat) -> None:
         """Continúa desde `_avanzar_hasta_contacto` resolviendo ubicación
@@ -77,6 +79,7 @@ class TestReintentosContacto:
         cm.procesar_mensaje(sesion, "Popayán")  # ubicacion_municipio
         cm.procesar_mensaje(sesion, "urbana")  # ubicacion_zona (botón)
         cm.procesar_mensaje(sesion, "Carrera 9 # 4-35, barrio Valencia")  # direccion
+        cm.procesar_mensaje(sesion, "no")  # referencia
         cm.procesar_mensaje(sesion, "80 m2")  # area_m2
         cm.procesar_mensaje(sesion, "2 meses")  # plazo_dias
         assert sesion.indice_contacto == _i("observaciones")
@@ -129,6 +132,7 @@ class TestReintentosContacto:
         cm.procesar_mensaje(sesion, "Popayán")
         cm.procesar_mensaje(sesion, "urbana")
         cm.procesar_mensaje(sesion, "Carrera 9 # 4-35, barrio Valencia")
+        cm.procesar_mensaje(sesion, "no")  # referencia
         assert sesion.indice_contacto == _i("area_m2")
 
         cm.procesar_mensaje(sesion, "no tengo idea")  # 1er fallo (sin número)

@@ -86,6 +86,42 @@ class SolicitudesPanelTests(TestCase):
         r = self.client.get(f'/admin-p8/solicitudes/{self.solicitud.pk}/')
         self.assertNotContains(r, 'Ver en el mapa')
 
+    def test_detalle_con_punto_en_el_mapa(self):
+        """P3: mini mapa, dirección aproximada, referencia, departamento,
+        distancia en línea recta y los dos botones de Google Maps."""
+        con_punto = _solicitud(
+            direccion='Calle 5, Centro, Popayán, Cauca, Colombia', departamento='Cauca',
+            latitud='2.441900', longitud='-76.606300', distancia_km='0.95',
+            referencia='casa esquinera de rejas verdes', fuente_ubicacion='mapa',
+        )
+        r = self.client.get(f'/admin-p8/solicitudes/{con_punto.pk}/')
+        self.assertContains(r, 'id="mapa-solicitud"')
+        self.assertContains(r, 'leaflet@1.9.4')
+        self.assertContains(r, "referrerPolicy: 'strict-origin-when-cross-origin'")
+        self.assertContains(r, 'Calle 5, Centro, Popayán, Cauca, Colombia')
+        self.assertContains(r, 'casa esquinera de rejas verdes')
+        self.assertContains(r, 'km en línea recta')
+        self.assertContains(r, 'https://www.google.com/maps/search/?api=1&amp;query=2.441900,-76.606300')
+        self.assertContains(r, 'https://www.google.com/maps/dir/?api=1&amp;destination=2.441900,-76.606300')
+        # Sin punto (camino escrito / solicitudes previas): ni mapa ni Leaflet.
+        r = self.client.get(f'/admin-p8/solicitudes/{self.solicitud.pk}/')
+        self.assertNotContains(r, 'id="mapa-solicitud"')
+        self.assertNotContains(r, 'leaflet@1.9.4')
+
+    def test_listado_muestra_mapa_emergente_solo_con_punto(self):
+        _solicitud(cliente_nombre='Con Punto', latitud='2.441900', longitud='-76.606300', departamento='Cauca')
+        _solicitud(cliente_nombre='Sin Punto')  # camino escrito: sin coordenadas
+        r = self.client.get('/admin-p8/solicitudes/')
+        self.assertContains(r, 'class="mapa-emergente-trigger', count=1)
+        self.assertContains(r, 'data-lat="2.441900" data-lng="-76.606300"')
+        self.assertContains(r, 'id="mapa-emergente" role="tooltip"')
+        self.assertContains(r, "referrerPolicy: 'strict-origin-when-cross-origin'")
+
+    def test_busqueda_por_referencia_y_departamento(self):
+        _solicitud(cliente_nombre='Lucía Paz', referencia='frente a la cancha', departamento='Nariño')
+        self.assertContains(self.client.get('/admin-p8/solicitudes/?q=la cancha'), 'Lucía Paz')
+        self.assertContains(self.client.get('/admin-p8/solicitudes/?q=nariño'), 'Lucía Paz')
+
     def test_busqueda_por_direccion(self):
         _solicitud(cliente_nombre='Pedro Gómez', direccion='Vereda La Playa, finca El Roble')
         r = self.client.get('/admin-p8/solicitudes/?q=la playa')
@@ -97,6 +133,14 @@ class SolicitudesPanelTests(TestCase):
         self.client.post(f'/admin-p8/solicitudes/{con_direccion.pk}/agendar/')
         cita = Appointment.objects.get(proyecto_inquiry=con_direccion)
         self.assertEqual(cita.ubicacion, 'Carrera 9 # 4-35, barrio Valencia, Popayán')
+
+    def test_agendar_lleva_direccion_geocodificada_y_referencia_a_la_cita(self):
+        """La dirección geocodificada ya trae el municipio: no se repite."""
+        con_punto = _solicitud(direccion='Calle 5, Centro, Popayán, Cauca, Colombia',
+                               referencia='casa esquinera', latitud='2.441900', longitud='-76.606300')
+        self.client.post(f'/admin-p8/solicitudes/{con_punto.pk}/agendar/')
+        cita = Appointment.objects.get(proyecto_inquiry=con_punto)
+        self.assertEqual(cita.ubicacion, 'Calle 5, Centro, Popayán, Cauca, Colombia (Ref.: casa esquinera)')
 
     def test_agendar_crea_cita_una_sola_vez(self):
         r = self.client.post(f'/admin-p8/solicitudes/{self.solicitud.pk}/agendar/')

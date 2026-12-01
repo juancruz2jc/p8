@@ -38,7 +38,12 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from . import medidas_ejemplo as medidas
+from . import municipios as mun
+from . import idea_cliente
+from .calificacion import calificar
+from .comprension_turno import ComprensionTurno, comprender_por_reglas, es_interrogativa
 from . import regex_validators as rv
+from . import ubicacion as ub
 from . import servicios_catalogo as catalogo
 from .nlp_engine import clasificar_intencion, Intencion
 
@@ -69,6 +74,16 @@ from .nlp_engine import clasificar_intencion, Intencion
 # gestiona en el proceso administrativo, después de la visita técnica. Si
 # se amplía esta lista en el futuro, mantener esa restricción.
 CAMPOS_CONTACTO = [
+    # Perfil del cliente (botones), justo después de la autorización de
+    # datos: entra en la calificación de la solicitud (ver calificacion.py).
+    ("perfil", "Para atenderte mejor, ¿cuál de estas opciones te describe mejor?"),
+    # Punto en el mapa (solo después de la autorización de datos). Con el
+    # punto se estima el municipio (que el cliente confirma) y la dirección
+    # aproximada; "No puedo usar el mapa" lleva al camino escrito
+    # (municipio del catálogo DIVIPOLA + dirección). Ver `_avanzar_ubicacion`.
+    ("ubicacion", "Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el "
+                  "mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el "
+                  "mapa, toca «No puedo usar el mapa»."),
     ("ubicacion_municipio", "¿En qué ciudad o municipio se realizaría el proyecto?"),
     ("ubicacion_zona", "¿Esa zona es urbana o rural?"),
     # Sin dirección exacta el equipo no puede llegar a la visita técnica:
@@ -76,6 +91,9 @@ CAMPOS_CONTACTO = [
     ("direccion", "¿Cuál es la dirección exacta del lugar del trabajo? Por ejemplo: "
                   "'Carrera 9 # 4-35, barrio Valencia'. Si es zona rural, escribe la "
                   "vereda y una referencia para llegar."),
+    # Texto libre, tratado como "observaciones" (se puede guardar tal cual).
+    ("referencia", "¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a "
+                   "la cancha'. Si no hace falta, escribe 'no'."),
     ("area_m2", "¿Cuál es el área aproximada del proyecto, en m²?"),
     ("plazo_dias", "¿En cuánto tiempo esperas tener listo el proyecto? "
                     "Por ejemplo, '2 meses' o '15 días'."),
@@ -86,15 +104,133 @@ CAMPOS_CONTACTO = [
     # Agendamiento de la visita: SIEMPRE el último paso, para que elegir la
     # franja y crear la cita ocurran en el mismo request (así otra
     # conversación no alcanza a tomar ese horario entre medio). Las franjas
-    # (solo lunes, 8 a. m. – 7 p. m., de 2 horas) y la disponibilidad real
+    # (solo lunes, de 8 a. m. a 6 p. m., de 2 horas) y la disponibilidad real
     # contra la agenda del panel las da el `agenda` inyectado en
     # `ConversationManager` (ver apps/agenda/disponibilidad.py); el usuario
     # elige en un menú desplegable (clave `selector` de la respuesta), no
     # escribe la fecha. Sin `agenda` (tests de lógica pura) el paso se omite.
     ("horario_visita",
      "Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. "
-     "Agendamos visitas los lunes, entre las 8 a. m. y las 7 p. m."),
+     "Agendamos visitas los lunes, de 8 a. m. a 6 p. m."),
 ]
+
+# "Contar mi idea con mis palabras" (ver `idea_cliente.py` y `_procesar_idea`).
+SENTINEL_CONTAR_IDEA = "__contar_idea__"
+ETIQUETA_CONTAR_IDEA = "Contar mi idea con mis palabras"
+SENTINEL_IDEA_CONFIRMAR = "__idea_confirmar__"
+SENTINEL_IDEA_CORREGIR = "__idea_corregir__"
+SENTINEL_IDEA_NINGUNO = "__idea_ninguno__"
+SENTINEL_IDEA_CORREGIR_AREA = "__idea_corregir_area__"
+SENTINEL_IDEA_VER_MAS = "__idea_ver_mas__"
+# Un grupo de servicios dudosos muestra primero los 5 más probables.
+MAX_OPCIONES_DUDOSO = 5
+MENSAJE_PIDE_AREA_IDEA = ("¿Cuál es el área en m²? Escribe el número (por ejemplo, 12) "
+                          "o las medidas (por ejemplo, 3 por 4).")
+PREFIJO_IDEA_SERVICIO = "__idea_servicio__"
+# Pasos de menú del árbol donde una descripción libre larga se trata como idea.
+PASOS_MENU_ARBOL = ("categoria", "grupo", "subgrupo", "servicio", "desambiguacion")
+MENSAJE_PIDE_IDEA = (
+    "Cuéntame tu idea con tus palabras: qué quieres hacer, más o menos de qué tamaño y "
+    "para cuándo. Por ahora no escribas tus datos de contacto; te los pido después."
+)
+
+CAMPO_MUNICIPIO = "ubicacion_municipio"
+CAMPO_UBICACION = "ubicacion"
+# Todo lo que describe la ubicación de la obra (respaldo de una corrección).
+CLAVES_UBICACION = (
+    "ubicacion", "fuente_ubicacion", "latitud", "longitud", "distancia_km", "direccion",
+    "ubicacion_municipio", "municipio_codigo", "departamento", "municipio_sugerido", "aplica_viaticos",
+)
+
+# Fase 3, municipio (catálogo DIVIPOLA, ver `municipios.py`). Textos
+# determinísticos: el municipio decide los viáticos.
+MENSAJE_MUNICIPIO_AMBIGUO = "Encontré varios municipios con ese nombre. Elige el del proyecto:"
+MENSAJE_MUNICIPIO_INEXISTENTE = (
+    "No encuentro ese lugar en mi listado. ¿Me lo escribes de otra forma? Si es una "
+    "vereda, escribe su municipio."
+)
+MENSAJE_MUNICIPIO_SELECTOR = (
+    "No logro dar con ese lugar. Búscalo en el menú de abajo: primero elige el "
+    "departamento y luego tu municipio o centro poblado, o escribe su nombre en el "
+    "buscador. Si es una vereda, elige su municipio."
+)
+INDICACION_SELECTOR_TRAS_SUGERENCIA = (
+    "Si no, búscalo en el menú de abajo: primero elige el departamento y luego tu "
+    "municipio o centro poblado. Si es una vereda, elige su municipio."
+)
+
+# p8 solo hace obras dentro de Colombia (ver `ubicacion.menciona_fuera_de_colombia`).
+SENTINEL_CANCELAR_SOLICITUD = "__cancelar_solicitud__"
+MENSAJE_SOLO_COLOMBIA = (
+    "Por ahora p8 solo hace obras dentro de Colombia, así que no podemos tomar "
+    "proyectos en otro país. Si la obra sí es en Colombia, seguimos con tu "
+    "solicitud; si no, puedes cancelarla."
+)
+MENSAJE_PUNTO_FUERA_DE_COLOMBIA = (
+    "Ese punto queda fuera de Colombia, y p8 solo hace obras dentro de Colombia. Si "
+    "la obra es en Colombia, mueve el punto al lugar correcto y toca «Confirmar "
+    "punto»; si no, puedes cancelar la solicitud."
+)
+# El celular es obligatorio: sin él no hay cómo coordinar la visita.
+CAMPOS_OBLIGATORIOS = {"celular"}
+MENSAJE_CELULAR_OBLIGATORIO = (
+    "Necesitamos un número de celular para coordinar la visita técnica: sin él no "
+    "podemos contactarte. Escríbelo con sus 10 dígitos, por ejemplo: 3001234567."
+)
+
+# Paso "ubicacion" (punto en el mapa).
+SENTINEL_SIN_MAPA = "__sin_mapa__"
+SENTINEL_OTRO_MUNICIPIO = "__otro_municipio__"
+ETIQUETA_SIN_MAPA = "No puedo usar el mapa"
+MENSAJE_UBICACION_INVALIDA = (
+    "Ese punto no quedó dentro de Colombia. Muévelo al lugar de la obra y toca "
+    "«Confirmar punto», o toca «No puedo usar el mapa»."
+)
+MENSAJE_UBICACION_USAR_MAPA = (
+    "Para seguir, marca el lugar en el mapa y toca «Confirmar punto». Si no puedes "
+    "usar el mapa, toca «No puedo usar el mapa» y lo escribimos."
+)
+# Campos de texto libre cuyo texto se puede guardar tal cual aunque parezca
+# corrección, pregunta o molestia.
+CAMPOS_GUARDAR_TAL_CUAL = {"observaciones": "observación", "referencia": "referencia"}
+
+# Corrección dirigida de un dato ya capturado en Fase 3 (ver
+# `_iniciar_correccion`): botones con los datos dados, el último primero.
+ETIQUETAS_CAMPO = {
+    "perfil": "Perfil", "ubicacion": "Ubicación", "referencia": "Referencia",
+    "ubicacion_municipio": "Municipio", "ubicacion_zona": "Zona", "direccion": "Dirección",
+    "area_m2": "Área", "plazo_dias": "Plazo", "observaciones": "Detalles",
+    "nombre": "Nombre", "celular": "Celular", "email": "Correo",
+}
+SENTINEL_CORREGIR_CANCELAR = "__corregir_cancelar__"
+ETIQUETA_SEGUIR_SIN_CAMBIOS = "No era una corrección"
+SENTINEL_CONFIRMAR_CORRECCION = "__confirmar_correccion__"
+
+# Comprensión del turno (ver `comprension_turno.py`): menú cuando el texto
+# no se entiende o el cliente está confundido. Nada de esto cuenta como
+# reintento del campo.
+SENTINEL_MENU_CORREGIR = "__menu_corregir__"
+SENTINEL_MENU_PREGUNTA = "__menu_pregunta__"
+SENTINEL_GUARDAR_OBSERVACION = "__guardar_observacion__"
+ETIQUETA_GUARDAR_OBSERVACION = "Guardar como observación"
+MENSAJE_NO_ENTENDIDO = "No estoy seguro de haberte entendido. Elige una opción o responde la pregunta: "
+MENSAJE_NO_TE_ENTENDI = "No te entendí bien. Elige una opción o responde la pregunta: "
+MENSAJE_CONFUSION = (
+    "Perdón por la confusión. Puedo ayudarte a corregir un dato, responder una "
+    "pregunta o volver al paso anterior. Si prefieres seguir: "
+)
+MENSAJE_ESCRIBE_PREGUNTA = "Claro, escribe tu pregunta. Después retomamos tu solicitud."
+
+# Resumen antes de crear la solicitud (y antes del horario de la visita, que
+# sigue siendo el último paso para reservar la franja en el mismo request).
+SENTINEL_CONFIRMAR_RESUMEN = "__confirmar_resumen__"
+SENTINEL_CORREGIR_DATO = "__corregir_dato__"
+FRASES_CONFIRMAR_RESUMEN = {"confirmar", "confirmo", "si", "si confirmo", "correcto", "todo bien",
+                            "esta bien", "ok", "listo"}
+AVISO_SIN_VIATICOS = (
+    "Con este cambio el proyecto queda en Popayán, en zona urbana, así que no "
+    "aplican costos de desplazamiento."
+)
 
 CAMPO_HORARIO_VISITA = "horario_visita"
 
@@ -108,6 +244,12 @@ CAMPO_AREA_CONDICIONAL = "area_m2"
 # el resto del árbol (categoría/grupo/servicio): el valor del botón es el
 # propio texto "urbana"/"rural", que `rv.extraer_zona` ya reconoce.
 OPCIONES_CAMPO_CONTACTO = {
+    "perfil": [
+        {"label": "Propietario", "value": "propietario"},
+        {"label": "Maestro de obra o profesional", "value": "profesional"},
+        {"label": "Empresa o entidad", "value": "empresa"},
+        {"label": "Solo estoy explorando", "value": "explorando"},
+    ],
     "ubicacion_zona": [
         {"label": "Urbana", "value": "urbana"},
         {"label": "Rural", "value": "rural"},
@@ -147,16 +289,17 @@ AVISO_POLITICA_VIATICOS = (
 )
 
 
-def _requiere_aviso_viaticos(municipio: Optional[str], zona: Optional[str]) -> bool:
+def _requiere_aviso_viaticos(municipio_codigo: Optional[str], zona: Optional[str]) -> bool:
     """Regla de negocio exacta (no generada por IA): aplica viáticos si el
-    municipio es distinto de Popayán, O la zona es rural — basta con una
-    de las dos condiciones, no ambas. Si un dato quedó sin confirmar
-    (campo saltado tras agotar reintentos, ver `MAX_REINTENTOS`), se asume
-    conservadoramente el caso que SÍ requiere aviso: mejor informar de más
-    en algo con implicación económica que dar por sentado que no aplica."""
+    municipio (código DANE) es distinto de Popayán (19001), O la zona es
+    rural — basta con una de las dos condiciones, no ambas. Si un dato
+    quedó sin confirmar (campo saltado tras agotar reintentos, ver
+    `MAX_REINTENTOS`), se asume conservadoramente el caso que SÍ requiere
+    aviso: mejor informar de más en algo con implicación económica que dar
+    por sentado que no aplica."""
     if zona != "urbana":
         return True
-    return not rv.es_popayan(municipio)
+    return not rv.es_popayan(municipio_codigo)
 
 
 def _opcion_ir_a_rag() -> dict:
@@ -299,6 +442,34 @@ class SesionChat:
 
     finalizada: bool = False
     reintentos_campo_actual: int = 0
+    # Corrección dirigida en curso (ver `_iniciar_correccion`): None,
+    # {"etapa": "elegir"} o {"etapa": "campo", "campo": <nombre>, "reintentos": n}.
+    # `indice_contacto` no se mueve: al terminar se retoma el paso pendiente.
+    correccion: Optional[dict] = None
+    # Códigos DANE ofrecidos como botones en el paso del municipio (nombre
+    # repetido o "¿Quisiste decir...?"), para reconstruirlos al reabrir.
+    municipio_candidatos: list = field(default_factory=list)
+    # Resumen de datos antes de crear la solicitud (ver `_avanzar_resumen`).
+    en_resumen: bool = False
+    resumen_confirmado: bool = False
+    # Texto que el cliente escribió en "observaciones" y que pareció
+    # corrección o pregunta: se ofrece "Guardar como observación" tal cual.
+    observacion_pendiente: Optional[str] = None
+    # El cliente tocó "Hacer una pregunta": el próximo texto es una pregunta.
+    esperando_pregunta: bool = False
+    # Veces seguidas que el LLM respondió "no_entendido" en el paso actual:
+    # la 1ª muestra "No te entendí bien" + menú; la 2ª, validación normal.
+    no_entendidos_llm_seguidos: int = 0
+    # Calificación progresiva (ver `calificacion.py`), también sin solicitud:
+    # {"puntaje", "nivel", "desglose", "relacion", "relacion_clave"}.
+    calificacion: Optional[dict] = None
+    # "Contar mi idea con mis palabras" (ver `idea_cliente.py`): extracción en
+    # curso, sin aplicar: {"etapa": "esperando"|"elegir"|"confirmar", ...}.
+    idea: Optional[dict] = None
+    # Lo que el cliente CONFIRMÓ de su descripción: {"area", "plazo_dias",
+    # "detalles", "pendientes": ["categoria:id", ...]}. Pasa a `datos` (y a la
+    # solicitud) solo al aceptar la autorización de datos.
+    idea_aplicada: Optional[dict] = None
 
     # --- Memoria estructurada de la sesión (NO es memoria de texto) ---
     # Último tema con categoría real que el usuario mencionó al asesor RAG:
@@ -332,7 +503,7 @@ MAX_REINTENTOS = 2  # tras 2 intentos fallidos en un campo, se salta con gracia.
 # un compromiso de agenda con el cliente).
 MENSAJE_HORARIO_USAR_MENU = (
     "Para agendar la visita, elige el día y la hora en el menú de abajo. "
-    "Solo agendamos visitas los lunes, entre las 8 a. m. y las 7 p. m."
+    "Solo agendamos visitas los lunes, de 8 a. m. a 6 p. m."
 )
 MENSAJE_HORARIO_OCUPADO = (
     "Ese horario se acaba de ocupar. Por favor elige otro de los que siguen disponibles."
@@ -357,8 +528,23 @@ class ConversationManager:
     MENSAJE_BIENVENIDA = MENSAJE_BIENVENIDA
 
     def __init__(self, agenda=None, url_politica: str = "/politica-privacidad/",
-                 url_whatsapp: Optional[str] = None):
-        """`agenda`: proveedor de franjas para el paso "horario_visita" (ver
+                 url_whatsapp: Optional[str] = None,
+                 comprension: Optional[ComprensionTurno] = None,
+                 geocodificador=None, base_coordenadas: tuple = (2.4448, -76.6147),
+                 consultar_relacion=None, extractor_idea=None):
+        """`consultar_relacion`: callable(celular, correo) ->
+        "cotizacion_aprobada" | "solicitud_anterior" | None, sin contar la
+        solicitud actual (router.py consulta la base). Sin él: None.
+        `geocodificador`: callable(lat, lng) -> {"direccion",
+        "nombres_municipio", "departamento"} | None (ver
+        `engine/geocodificador.py`); sin él, el municipio se estima con el
+        centro poblado más cercano. `base_coordenadas`: desde dónde se mide
+        la distancia en línea recta a la obra (sede de p8).
+        `comprension`: decide si un texto libre es dato, corrección,
+        pregunta, navegación o confusión (ver `comprension_turno.py`).
+        `router.py` inyecta una con el cliente LLM real; sin ella (pruebas
+        de lógica pura) solo aplican reglas y validadores, sin LLM.
+        `agenda`: proveedor de franjas para el paso "horario_visita" (ver
         `apps.agenda.disponibilidad.AgendaChatbot`, que es el que inyecta
         `router.py`). Debe ofrecer `selector() -> dict | None`,
         `reservable(valor) -> dict | None` y `es_valor_de_franja(valor)`.
@@ -368,6 +554,67 @@ class ConversationManager:
         self.agenda = agenda
         self.url_politica = url_politica
         self.url_whatsapp = url_whatsapp
+        self.comprension = comprension or ComprensionTurno()
+        self.geocodificador = geocodificador
+        self.base_coordenadas = base_coordenadas
+        self.consultar_relacion = consultar_relacion
+        # Cliente LLM de "Contar mi idea" (callable(texto, servicios) -> dict);
+        # sin él solo aplican las reglas.
+        self.extractor_idea = extractor_idea
+
+    # ------------------------------------------------------------------
+    # Calificación de la solicitud (prioridad interna, sin LLM)
+    # ------------------------------------------------------------------
+    def actualizar_calificacion(self, sesion: SesionChat) -> Optional[dict]:
+        """Recalcula el puntaje con lo que la sesión tenga hasta ahora. No se
+        recalcula tras crear la solicitud: la relación con p8 contaría la
+        solicitud recién creada."""
+        if sesion.finalizada:
+            return sesion.calificacion
+        datos = sesion.datos
+        servicios = sesion.servicios_acumulados or ([sesion.arbol_resultado] if sesion.arbol_resultado else [])
+        celular, correo = datos.get("celular"), datos.get("email")
+        previa = sesion.calificacion or {}
+        clave = f"{celular or ''}|{correo or ''}"
+        relacion = previa.get("relacion") if previa.get("relacion_clave") == clave else None
+        if previa.get("relacion_clave") != clave and (celular or correo) and self.consultar_relacion:
+            try:
+                relacion = self.consultar_relacion(celular, correo)
+            except Exception:
+                relacion = None
+        # Solo lo CONFIRMADO de la idea del cliente (nunca una extracción pendiente).
+        idea = sesion.idea_aplicada or {}
+        entrada = {
+            "eligio_servicio": bool(servicios),
+            "llego_a_contacto": sesion.en_contacto or sesion.finalizada,
+            "eligio_franja": bool(datos.get(CAMPO_HORARIO_VISITA)),
+            "area": (datos.get("area_m2") is not None or bool(idea.get("area"))
+                     or any(s.get("area_o_longitud") for s in servicios if s)),
+            "plazo_dias": datos.get("plazo_dias") if datos.get("plazo_dias") is not None else idea.get("plazo_dias"),
+            "detalles": bool(datos.get("observaciones") or idea.get("detalles")),
+            "urgente": datos.get("urgencia_detectada") == rv.URGENCIA_CRITICA,
+            "punto_en_mapa": datos.get("latitud") is not None,
+            "celular": bool(celular),
+            "correo": bool(correo),
+            "perfil": datos.get("perfil"),
+            "relacion": relacion,
+        }
+        puntaje, nivel, desglose = calificar(entrada)
+        sesion.calificacion = {"puntaje": puntaje, "nivel": nivel, "desglose": desglose,
+                               "relacion": relacion, "relacion_clave": clave, "entrada": entrada}
+        return sesion.calificacion
+
+    def recalificar_sin_franja(self, sesion: SesionChat) -> Optional[dict]:
+        """La franja elegida se ocupó al crear la cita: "eligió franja" no
+        cuenta (la intención queda en "llegó a contacto")."""
+        calificacion = sesion.calificacion or {}
+        if "entrada" not in calificacion:
+            return None
+        entrada = dict(calificacion["entrada"], eligio_franja=False)
+        puntaje, nivel, desglose = calificar(entrada)
+        sesion.calificacion = {**calificacion, "puntaje": puntaje, "nivel": nivel,
+                               "desglose": desglose, "entrada": entrada}
+        return sesion.calificacion
 
     # ------------------------------------------------------------------
     # Punto de entrada principal
@@ -428,6 +675,20 @@ class ConversationManager:
         sesion.datos = {}
         sesion.finalizada = False
         sesion.reintentos_campo_actual = 0
+        sesion.correccion = None
+        sesion.municipio_candidatos = []
+        sesion.calificacion = None
+        sesion.idea = None
+        sesion.idea_aplicada = None
+        self._limpiar_estado_fase3(sesion)
+
+    @staticmethod
+    def _limpiar_estado_fase3(sesion: SesionChat) -> None:
+        sesion.en_resumen = False
+        sesion.resumen_confirmado = False
+        sesion.observacion_pendiente = None
+        sesion.esperando_pregunta = False
+        sesion.no_entendidos_llm_seguidos = 0
 
     # ------------------------------------------------------------------
     # Fuera de flujo estructurado
@@ -485,6 +746,8 @@ class ConversationManager:
         sesion.servicios_acumulados = []
         sesion.servicios_con_mas_info = []
         sesion.arbol_historial = []
+        sesion.idea = None
+        sesion.idea_aplicada = None
         texto, opciones = self._render_menu_actual(sesion)
         return {
             "respuesta": "¡Perfecto! " + texto,
@@ -579,13 +842,20 @@ class ConversationManager:
         los botones."""
         if sesion.finalizada:
             return None
+        if sesion.en_arbol and sesion.idea:
+            etapa = sesion.idea.get("etapa")
+            if etapa == "confirmar":
+                return self._opciones_confirmar_idea(sesion.idea)
+            if etapa == "elegir":
+                return self._siguiente_paso_idea(copy.deepcopy(sesion))["options"]
+            return [_opcion_volver()]
         if sesion.en_arbol:
             _, opciones = self._render_menu_actual(sesion)
             return opciones
         if sesion.en_contacto:
-            campos = self._campos_contacto_efectivos(sesion)
-            if 0 <= sesion.indice_contacto < len(campos):
-                return self._opciones_contacto(campos[sesion.indice_contacto][0])
+            opciones, _ = self._controles_paso_actual(sesion)
+            if opciones is not None:
+                return opciones
         if sesion.confirmando_tema and sesion.tema_sesion:
             return _opciones_confirmacion_tema()
         return None
@@ -597,10 +867,8 @@ class ConversationManager:
         mientras el widget estuvo cerrado)."""
         if sesion.finalizada or not sesion.en_contacto:
             return None
-        campos = self._campos_contacto_efectivos(sesion)
-        if 0 <= sesion.indice_contacto < len(campos):
-            return self._selector_contacto(campos[sesion.indice_contacto][0])
-        return None
+        _, selector = self._controles_paso_actual(sesion)
+        return selector
 
     def _render_menu_actual(self, sesion: SesionChat) -> tuple[str, Optional[list]]:
         if sesion.arbol_paso == "grupo" and sesion.arbol_categoria:
@@ -645,7 +913,7 @@ class ConversationManager:
         return [
             {"label": self.CATEGORIA_LABEL_CORTO.get(c["id"], c["nombre"]), "value": c["id"]}
             for c in catalogo.listar_categorias()
-        ]
+        ] + [{"label": ETIQUETA_CONTAR_IDEA, "value": SENTINEL_CONTAR_IDEA}]
 
     def _texto_menu_grupo(self, sesion: SesionChat) -> str:
         nombre_cat = catalogo.nombre_categoria(sesion.arbol_categoria)
@@ -755,6 +1023,9 @@ class ConversationManager:
         (incluida el área copiada desde el árbol, que se vuelve a copiar si
         el usuario reelige un servicio por m²/ml)."""
         campos = self._campos_contacto_efectivos(sesion)
+        sesion.correccion = None
+        sesion.municipio_candidatos = []
+        self._limpiar_estado_fase3(sesion)
 
         if sesion.indice_contacto > 0:
             sesion.indice_contacto -= 1
@@ -763,13 +1034,17 @@ class ConversationManager:
             sesion.datos.pop(campo, None)
             # Indicadores derivados de una respuesta puntual: se recalculan
             # cuando el usuario vuelva a responder ese campo.
-            if campo == "ubicacion_zona":
+            if campo == CAMPO_UBICACION:
+                self._borrar_ubicacion(sesion)
+            elif campo == CAMPO_MUNICIPIO:
+                sesion.datos.pop("municipio_codigo", None)
+                sesion.datos.pop("departamento", None)
+            elif campo == "ubicacion_zona":
                 sesion.datos.pop("aplica_viaticos", None)
             elif campo == "observaciones":
                 sesion.datos.pop("urgencia_detectada", None)
-            return {"respuesta": "Volvamos a la pregunta anterior. " + pregunta, "estado": "contacto",
-                    "ficha_proyecto": None, "options": self._opciones_contacto(campo),
-                    "selector": self._selector_contacto(campo)}
+            return self._respuesta_contacto(sesion, "Volvamos a la pregunta anterior. "
+                                            + self._pregunta_de(sesion, campo))
 
         sesion.en_contacto = False
         sesion.indice_contacto = 0
@@ -796,13 +1071,57 @@ class ConversationManager:
     def _opciones_contacto(self, campo: str) -> list:
         """Botones de un paso de Fase 3: los propios del campo (ej. zona
         urbana/rural) + siempre "← Volver"."""
-        return list(_opciones_para_campo(campo) or []) + [_opcion_volver()]
+        propias = list(_opciones_para_campo(campo) or [])
+        if campo == CAMPO_UBICACION:
+            propias = [{"label": ETIQUETA_SIN_MAPA, "value": SENTINEL_SIN_MAPA}]
+        return propias + [_opcion_volver()]
 
-    def _selector_contacto(self, campo: str) -> Optional[dict]:
-        """Menú desplegable de franjas (solo en "horario_visita")."""
+    def _selector_contacto(self, campo: str, sesion: Optional[SesionChat] = None) -> Optional[dict]:
+        """Menú desplegable de franjas ("horario_visita") o mapa ("ubicacion")."""
+        if campo == CAMPO_UBICACION:
+            return self._selector_mapa(sesion)
         if campo != CAMPO_HORARIO_VISITA or self.agenda is None:
             return None
         return self.agenda.selector()
+
+    def _selector_mapa(self, sesion: Optional[SesionChat]) -> dict:
+        """Mismo protocolo `selector` (sin endpoint nuevo): el widget dibuja
+        un mapa Leaflet y manda "ubicacion:<lat>,<lng>" al confirmar."""
+        datos = sesion.datos if sesion else {}
+        punto = None
+        if datos.get("latitud") is not None and datos.get("longitud") is not None:
+            punto = [datos["latitud"], datos["longitud"]]
+        return {
+            "tipo": "mapa",
+            "centro": punto or list(self.base_coordenadas),
+            "zoom": 17 if punto else 13,
+            "punto": punto,
+            "placeholder": "Marca el lugar de la obra",
+            "confirm_label": "Confirmar punto",
+            "aria_label": "Mapa para marcar el lugar de la obra",
+            "groups": [],
+        }
+
+    def _borrar_ubicacion(self, sesion: SesionChat) -> None:
+        fuente = sesion.datos.get("fuente_ubicacion")
+        for clave in ("ubicacion", "latitud", "longitud", "distancia_km", "fuente_ubicacion",
+                      "municipio_sugerido"):
+            sesion.datos.pop(clave, None)
+        if fuente == "mapa":
+            sesion.datos.pop("direccion", None)  # era la geocodificada
+
+    def _pregunta_de(self, sesion: SesionChat, campo: str) -> str:
+        """Pregunta de un campo de Fase 3; la del municipio cambia cuando
+        hay uno estimado a partir del punto del mapa."""
+        sugerido = sesion.datos.get("municipio_sugerido")
+        if campo == CAMPO_MUNICIPIO and sugerido and mun.existe(sugerido.get("codigo")):
+            etiqueta = mun.etiqueta(sugerido["codigo"])
+            if sugerido.get("origen") == "centro_poblado" and sugerido.get("lugar"):
+                return (f"Por el punto que marcaste, la obra parece quedar cerca de "
+                        f"{sugerido['lugar']}, municipio de {etiqueta}. ¿Es correcto? Si no, "
+                        "escribe el municipio.")
+            return f"Según el punto que marcaste, la obra queda en {etiqueta}. ¿Es correcto?"
+        return dict(CAMPOS_CONTACTO)[campo]
 
     def _avanzar_arbol(self, sesion: SesionChat, mensaje_usuario: str) -> dict:
         valor = (mensaje_usuario or "").strip()
@@ -823,6 +1142,18 @@ class ConversationManager:
                 "estado": "arbol", "ficha_proyecto": None, "options": opciones,
             }
 
+        # "Contar mi idea": va después de la clasificación de arriba (que no
+        # cambia) y antes de "Volver", porque la confirmación usa ese botón
+        # para deshacer la extracción.
+        if sesion.idea:
+            resultado = self._avanzar_idea(sesion, valor)
+            if resultado is not None:
+                return resultado
+        if valor == SENTINEL_CONTAR_IDEA:
+            sesion.idea = {"etapa": "esperando"}
+            return {"respuesta": MENSAJE_PIDE_IDEA, "estado": "arbol", "ficha_proyecto": None,
+                    "options": [_opcion_volver()]}
+
         if valor == catalogo.SENTINEL_IR_A_RAG:
             sesion.en_arbol = False
             return {
@@ -836,6 +1167,25 @@ class ConversationManager:
 
         if _es_peticion_volver(valor):
             return self._volver(sesion)
+
+        # Después de la clasificación de intención de arriba (que no cambia):
+        # una pregunta que no fue FAQ va al asesor RAG y se re-muestra el
+        # mismo menú; una molestia recibe disculpa y el menú. Solo reglas.
+        if not valor.startswith("__"):
+            comprension = comprender_por_reglas(valor)
+            if comprension is not None and comprension.tipo in ("pregunta", "confusion"):
+                texto, opciones = self._render_menu_actual(sesion)
+                if comprension.tipo == "confusion":
+                    return {"respuesta": "Perdón por la confusión. Elige una opción de abajo o "
+                                         "escríbeme tu pregunta. " + texto,
+                            "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+                return {"respuesta": "Retomando: " + texto, "estado": "pregunta_rag",
+                        "pregunta_rag": valor, "ficha_proyecto": None, "options": opciones}
+            # Descripción libre (8+ palabras, sin pregunta/corrección/navegación)
+            # en un paso de menú: se intenta entender como idea del cliente.
+            if (comprension is None and sesion.arbol_paso in PASOS_MENU_ARBOL
+                    and len(valor.split()) >= idea_cliente.MIN_PALABRAS_DESCRIPCION):
+                return self._procesar_idea(sesion, valor)
 
         if sesion.arbol_paso == "categoria":
             return self._avanzar_arbol_categoria(sesion, valor)
@@ -855,6 +1205,182 @@ class ConversationManager:
             return self._avanzar_arbol_autorizacion(sesion, valor)
         # "servicio" o "desambiguacion"
         return self._avanzar_arbol_servicio(sesion, valor)
+
+    # ------------------------------------------------------------------
+    # "Contar mi idea con mis palabras"
+    # ------------------------------------------------------------------
+    def _menu_tras_idea(self, sesion: SesionChat, prefijo: str) -> dict:
+        texto, opciones = self._render_menu_actual(sesion)
+        return {"respuesta": prefijo + texto, "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+
+    def _procesar_idea(self, sesion: SesionChat, texto: str) -> dict:
+        """Extrae (reglas + LLM verificado) y pide confirmación. Si no se
+        entiende nada (o el LLM falla), sigue el menú sin mostrar error ni
+        contar reintento."""
+        if ub.menciona_fuera_de_colombia(texto):
+            sesion.idea = None
+            return self._menu_tras_idea(sesion, ub.MENSAJE_SOLO_COLOMBIA_INFO + "\n\n")
+        limpio = idea_cliente.quitar_datos_de_contacto(texto)  # lo único que se guarda
+        extraccion = idea_cliente.extraer(limpio, self.extractor_idea)
+        if extraccion.vacia:
+            sesion.idea = None
+            return self._menu_tras_idea(sesion, "Gracias por contarme. Para ubicar bien tu proyecto, ")
+        sesion.idea = {"etapa": "confirmar", **extraccion.como_dict()}
+        return self._siguiente_paso_idea(sesion)
+
+    def _siguiente_paso_idea(self, sesion: SesionChat) -> dict:
+        idea = sesion.idea
+        servicios = idea_cliente.catalogo_servicios()
+        if idea.get("dudosos"):
+            idea["etapa"] = "elegir"
+            grupo = [c for c in idea["dudosos"][0] if c in servicios]
+            ver_mas = len(grupo) > MAX_OPCIONES_DUDOSO and not idea.get("ver_mas")
+            visibles = grupo[:MAX_OPCIONES_DUDOSO] if ver_mas else grupo
+            opciones = [{"label": servicios[c]["nombre"], "value": PREFIJO_IDEA_SERVICIO + c} for c in visibles]
+            if ver_mas:
+                opciones.append({"label": "Ver más opciones", "value": SENTINEL_IDEA_VER_MAS})
+            opciones += [{"label": "Ninguno de estos", "value": SENTINEL_IDEA_NINGUNO}, _opcion_volver()]
+            return {"respuesta": "Para entenderte bien: ¿cuál de estos servicios se parece más a lo que necesitas?",
+                    "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+        if not (idea.get("servicios") or idea.get("area") or idea.get("plazo_dias")):
+            sesion.idea = None
+            return self._menu_tras_idea(sesion, "Gracias por contarme. Para ubicar bien tu proyecto, ")
+        idea["etapa"] = "confirmar"
+        return {"respuesta": self._texto_confirmar_idea(idea), "estado": "arbol", "ficha_proyecto": None,
+                "options": self._opciones_confirmar_idea(idea)}
+
+    @staticmethod
+    def _servicios_por_m2(idea: dict) -> list:
+        servicios = idea_cliente.catalogo_servicios()
+        return [c for c in idea.get("servicios") or []
+                if c in servicios and (servicios[c].get("unidad_cobro") or "").startswith("m²")]
+
+    def _opciones_confirmar_idea(self, idea: Optional[dict] = None) -> list:
+        opciones = [{"label": "Sí, continuar", "value": SENTINEL_IDEA_CONFIRMAR},
+                    {"label": "Corregir", "value": SENTINEL_IDEA_CORREGIR}]
+        if idea and idea.get("area") and len(self._servicios_por_m2(idea)) >= 2:
+            opciones.append({"label": "Corregir área", "value": SENTINEL_IDEA_CORREGIR_AREA})
+        return opciones + [_opcion_volver()]
+
+    def _texto_confirmar_idea(self, idea: dict) -> str:
+        servicios = idea_cliente.catalogo_servicios()
+        lineas = ["Esto fue lo que entendí:", ""]
+        for clave in idea.get("servicios") or []:
+            if clave in servicios:
+                lineas.append(f"• Servicio: {servicios[clave]['nombre']}")
+        if idea.get("area"):
+            # Un solo número de área y varios servicios por m²: se dice que
+            # aplica a todos (y se puede corregir con «Corregir área»).
+            n_m2 = len(self._servicios_por_m2(idea))
+            aplica = "" if n_m2 < 2 else (" para ambos" if n_m2 == 2 else f" para los {n_m2} servicios")
+            lineas.append(f"• Área: {idea['area']['texto']}{aplica}")
+        if idea.get("plazo_dias"):
+            lineas.append(f"• Plazo: {idea['plazo_dias']} días")
+        if idea.get("detalles"):
+            lineas.append(f"• Detalles: {idea['detalles']}")
+        lineas += ["", "¿Es correcto?"]
+        return "\n".join(lineas)
+
+    def _avanzar_idea(self, sesion: SesionChat, valor: str) -> Optional[dict]:
+        """None = el mensaje no es de la idea (ej. tocó una categoría del
+        menú mientras se le pedía la descripción): se descarta la idea y el
+        árbol lo procesa como siempre."""
+        idea = sesion.idea
+        if idea.get("etapa") == "area":
+            return self._avanzar_area_idea(sesion, valor)
+        if _es_peticion_volver(valor):
+            sesion.idea = None  # "Volver" deshace: no se aplica nada
+            return self._menu_tras_idea(sesion, "Listo, no apliqué nada de eso. ")
+        etapa = idea.get("etapa")
+        if etapa == "esperando":
+            if valor.startswith("__"):
+                sesion.idea = None
+                return None
+            return self._procesar_idea(sesion, valor)
+        if etapa == "elegir":
+            if valor == SENTINEL_IDEA_VER_MAS:
+                idea["ver_mas"] = True
+                return self._siguiente_paso_idea(sesion)
+            if valor.startswith(PREFIJO_IDEA_SERVICIO) or valor == SENTINEL_IDEA_NINGUNO:
+                grupo = idea["dudosos"].pop(0)
+                idea.pop("ver_mas", None)
+                elegido = valor[len(PREFIJO_IDEA_SERVICIO):] if valor.startswith(PREFIJO_IDEA_SERVICIO) else None
+                if elegido in grupo and elegido not in idea["servicios"]:
+                    idea["servicios"].append(elegido)
+                    # En el orden en que el cliente los mencionó.
+                    orden = idea.get("orden") or {}
+                    idea["servicios"].sort(key=lambda c: orden.get(c, 10 ** 6))
+                return self._siguiente_paso_idea(sesion)
+            respuesta = self._siguiente_paso_idea(sesion)
+            respuesta["respuesta"] = "Elige una de las opciones, por favor. " + respuesta["respuesta"]
+            return respuesta
+        # etapa == "confirmar"
+        if valor == SENTINEL_IDEA_CONFIRMAR or rv.es_afirmacion(valor):
+            return self._aplicar_idea(sesion)
+        if valor == SENTINEL_IDEA_CORREGIR_AREA and idea.get("area"):
+            idea["etapa"] = "area"
+            return {"respuesta": MENSAJE_PIDE_AREA_IDEA, "estado": "arbol", "ficha_proyecto": None,
+                    "options": [_opcion_volver()]}
+        if valor == SENTINEL_IDEA_CORREGIR:
+            sesion.idea = {"etapa": "esperando"}
+            return {"respuesta": "Claro. Cuéntamelo de nuevo, con lo que quieras cambiar.",
+                    "estado": "arbol", "ficha_proyecto": None, "options": [_opcion_volver()]}
+        if not valor.startswith("__") and len(valor.split()) >= idea_cliente.MIN_PALABRAS_DESCRIPCION:
+            return self._procesar_idea(sesion, valor)  # una nueva descripción reemplaza la anterior
+        return {"respuesta": "Para seguir, toca «Sí, continuar», «Corregir» o «Volver».\n\n"
+                             + self._texto_confirmar_idea(idea),
+                "estado": "arbol", "ficha_proyecto": None, "options": self._opciones_confirmar_idea(idea)}
+
+    def _avanzar_area_idea(self, sesion: SesionChat, valor: str) -> dict:
+        """«Corregir área»: «Volver» regresa a la confirmación sin cambiarla."""
+        idea = sesion.idea
+        if _es_peticion_volver(valor):
+            idea["etapa"] = "confirmar"
+            return self._siguiente_paso_idea(sesion)
+        area = idea_cliente.area_por_regla(valor)
+        if area is None:
+            numero = re.fullmatch(r"\s*(\d+(?:[.,]\d+)?)\s*(?:m2|m²|mts2|metros?(?:\s+cuadrados?)?)?\s*",
+                                  valor or "", re.IGNORECASE)
+            if numero and 0 < float(numero.group(1).replace(",", ".")) <= 100000:
+                valor_m2 = float(numero.group(1).replace(",", "."))
+                area = {"valor": valor_m2, "texto": f"{valor_m2:g} m²".replace(".", ",")}
+        if area is None:
+            return {"respuesta": "No te entendí el área. " + MENSAJE_PIDE_AREA_IDEA, "estado": "arbol",
+                    "ficha_proyecto": None, "options": [_opcion_volver()]}
+        idea["area"] = area
+        idea["etapa"] = "confirmar"
+        return self._siguiente_paso_idea(sesion)
+
+    def _aplicar_idea(self, sesion: SesionChat) -> dict:
+        """Solo tras confirmar: servicios a la cola del árbol (el primero ya),
+        y área/plazo/detalles guardados para omitir esas preguntas."""
+        idea = sesion.idea
+        sesion.idea = None
+        servicios = [c for c in idea.get("servicios") or [] if c in idea_cliente.catalogo_servicios()]
+        sesion.idea_aplicada = {
+            "area": (idea.get("area") or {}).get("valor"),
+            "plazo_dias": idea.get("plazo_dias"),
+            "detalles": idea.get("detalles") or "",
+            "pendientes": servicios[1:],
+        }
+        if not servicios:
+            return self._menu_tras_idea(sesion, "Listo, lo tengo en cuenta. Ahora, ")
+        return self._resolver_servicio_de_idea(sesion, servicios[0], "Perfecto, empecemos con lo que me contaste. ")
+
+    def _resolver_servicio_de_idea(self, sesion: SesionChat, clave: str, prefijo: str) -> dict:
+        categoria, sid = clave.split(":", 1)
+        servicio = catalogo.obtener_servicio(categoria, sid)
+        sesion.arbol_categoria = categoria
+        sesion.arbol_grupo = None
+        sesion.arbol_subgrupo = None
+        respuesta = self._resolver_servicio(sesion, servicio)
+        area = (sesion.idea_aplicada or {}).get("area")
+        if sesion.arbol_paso == "area" and sesion.en_arbol and area:
+            # El área ya la dio el cliente: no se vuelve a preguntar.
+            respuesta = self._avanzar_arbol_area(sesion, f"{area:g}")
+            prefijo += f"Usé el área que me diste ({area:g} m²). "
+        respuesta["respuesta"] = prefijo + (respuesta.get("respuesta") or "")
+        return respuesta
 
     def _avanzar_arbol_categoria(self, sesion: SesionChat, valor: str) -> dict:
         if valor == catalogo.ID_NO_SEGURO:
@@ -1150,6 +1676,13 @@ class ConversationManager:
                 "options": self._opciones_mas_info(sesion)}
 
     def _avanzar_arbol_mas_info(self, sesion: SesionChat, valor: str) -> dict:
+        pendientes = (sesion.idea_aplicada or {}).get("pendientes") or []
+        if valor == SENTINEL_SEGUIMOS and pendientes:
+            # Siguiente servicio que el cliente mencionó en su idea.
+            siguiente = pendientes.pop(0)
+            return self._resolver_servicio_de_idea(
+                sesion, siguiente, "Ahora sigamos con el otro servicio que mencionaste. "
+            )
         if valor == SENTINEL_SEGUIMOS:
             self._apilar_estado(sesion)
             sesion.arbol_paso = "agregar_servicio"
@@ -1241,12 +1774,17 @@ class ConversationManager:
     # ------------------------------------------------------------------
     def _texto_autorizacion_datos(self) -> str:
         return (
-            "Antes de pedirte tus datos: para registrar tu solicitud necesitamos "
-            "la dirección del trabajo, tu nombre, celular y correo. Los usaremos "
-            "solo para contactarte y gestionar tu solicitud, tu visita técnica y tu "
-            f"cotización, según nuestra [Política de privacidad]({self.url_politica}) "
-            "(Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales "
-            "para este fin?"
+            "Antes de pedirte tus datos: para registrar tu solicitud necesitamos la "
+            "ubicación de la obra (un punto en el mapa o la dirección que escribas, y una "
+            "referencia para llegar), tu perfil como cliente, los detalles de tu proyecto, "
+            "tu nombre, celular y correo. Los usaremos para contactarte, ubicar y agendar "
+            "tu visita técnica, preparar tu cotización y clasificar tu solicitud para "
+            f"priorizar su atención, según nuestra [Política de privacidad]({self.url_politica}) "
+            "(Ley 1581 de 2012). El mapa usa OpenStreetMap, un servicio externo ubicado "
+            "fuera de Colombia: al ver el mapa recibe tu dirección IP y la zona que "
+            "consultas, y para obtener una dirección aproximada le enviamos solo las "
+            "coordenadas del punto, nunca tu nombre ni tus datos de contacto. ¿Autorizas "
+            "el tratamiento de tus datos personales para estos fines?"
         )
 
     def _opciones_autorizacion_datos(self) -> list:
@@ -1308,7 +1846,30 @@ class ConversationManager:
             campos = [c for c in campos if c[0] != CAMPO_AREA_CONDICIONAL]
         if self.agenda is None:
             campos = [c for c in campos if c[0] != CAMPO_HORARIO_VISITA]
+        # Con punto en el mapa, la dirección es la geocodificada (o queda
+        # vacía si el servicio no respondió): no se pregunta. El paso
+        # "direccion" va después de "ubicacion", así que el índice de los
+        # pasos ya respondidos no se mueve al cambiar este filtro.
+        if sesion.datos.get("fuente_ubicacion") == "mapa":
+            campos = [c for c in campos if c[0] != "direccion"]
+        # Ya respondido en la idea confirmada: no se vuelve a preguntar (sigue
+        # en el resumen y se puede corregir). Fijo desde antes de Fase 3.
+        ya_respondidos = self._datos_de_idea(sesion)
+        if ya_respondidos:
+            campos = [c for c in campos if c[0] not in ya_respondidos]
         return campos
+
+    @staticmethod
+    def _datos_de_idea(sesion: SesionChat) -> dict:
+        idea = sesion.idea_aplicada or {}
+        datos = {}
+        if idea.get("area"):
+            datos[CAMPO_AREA_CONDICIONAL] = idea["area"]
+        if idea.get("plazo_dias"):
+            datos["plazo_dias"] = idea["plazo_dias"]
+        if idea.get("detalles"):
+            datos["observaciones"] = idea["detalles"]
+        return datos
 
     def _rango_elegido_servicio(self, resultado: dict) -> Optional[dict]:
         """El rango de precio que aplica a ESTE servicio acumulado: ya
@@ -1374,6 +1935,9 @@ class ConversationManager:
         sesion.en_contacto = True
         sesion.indice_contacto = 0
         sesion.reintentos_campo_actual = 0
+        sesion.correccion = None
+        sesion.municipio_candidatos = []
+        self._limpiar_estado_fase3(sesion)
 
         # Reutiliza el área/longitud ya capturada en Fase 1/2 (un solo
         # servicio, cobrado por m²/ml) en vez de volver a preguntarla — ver
@@ -1384,10 +1948,22 @@ class ConversationManager:
             if area_conocida is not None:
                 sesion.datos[CAMPO_AREA_CONDICIONAL] = area_conocida
 
+        # Lo que el cliente confirmó de su idea pasa a los datos (y a la
+        # solicitud) solo ahora, tras aceptar la autorización de datos.
+        for campo, valor in self._datos_de_idea(sesion).items():
+            sesion.datos.setdefault(campo, valor)
+        if "observaciones" in self._datos_de_idea(sesion):
+            sesion.datos["urgencia_detectada"] = rv.detectar_urgencia(sesion.datos["observaciones"])
+
         # El resumen de servicios ya se mostró en el paso de autorización de
         # datos, justo antes de este (ver `_avanzar_arbol_agregar_servicio`).
         primer_campo, primera_pregunta = self._campos_contacto_efectivos(sesion)[0]
-        respuesta = "Para que nuestro equipo revise tu solicitud y te contacte, " + primera_pregunta
+        if primer_campo == "perfil":
+            respuesta = primera_pregunta
+        elif primer_campo == CAMPO_UBICACION:
+            respuesta = "Para que nuestro equipo pueda llegar a la visita, " + primera_pregunta[0].lower() + primera_pregunta[1:]
+        else:
+            respuesta = "Para que nuestro equipo revise tu solicitud y te contacte, " + primera_pregunta
         return {"respuesta": respuesta, "estado": "contacto", "ficha_proyecto": None,
                 "options": self._opciones_contacto(primer_campo),
                 "selector": self._selector_contacto(primer_campo)}
@@ -1461,18 +2037,87 @@ class ConversationManager:
     # Fase 3: captura de contacto (compartida por cualquier ruta del árbol)
     # ------------------------------------------------------------------
     def _avanzar_contacto(self, sesion: SesionChat, mensaje_usuario: str) -> dict:
-        if _es_peticion_volver((mensaje_usuario or "").strip()):
+        valor = (mensaje_usuario or "").strip()
+        if valor == SENTINEL_CANCELAR_SOLICITUD:
+            self._resetear_sesion(sesion)
+            return {"respuesta": "Listo, cancelé la solicitud. Si más adelante tienes una obra en "
+                                 "Colombia, aquí estaré. ¿En qué más te puedo ayudar?",
+                    "estado": "faq", "ficha_proyecto": None, "options": None}
+        if valor == SENTINEL_GUARDAR_OBSERVACION:
+            return self._guardar_observacion_pendiente(sesion)
+        # Obra fuera de Colombia: respuesta fija (nunca del LLM) y la opción de
+        # cancelar; no se sigue preguntando como si nada.
+        if not valor.startswith("__") and ub.menciona_fuera_de_colombia(valor):
+            if self._campo_pendiente(sesion) in CAMPOS_GUARDAR_TAL_CUAL and not sesion.correccion:
+                sesion.observacion_pendiente = valor
+            return self._respuesta_solo_colombia(sesion, MENSAJE_SOLO_COLOMBIA)
+        if sesion.correccion:
+            return self._avanzar_correccion(sesion, valor)
+        if _es_peticion_volver(valor):
             return self._volver_contacto(sesion)
+        if valor == SENTINEL_MENU_CORREGIR:
+            return self._iniciar_correccion(sesion, "")
+        if valor == SENTINEL_MENU_PREGUNTA:
+            sesion.esperando_pregunta = True
+            return self._respuesta_contacto(sesion, MENSAJE_ESCRIBE_PREGUNTA)
+        if valor == SENTINEL_CORREGIR_CANCELAR:  # "No era una corrección" (clic viejo)
+            return self._respuesta_contacto(sesion, self._pregunta_pendiente(sesion))
+        if sesion.en_resumen:
+            return self._avanzar_resumen(sesion, valor)
+        if sesion.esperando_pregunta and not valor.startswith("__"):
+            sesion.esperando_pregunta = False
+            return self._responder_pregunta(sesion, valor)
+        sesion.esperando_pregunta = False
 
         campos = self._campos_contacto_efectivos(sesion)
         campo_actual, _ = campos[sesion.indice_contacto]
+
+        # Antes de tratar el texto como dato: ¿es respuesta, corrección,
+        # pregunta, navegación o confusión? (ver `comprension_turno.py`). En
+        # el horario y el mapa (menús) solo aplican reglas: nunca el LLM.
+        if campo_actual in (CAMPO_HORARIO_VISITA, CAMPO_UBICACION):
+            comprension = (None if valor.startswith("__") or ub.es_valor_de_mapa(valor)
+                           else comprender_por_reglas(valor))
+        else:
+            comprension = self.comprension.comprender(valor, campo_actual, self._campos_capturados(sesion))
+        if comprension is not None and comprension.tipo != "respuesta":
+            desvio = self._atender_comprension(sesion, campo_actual, valor, comprension)
+            if desvio is not None:
+                return desvio
+        else:
+            sesion.no_entendidos_llm_seguidos = 0
+
         if campo_actual == CAMPO_HORARIO_VISITA:
             return self._avanzar_horario_visita(sesion, mensaje_usuario)
-        resultado = rv.validar_y_normalizar(campo_actual, mensaje_usuario)
+        if campo_actual == CAMPO_UBICACION:
+            return self._avanzar_ubicacion(sesion, valor)
+
+        nota_municipio = ""
+        if campo_actual == CAMPO_MUNICIPIO and valor == SENTINEL_OTRO_MUNICIPIO:
+            sesion.datos.pop("municipio_sugerido", None)
+            return self._respuesta_contacto(sesion, "Entendido. " + self._pregunta_de(sesion, CAMPO_MUNICIPIO))
+        if campo_actual == CAMPO_MUNICIPIO:
+            # Nunca se salta ni se acepta "sin verificar": tras 2 intentos
+            # fallidos se muestra el selector de municipios por departamento.
+            datos_municipio, mensaje, intentos = self._procesar_municipio(
+                sesion, valor, sesion.reintentos_campo_actual
+            )
+            if datos_municipio is None:
+                sesion.reintentos_campo_actual = intentos
+                return self._respuesta_contacto(sesion, mensaje)
+            resultado = rv.ResultadoValidacion(True, datos_municipio)
+            nota_municipio = mensaje
+        else:
+            resultado = rv.validar_y_normalizar(campo_actual, mensaje_usuario)
 
         nota_salto = ""
         if not resultado.valido:
             sesion.reintentos_campo_actual += 1
+            if campo_actual in CAMPOS_OBLIGATORIOS:
+                # Nunca se salta: sin celular no hay cómo coordinar la visita.
+                mensaje = (MENSAJE_CELULAR_OBLIGATORIO if sesion.reintentos_campo_actual >= MAX_REINTENTOS
+                           else resultado.mensaje_error)
+                return self._respuesta_contacto(sesion, mensaje)
             if sesion.reintentos_campo_actual >= MAX_REINTENTOS:
                 nota_salto = (
                     "No hay problema, seguimos con el resto y ese dato te lo "
@@ -1486,9 +2131,18 @@ class ConversationManager:
                         "ficha_proyecto": None, "options": self._opciones_contacto(campo_actual),
                         "selector": self._selector_contacto(campo_actual)}
         else:
-            sesion.datos[campo_actual] = resultado.valor_normalizado
+            self._guardar_campo(sesion, campo_actual, resultado.valor_normalizado)
             sesion.reintentos_campo_actual = 0
             sesion.indice_contacto += 1
+
+        return self._continuar_tras_campo(sesion, campo_actual, nota_municipio + nota_salto)
+
+    def _continuar_tras_campo(self, sesion: SesionChat, campo_actual: str, prefijo_inicial: str) -> dict:
+        """Lo que pasa después de cerrar un campo de Fase 3 (con dato o
+        saltado): indicadores derivados, resumen y siguiente pregunta."""
+        campos = self._campos_contacto_efectivos(sesion)
+        sesion.observacion_pendiente = None
+        sesion.no_entendidos_llm_seguidos = 0
 
         # Justo al cerrar "ubicacion_zona" (con o sin dato — ver nota_salto
         # arriba) ya se tienen ambos datos de ubicación: se resuelve la
@@ -1497,7 +2151,7 @@ class ConversationManager:
         aviso_viaticos = ""
         if campo_actual == "ubicacion_zona":
             aplica = _requiere_aviso_viaticos(
-                sesion.datos.get("ubicacion_municipio"), sesion.datos.get("ubicacion_zona")
+                sesion.datos.get("municipio_codigo"), sesion.datos.get("ubicacion_zona")
             )
             sesion.datos["aplica_viaticos"] = aplica
             if aplica:
@@ -1515,21 +2169,600 @@ class ConversationManager:
             if urgencia == rv.URGENCIA_CRITICA:
                 aviso_urgencia = "Entiendo que esto es urgente — lo marcaremos como prioritario.\n\n"
 
-        prefijo = nota_salto + aviso_viaticos + aviso_urgencia
+        prefijo = prefijo_inicial + aviso_viaticos + aviso_urgencia
+        # Antes de crear la solicitud (y antes del horario, que reserva la
+        # franja en el mismo request que la crea): resumen para confirmar.
+        fin_de_datos = (sesion.indice_contacto >= len(campos)
+                        or campos[sesion.indice_contacto][0] == CAMPO_HORARIO_VISITA)
+        if fin_de_datos and not sesion.resumen_confirmado:
+            sesion.en_resumen = True
+            return self._respuesta_contacto(sesion, prefijo + self._texto_resumen(sesion))
+        return self._siguiente_tras_resumen(sesion, prefijo)
+
+    def _siguiente_tras_resumen(self, sesion: SesionChat, prefijo: str) -> dict:
+        campos = self._campos_contacto_efectivos(sesion)
         if sesion.indice_contacto >= len(campos):
             return self._finalizar_solicitud(sesion, prefijo)
 
-        siguiente_campo, siguiente_pregunta = campos[sesion.indice_contacto]
-        selector = self._selector_contacto(siguiente_campo)
-        if siguiente_campo == CAMPO_HORARIO_VISITA and selector is None:
-            # Ningún lunes del rango tiene franjas libres: no se deja al
-            # cliente atascado frente a un menú vacío.
-            sesion.datos[CAMPO_HORARIO_VISITA] = None
+        siguiente_campo, _ = campos[sesion.indice_contacto]
+        if siguiente_campo == CAMPO_HORARIO_VISITA:
+            selector = self._selector_contacto(siguiente_campo)
+            if selector is None:
+                # Ningún lunes del rango tiene franjas libres: no se deja al
+                # cliente atascado frente a un menú vacío.
+                sesion.datos[CAMPO_HORARIO_VISITA] = None
+                sesion.indice_contacto += 1
+                return self._finalizar_solicitud(sesion, prefijo + NOTA_HORARIO_SIN_FRANJAS)
+            return {"respuesta": prefijo + self._pregunta_de(sesion, siguiente_campo), "estado": "contacto",
+                    "ficha_proyecto": None, "options": self._opciones_contacto(siguiente_campo),
+                    "selector": selector}
+        return self._respuesta_contacto(sesion, prefijo + self._pregunta_de(sesion, siguiente_campo))
+
+    def _avanzar_ubicacion(self, sesion: SesionChat, valor: str, en_correccion: bool = False) -> dict:
+        """Paso "ubicacion": valor del mapa ("ubicacion:<lat>,<lng>") o
+        "No puedo usar el mapa" (camino escrito). Un punto inválido o un
+        texto suelto no avanzan ni se saltan: el mapa sigue disponible."""
+        if valor == SENTINEL_SIN_MAPA:
+            if en_correccion:
+                # Corrección sin mapa: se escribe el dato que se quería corregir.
+                objetivo = (sesion.correccion or {}).get("objetivo") or CAMPO_MUNICIPIO
+                return self._pedir_campo_correccion(sesion, objetivo, directo=True, escrito=True)
+            self._borrar_ubicacion(sesion)
+            sesion.datos["ubicacion"] = "escrito"
+            sesion.datos["fuente_ubicacion"] = "escrito"
+            sesion.reintentos_campo_actual = 0
             sesion.indice_contacto += 1
-            return self._finalizar_solicitud(sesion, prefijo + NOTA_HORARIO_SIN_FRANJAS)
-        return {"respuesta": prefijo + siguiente_pregunta, "estado": "contacto",
-                "ficha_proyecto": None, "options": self._opciones_contacto(siguiente_campo),
-                "selector": selector}
+            return self._continuar_tras_campo(sesion, CAMPO_UBICACION, "Sin problema, lo escribimos. ")
+        coordenadas = ub.parsear(valor)
+        if coordenadas is None:
+            mensaje = MENSAJE_UBICACION_INVALIDA if ub.es_valor_de_mapa(valor) else MENSAJE_UBICACION_USAR_MAPA
+            return self._respuesta_contacto(sesion, mensaje)
+        nota = self._registrar_punto(sesion, *coordenadas)
+        if nota is None:  # fuera de Colombia: no se guarda nada del punto
+            return self._respuesta_solo_colombia(sesion, MENSAJE_PUNTO_FUERA_DE_COLOMBIA)
+        if en_correccion:
+            # El municipio estimado se confirma igual que en el flujo normal.
+            sesion.correccion = {"etapa": "campo", "campo": CAMPO_MUNICIPIO, "reintentos": 0}
+            sesion.municipio_candidatos = []
+            return self._respuesta_contacto(sesion, nota + self._pregunta_de(sesion, CAMPO_MUNICIPIO))
+        sesion.reintentos_campo_actual = 0
+        sesion.indice_contacto += 1
+        return self._continuar_tras_campo(sesion, CAMPO_UBICACION, nota)
+
+    def _registrar_punto(self, sesion: SesionChat, lat: float, lng: float) -> Optional[str]:
+        """Guarda el punto, la distancia en línea recta desde la sede, la
+        dirección geocodificada (si el servicio respondió) y el municipio
+        estimado, que el cliente confirma en el paso siguiente. None (y no
+        guarda nada) si el punto queda fuera de Colombia: lo dice el
+        geocodificador, o no hay ningún centro poblado colombiano cerca (el
+        rango de `ubicacion.parsear` es un rectángulo que incluye parte de
+        Ecuador, Venezuela y Panamá)."""
+        geo = None
+        if self.geocodificador is not None:
+            try:
+                geo = self.geocodificador(lat, lng)
+            except Exception:  # el flujo sigue aunque el servicio falle
+                geo = None
+        if geo and geo.get("fuera_de_colombia"):
+            return None
+        estimado = ub.estimar_municipio(lat, lng, geo)
+        if estimado is None:
+            return None
+        datos = sesion.datos
+        if datos.get("fuente_ubicacion") == "escrito":
+            datos.pop("direccion", None)  # la escrita describía otro lugar
+        self._cambiar_fuente_ubicacion(sesion, "mapa")
+        datos.update({
+            "latitud": round(lat, 6), "longitud": round(lng, 6),
+            "distancia_km": round(mun.distancia_km(*self.base_coordenadas, lat, lng), 2),
+            "direccion": (geo or {}).get("direccion") or "",
+        })
+        datos["municipio_sugerido"] = {"codigo": estimado.codigo, "origen": estimado.origen,
+                                       "lugar": estimado.lugar}
+        if datos["direccion"]:
+            return f"Listo, ubiqué el punto: {datos['direccion']} (dirección aproximada, datos © OpenStreetMap). "
+        return "Listo, guardé el punto del mapa. "
+
+    def _cambiar_fuente_ubicacion(self, sesion: SesionChat, fuente: str) -> None:
+        """Mapa <-> escrito cambia la lista de pasos (con mapa no hay paso
+        "direccion"): `indice_contacto` se recoloca en el MISMO paso
+        pendiente para no saltarse ni repetir ninguno."""
+        antes = [c for c, _ in self._campos_contacto_efectivos(sesion)]
+        pendiente = antes[sesion.indice_contacto] if sesion.indice_contacto < len(antes) else None
+        sesion.datos["ubicacion"] = fuente
+        sesion.datos["fuente_ubicacion"] = fuente
+        despues = [c for c, _ in self._campos_contacto_efectivos(sesion)]
+        if pendiente is None:
+            sesion.indice_contacto = len(despues)
+        elif pendiente in despues:
+            sesion.indice_contacto = despues.index(pendiente)
+        else:  # el pendiente era "direccion" y desapareció: sigue el próximo
+            sesion.indice_contacto = antes.index(pendiente)
+
+    def _pasar_a_camino_escrito(self, sesion: SesionChat) -> None:
+        """Corrección por el camino escrito: el punto ya no describe la obra.
+        Sin coordenadas viejas en la ficha, el panel ni el correo."""
+        if sesion.datos.get("fuente_ubicacion") == "mapa":
+            sesion.datos.pop("direccion", None)  # era la geocodificada
+        for clave in ("latitud", "longitud", "distancia_km", "municipio_sugerido"):
+            sesion.datos.pop(clave, None)
+        self._cambiar_fuente_ubicacion(sesion, "escrito")
+
+    # ------------------------------------------------------------------
+    # Fase 3: controles del paso, municipio y corrección dirigida
+    # ------------------------------------------------------------------
+    def _guardar_campo(self, sesion: SesionChat, campo: str, valor) -> None:
+        """El municipio llega como dict (nombre + código DANE + departamento,
+        ver `municipios.datos_para_ficha`); el resto, como valor simple."""
+        if campo == CAMPO_MUNICIPIO and isinstance(valor, dict):
+            sesion.datos.update(valor)
+        else:
+            sesion.datos[campo] = valor
+
+    def _pregunta_pendiente(self, sesion: SesionChat) -> str:
+        if sesion.en_resumen:
+            return self._texto_resumen(sesion)
+        campos = self._campos_contacto_efectivos(sesion)
+        return self._pregunta_de(sesion, campos[sesion.indice_contacto][0])
+
+    def _controles_paso_actual(self, sesion: SesionChat) -> tuple[Optional[list], Optional[dict]]:
+        """(options, selector) que acompañan la pregunta vigente de Fase 3:
+        la del dato que se está corrigiendo o, si no hay corrección, la del
+        paso pendiente (o el resumen). Única fuente para las respuestas y
+        para reconstruir el widget (`opciones_estado_actual` /
+        `selector_estado_actual`)."""
+        campos = self._campos_contacto_efectivos(sesion)
+        correccion = sesion.correccion
+        if correccion and correccion.get("etapa") == "elegir":
+            return self._opciones_elegir_correccion(sesion), None
+        if correccion and correccion.get("etapa") == "confirmar":
+            return [
+                {"label": "Sí, cambiarlo", "value": SENTINEL_CONFIRMAR_CORRECCION},
+                {"label": "No, lo escribo yo", "value": f"{rv.PREFIJO_CORREGIR}{correccion['campo']}"},
+                {"label": ETIQUETA_SEGUIR_SIN_CAMBIOS, "value": SENTINEL_CORREGIR_CANCELAR},
+            ], None
+        if sesion.en_resumen and not correccion:
+            return [{"label": "Confirmar", "value": SENTINEL_CONFIRMAR_RESUMEN},
+                    {"label": "Corregir un dato", "value": SENTINEL_CORREGIR_DATO}], None
+        if not correccion and not 0 <= sesion.indice_contacto < len(campos):
+            return None, None
+        if correccion:
+            campo = correccion["campo"]
+            opciones = list(_opciones_para_campo(campo) or [])
+            reintentos = correccion.get("reintentos", 0)
+            extra = [{"label": ETIQUETA_SEGUIR_SIN_CAMBIOS, "value": SENTINEL_CORREGIR_CANCELAR}]
+            selector = None
+            if campo == CAMPO_UBICACION:
+                opciones = [{"label": ETIQUETA_SIN_MAPA, "value": SENTINEL_SIN_MAPA}]
+                selector = self._selector_mapa(sesion)
+        else:
+            campo = campos[sesion.indice_contacto][0]
+            opciones = self._opciones_contacto(campo)
+            reintentos = sesion.reintentos_campo_actual
+            extra = self._opcion_guardar_observacion(sesion)
+            selector = self._selector_contacto(campo, sesion)
+        if campo == CAMPO_MUNICIPIO:
+            sugerido = sesion.datos.get("municipio_sugerido")
+            if sugerido and mun.existe(sugerido.get("codigo")):
+                opciones = [{"label": "Sí, es correcto", "value": mun.valor_boton(sugerido["codigo"])},
+                            {"label": "Es otro municipio", "value": SENTINEL_OTRO_MUNICIPIO}] + opciones
+            opciones = mun.opciones(sesion.municipio_candidatos) + opciones
+            if reintentos >= MAX_REINTENTOS:
+                selector = mun.selector()
+        return extra + opciones, selector
+
+    def _opcion_guardar_observacion(self, sesion: SesionChat) -> list:
+        if sesion.observacion_pendiente is None:
+            return []
+        campo = self._campo_pendiente(sesion)
+        nombre = CAMPOS_GUARDAR_TAL_CUAL.get(campo, "observación")
+        return [{"label": f"Guardar como {nombre}", "value": SENTINEL_GUARDAR_OBSERVACION}]
+
+    def _respuesta_contacto(self, sesion: SesionChat, texto: str) -> dict:
+        opciones, selector = self._controles_paso_actual(sesion)
+        return {"respuesta": texto, "estado": "contacto", "ficha_proyecto": None,
+                "options": opciones, "selector": selector}
+
+    def _procesar_municipio(self, sesion: SesionChat, valor: str,
+                            intentos: int) -> tuple[Optional[dict], str, int]:
+        """Resuelve el municipio contra DIVIPOLA. Devuelve (datos, mensaje,
+        intentos): `datos` solo si quedó UN municipio; si no, `mensaje` es lo
+        que se le responde. Un nombre repetido (botones por departamento) no
+        cuenta como intento fallido: el cliente escribió un municipio real."""
+        resultado = mun.resolver(valor)
+        if resultado.estado == "exacto":
+            sesion.municipio_candidatos = []
+            codigo = resultado.codigos[0]
+            nota = ""
+            if resultado.centro_poblado:
+                nota = (f"{resultado.centro_poblado} pertenece al municipio de "
+                        f"{mun.etiqueta(codigo)}; así lo dejo anotado. ")
+            return mun.datos_para_ficha(codigo), nota, intentos
+        if resultado.estado == "ambiguo":
+            sesion.municipio_candidatos = resultado.codigos
+            return None, MENSAJE_MUNICIPIO_AMBIGUO, intentos
+
+        intentos += 1
+        if resultado.estado == "parecido":
+            sesion.municipio_candidatos = resultado.codigos
+            if len(resultado.codigos) == 1:
+                mensaje = f"No lo encontré tal cual. ¿Quisiste decir {mun.etiqueta(resultado.codigos[0])}?"
+            else:
+                mensaje = "No lo encontré tal cual. ¿Quisiste decir alguno de estos?"
+            mensaje += " " + (INDICACION_SELECTOR_TRAS_SUGERENCIA if intentos >= MAX_REINTENTOS
+                              else "Si no, escríbelo de nuevo.")
+        else:
+            sesion.municipio_candidatos = []
+            mensaje = MENSAJE_MUNICIPIO_SELECTOR if intentos >= MAX_REINTENTOS else MENSAJE_MUNICIPIO_INEXISTENTE
+        return None, mensaje, intentos
+
+    def _campos_capturados(self, sesion: SesionChat) -> list:
+        """Campos de Fase 3 ya respondidos con un dato (no saltados), en el
+        orden en que se preguntaron. El horario no se corrige por aquí."""
+        campos = self._campos_contacto_efectivos(sesion)
+        escrito = sesion.datos.get("fuente_ubicacion") == "escrito"
+        # Los datos de la idea confirmada no son pasos de Fase 3, pero se
+        # pueden corregir (van primero: se dieron antes que los demás).
+        de_idea = [c for c in self._datos_de_idea(sesion) if sesion.datos.get(c) is not None]
+        return de_idea + [
+            campo for campo, _ in campos[:sesion.indice_contacto]
+            if campo != CAMPO_HORARIO_VISITA and sesion.datos.get(campo) is not None
+            # En el camino escrito la ubicación ES municipio + dirección.
+            and not (campo == CAMPO_UBICACION and escrito)
+        ]
+
+    def _valor_legible(self, sesion: SesionChat, campo: str) -> str:
+        if campo == CAMPO_UBICACION:
+            if sesion.datos.get("fuente_ubicacion") != "mapa":
+                return "escrita"
+            return self._formatear_valor("direccion", sesion.datos.get("direccion") or "punto en el mapa")
+        if campo == "referencia" and not sesion.datos.get(campo):
+            return "ninguna"
+        if campo == CAMPO_MUNICIPIO:
+            return self._formatear_valor(campo, {"municipio_codigo": sesion.datos.get("municipio_codigo"),
+                                                 "ubicacion_municipio": sesion.datos.get(campo)})
+        return self._formatear_valor(campo, sesion.datos.get(campo))
+
+    def _formatear_valor(self, campo: str, valor) -> str:
+        if campo == CAMPO_MUNICIPIO and isinstance(valor, dict):
+            if mun.existe(valor.get("municipio_codigo")):
+                return mun.etiqueta(valor["municipio_codigo"])
+            return str(valor.get("ubicacion_municipio") or "")
+        if valor is None:
+            return "lo confirmamos contigo"
+        if campo == "area_m2":
+            return f"{float(valor):g} m²"
+        if campo == "plazo_dias":
+            return f"{valor} días"
+        if campo == "perfil":
+            etiquetas = {o["value"]: o["label"] for o in OPCIONES_CAMPO_CONTACTO["perfil"]}
+            return etiquetas.get(valor, str(valor))
+        if campo == "observaciones" and not valor:
+            return "ninguno"
+        texto = str(valor)
+        return texto if len(texto) <= 32 else texto[:31] + "…"
+
+    def _opciones_elegir_correccion(self, sesion: SesionChat) -> list:
+        opciones = [
+            {"label": f"{ETIQUETAS_CAMPO.get(campo, campo)}: {self._valor_legible(sesion, campo)}",
+             "value": f"{rv.PREFIJO_CORREGIR}{campo}"}
+            for campo in reversed(self._campos_capturados(sesion))
+        ]
+        return (opciones + self._opcion_guardar_observacion(sesion)
+                + [{"label": ETIQUETA_SEGUIR_SIN_CAMBIOS, "value": SENTINEL_CORREGIR_CANCELAR}])
+
+    def _campo_pendiente(self, sesion: SesionChat) -> Optional[str]:
+        campos = self._campos_contacto_efectivos(sesion)
+        if sesion.en_resumen or not 0 <= sesion.indice_contacto < len(campos):
+            return None
+        return campos[sesion.indice_contacto][0]
+
+    def _validar_valor_campo(self, campo: str, texto: str):
+        """Valor normalizado si `texto` es válido para `campo` (municipio:
+        solo si DIVIPOLA da UN municipio), o None. Determinístico."""
+        if campo == CAMPO_MUNICIPIO:
+            resultado = mun.resolver(texto)
+            return mun.datos_para_ficha(resultado.codigos[0]) if resultado.estado == "exacto" else None
+        resultado = rv.validar_y_normalizar(campo, texto)
+        return resultado.valor_normalizado if resultado.valido else None
+
+    def _iniciar_correccion(self, sesion: SesionChat, pedido: str, valor_nuevo: Optional[str] = None) -> dict:
+        """"me equivoqué" / "cambiar mi correo": no valida el paso actual ni
+        cuenta como reintento. Si nombra un dato ya dado, lo pregunta de una;
+        si no, muestra botones con los datos capturados (el último primero).
+        `indice_contacto` no cambia: al corregir se vuelve al paso pendiente
+        sin borrar nada más (a diferencia de "← Volver", que retrocede).
+        `valor_nuevo` (propuesto por el LLM) se valida con el validador del
+        campo y se le pide confirmación al cliente; nunca se guarda directo."""
+        capturados = self._campos_capturados(sesion)
+        # Con punto en el mapa, la dirección no es un paso propio: corregirla
+        # es corregir la ubicación.
+        if pedido == "direccion" and pedido not in capturados and CAMPO_UBICACION in capturados:
+            # Vuelve al mapa, pero si elige el camino escrito, escribe la dirección.
+            return self._pedir_campo_correccion(sesion, "direccion")
+        if pedido and pedido in capturados:
+            if valor_nuevo and pedido not in (CAMPO_UBICACION, "direccion"):
+                valor = self._validar_valor_campo(pedido, valor_nuevo)
+                if valor is not None:
+                    sesion.correccion = {"etapa": "confirmar", "campo": pedido, "valor": valor}
+                    return self._respuesta_contacto(
+                        sesion, f"¿Cambio {ETIQUETAS_CAMPO.get(pedido, pedido).lower()} a "
+                                f"{self._formatear_valor(pedido, valor)}?"
+                    )
+            return self._pedir_campo_correccion(sesion, pedido)
+        if not capturados or (pedido and pedido == self._campo_pendiente(sesion)):
+            return self._respuesta_contacto(sesion, "Claro, escríbelo de nuevo. " + self._pregunta_pendiente(sesion))
+        sesion.correccion = {"etapa": "elegir"}
+        return self._respuesta_contacto(
+            sesion, "Claro. ¿Qué dato quieres corregir? Elígelo abajo; los demás se conservan."
+        )
+
+    def _pedir_campo_correccion(self, sesion: SesionChat, campo: str, directo: bool = False,
+                                escrito: bool = False) -> dict:
+        """Corregir municipio o dirección vuelve al paso del mapa (con "No
+        puedo usar el mapa" para el camino escrito); `directo` pregunta el
+        campo escrito sin pasar por el mapa. `escrito`: el cliente eligió el
+        camino escrito; el punto del mapa se borra solo cuando la corrección
+        se aplica (si la cancela, se conserva)."""
+        if not directo and campo in (CAMPO_MUNICIPIO, "direccion", CAMPO_UBICACION):
+            objetivo = "direccion" if campo == "direccion" else CAMPO_MUNICIPIO
+            sesion.correccion = {"etapa": "campo", "campo": CAMPO_UBICACION, "objetivo": objetivo,
+                                 "reintentos": 0}
+            return self._respuesta_contacto(
+                sesion, "Claro, corrijamos la ubicación. " + dict(CAMPOS_CONTACTO)[CAMPO_UBICACION]
+            )
+        sesion.correccion = {"etapa": "campo", "campo": campo, "reintentos": 0}
+        if escrito:
+            sesion.correccion["escrito"] = True
+        if campo == CAMPO_MUNICIPIO:
+            sesion.municipio_candidatos = []
+        pregunta = dict(CAMPOS_CONTACTO)[campo]
+        return self._respuesta_contacto(sesion, "Claro, corrijamos ese dato. " + pregunta)
+
+    def _avanzar_correccion(self, sesion: SesionChat, valor: str) -> dict:
+        if valor == SENTINEL_CORREGIR_CANCELAR or _es_peticion_volver(valor):
+            respaldo = (sesion.correccion or {}).get("respaldo")
+            sesion.correccion = None
+            sesion.municipio_candidatos = []
+            if respaldo:
+                # Cancelar la dirección deshace también el municipio: el punto,
+                # la dirección, la distancia y los viáticos vuelven como estaban.
+                for clave in CLAVES_UBICACION:
+                    sesion.datos.pop(clave, None)
+                sesion.datos.update(copy.deepcopy(respaldo["datos"]))
+                sesion.indice_contacto = respaldo["indice_contacto"]
+                return self._respuesta_contacto(
+                    sesion, "Listo, dejé la ubicación como estaba. " + self._pregunta_pendiente(sesion)
+                )
+            return self._respuesta_contacto(sesion, "Listo, seguimos. " + self._pregunta_pendiente(sesion))
+
+        pedido = rv.detectar_correccion(valor)
+        capturados = self._campos_capturados(sesion)
+        if pedido and pedido in capturados:
+            return self._pedir_campo_correccion(sesion, pedido)
+
+        if sesion.correccion.get("etapa") == "elegir":
+            # También vale escribir el nombre del dato: "el municipio".
+            for palabra in re.sub(r"[^\w\s]", " ", rv.normalizar(valor)).split():
+                campo = rv.PALABRAS_CAMPO.get(palabra)
+                if campo in capturados:
+                    return self._pedir_campo_correccion(sesion, campo)
+            return self._respuesta_contacto(
+                sesion, f"Elige abajo cuál dato quieres corregir, o toca «{ETIQUETA_SEGUIR_SIN_CAMBIOS}»."
+            )
+
+        campo = sesion.correccion["campo"]
+        pregunta = dict(CAMPOS_CONTACTO)[campo]
+        if sesion.correccion.get("etapa") == "confirmar":
+            if valor == SENTINEL_CONFIRMAR_CORRECCION or rv.es_afirmacion(valor):
+                return self._aplicar_correccion(sesion, campo, sesion.correccion["valor"], "")
+            return self._pedir_campo_correccion(sesion, campo)
+        if pedido is not None:  # otra frase de corrección: se repite la pregunta
+            return self._respuesta_contacto(sesion, "Claro. " + self._pregunta_de(sesion, campo))
+        if campo == CAMPO_UBICACION:
+            return self._avanzar_ubicacion(sesion, valor, en_correccion=True)
+        if campo == CAMPO_MUNICIPIO and valor == SENTINEL_OTRO_MUNICIPIO:
+            sesion.datos.pop("municipio_sugerido", None)
+            return self._respuesta_contacto(sesion, "Entendido. " + pregunta)
+
+        nota = ""
+        if campo == CAMPO_MUNICIPIO:
+            nuevo, mensaje, intentos = self._procesar_municipio(
+                sesion, valor, sesion.correccion.get("reintentos", 0)
+            )
+            if nuevo is None:
+                sesion.correccion["reintentos"] = intentos
+                return self._respuesta_contacto(sesion, mensaje)
+            nota = mensaje
+        else:
+            resultado = rv.validar_y_normalizar(campo, valor)
+            if not resultado.valido:
+                return self._respuesta_contacto(sesion, resultado.mensaje_error)
+            nuevo = resultado.valor_normalizado
+        return self._aplicar_correccion(sesion, campo, nuevo, nota)
+
+    def _aplicar_correccion(self, sesion: SesionChat, campo: str, nuevo, nota: str) -> dict:
+        por_escrito = bool((sesion.correccion or {}).get("escrito")) and campo in (CAMPO_MUNICIPIO, "direccion")
+        venia_del_mapa = sesion.datos.get("fuente_ubicacion") == "mapa"
+        # Municipio escrito viniendo del mapa = dos pasos (municipio y luego
+        # dirección): se guarda un respaldo para que, si cancela la
+        # dirección, todo vuelva como estaba (todo o nada).
+        respaldo = None
+        if por_escrito and campo == CAMPO_MUNICIPIO and venia_del_mapa:
+            respaldo = {
+                "datos": {k: copy.deepcopy(sesion.datos[k]) for k in CLAVES_UBICACION if k in sesion.datos},
+                "indice_contacto": sesion.indice_contacto,
+            }
+        if por_escrito:
+            # Antes de guardar: borra el punto y la dirección geocodificada.
+            self._pasar_a_camino_escrito(sesion)
+        self._guardar_campo(sesion, campo, nuevo)
+        sesion.correccion = None
+        sesion.municipio_candidatos = []
+        if campo == CAMPO_MUNICIPIO:
+            sesion.datos.pop("municipio_sugerido", None)
+        avisos = self._recalcular_derivados(sesion, CAMPO_MUNICIPIO if por_escrito else campo)
+        confirmacion = (f"Listo, quedó corregido — {ETIQUETAS_CAMPO.get(campo, campo)}: "
+                        f"{self._valor_legible(sesion, campo)}. ")
+        if por_escrito and campo == CAMPO_MUNICIPIO and venia_del_mapa:
+            # La dirección era la del punto: sin punto, hay que escribirla.
+            respuesta = self._pedir_campo_correccion(sesion, "direccion", directo=True, escrito=True)
+            sesion.correccion["respaldo"] = respaldo
+            respuesta["respuesta"] = (nota + confirmacion + avisos + "Como ya no usamos el punto del "
+                                      "mapa, escríbeme la dirección. " + dict(CAMPOS_CONTACTO)["direccion"])
+            return respuesta
+        return self._respuesta_contacto(
+            sesion, nota + confirmacion + avisos + self._pregunta_pendiente(sesion)
+        )
+
+    # ------------------------------------------------------------------
+    # Fase 3: comprensión del turno (preguntas, confusión, resumen)
+    # ------------------------------------------------------------------
+    def _atender_comprension(self, sesion: SesionChat, campo_actual: str, valor: str, c) -> Optional[dict]:
+        """Desvía el turno según `comprension_turno`. None = seguir con la
+        validación normal del campo (respuesta o no entendido por reglas).
+        Nada de esto toca `reintentos_campo_actual`."""
+        no_entendido_llm = c.tipo == "no_entendido" and c.origen == "llm"
+        seguidos = sesion.no_entendidos_llm_seguidos
+        sesion.no_entendidos_llm_seguidos = 0
+        # Volver/cancelar por reglas: solo si el mensaje COMPLETO es el
+        # comando (ver `comprension_turno.comprender_por_reglas`), así
+        # "quiero volver a pintar la fachada" nunca borra datos.
+        if c.tipo == "navegacion" and c.origen != "llm":
+            if c.campo == "cancelar":
+                self._resetear_sesion(sesion)
+                return {"respuesta": "Sin problema, cancelé la solicitud. ¿En qué más te puedo ayudar?",
+                        "estado": "faq", "ficha_proyecto": None, "options": None}
+            return self._volver_contacto(sesion)
+        # 2ª vez seguida que el LLM no entiende: validación normal del campo.
+        if no_entendido_llm and seguidos >= 1:
+            return None
+        # En observaciones, cualquier detección (corrección, pregunta,
+        # molestia, menú) ofrece además guardar el texto tal cual.
+        if campo_actual in CAMPOS_GUARDAR_TAL_CUAL and (
+            c.tipo != "no_entendido" or no_entendido_llm or c.origen == "llm_fallo"
+        ):
+            sesion.observacion_pendiente = valor
+        if c.tipo == "correccion":
+            return self._iniciar_correccion(sesion, c.campo or "", c.valor_nuevo)
+        if c.tipo == "pregunta":
+            return self._responder_pregunta(sesion, valor)
+        if c.tipo == "confusion":
+            return self._menu_ayuda(sesion, MENSAJE_CONFUSION)
+        if no_entendido_llm:
+            sesion.no_entendidos_llm_seguidos = 1
+            return self._menu_ayuda(sesion, MENSAJE_NO_TE_ENTENDI)
+        # Navegación propuesta por el LLM (no se ejecuta a ciegas: "Volver"
+        # borra un dato) o LLM caído / salida inválida: menú de opciones.
+        if c.tipo == "navegacion" or c.origen == "llm_fallo":
+            return self._menu_ayuda(sesion, MENSAJE_NO_ENTENDIDO)
+        return None
+
+    def _respuesta_solo_colombia(self, sesion: SesionChat, texto: str) -> dict:
+        """Mensaje fijo + "Cancelar la solicitud"; el paso pendiente (mapa,
+        selector, botones) sigue disponible por si la obra sí es en Colombia."""
+        respuesta = self._respuesta_contacto(sesion, texto)
+        respuesta["options"] = (respuesta.get("options") or []) + [
+            {"label": "Cancelar la solicitud", "value": SENTINEL_CANCELAR_SOLICITUD},
+        ]
+        return respuesta
+
+    def _menu_ayuda(self, sesion: SesionChat, texto: str) -> dict:
+        respuesta = self._respuesta_contacto(sesion, texto + self._pregunta_pendiente(sesion))
+        respuesta["options"] = self._opcion_guardar_observacion(sesion) + [
+            {"label": "Corregir un dato", "value": SENTINEL_MENU_CORREGIR},
+            {"label": "Hacer una pregunta", "value": SENTINEL_MENU_PREGUNTA},
+            _opcion_volver(),
+        ]
+        return respuesta
+
+    def _responder_pregunta(self, sesion: SesionChat, pregunta: str) -> dict:
+        """FAQ de reglas si la hay; si no, el asesor RAG (con su verificador
+        de precios) vía `router.py` (estado "pregunta_rag"). En ambos casos
+        se repite la pregunta pendiente; los servicios elegidos no cambian."""
+        retomando = "Retomando: " + self._pregunta_pendiente(sesion)
+        if ub.menciona_fuera_de_colombia(pregunta):  # nunca al LLM
+            return self._respuesta_contacto(sesion, ub.MENSAJE_SOLO_COLOMBIA_INFO + "\n\n" + retomando)
+        intencion = clasificar_intencion(pregunta)
+        if intencion.nombre == "faq" and intencion.respuesta_faq:
+            return self._respuesta_contacto(sesion, intencion.respuesta_faq + "\n\n" + retomando)
+        respuesta = self._respuesta_contacto(sesion, retomando)
+        respuesta["estado"] = "pregunta_rag"
+        respuesta["pregunta_rag"] = pregunta
+        return respuesta
+
+    def _guardar_observacion_pendiente(self, sesion: SesionChat) -> dict:
+        texto = sesion.observacion_pendiente
+        campo = self._campo_pendiente(sesion)
+        if texto is None or campo not in CAMPOS_GUARDAR_TAL_CUAL:
+            sesion.observacion_pendiente = None
+            return self._respuesta_contacto(sesion, self._pregunta_pendiente(sesion))
+        sesion.correccion = None
+        sesion.esperando_pregunta = False
+        sesion.datos[campo] = texto[:255] if campo == "referencia" else texto  # tal cual lo escribió
+        sesion.reintentos_campo_actual = 0
+        sesion.indice_contacto += 1
+        return self._continuar_tras_campo(sesion, campo, f"Listo, lo guardé como {CAMPOS_GUARDAR_TAL_CUAL[campo]}. ")
+
+    def _texto_resumen(self, sesion: SesionChat) -> str:
+        lineas = ["Antes de enviar tu solicitud, revisa tus datos:", ""]
+        datos = sesion.datos
+        en_mapa = datos.get("fuente_ubicacion") == "mapa"
+        for campo, _ in CAMPOS_CONTACTO:
+            if campo == CAMPO_HORARIO_VISITA or campo not in datos:
+                continue
+            if campo == CAMPO_UBICACION:
+                if not en_mapa:
+                    continue
+                direccion = datos.get("direccion")
+                valor = "punto marcado en el mapa" + (f" ({direccion})" if direccion else "")
+            elif campo == "direccion" and en_mapa:
+                continue  # ya va en la línea de la ubicación
+            elif campo in ("direccion", "referencia", "observaciones") and datos.get(campo):
+                valor = str(datos[campo])  # completo, sin recortar
+            else:
+                valor = self._valor_legible(sesion, campo)
+            lineas.append(f"• {ETIQUETAS_CAMPO.get(campo, campo)}: {valor}")
+        lineas += ["", "¿Está todo bien?"]
+        return "\n".join(lineas)
+
+    def _avanzar_resumen(self, sesion: SesionChat, valor: str) -> dict:
+        frase = re.sub(r"[^\w\s]", "", rv.normalizar(valor)).strip()
+        if valor == SENTINEL_CONFIRMAR_RESUMEN or frase in FRASES_CONFIRMAR_RESUMEN:
+            sesion.en_resumen = False
+            sesion.resumen_confirmado = True
+            return self._siguiente_tras_resumen(sesion, "")
+        if valor == SENTINEL_CORREGIR_DATO:
+            return self._iniciar_correccion(sesion, "")
+        c = comprender_por_reglas(valor)
+        if c is not None and c.tipo == "correccion":
+            return self._iniciar_correccion(sesion, c.campo or "")
+        if c is not None and c.tipo == "pregunta":
+            return self._responder_pregunta(sesion, valor)
+        if c is not None and c.tipo == "navegacion" and c.campo == "volver":
+            return self._volver_contacto(sesion)
+        return self._respuesta_contacto(
+            sesion, "Para enviar tu solicitud, toca «Confirmar» o «Corregir un dato».\n\n"
+                    + self._texto_resumen(sesion)
+        )
+
+    def _recalcular_derivados(self, sesion: SesionChat, campo: str) -> str:
+        """Tras corregir un dato, recalcula lo que dependía de él (solo si
+        ese indicador ya se había calculado) y devuelve el aviso que toque."""
+        datos = sesion.datos
+        if campo in (CAMPO_MUNICIPIO, "ubicacion_zona") and "aplica_viaticos" in datos:
+            antes = datos["aplica_viaticos"]
+            ahora = _requiere_aviso_viaticos(datos.get("municipio_codigo"), datos.get("ubicacion_zona"))
+            datos["aplica_viaticos"] = ahora
+            if ahora and not antes:
+                return AVISO_POLITICA_VIATICOS + "\n\n"
+            if antes and not ahora:
+                return AVISO_SIN_VIATICOS + "\n\n"
+        if campo == "observaciones" and "urgencia_detectada" in datos:
+            datos["urgencia_detectada"] = rv.detectar_urgencia(datos.get("observaciones") or "")
+            if datos["urgencia_detectada"] == rv.URGENCIA_CRITICA:
+                return "Entiendo que esto es urgente — lo marcaremos como prioritario.\n\n"
+        return ""
 
     def _avanzar_horario_visita(self, sesion: SesionChat, mensaje_usuario: str) -> dict:
         """Paso "horario_visita": solo acepta una franja del menú que siga
@@ -1568,20 +2801,26 @@ class ConversationManager:
                 "options": self._opciones_contacto(CAMPO_HORARIO_VISITA), "selector": selector}
 
     def _finalizar_solicitud(self, sesion: SesionChat, prefijo: str) -> dict:
+        calificacion = self.actualizar_calificacion(sesion)  # final, antes de crear la solicitud
         ficha = self._generar_ficha_proyecto(sesion)
         sesion.finalizada = True
+        # Cierre preferente (Prioritario): sin puntaje, sin descuentos ni fechas.
+        preferente = (
+            " Como nos diste todo lo necesario, la revisaremos de forma preferente."
+            if calificacion and calificacion["nivel"] == "Prioritario" else ""
+        )
         etiqueta = sesion.datos.get("horario_visita_etiqueta") if sesion.datos.get(CAMPO_HORARIO_VISITA) else None
         if etiqueta:
             cierre = (
                 f"¡Listo! Registré tu solicitud y separé tu visita técnica para el "
                 f"{etiqueta[:1].lower()}{etiqueta[1:]}. Nuestro equipo te contactará "
-                "para confirmarla. ¡Gracias por confiar en p8!"
+                f"para confirmarla.{preferente} ¡Gracias por confiar en p8!"
             )
         else:
             cierre = (
                 "¡Listo! Registré tu solicitud correctamente. Nuestro equipo la "
                 "revisará y te contactaremos para agendar la visita técnica y "
-                "confirmar los detalles. ¡Gracias por confiar en p8!"
+                f"confirmar los detalles.{preferente} ¡Gracias por confiar en p8!"
             )
         return {"respuesta": prefijo + cierre, "estado": "finalizado", "ficha_proyecto": ficha, "options": None}
 
@@ -1683,8 +2922,17 @@ class ConversationManager:
             "area_m2": datos.get("area_m2"),
             "plazo_dias": datos.get("plazo_dias"),
             "ubicacion_municipio": datos.get("ubicacion_municipio") or "",
+            # Código DANE (DIVIPOLA) y departamento del municipio validado.
+            "municipio_codigo": datos.get("municipio_codigo") or "",
+            "departamento": datos.get("departamento") or "",
             "ubicacion_zona": datos.get("ubicacion_zona"),
             "direccion": datos.get("direccion") or "",
+            # Punto en el mapa (P3): None en el camino escrito.
+            "latitud": datos.get("latitud"),
+            "longitud": datos.get("longitud"),
+            "distancia_km": datos.get("distancia_km"),
+            "referencia": datos.get("referencia") or "",
+            "fuente_ubicacion": datos.get("fuente_ubicacion") or "",
             "aplica_viaticos": bool(datos.get("aplica_viaticos")),
             "tipo_proyecto": self._tipo_proyecto_de(primero),
             "descripcion": "; ".join(r.get("nombre") or "" for r in servicios),
@@ -1699,6 +2947,11 @@ class ConversationManager:
             "cotizacion_tras_visita": algun_sin_precio,
             "urgencia_detectada": datos.get("urgencia_detectada") or rv.URGENCIA_NORMAL,
             "servicios_detalle": servicios_detalle,
+            # Calificación interna (nunca se le muestra al cliente).
+            "perfil": datos.get("perfil") or "",
+            "puntaje": (sesion.calificacion or {}).get("puntaje"),
+            "nivel": (sesion.calificacion or {}).get("nivel") or "",
+            "desglose": (sesion.calificacion or {}).get("desglose") or {},
         }
 
 

@@ -3,6 +3,16 @@
 
 {% block title %}Solicitud #{{ solicitud.pk }} — Panel p8{% endblock %}
 
+{% block extra_head %}
+{% if solicitud.tiene_punto %}
+<!-- Mini mapa del punto que marcó el cliente (mosaicos OSM con Referer). -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+{% endif %}
+{% endblock %}
+
 {% block panel_content %}
 <a href="{% url 'admin_panel:solicitudes' %}" class="inline-flex items-center gap-1.5 text-gray-600 text-sm hover:text-primary transition mb-4">
   <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i> Volver a Solicitudes
@@ -109,12 +119,43 @@
         <div><dt class="text-gray-600">Estimado total con materiales</dt><dd class="text-dark font-600">{{ solicitud.precio_total_con_materiales|rango_cop }}</dd></div>
         <div><dt class="text-gray-600">Tipo de proyecto</dt><dd class="text-dark">{{ solicitud.get_tipo_proyecto_display }}</dd></div>
         <div><dt class="text-gray-600">Área total aproximada</dt><dd class="text-dark">{% if solicitud.area_m2 %}{{ solicitud.area_m2|floatformat:"-2" }} m²{% else %}—{% endif %}</dd></div>
-        <div><dt class="text-gray-600">Ubicación</dt><dd class="text-dark">{{ solicitud.ubicacion_municipio|default:"—" }}{% if solicitud.ubicacion_zona %} ({{ solicitud.get_ubicacion_zona_display|lower }}){% endif %}</dd></div>
+        <div><dt class="text-gray-600">Ubicación</dt><dd class="text-dark">{{ solicitud.ubicacion_municipio|default:"—" }}{% if solicitud.departamento %}, {{ solicitud.departamento }}{% endif %}{% if solicitud.ubicacion_zona %} ({{ solicitud.get_ubicacion_zona_display|lower }}){% endif %}</dd></div>
         <div><dt class="text-gray-600">Plazo deseado</dt><dd class="text-dark">{% if solicitud.plazo_dias %}{{ solicitud.plazo_dias }} días{% else %}—{% endif %}</dd></div>
         {% if solicitud.presupuesto_cliente %}<div><dt class="text-gray-600">Presupuesto del cliente</dt><dd class="text-dark">{{ solicitud.presupuesto_cliente|cop }}</dd></div>{% endif %}
         {% if solicitud.cotizacion_tras_visita %}<div><dt class="text-gray-600">Precio</dt><dd class="text-amber-800">Al menos un servicio se cotiza tras la visita técnica</dd></div>{% endif %}
         {% if solicitud.observaciones %}<div class="sm:col-span-2"><dt class="text-gray-600">Observaciones del cliente</dt><dd class="text-dark whitespace-pre-wrap">{{ solicitud.observaciones }}</dd></div>{% endif %}
       </dl>
+    </section>
+
+    <!-- COMPONENTE: prioridad de atención (calificación interna, el cliente no la ve) -->
+    <section class="bg-white rounded-xl border border-gray-100 p-5 lg:p-6" aria-labelledby="prioridad-titulo">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <h2 id="prioridad-titulo" class="font-heading font-700 text-dark">Prioridad de atención</h2>
+        <span class="inline-block text-xs font-700 px-2 py-0.5 rounded-full {{ solicitud.nivel|clase_nivel }}">{{ solicitud.nivel_o_sin_calificar }}</span>
+        {% if solicitud.puntaje is not None %}<span class="text-sm text-gray-700">{{ solicitud.puntaje }}/100</span>{% endif %}
+      </div>
+      {% if solicitud.perfil %}<p class="text-sm text-gray-700 mb-3">Perfil: {{ solicitud.get_perfil_display }}</p>{% endif %}
+      {% if solicitud.desglose %}
+      <table class="w-full text-sm">
+        <caption class="sr-only">Cómo se calculó el puntaje</caption>
+        <thead><tr class="text-left text-gray-600"><th scope="col" class="py-1 pr-3 font-600">Criterio</th><th scope="col" class="py-1 pr-3 font-600">Puntos</th><th scope="col" class="py-1 font-600">Por qué</th></tr></thead>
+        <tbody>
+          {% for linea in solicitud.desglose_legible %}
+          <tr class="border-t border-gray-100 align-top">
+            <th scope="row" class="py-1.5 pr-3 font-600 text-dark">{{ linea.categoria }}</th>
+            <td class="py-1.5 pr-3 text-gray-700 whitespace-nowrap">{{ linea.puntos }} de {{ linea.maximo }}</td>
+            <td class="py-1.5 text-gray-700">{{ linea.motivos|join:"; " }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="text-xs text-gray-600 mt-3">Calculado con reglas fijas (sin inteligencia artificial). No usa municipio, zona, distancia ni presupuesto. Puedes usar este desglose para explicarle al cliente cómo se calculó su prioridad; el cliente no ve el puntaje.</p>
+      {% if solicitud.nivel == 'Prioritario' %}
+      <p class="text-sm text-dark bg-blue-50 border border-blue-100 rounded-lg p-3 mt-3">Atención preferente: contáctalo primero. No prometas descuentos ni fechas que no estén confirmados.</p>
+      {% endif %}
+      {% else %}
+      <p class="text-sm text-gray-600">Solicitud anterior a la calificación: sin desglose.</p>
+      {% endif %}
     </section>
 
     <section aria-labelledby="conversacion-titulo" class="panel-card p-5 sm:p-6">
@@ -150,7 +191,9 @@
         <div>
           <dt class="text-gray-600">Dirección</dt>
           <dd class="text-dark break-words">
-            {% if solicitud.direccion %}
+            {% if solicitud.tiene_punto %}
+            {% if solicitud.direccion %}{{ solicitud.direccion }}<span class="block text-xs text-gray-600">Dirección aproximada del punto (datos © OpenStreetMap)</span>{% else %}Punto marcado en el mapa{% endif %}
+            {% elif solicitud.direccion %}
             {{ solicitud.direccion }}{% if solicitud.ubicacion_municipio %}, {{ solicitud.ubicacion_municipio }}{% endif %}
             <a href="https://www.google.com/maps/search/?api=1&amp;query={{ solicitud.direccion|urlencode }}{% if solicitud.ubicacion_municipio %}%2C%20{{ solicitud.ubicacion_municipio|urlencode }}{% endif %}%2C%20Colombia"
                target="_blank" rel="noopener noreferrer"
@@ -160,7 +203,45 @@
             {% else %}—{% endif %}
           </dd>
         </div>
+        {% if solicitud.referencia %}
+        <div><dt class="text-gray-600">Referencia para llegar</dt><dd class="text-dark break-words">{{ solicitud.referencia }}</dd></div>
+        {% endif %}
+        {% if solicitud.departamento %}
+        <div><dt class="text-gray-600">Departamento</dt><dd class="text-dark">{{ solicitud.departamento }}</dd></div>
+        {% endif %}
+        {% if solicitud.distancia_km is not None %}
+        <div><dt class="text-gray-600">Distancia desde la sede</dt><dd class="text-dark">{{ solicitud.distancia_km|floatformat:1 }} km en línea recta</dd></div>
+        {% endif %}
       </dl>
+      {% if solicitud.tiene_punto %}
+      <div id="mapa-solicitud" class="mt-3 h-48 w-full rounded-lg border border-gray-200 z-0"
+           role="img" aria-label="Mapa con el punto de la obra"
+           data-lat="{{ solicitud.latitud|stringformat:'f' }}" data-lng="{{ solicitud.longitud|stringformat:'f' }}"></div>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <a href="{{ solicitud.url_maps_busqueda }}" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg border border-primary text-sm text-primary font-600 hover:bg-primary hover:text-white transition">
+          <i data-lucide="map-pin" class="w-4 h-4" aria-hidden="true"></i> Ver en Google Maps
+        </a>
+        <a href="{{ solicitud.url_maps_ruta }}" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg border border-primary text-sm text-primary font-600 hover:bg-primary hover:text-white transition">
+          <i data-lucide="navigation" class="w-4 h-4" aria-hidden="true"></i> Cómo llegar
+        </a>
+      </div>
+      <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          const el = document.getElementById('mapa-solicitud');
+          if (!el || !window.L) return;
+          const punto = [parseFloat(el.dataset.lat), parseFloat(el.dataset.lng)];
+          const mapa = L.map(el, { scrollWheelZoom: false }).setView(punto, 16);
+          L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            referrerPolicy: 'strict-origin-when-cross-origin',
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+          }).addTo(mapa);
+          L.marker(punto).addTo(mapa);
+        });
+      </script>
+      {% endif %}
     </section>
 
     {% if flujo.visita_cerrada %}

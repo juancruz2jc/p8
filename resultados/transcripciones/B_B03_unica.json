@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B03",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "26f0073e-1511-4a5f-8bd4-480131781b9e",
+  "inicio": "2026-11-13T00:01:13-05:00",
+  "fin": "2026-11-13T00:01:41-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-13T00:01:13-05:00",
+      "t_respuesta": "2026-11-13T00:01:41-05:00",
+      "duracion_s": 28.13,
+      "http": 200,
+      "message": "¿Cuál es el precio de Cambio de carteras de enchape?",
+      "display": "¿Cuál es el precio de Cambio de carteras de enchape?",
+      "nota": "",
+      "reply": "El precio por metro cuadrado para el cambio de carteras de <a href=\"/aprende/que-es-enchapar/\" class=\"chat-glosario-term\" title=\"Enchapar es instalar cerámica, porcelanato u otro material similar sobre un piso o una pared — es el proceso que le da a un espacio su acabado final visible en pisos, baños y cocinas.\">enchape</a> es de $22.000.\n\nSi te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El precio por metro cuadrado para el cambio de carteras de enchape es de $22.000.",
+          "final": "El precio por metro cuadrado para el cambio de carteras de enchape es de $22.000."
+        }
+      ],
+      "logs_pipeline": []
+    }
+  ]
+}

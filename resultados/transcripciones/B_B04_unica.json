@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B04",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "3c046a3b-1d86-4a4f-ae77-9b52fa6fbe50",
+  "inicio": "2026-11-13T00:01:41-05:00",
+  "fin": "2026-11-13T00:02:08-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-13T00:01:41-05:00",
+      "t_respuesta": "2026-11-13T00:02:08-05:00",
+      "duracion_s": 27.12,
+      "http": 200,
+      "message": "¿Cuál es el precio de Lineales: estuco?",
+      "display": "¿Cuál es el precio de Lineales: estuco?",
+      "nota": "",
+      "reply": "El precio por metro lineal de Lineales: <a href=\"/aprende/que-es-el-estuco-y-sus-acabados/\" class=\"chat-glosario-term\" title=\"El estuco es la capa final que se aplica sobre el repello de una pared, antes de pintar — es lo que deja la superficie lisa y lista para recibir color.\">estuco</a> es de $6.000.\n\nSi te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El precio por metro lineal de Lineales: estuco es de $6.000.",
+          "final": "El precio por metro lineal de Lineales: estuco es de $6.000."
+        }
+      ],
+      "logs_pipeline": []
+    }
+  ]
+}

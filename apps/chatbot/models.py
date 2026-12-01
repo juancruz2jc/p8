@@ -12,6 +12,10 @@ class ChatSession(models.Model):
     user_agent = models.TextField(blank=True)
     mode = models.CharField(max_length=10, choices=MODE_CHOICES, default='intake')
     intake_state = models.JSONField(default=dict, blank=True)
+    # Calificación progresiva de la sesión (ver engine/rules/calificacion.py),
+    # también si nunca llega a solicitud. El panel solo cuenta sesiones por nivel.
+    puntaje = models.PositiveSmallIntegerField(null=True, blank=True)
+    nivel = models.CharField(max_length=15, blank=True, default='', db_index=True)
 
     class Meta:
         ordering = ['-created_at']

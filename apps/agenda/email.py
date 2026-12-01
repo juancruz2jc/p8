@@ -7,6 +7,17 @@ from django.utils import timezone
 # WhatsApp queda fuera de alcance de este paso (decisión explícita).
 
 
+def _lineas_mapa(appointment) -> str:
+    """Enlaces a Google Maps del punto que marcó el cliente (si lo marcó)."""
+    inquiry = appointment.proyecto_inquiry
+    if inquiry is None or not inquiry.tiene_punto:
+        return ""
+    distancia = (f"Distancia desde la sede: {inquiry.distancia_km} km en línea recta\n"
+                 if inquiry.distancia_km is not None else "")
+    return (f"Ver en el mapa: {inquiry.url_maps_busqueda}\n"
+            f"Cómo llegar: {inquiry.url_maps_ruta}\n" + distancia)
+
+
 def _resumen_solicitud(appointment) -> str:
     inquiry = appointment.proyecto_inquiry
     if not inquiry:
@@ -34,7 +45,8 @@ def enviar_notificacion_cita_nueva(appointment, link_panel: str) -> None:
         f"Cliente: {appointment.cliente_nombre or '(sin nombre)'}\n"
         f"Teléfono: {appointment.cliente_telefono or '(sin teléfono)'}\n"
         f"Dirección: {appointment.ubicacion or '(sin especificar)'}\n"
-        f"Servicio: {_resumen_solicitud(appointment)}\n"
+        + _lineas_mapa(appointment)
+        + f"Servicio: {_resumen_solicitud(appointment)}\n"
         + horario
         + f"{link_panel}\n"
     )

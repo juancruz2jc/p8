@@ -2,6 +2,7 @@ from urllib.parse import quote
 
 from django.contrib import messages
 from django.db.models import Case, Count, IntegerField, Q, Value, When
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views import View
@@ -70,13 +71,20 @@ class SolicitudListView(PanelViewMixin, ListView):
                 Q(cliente_nombre__icontains=q) | Q(cliente_telefono__icontains=q)
                 | Q(cliente_email__icontains=q) | Q(ubicacion_municipio__icontains=q)
                 | Q(direccion__icontains=q) | Q(descripcion__icontains=q)
+                | Q(referencia__icontains=q) | Q(departamento__icontains=q)
             )
+        # Lo urgente sigue primero; entre las pendientes, mayor puntaje primero
+        # (las antiguas, "Sin calificar", al final de las pendientes).
         return qs.annotate(
             prioridad=Case(
                 When(urgencia_detectada=ProjectInquiry.Urgencia.CRITICA, then=Value(0)),
                 default=Value(1), output_field=IntegerField(),
-            )
-        ).order_by('prioridad', '-fecha_creacion')
+            ),
+            puntaje_orden=Case(
+                When(estado=ProjectInquiry.EstadoSolicitud.PENDIENTE, then=Coalesce('puntaje', Value(0))),
+                default=Value(-1), output_field=IntegerField(),
+            ),
+        ).order_by('prioridad', '-puntaje_orden', '-fecha_creacion')
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

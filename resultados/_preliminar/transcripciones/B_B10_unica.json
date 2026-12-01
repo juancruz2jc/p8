@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B10",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "fd45f25f-c726-47e1-ae94-cca40f4cf6b7",
+  "inicio": "2026-11-12T22:35:42-05:00",
+  "fin": "2026-11-12T22:36:24-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-12T22:35:42-05:00",
+      "t_respuesta": "2026-11-12T22:36:24-05:00",
+      "duracion_s": 41.62,
+      "http": 200,
+      "message": "¿Cuál es el precio de Instalación de aparatos de baño (un baño)?",
+      "display": "¿Cuál es el precio de Instalación de aparatos de baño (un baño)?",
+      "nota": "",
+      "reply": "El precio de la instalación de aparatos de baño varía según si incluye solo la mano de obra o los materiales y la mano de obra. Estima entre $1.800.000 y $3.800.000 para la mano de obra, y entre $4.500.000 y $9.000.000 si incluye materiales.\n\nSi te animas con tu baño o tu cocina, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El precio de la instalación de aparatos de baño varía según si incluye solo la mano de obra o los materiales y la mano de obra. Estima entre $1.800.000 y $3.800.000 para la mano de obra, y entre $4.500.000 y $9.000.000 si incluye materiales.",
+          "final": "El precio de la instalación de aparatos de baño varía según si incluye solo la mano de obra o los materiales y la mano de obra. Estima entre $1.800.000 y $3.800.000 para la mano de obra, y entre $4.500.000 y $9.000.000 si incluye materiales."
+        }
+      ],
+      "logs_pipeline": []
+    }
+  ]
+}

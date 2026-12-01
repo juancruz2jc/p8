@@ -3,6 +3,14 @@
 
 {% block title %}Solicitudes — Panel p8{% endblock %}
 
+{% block extra_head %}
+<!-- Mapa emergente de la ubicación (un solo mapa compartido para toda la tabla). -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+{% endblock %}
+
 {% block panel_content %}
 <div class="mb-6">
   <span class="section-tag">Gestión</span>
@@ -54,6 +62,7 @@
       <tr class="text-left text-gray-600 border-b border-gray-100">
         <th scope="col" class="px-3 xl:px-4 py-3 font-600">Recibida</th>
         <th scope="col" class="px-3 xl:px-4 py-3 font-600">Cliente</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Prioridad</th>
         <th scope="col" class="px-3 xl:px-4 py-3 font-600">Servicio</th>
         <th scope="col" class="px-3 xl:px-4 py-3 font-600">Ubicación</th>
         <th scope="col" class="px-3 xl:px-4 py-3 font-600">Estimado (solo mano de obra)</th>
@@ -75,12 +84,23 @@
           {% endif %}
           <span class="block text-xs text-gray-600">{{ s.cliente_telefono|default:"sin teléfono" }}</span>
         </td>
+        <td class="px-3 xl:px-4 py-3 whitespace-nowrap">
+          <span class="inline-block text-xs font-700 px-2 py-0.5 rounded-full {{ s.nivel|clase_nivel }}">{{ s.nivel_o_sin_calificar }}</span>
+          {% if s.puntaje is not None %}<span class="block text-xs text-gray-600 mt-0.5">{{ s.puntaje }}/100</span>{% endif %}
+        </td>
         <td class="px-3 xl:px-4 py-3 text-dark">
           {{ s.descripcion|default:s.get_tipo_proyecto_display|truncatechars:60 }}
           {% if s.servicios_detalle|length > 1 %}<span class="block text-xs text-gray-600">{{ s.servicios_detalle|length }} servicios</span>{% endif %}
         </td>
         <td class="px-3 xl:px-4 py-3 text-gray-600">
+          {% if s.tiene_punto %}
+          <button type="button" class="mapa-emergente-trigger text-left underline decoration-dotted underline-offset-2 hover:text-primary focus-visible:text-primary"
+                  data-lat="{{ s.latitud|stringformat:'f' }}" data-lng="{{ s.longitud|stringformat:'f' }}"
+                  aria-describedby="mapa-emergente" aria-label="Ubicación de {{ s.cliente_nombre|default:'la solicitud' }}: {{ s.ubicacion_municipio|default:'punto en el mapa' }}. Muestra un mapa">
+          {% endif %}
           {{ s.ubicacion_municipio|default:"—" }}{% if s.ubicacion_zona %} <span class="text-xs">({{ s.get_ubicacion_zona_display|lower }})</span>{% endif %}
+          {% if s.departamento %}<span class="block text-xs">{{ s.departamento }}{% if s.distancia_km is not None %} · {{ s.distancia_km|floatformat:0 }} km{% endif %}</span>{% endif %}
+          {% if s.tiene_punto %}</button>{% endif %}
         </td>
         <td class="px-3 xl:px-4 py-3 text-gray-700 xl:whitespace-nowrap">
           {% if s.cotizacion_tras_visita and not s.precio_total_solo_mano_obra %}<span class="text-xs text-gray-600">Tras visita</span>{% else %}{{ s.precio_total_solo_mano_obra|rango_cop }}{% endif %}
@@ -119,4 +139,58 @@
   {% endwith %}
 </nav>
 {% endif %}
+
+<!-- COMPONENTE: mapa emergente de la ubicación. Aparece al pasar el cursor o
+     enfocar la ubicación (y con un toque en pantallas táctiles). -->
+<div id="mapa-emergente" role="tooltip" hidden
+     class="fixed z-50 w-56 h-40 rounded-lg border border-gray-200 bg-white shadow-lg overflow-hidden"></div>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const caja = document.getElementById('mapa-emergente');
+    const triggers = document.querySelectorAll('.mapa-emergente-trigger');
+    if (!caja || !triggers.length || !window.L) return;
+    let mapa = null;
+    let marcador = null;
+    let activo = null;
+    let ocultarTimer = null;
+
+    function mostrar(trigger) {
+      clearTimeout(ocultarTimer);
+      const punto = [parseFloat(trigger.dataset.lat), parseFloat(trigger.dataset.lng)];
+      const r = trigger.getBoundingClientRect();
+      const arriba = r.bottom + 170 > window.innerHeight;
+      caja.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 232))}px`;
+      caja.style.top = `${arriba ? r.top - 168 : r.bottom + 8}px`;
+      caja.hidden = false;
+      if (!mapa) {
+        mapa = L.map(caja, { zoomControl: false, attributionControl: true, dragging: false,
+                             scrollWheelZoom: false, doubleClickZoom: false, keyboard: false });
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          referrerPolicy: 'strict-origin-when-cross-origin',
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+        }).addTo(mapa);
+        marcador = L.marker(punto).addTo(mapa);
+      }
+      mapa.invalidateSize();
+      mapa.setView(punto, 15);
+      marcador.setLatLng(punto);
+      activo = trigger;
+    }
+    function ocultar() {
+      ocultarTimer = setTimeout(() => { caja.hidden = true; activo = null; }, 120);
+    }
+    triggers.forEach((t) => {
+      t.addEventListener('mouseenter', () => mostrar(t));
+      t.addEventListener('mouseleave', ocultar);
+      t.addEventListener('focus', () => mostrar(t));
+      t.addEventListener('blur', ocultar);
+      t.addEventListener('click', () => (activo === t && !caja.hidden ? ocultar() : mostrar(t)));
+    });
+    caja.addEventListener('mouseenter', () => clearTimeout(ocultarTimer));
+    caja.addEventListener('mouseleave', ocultar);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') caja.hidden = true; });
+    window.addEventListener('scroll', () => { caja.hidden = true; }, { passive: true });
+  });
+</script>
 {% endblock %}

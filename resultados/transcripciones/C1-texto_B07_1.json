@@ -1,0 +1,41 @@
+{
+  "meta": {
+    "componente": "C1-texto",
+    "caso": "B07",
+    "corrida": "1",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "36248f6f-d88a-4ada-8257-ae3f9f974e11",
+  "inicio": "2026-11-12T23:56:56-05:00",
+  "fin": "2026-11-12T23:58:24-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-12T23:56:56-05:00",
+      "t_respuesta": "2026-11-12T23:58:24-05:00",
+      "duracion_s": 87.87,
+      "http": 200,
+      "message": "¿Cuál es el precio de Empaste y pintura de muros?",
+      "display": "¿Cuál es el precio de Empaste y pintura de muros?",
+      "nota": "",
+      "reply": "No tengo un precio específico confirmado para esto. Te recomendamos programar una visita de inspección gratuita para darte una cotización exacta.\n\nSi te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "No tengo un precio específico confirmado para esto. Te recomendamos programar una visita de inspección gratuita para darte una cotización exacta.",
+          "final": "No tengo un precio específico confirmado para esto. Te recomendamos programar una visita de inspección gratuita para darte una cotización exacta."
+        }
+      ],
+      "logs_pipeline": [
+        "WARNING src.rag_pipeline: Precio no verificado descartado (v2_catalogo) — pregunta='¿Cuál es el precio de Empaste y pintura de muros?' cifra='50000'"
+      ]
+    }
+  ]
+}

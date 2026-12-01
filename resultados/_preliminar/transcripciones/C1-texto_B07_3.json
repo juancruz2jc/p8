@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "componente": "C1-texto",
+    "caso": "B07",
+    "corrida": "3",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "c1f13b86-e8c1-48c7-bfe2-7f857f3f1e4e",
+  "inicio": "2026-11-12T22:31:30-05:00",
+  "fin": "2026-11-12T22:31:59-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-12T22:31:30-05:00",
+      "t_respuesta": "2026-11-12T22:31:59-05:00",
+      "duracion_s": 28.22,
+      "http": 200,
+      "message": "¿Cuál es el precio de Empaste y pintura de muros?",
+      "display": "¿Cuál es el precio de Empaste y pintura de muros?",
+      "nota": "",
+      "reply": "El precio de la pintura de muros incluye la mano de obra y materiales, y varía según la cantidad de manos de pintura aplicadas:\n\n- 1.ª mano: $14.000 – $22.000\n- 2.ª mano: $14.000 – $22.000\n- 3.ª mano o más: $14.000 – $22.000 por cada mano adicional\n\nEl empaste se incluye en la mano de obra y es parte del proceso para preparar la superficie antes de pintar.\n\nSi te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El precio de la pintura de muros incluye la mano de obra y materiales, y varía según la cantidad de manos de pintura aplicadas:\n\n- 1.ª mano: $14.000 – $22.000\n- 2.ª mano: $14.000 – $22.000\n- 3.ª mano o más: $14.000 – $22.000 por cada mano adicional\n\nEl empaste se incluye en la mano de obra y es parte del proceso para preparar la superficie antes de pintar.",
+          "final": "El precio de la pintura de muros incluye la mano de obra y materiales, y varía según la cantidad de manos de pintura aplicadas:\n\n- 1.ª mano: $14.000 – $22.000\n- 2.ª mano: $14.000 – $22.000\n- 3.ª mano o más: $14.000 – $22.000 por cada mano adicional\n\nEl empaste se incluye en la mano de obra y es parte del proceso para preparar la superficie antes de pintar."
+        }
+      ],
+      "logs_pipeline": []
+    }
+  ]
+}

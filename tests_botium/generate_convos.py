@@ -74,7 +74,18 @@ OBSERVACIONES_NEUTRAS = "No tengo observaciones adicionales"
 # veces (el bot pide usar el menú y luego cierra sin fecha, con gracia);
 # la elección de una franja real la cubren los tests de Django
 # (apps/chatbot/test_appointment_integration.py).
-PREGUNTA_HORARIO = "lunes, entre las 8 a. m. y las 7 p. m."
+# Resumen de datos antes de crear la solicitud (P2): se confirma con el botón.
+PREGUNTA_RESUMEN = "revisa tus datos"
+SENTINEL_CONFIRMAR_RESUMEN = "__confirmar_resumen__"
+# Paso "ubicacion" (P3): punto en el mapa; Botium toma el camino escrito.
+# Paso "perfil" (P4), justo después de la autorización de datos.
+PREGUNTA_PERFIL = "te describe mejor"
+PERFIL_NEUTRO = "propietario"
+PREGUNTA_UBICACION = "mapa"
+SENTINEL_SIN_MAPA = "__sin_mapa__"
+PREGUNTA_REFERENCIA = "referencia para llegar"
+REFERENCIA_NEUTRA = "no"
+PREGUNTA_HORARIO = "de 8 a. m. a 6 p. m."
 # Paso de autorización de tratamiento de datos (Ley 1581 de 2012), entre
 # "Ir a la cotización" y la primera pregunta de Fase 3 — ver
 # conversation_manager._avanzar_arbol_autorizacion.
@@ -84,6 +95,8 @@ HORARIO_TEXTO_LIBRE = ("Prefiero que me llamen para acordarlo", "Que me llamen, 
 
 def turnos_horario_sin_menu() -> list:
     return [
+        ("bot", PREGUNTA_RESUMEN),
+        ("me", SENTINEL_CONFIRMAR_RESUMEN),
         ("bot", PREGUNTA_HORARIO),
         ("me", HORARIO_TEXTO_LIBRE[0]),
         ("bot", "menú de abajo"),
@@ -231,6 +244,10 @@ def construir_navegacion(categoria: str, servicio_id: str, area=None, preferenci
     turnos.append(("bot", PREGUNTA_AUTORIZACION))
     turnos.append(("me", SENTINEL_ACEPTO_DATOS))
 
+    turnos.append(("bot", PREGUNTA_PERFIL))
+    turnos.append(("me", PERFIL_NEUTRO))
+    turnos.append(("bot", PREGUNTA_UBICACION))
+    turnos.append(("me", SENTINEL_SIN_MAPA))
     turnos.append(("bot", "municipio"))
     return turnos, meta
 
@@ -251,6 +268,8 @@ def construir_fase3(turnos: list, municipio=MUNICIPIO_NEUTRO, zona=ZONA_NEUTRA,
     turnos.append(("me", zona))
     turnos.append(("bot", PREGUNTA_DIRECCION))
     turnos.append(("me", DIRECCION_NEUTRA))
+    turnos.append(("bot", PREGUNTA_REFERENCIA))
+    turnos.append(("me", REFERENCIA_NEUTRA))
     if not area_ya_conocida:
         turnos.append(("bot", "aproximada del proyecto"))  # pregunta de area_m2 (Fase 3)
         turnos.append(("me", area_m2))
@@ -512,6 +531,8 @@ def generar_viaticos(n):
         else:
             turnos.append(("bot!", "tarifa fija de visita"))
         turnos.append(("me", DIRECCION_NEUTRA))  # el aviso va con la pregunta de dirección
+        turnos.append(("bot", PREGUNTA_REFERENCIA))
+        turnos.append(("me", REFERENCIA_NEUTRA))
         # 13a es "por unidad" -> Fase 3 SÍ pregunta area_m2 (no se conoce por
         # el árbol, ver construir_fase3/_campos_contacto_efectivos).
         turnos.append(("bot", "aproximada del proyecto"))
@@ -551,6 +572,8 @@ def generar_validaciones(n):
     turnos.append(("me", ZONA_NEUTRA))
     turnos.append(("bot", PREGUNTA_DIRECCION))
     turnos.append(("me", DIRECCION_NEUTRA))
+    turnos.append(("bot", PREGUNTA_REFERENCIA))
+    turnos.append(("me", REFERENCIA_NEUTRA))
     turnos += turnos_area_presupuesto_plazo()
     turnos.append(("bot", "detalle"))
     turnos.append(("me", "no"))
@@ -569,6 +592,8 @@ def generar_validaciones(n):
     turnos.append(("me", ZONA_NEUTRA))
     turnos.append(("bot", PREGUNTA_DIRECCION))
     turnos.append(("me", DIRECCION_NEUTRA))
+    turnos.append(("bot", PREGUNTA_REFERENCIA))
+    turnos.append(("me", REFERENCIA_NEUTRA))
     turnos += turnos_area_presupuesto_plazo()
     turnos.append(("bot", "detalle"))
     turnos.append(("me", "no"))
@@ -591,6 +616,8 @@ def generar_validaciones(n):
     turnos.append(("me", ZONA_NEUTRA))
     turnos.append(("bot", PREGUNTA_DIRECCION))
     turnos.append(("me", DIRECCION_NEUTRA))
+    turnos.append(("bot", PREGUNTA_REFERENCIA))
+    turnos.append(("me", REFERENCIA_NEUTRA))
     turnos += turnos_area_presupuesto_plazo()  # "22" es "paquete" -> también pregunta area_m2
     turnos.append(("bot", "detalle"))
     turnos.append(("me", "no"))
@@ -772,6 +799,8 @@ def generar_urgencia(n):
         turnos.append(("me", ZONA_NEUTRA))
         turnos.append(("bot", PREGUNTA_DIRECCION))
         turnos.append(("me", DIRECCION_NEUTRA))
+        turnos.append(("bot", PREGUNTA_REFERENCIA))
+        turnos.append(("me", REFERENCIA_NEUTRA))
         turnos += turnos_area_presupuesto_plazo()
         turnos.append(("bot", "detalle"))
         turnos.append(("me", observacion))
@@ -1050,7 +1079,7 @@ def generar_volver(n):
         ("me", "con_materiales"), ("bot", "más información"),
         ("me", SENTINEL_SEGUIMOS), ("bot", "cotización"),
         ("me", SENTINEL_IR_COTIZACION), ("bot", PREGUNTA_AUTORIZACION),
-        ("me", SENTINEL_ACEPTO_DATOS), ("bot", "municipio"),
+        ("me", SENTINEL_ACEPTO_DATOS), ("bot", PREGUNTA_PERFIL),
         ("me", VOLVER), ("bot", PREGUNTA_AUTORIZACION),
         ("me", VOLVER), ("bot", "agregar"),
         ("me", VOLVER), ("bot", "más información"),
@@ -1074,7 +1103,9 @@ def generar_volver(n):
         ("me", "13a"), ("bot", "más información"),
         ("me", SENTINEL_SEGUIMOS), ("bot", "cotización"),
         ("me", SENTINEL_IR_COTIZACION), ("bot", PREGUNTA_AUTORIZACION),
-        ("me", SENTINEL_ACEPTO_DATOS), ("bot", "municipio"),
+        ("me", SENTINEL_ACEPTO_DATOS), ("bot", PREGUNTA_PERFIL),
+        ("me", PERFIL_NEUTRO), ("bot", PREGUNTA_UBICACION),
+        ("me", SENTINEL_SIN_MAPA), ("bot", "municipio"),
         ("me", "Popayán"), ("bot", "urbana o rural"),
         ("me", VOLVER), ("bot", "pregunta anterior"),
         ("me", "Cali"), ("bot", "urbana o rural"),
@@ -1292,6 +1323,8 @@ def generar_horario_visita(n):
     turnos.append(("me", ZONA_NEUTRA))
     turnos.append(("bot", PREGUNTA_DIRECCION))
     turnos.append(("me", DIRECCION_NEUTRA))
+    turnos.append(("bot", PREGUNTA_REFERENCIA))
+    turnos.append(("me", REFERENCIA_NEUTRA))
     turnos += turnos_area_presupuesto_plazo()
     turnos.append(("bot", "detalle"))
     turnos.append(("me", "no"))
@@ -1301,6 +1334,8 @@ def generar_horario_visita(n):
     turnos.append(("me", "3201234567"))
     turnos.append(("bot", "correo"))
     turnos.append(("me", "laura@correo.com"))
+    turnos.append(("bot", PREGUNTA_RESUMEN))
+    turnos.append(("me", SENTINEL_CONFIRMAR_RESUMEN))
     turnos.append(("bot", PREGUNTA_HORARIO))
     turnos.append(("me", "el martes a las 3pm"))  # no es una franja del menú
     turnos.append(("bot", "Solo agendamos visitas los lunes"))
@@ -1352,7 +1387,7 @@ def generar_autorizacion_datos(n):
         "Autorización de datos: Volver desde la primera pregunta de Fase 3 la vuelve a pedir, "
         "y Volver desde la autorización regresa a 'agregar servicio'",
         hasta_autorizacion + [
-            ("me", SENTINEL_ACEPTO_DATOS), ("bot", "municipio"),
+            ("me", SENTINEL_ACEPTO_DATOS), ("bot", PREGUNTA_PERFIL),
             ("me", VOLVER), ("bot", PREGUNTA_AUTORIZACION),
             ("me", VOLVER), ("bot", "agregar"),
         ],

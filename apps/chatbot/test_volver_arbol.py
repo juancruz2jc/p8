@@ -82,10 +82,10 @@ DIRECCION = "Carrera 9 # 4-35, barrio Valencia"
 
 
 def _completar_fase3(chat: Chat, *, con_area: bool = False) -> None:
-    respuestas = ["Popayán", "urbana", DIRECCION]
+    respuestas = ["propietario", "__sin_mapa__", "Popayán", "urbana", DIRECCION, "no"]
     if not con_area:
         respuestas.append("40 m2")
-    respuestas += ["2 meses", "no", "Juan Perez", "3001234567", "juan@correo.com", PRIMERA_FRANJA]
+    respuestas += ["2 meses", "no", "Juan Perez", "3001234567", "juan@correo.com", "__confirmar_resumen__", PRIMERA_FRANJA]
     chat.varios(*respuestas)
 
 
@@ -99,7 +99,7 @@ class TestPresenciaDelBoton:
         c = Chat()
         c.di("quiero cotizar")
         assert VOLVER not in c.valores()
-        assert len(c.valores()) == 7  # 6 categorías + "No estoy seguro"
+        assert len(c.valores()) == 8  # 6 categorías + "No estoy seguro" + "Contar mi idea"
 
     @pytest.mark.parametrize("ruta, paso_esperado", [
         (["pisos_paredes_pintura"], "grupo"),
@@ -137,8 +137,8 @@ class TestPresenciaDelBoton:
         c.varios("quiero cotizar", "plomeria_electricidad", "13a")
         _ir_a_cotizacion(c)
         assert c.st["en_contacto"] is True
-        assert VOLVER in c.valores()          # municipio (texto libre)
-        c.di("Popayán")
+        assert VOLVER in c.valores()          # ubicación (mapa)
+        c.varios("propietario", "__sin_mapa__", "Popayán")
         assert c.valores() == ["urbana", "rural", VOLVER]  # zona, con sus propios botones
 
 
@@ -153,7 +153,7 @@ class TestRetrocesoNivelPorNivel:
         c.varios("quiero cotizar", "pisos_paredes_pintura", VOLVER)
         assert c.st["arbol_paso"] == "categoria"
         assert c.st["arbol_categoria"] is None
-        assert len(c.valores()) == 7 and VOLVER not in c.valores()
+        assert len(c.valores()) == 8 and VOLVER not in c.valores()
 
     def test_de_servicio_con_grupo_al_menu_de_grupos_de_la_misma_categoria(self):
         c = Chat()
@@ -203,7 +203,7 @@ class TestRetrocesoNivelPorNivel:
         assert c.st["arbol_grupo"] == "2"
         assert c.st["arbol_subgrupo"] == "preparacion"
         assert c.st["arbol_candidatos"] == []
-        assert len(c.valores()) == 4 + 2  # 4 servicios del subgrupo + asesor + volver
+        assert len(c.valores()) == 5 + 2  # 5 servicios del subgrupo (incl. 35) + asesor + volver
 
     def test_del_area_al_menu_de_servicio_descarta_el_servicio_resuelto(self):
         c = Chat()
@@ -259,7 +259,7 @@ class TestRetrocesoNivelPorNivel:
         c.varios("quiero cotizar", VOLVER)
         assert c.st["arbol_paso"] == "categoria"
         assert "menú principal" in c.ultimo["reply"]
-        assert len(c.valores()) == 7
+        assert len(c.valores()) == 8
 
     def test_frase_que_solo_contiene_volver_no_se_intercepta(self):
         assert _es_peticion_volver("volver")
@@ -320,11 +320,11 @@ class TestFase3YFicha:
         c = Chat()
         c.varios("quiero cotizar", "plomeria_electricidad", "13a")
         _ir_a_cotizacion(c)
-        c.varios("Cali", "rural")
+        c.varios("propietario", "__sin_mapa__", "Cali", "rural")
         assert c.st["datos"]["aplica_viaticos"] is True
-        assert c.st["indice_contacto"] == 2
+        assert c.st["indice_contacto"] == 4        # perfil, ubicación, municipio, zona
         c.di(VOLVER)                               # vuelve a la zona
-        assert c.st["indice_contacto"] == 1
+        assert c.st["indice_contacto"] == 3
         assert "ubicacion_zona" not in c.st["datos"]
         assert "aplica_viaticos" not in c.st["datos"]
         assert c.st["datos"]["ubicacion_municipio"] == "Cali"
@@ -336,7 +336,7 @@ class TestFase3YFicha:
         c = Chat()
         c.varios("quiero cotizar", "plomeria_electricidad", "13a")
         _ir_a_cotizacion(c)
-        c.varios("Popayán", "urbana", DIRECCION, "40 m2", "2 meses", "es urgente, hay una fuga")
+        c.varios("propietario", "__sin_mapa__", "Popayán", "urbana", DIRECCION, "no", "40 m2", "2 meses", "es urgente, hay una fuga")
         assert c.st["datos"]["urgencia_detectada"] != "normal"
         c.di(VOLVER)  # vuelve a observaciones
         assert "observaciones" not in c.st["datos"]
@@ -347,11 +347,11 @@ class TestFase3YFicha:
         # Servicio A: por m² con área, preferencia y varias respuestas de Fase 3.
         c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "30 m2", "con_materiales")
         _ir_a_cotizacion(c)
-        c.varios("Cali", "rural", DIRECCION, "2 meses")
+        c.varios("propietario", "__sin_mapa__", "Cali", "rural", DIRECCION, "no", "2 meses")
         assert c.st["datos"]["plazo_dias"] is not None
-        # Retrocede toda la Fase 3 (los campos en sí no cambiaron con el
-        # addendum de múltiples servicios) hasta salir de Fase 3.
-        for _ in range(5):        # observaciones→plazo→dirección→zona→municipio→sale de Fase 3
+        # Retrocede toda la Fase 3 hasta salir de ella:
+        # observaciones→plazo→referencia→dirección→zona→municipio→ubicación→perfil→sale.
+        for _ in range(8):
             c.di(VOLVER)
         assert c.st["en_contacto"] is False
         assert c.st["arbol_paso"] == "autorizacion_datos"
@@ -447,7 +447,7 @@ class TestAutorizacionDatos:
         _hasta_autorizacion(c)
         r = c.di(SENTINEL_ACEPTO_DATOS)
         assert c.st["en_contacto"] is True and c.st["indice_contacto"] == 0
-        assert "municipio" in r["reply"]
+        assert "te describe mejor" in r["reply"]  # primer paso de Fase 3: perfil
         assert datetime.fromisoformat(c.st["datos"]["autorizacion_datos_fecha"]).tzinfo is not None
         _completar_fase3(c)
         assert c.ficha["autorizacion_datos_fecha"] == c.st["datos"]["autorizacion_datos_fecha"]
@@ -521,7 +521,7 @@ class TestPersistencia:
         c = Chat()
         c.varios("quiero cotizar", "plomeria_electricidad", "13a")
         _ir_a_cotizacion(c)
-        c.di("Popayán")
+        c.varios("propietario", "__sin_mapa__", "Popayán")
         estado = chatbot_router.obtener_estado_actual(c.session)
         assert [o["value"] for o in estado["options"]] == ["urbana", "rural", VOLVER]
 

@@ -1,4 +1,5 @@
 {% extends "admin_panel/_panel_base.html" %}
+{% load solicitudes %}
 
 {% block title %}Inicio — Panel p8{% endblock %}
 
@@ -56,11 +57,25 @@
     <li class="py-3 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
       <a href="{% url 'admin_panel:solicitud_detalle' s.pk %}" class="font-600 text-dark hover:text-primary hover:underline sm:w-48 truncate">{{ s.cliente_nombre|default:"Sin nombre" }}</a>
       <span class="text-sm text-gray-700 flex-1 truncate">{{ s.descripcion|default:s.get_tipo_proyecto_display }}</span>
-      <span class="text-xs text-gray-600 whitespace-nowrap">{{ s.ubicacion_municipio|default:"—" }} · {{ s.fecha_creacion|date:"d/m H:i" }}</span>
+      <span class="text-xs text-gray-600 whitespace-nowrap">{{ s.ubicacion_municipio|default:"—" }}{% if s.departamento %}, {{ s.departamento }}{% endif %} · {{ s.fecha_creacion|date:"d/m H:i" }}</span>
       {% if s.urgencia_detectada == 'CRÍTICA' %}<span class="text-xs font-700 text-red-700 bg-red-50 px-2 py-0.5 rounded-full self-start sm:self-auto">Urgente</span>{% endif %}
     </li>
     {% empty %}
     <li class="py-6 text-center text-gray-600 text-sm">No hay solicitudes por revisar. Las nuevas aparecen aquí apenas un cliente termina el chatbot.</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<!-- ═══ Sesiones del chatbot por nivel (solo conteos, sin datos personales) ═══ -->
+<section aria-labelledby="niveles-dashboard" class="panel-card p-5 sm:p-6 mb-8">
+  <h2 id="niveles-dashboard" class="font-heading font-700 text-lg text-dark">Conversaciones del chatbot por nivel</h2>
+  <p class="text-sm text-gray-600 mt-1">Cuántas sesiones hay en cada nivel de interés, hayan dejado o no una solicitud.</p>
+  <ul class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+    {% for item in sesiones_por_nivel %}
+    <li class="rounded-lg border border-gray-100 p-3">
+      <span class="inline-block text-xs font-700 px-2 py-0.5 rounded-full {{ item.nivel|clase_nivel }}">{{ item.nivel }}</span>
+      <span class="block font-heading font-700 text-2xl text-dark mt-1">{{ item.conteo }}</span>
+    </li>
     {% endfor %}
   </ul>
 </section>

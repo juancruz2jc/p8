@@ -30,7 +30,7 @@ from apps.portal.models import ProjectInquiry
 PASOS_HASTA_HORARIO = [
     'quiero cotizar', 'plomeria_electricidad', '13a',
     '__seguimos__', '__ir_cotizacion__', '__acepto_datos__',
-    'Popayán', 'urbana', 'Carrera 9 # 4-35, barrio Valencia', '80 m2', '2 meses', 'no',
+    'propietario', '__sin_mapa__', 'Popayán', 'urbana', 'Carrera 9 # 4-35, barrio Valencia', 'no', '80 m2', '2 meses', 'no',
     'Ana Torres', '3109876543',
 ]
 
@@ -48,7 +48,7 @@ class ChatbotAppointmentIntegrationTests(TestCase):
 
     def _hasta_horario(self, email: str) -> tuple[str, dict]:
         session_id = ''
-        for paso in PASOS_HASTA_HORARIO + [email]:
+        for paso in PASOS_HASTA_HORARIO + [email, '__confirmar_resumen__']:
             data = self._enviar(session_id, paso)
             session_id = data['session_id']
         return session_id, data

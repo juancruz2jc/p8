@@ -1,0 +1,530 @@
+{
+  "meta": {
+    "componente": "A",
+    "caso": "COT-H-04",
+    "corrida": "",
+    "ruta": "árbol",
+    "modalidad": "Mano de obra + materiales"
+  },
+  "session_id": "e59b8bc8-6c3f-42f3-9eea-2f21676fe00e",
+  "inicio": "2026-11-12T23:56:24-05:00",
+  "fin": "2026-11-12T23:56:24-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "Quiero cotizar",
+      "display": "Quiero cotizar",
+      "nota": "Entrada al árbol de servicios",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "pisos_paredes_pintura",
+      "display": "Pisos, paredes y pintura",
+      "nota": "Demolición de muro de 3 × 3 m",
+      "reply": "Dentro de \"Pisos, paredes y pintura (acabados generales)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos — enchape y cerámica",
+          "value": "1"
+        },
+        {
+          "label": "Paredes — repello y estuco",
+          "value": "2"
+        },
+        {
+          "label": "Pintura de paredes",
+          "value": "3"
+        },
+        {
+          "label": "Cielos rasos",
+          "value": "4"
+        },
+        {
+          "label": "Pisos especializados",
+          "value": "6"
+        },
+        {
+          "label": "Drywall y divisiones livianas",
+          "value": "7"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "2",
+      "display": "Paredes — repello y estuco",
+      "nota": "Demolición de muro de 3 × 3 m",
+      "reply": "Dentro de \"Paredes — repello y estuco\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Demolición y repello (preparación de la pared)",
+          "value": "preparacion"
+        },
+        {
+          "label": "Estuco (acabado final)",
+          "value": "acabado_estuco"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "preparacion",
+      "display": "Demolición y repello (preparación de la pared)",
+      "nota": "Demolición de muro de 3 × 3 m",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Demolición de paredes",
+          "value": "5"
+        },
+        {
+          "label": "Repello de relleno",
+          "value": "6a"
+        },
+        {
+          "label": "Repello fino (enrepello)",
+          "value": "6b"
+        },
+        {
+          "label": "Mortero (alta resistencia / zonas húmedas)",
+          "value": "6c"
+        },
+        {
+          "label": "Lineales: relleno",
+          "value": "35"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "5",
+      "display": "Demolición de paredes",
+      "nota": "Demolición de muro de 3 × 3 m",
+      "reply": "Perfecto: *Demolición de paredes*.\n\nPara darte un estimado del total (no solo la tarifa por m²), ¿cuántos metros cuadrados (m²) mide más o menos el trabajo? Se calcula así: largo × alto del muro a demoler. Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 7 m² · un muro de 3 m de largo",
+          "value": "__area__7"
+        },
+        {
+          "label": "≈ 14 m² · un muro de 6 m de largo",
+          "value": "__area__14"
+        },
+        {
+          "label": "≈ 30 m² · varios muros para abrir un espacio",
+          "value": "__area__30"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "9 m²",
+      "display": "9 m²",
+      "nota": "Demolición de muro de 3 × 3 m",
+      "reply": "Perfecto: *Demolición de paredes*.\n\nCon 9 m² aproximados, el total estimado es:\n• Solo mano de obra: $108.000\n\n_Este servicio se cotiza únicamente como mano de obra: no maneja un segundo nivel de precio con materiales._\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Demolición de muro de 3 × 3 m",
+      "reply": "Por ahora tienes 1 servicio en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "pisos_paredes_pintura",
+      "display": "Pisos, paredes y pintura",
+      "nota": "Enchape cerámico (parte alta de muros)",
+      "reply": "Dentro de \"Pisos, paredes y pintura (acabados generales)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos — enchape y cerámica",
+          "value": "1"
+        },
+        {
+          "label": "Paredes — repello y estuco",
+          "value": "2"
+        },
+        {
+          "label": "Pintura de paredes",
+          "value": "3"
+        },
+        {
+          "label": "Cielos rasos",
+          "value": "4"
+        },
+        {
+          "label": "Pisos especializados",
+          "value": "6"
+        },
+        {
+          "label": "Drywall y divisiones livianas",
+          "value": "7"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "1",
+      "display": "Pisos — enchape y cerámica",
+      "nota": "Enchape cerámico (parte alta de muros)",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Levantamiento de cerámica (demolición de piso existente)",
+          "value": "1"
+        },
+        {
+          "label": "Cambio de cerámica sobre repello en buen estado (la opción más económica)",
+          "value": "2"
+        },
+        {
+          "label": "Reposición de repello + instalación de cerámica",
+          "value": "3"
+        },
+        {
+          "label": "Construcción desde cero: primario + repello + cerámica",
+          "value": "4"
+        },
+        {
+          "label": "Enchape faltante",
+          "value": "31"
+        },
+        {
+          "label": "Enchape de lineales y guardaescoba",
+          "value": "32"
+        },
+        {
+          "label": "Cambio de carteras de enchape",
+          "value": "33"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "31",
+      "display": "Enchape faltante",
+      "nota": "Enchape cerámico (parte alta de muros)",
+      "reply": "Perfecto: *Enchape faltante*.\n\nPara darte un estimado del total (no solo la tarifa por m²), ¿cuántos metros cuadrados (m²) mide más o menos el trabajo? Se calcula así: largo × ancho del espacio. Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 4 m² · el piso de un baño",
+          "value": "__area__4"
+        },
+        {
+          "label": "≈ 12 m² · una habitación",
+          "value": "__area__12"
+        },
+        {
+          "label": "≈ 50 m² · un apartamento pequeño completo",
+          "value": "__area__50"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "35 m²",
+      "display": "35 m²",
+      "nota": "Enchape cerámico (parte alta de muros)",
+      "reply": "Perfecto: *Enchape faltante*.\n\nCon 35 m² aproximados, el total estimado es:\n• Solo mano de obra: $1.365.000\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Enchape cerámico (parte alta de muros)",
+      "reply": "Por ahora tienes 2 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T23:56:24-05:00",
+      "t_respuesta": "2026-11-12T23:56:24-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__ir_cotizacion__",
+      "display": "Ir a la cotización",
+      "nota": "Total estimado; la prueba se detiene aquí",
+      "reply": "Resumen de tu solicitud:\n\n• Demolición de paredes: $108.000\n• Enchape faltante: $1.365.000\n\nTotal estimado: $1.473.000\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\nAntes de pedirte tus datos: para registrar tu solicitud necesitamos la dirección del trabajo, tu nombre, celular y correo. Los usaremos solo para contactarte y gestionar tu solicitud, tu visita técnica y tu cotización, según nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para este fin?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Acepto",
+          "value": "__acepto_datos__"
+        },
+        {
+          "label": "No acepto",
+          "value": "__no_acepto_datos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    }
+  ]
+}

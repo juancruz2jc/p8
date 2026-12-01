@@ -13,6 +13,7 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import ChatSession, ChatMessage
+from .privacidad import texto_para_transcripcion
 from .engine import router
 from .serializers import (
     ErrorSerializer, EstadoRespuestaSerializer, MensajeEntradaSerializer,
@@ -170,7 +171,13 @@ class ChatMessageView(_ChatAPIView):
         session_id = entrada.validated_data['session_id']
         session = self._get_or_create_session(request, session_id)
 
-        ChatMessage.objects.create(session=session, role='user', content=message, display_content=display)
+        # Antes de la autorización de datos, la transcripción no guarda
+        # celulares ni correos (ver privacidad.py); el motor recibe el texto.
+        ChatMessage.objects.create(
+            session=session, role='user',
+            content=texto_para_transcripcion(session, message),
+            display_content=texto_para_transcripcion(session, display),
+        )
 
         resultado = router.handle_message(session, message)
         reply = resultado['reply']
@@ -187,6 +194,17 @@ class ChatMessageView(_ChatAPIView):
                 descripcion=ficha.get('descripcion') or '',
                 area_m2=ficha.get('area_m2'),
                 ubicacion_municipio=ficha.get('ubicacion_municipio') or '',
+                municipio_codigo=ficha.get('municipio_codigo') or '',
+                departamento=ficha.get('departamento') or '',
+                latitud=ficha.get('latitud'),
+                longitud=ficha.get('longitud'),
+                distancia_km=ficha.get('distancia_km'),
+                referencia=ficha.get('referencia') or '',
+                fuente_ubicacion=ficha.get('fuente_ubicacion') or '',
+                perfil=ficha.get('perfil') or '',
+                puntaje=ficha.get('puntaje'),
+                nivel=ficha.get('nivel') or '',
+                desglose=ficha.get('desglose') or {},
                 ubicacion_zona=ficha.get('ubicacion_zona'),
                 direccion=ficha.get('direccion') or '',
                 aplica_viaticos=bool(ficha.get('aplica_viaticos')),
@@ -211,9 +229,16 @@ class ChatMessageView(_ChatAPIView):
             cita = self._crear_cita_y_notificar(request, inquiry, fecha_hora)
             if fecha_hora is not None and cita.fecha_hora is None:
                 reply = MENSAJE_FRANJA_PERDIDA
+                # Sin franja real no cuentan los 25 puntos de "eligió franja".
+                calificacion = router.recalificar_sin_franja(session)
+                if calificacion:
+                    inquiry.puntaje = calificacion['puntaje']
+                    inquiry.nivel = calificacion['nivel']
+                    inquiry.desglose = calificacion['desglose']
+                    inquiry.save(update_fields=['puntaje', 'nivel', 'desglose'])
 
         ChatMessage.objects.create(session=session, role='assistant', content=reply)
-        session.save(update_fields=['mode', 'intake_state', 'updated_at'])
+        session.save(update_fields=['mode', 'intake_state', 'puntaje', 'nivel', 'updated_at'])
         if inquiry is not None:
             # La transcripción guardada en la solicitud incluye el mensaje
             # de cierre, que se decide después de crear la cita.

@@ -29,9 +29,19 @@ def crear_cita_desde_solicitud(
     no exceder `Appointment.titulo` (CharField(200)): SQLite no hace respetar
     ese largo, pero el formulario del panel sí lo valida al editar la cita."""
     titulo = f"Visita técnica — {inquiry.descripcion or inquiry.get_tipo_proyecto_display()}"
-    # "Carrera 9 # 4-35, barrio Valencia, Popayán": es lo que el equipo ve
-    # en la agenda y lo que recibe el cliente en el correo de confirmación.
-    ubicacion = ', '.join(p for p in (inquiry.direccion, inquiry.ubicacion_municipio) if p)
+    # "Carrera 9 # 4-35, barrio Valencia, Popayán (Ref.: casa azul)": es lo
+    # que el equipo ve en la agenda y lo que recibe el cliente en el correo
+    # de confirmación. La dirección geocodificada ya suele incluir el
+    # municipio: no se repite.
+    partes = [inquiry.direccion]
+    municipio = inquiry.ubicacion_municipio
+    if municipio and municipio.lower() not in (inquiry.direccion or '').lower():
+        partes.append(municipio)
+    ubicacion = ', '.join(p for p in partes if p)
+    if not ubicacion and inquiry.tiene_punto:
+        ubicacion = f'Punto en el mapa ({inquiry.coordenadas_texto})'
+    if inquiry.referencia:
+        ubicacion = f'{ubicacion} (Ref.: {inquiry.referencia})' if ubicacion else f'Ref.: {inquiry.referencia}'
     with transaction.atomic():
         if fecha_hora is not None and not franja_esta_disponible(fecha_hora):
             fecha_hora = None

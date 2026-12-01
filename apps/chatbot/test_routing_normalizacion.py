@@ -167,9 +167,12 @@ class TestRouterHandleMessage:
             SENTINEL_SEGUIMOS,
             SENTINEL_IR_COTIZACION,
             SENTINEL_ACEPTO_DATOS,  # autorización de datos (Ley 1581)
+            "propietario",  # perfil
+            "__sin_mapa__",  # ubicacion: camino escrito
             "Popayán",  # ubicacion_municipio
             "urbana",  # ubicacion_zona
             "Carrera 9 # 4-35, barrio Valencia",  # direccion
+            "no",  # referencia
             # área NO se repregunta acá: ya se capturó arriba ("5 m2") para
             # calcular el total del servicio 27 — ver
             # conversation_manager._campos_contacto_efectivos.
@@ -178,6 +181,7 @@ class TestRouterHandleMessage:
             "Ana Torres",
             "3109876543",
             "ana@correo.com",
+            "__confirmar_resumen__",  # resumen antes de crear la solicitud
             PRIMERA_FRANJA,  # horario_visita (menú desplegable)
         ]
         resultado = None
@@ -228,6 +232,17 @@ class TestSugerenciaCotizarDesdeRAG:
         assert resultado["mode"] == "ai"
         assert any(g in resultado["reply"] for g in GANCHOS_GENERALES)
         assert resultado["options"] == [OPCION_COTIZAR_DESDE_RAG]
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
+    def test_curioso_no_recibe_gancho_pero_conserva_el_boton(self, _mock):
+        # P4: la regla aplica solo con perfil respondido ("Solo estoy explorando"
+        # en una Fase 3 ya iniciada); sin perfil, el gancho sale siempre.
+        session = FakeSession()
+        session.intake_state = {"datos": {"perfil": "explorando"}}
+        resultado = chatbot_router.handle_message(session, "aceptan pagos con tarjeta de crédito")
+        assert resultado["reply"] == "Respuesta simulada del asesor."
+        assert resultado["options"] == [OPCION_COTIZAR_DESDE_RAG]
+        assert session.nivel == "Curioso"
 
     @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
     def test_el_gancho_rota_entre_turnos(self, _mock):

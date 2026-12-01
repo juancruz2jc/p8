@@ -111,8 +111,262 @@ function clearOptionButtons() {
 // visita", para evitar reservas por un toque accidental.
 let selectorSeq = 0;
 
+// Inserta un control del turno antes de los botones (ej. "← Volver").
+function insertTurnControl(wrap) {
+  const container = getMessagesContainer();
+  if (!container) return;
+  const optionsWrap = document.getElementById('chat-options-container');
+  if (optionsWrap) container.insertBefore(wrap, optionsWrap);
+  else container.appendChild(wrap);
+  container.scrollTop = container.scrollHeight;
+}
+
+function makeButton(text, className) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = className;
+  b.textContent = text;
+  return b;
+}
+
+// ─── Mapa del paso "ubicación" (selector.tipo === 'mapa') ─────────────
+// Toca o arrastra el punto (o "Usar mi ubicación") y "Confirmar punto"
+// manda "ubicacion:<lat>,<lng>" por el mismo endpoint del chat. El servidor
+// valida el rango y hace la geocodificación inversa; el navegador solo pide
+// mosaicos a tile.openstreetmap.org (con Referer, que OSM exige).
+function renderMapPicker(selector) {
+  const wrap = document.createElement('div');
+  wrap.id = 'chat-selector-container';
+  wrap.className = 'chat-map-picker';
+  wrap.cerrarMenu = () => false;
+
+  const note = document.createElement('p');
+  note.className = 'chat-map-note';
+  note.setAttribute('aria-live', 'polite');
+
+  if (!window.L) {
+    note.textContent = 'No pudimos cargar el mapa. Toca «No puedo usar el mapa» para escribir la dirección.';
+    wrap.appendChild(note);
+    insertTurnControl(wrap);
+    return;
+  }
+
+  const mapEl = document.createElement('div');
+  mapEl.className = 'chat-map';
+  mapEl.setAttribute('aria-label', selector.aria_label || 'Mapa para marcar el lugar de la obra');
+  const actions = document.createElement('div');
+  actions.className = 'chat-map-actions';
+  const geoBtn = makeButton('Usar mi ubicación', 'chat-map-geo');
+  const confirmBtn = makeButton(selector.confirm_label || 'Confirmar punto', 'chat-slot-confirm');
+  confirmBtn.disabled = true;
+  actions.append(geoBtn, confirmBtn);
+  note.textContent = 'Toca el mapa para poner el punto; puedes arrastrarlo para ajustarlo.';
+  wrap.append(mapEl, note, actions);
+  insertTurnControl(wrap);
+
+  const map = L.map(mapEl, { scrollWheelZoom: false }).setView(selector.centro || [2.4448, -76.6147], selector.zoom || 13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    referrerPolicy: 'strict-origin-when-cross-origin',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  }).addTo(map);
+  // El panel puede estar cerrado u oculto al dibujarse (estado reconstruido):
+  // Leaflet necesita recalcular su tamaño cuando el mapa se vuelve visible.
+  if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe(mapEl);
+  setTimeout(() => map.invalidateSize(), 60);
+
+  let marker = null;
+  function place(latlng) {
+    if (!marker) {
+      marker = L.marker(latlng, { draggable: true, title: 'Lugar de la obra' }).addTo(map);
+    } else {
+      marker.setLatLng(latlng);
+    }
+    confirmBtn.disabled = false;
+  }
+  if (Array.isArray(selector.punto)) place(selector.punto);
+  map.on('click', (e) => place(e.latlng));
+
+  // La geolocalización solo existe en contextos seguros (HTTPS o localhost).
+  if (!window.isSecureContext || !navigator.geolocation) {
+    geoBtn.disabled = true;
+    note.textContent = 'Para usar tu ubicación hace falta una conexión segura. Marca el punto tocando el mapa.';
+  }
+  geoBtn.addEventListener('click', () => {
+    geoBtn.disabled = true;
+    note.textContent = 'Buscando tu ubicación…';
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const ll = [pos.coords.latitude, pos.coords.longitude];
+      place(ll);
+      map.setView(ll, 17);
+      note.textContent = 'Revisa que el punto quede en el lugar de la obra y toca «Confirmar punto».';
+      geoBtn.disabled = false;
+    }, (err) => {
+      note.textContent = err && err.code === 1
+        ? 'No diste permiso para usar tu ubicación. Marca el punto tocando el mapa.'
+        : 'No pudimos obtener tu ubicación. Marca el punto tocando el mapa.';
+      geoBtn.disabled = false;
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  });
+
+  confirmBtn.addEventListener('click', () => {
+    if (!marker) return;
+    const ll = marker.getLatLng();
+    sendChatMessage(`ubicacion:${ll.lat.toFixed(6)},${ll.lng.toFixed(6)}`, '📍 Punto marcado en el mapa');
+  });
+}
+
+// ─── Selector de municipio o centro poblado (selector.tipo === 'municipio') ───
+// Dos niveles (departamento -> municipio o centro poblado) más un buscador. El
+// catálogo es un archivo estático (static/data/divipola_selector.json), se
+// descarga una sola vez y cada opción manda "__municipio__<código DANE>".
+let catalogoMunicipios = null;
+
+async function cargarCatalogoMunicipios() {
+  if (catalogoMunicipios) return catalogoMunicipios;
+  const url = getMessagesContainer()?.dataset.catalogoMunicipios;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  catalogoMunicipios = await resp.json();
+  return catalogoMunicipios;
+}
+
+function sinTildes(texto) {
+  return (texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+function renderMunicipioPicker(selector) {
+  const wrap = document.createElement('div');
+  wrap.id = 'chat-selector-container';
+  wrap.className = 'chat-muni-picker';
+  wrap.cerrarMenu = () => false;
+
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.className = 'chat-muni-search';
+  search.placeholder = 'Busca tu municipio o centro poblado';
+  search.setAttribute('aria-label', 'Buscar municipio o centro poblado');
+  const results = document.createElement('div');
+  results.className = 'chat-muni-results';
+  results.setAttribute('role', 'listbox');
+  results.setAttribute('aria-label', 'Resultados de la búsqueda');
+  results.hidden = true;
+
+  const dpto = document.createElement('select');
+  dpto.className = 'chat-muni-select';
+  dpto.setAttribute('aria-label', 'Departamento');
+  const muni = document.createElement('select');
+  muni.className = 'chat-muni-select';
+  muni.setAttribute('aria-label', 'Municipio o centro poblado');
+  muni.disabled = true;
+  const note = document.createElement('p');
+  note.className = 'chat-map-note';
+  note.setAttribute('aria-live', 'polite');
+  note.textContent = 'O elige primero el departamento y luego tu municipio o centro poblado. Si es una vereda, elige su municipio.';
+  const confirmBtn = makeButton(selector.confirm_label || 'Elegir este lugar', 'chat-slot-confirm');
+  confirmBtn.disabled = true;
+
+  wrap.append(search, results, note, dpto, muni, confirmBtn);
+  insertTurnControl(wrap);
+
+  let seleccionado = null;
+  let indice = [];
+  function elegir(opcion) {
+    seleccionado = opcion;
+    confirmBtn.disabled = !opcion;
+    if (opcion) note.textContent = `Elegiste: ${opcion.display}`;
+  }
+  function opcionSelect(texto, valor) {
+    const o = document.createElement('option');
+    o.textContent = texto;
+    o.value = valor;
+    return o;
+  }
+
+  cargarCatalogoMunicipios().then((cat) => {
+    dpto.appendChild(opcionSelect('Elige el departamento', ''));
+    cat.departamentos.forEach((d, i) => {
+      dpto.appendChild(opcionSelect(d.n, String(i)));
+      d.m.forEach((m) => {
+        const value = cat.valor_prefijo + m.c;
+        indice.push({ value, display: `${m.n} (${d.n})`, clave: sinTildes(m.n) });
+        m.cp.forEach((cp) => indice.push({ value, display: `${cp} (${m.n}, ${d.n})`, clave: sinTildes(cp) }));
+      });
+    });
+    muni.appendChild(opcionSelect('Luego, tu municipio o centro poblado', ''));
+  }).catch(() => {
+    note.textContent = 'No pudimos cargar la lista. Escribe el nombre de tu municipio en el chat.';
+    dpto.disabled = true;
+    search.disabled = true;
+  });
+
+  dpto.addEventListener('change', () => {
+    muni.innerHTML = '';
+    elegir(null);
+    const d = catalogoMunicipios && catalogoMunicipios.departamentos[Number(dpto.value)];
+    if (!d) {
+      muni.appendChild(opcionSelect('Luego, tu municipio o centro poblado', ''));
+      muni.disabled = true;
+      return;
+    }
+    muni.appendChild(opcionSelect('Elige tu municipio o centro poblado', ''));
+    d.m.forEach((m) => {
+      const grupo = document.createElement('optgroup');
+      grupo.label = m.n;
+      const value = catalogoMunicipios.valor_prefijo + m.c;
+      const o = opcionSelect(`${m.n} (casco urbano)`, value);
+      o.dataset.display = `${m.n} (${d.n})`;
+      grupo.appendChild(o);
+      m.cp.forEach((cp) => {
+        const oc = opcionSelect(cp, value);
+        oc.dataset.display = `${cp} (${m.n}, ${d.n})`;
+        grupo.appendChild(oc);
+      });
+      muni.appendChild(grupo);
+    });
+    muni.disabled = false;
+  });
+  muni.addEventListener('change', () => {
+    const o = muni.selectedOptions[0];
+    elegir(o && o.value ? { value: o.value, display: o.dataset.display || o.textContent } : null);
+  });
+
+  search.addEventListener('input', () => {
+    const q = sinTildes(search.value);
+    results.innerHTML = '';
+    if (q.length < 2) { results.hidden = true; return; }
+    const empiezan = indice.filter((it) => it.clave.startsWith(q));
+    const contienen = indice.filter((it) => !it.clave.startsWith(q) && it.clave.includes(q));
+    const lista = empiezan.concat(contienen).slice(0, 30);
+    results.hidden = false;
+    if (lista.length === 0) {
+      const p = document.createElement('p');
+      p.className = 'chat-map-note';
+      p.textContent = 'No encontramos ese nombre. Prueba con el departamento.';
+      results.appendChild(p);
+      return;
+    }
+    lista.forEach((it) => {
+      const b = makeButton(it.display, 'chat-muni-result');
+      b.setAttribute('role', 'option');
+      b.addEventListener('click', () => {
+        results.querySelectorAll('.chat-muni-result').forEach((x) => x.classList.remove('selected'));
+        b.classList.add('selected');
+        elegir(it);
+      });
+      results.appendChild(b);
+    });
+  });
+
+  confirmBtn.addEventListener('click', () => {
+    if (seleccionado) sendChatMessage(seleccionado.value, seleccionado.display);
+  });
+}
+
 function renderSelector(selector) {
   document.getElementById('chat-selector-container')?.remove();
+  if (selector && selector.tipo === 'mapa') return renderMapPicker(selector);
+  if (selector && selector.tipo === 'municipio') return renderMunicipioPicker(selector);
   if (!selector || !Array.isArray(selector.groups) || selector.groups.length === 0) return;
 
   const container = getMessagesContainer();
@@ -140,7 +394,9 @@ function renderSelector(selector) {
   list.id = `${uid}-list`;
   list.className = 'chat-slot-list';
   list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', 'Horarios disponibles para la visita');
+  // `aria_label` / `confirm_label` son opcionales: el selector de
+  // municipios (Fase 3) los manda; el de franjas usa estos por defecto.
+  list.setAttribute('aria-label', selector.aria_label || 'Horarios disponibles para la visita');
   list.hidden = true;
 
   const optionEls = [];
@@ -184,7 +440,7 @@ function renderSelector(selector) {
   confirmBtn.type = 'button';
   confirmBtn.className = 'chat-slot-confirm';
   confirmBtn.disabled = true;
-  confirmBtn.textContent = 'Agendar visita';
+  confirmBtn.textContent = selector.confirm_label || 'Agendar visita';
   confirmBtn.addEventListener('click', () => {
     if (!selected) return;
     sendChatMessage(selected.value, selected.display || selected.label);
@@ -564,6 +820,17 @@ async function sendChatMessage(message, displayText) {
   sendBtn.disabled = true;
 
   showTyping();
+  // Si el turno tarda (el backend consultó al LLM local o al asesor), el
+  // indicador lo dice en texto, no solo con los puntos animados.
+  const slowTimer = setTimeout(() => {
+    const typing = document.getElementById('chat-typing-indicator');
+    if (typing && !typing.querySelector('.chat-typing-text')) {
+      const label = document.createElement('em');
+      label.className = 'chat-typing-text';
+      label.textContent = 'Revisando tu mensaje…';
+      typing.appendChild(label);
+    }
+  }, 1500);
 
   try {
     const controller = new AbortController();
@@ -618,6 +885,7 @@ async function sendChatMessage(message, displayText) {
       : 'Lo siento, el asistente no está disponible en este momento. Contáctanos por WhatsApp.';
     addBubble('bot', msg);
   } finally {
+    clearTimeout(slowTimer);
     input.readOnly = false;
     input.removeAttribute('aria-busy');
     sendBtn.disabled = false;

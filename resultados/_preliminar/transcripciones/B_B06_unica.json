@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B06",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "a04d7456-df22-4717-a892-a3a8aaec3898",
+  "inicio": "2026-11-12T22:33:30-05:00",
+  "fin": "2026-11-12T22:34:03-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-12T22:33:30-05:00",
+      "t_respuesta": "2026-11-12T22:34:03-05:00",
+      "duracion_s": 33.36,
+      "http": 200,
+      "message": "¿Cuál es el precio de Lineales: pintura?",
+      "display": "¿Cuál es el precio de Lineales: pintura?",
+      "nota": "",
+      "reply": "El servicio de pintura en lineales no está especificado en el contexto proporcionado. Para obtener este dato, por favor inicia tu solicitud de cotización y nuestro equipo se encargará de evaluar tu proyecto y proporcionarte el precio exacto.\n\nSi te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El servicio de pintura en lineales no está especificado en el contexto proporcionado. Para obtener este dato, por favor inicia tu solicitud de cotización y nuestro equipo se encargará de evaluar tu proyecto y proporcionarte el precio exacto.",
+          "final": "El servicio de pintura en lineales no está especificado en el contexto proporcionado. Para obtener este dato, por favor inicia tu solicitud de cotización y nuestro equipo se encargará de evaluar tu proyecto y proporcionarte el precio exacto."
+        }
+      ],
+      "logs_pipeline": []
+    }
+  ]
+}

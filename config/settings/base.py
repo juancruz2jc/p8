@@ -155,6 +155,15 @@ CHATBOT_PATH = os.getenv('CHATBOT_PATH', str(BASE_DIR / 'chatbot_p8'))
 CHATBOT_MODEL = os.getenv('CHATBOT_MODEL', 'qwen2.5:7b')
 OLLAMA_BASE_URL = os.getenv('OLLAMA_BASE_URL', 'http://localhost:11434')
 
+# Ubicación de la obra (Fase 3, ver apps/chatbot/engine/geocodificador.py).
+# GEOCODER: nominatim | ninguno. Nominatim exige un User-Agent con contacto:
+# sin GEOCODER_CONTACTO (correo o URL de p8) no se llama al servicio.
+GEOCODER = os.getenv('GEOCODER', 'nominatim')
+GEOCODER_CONTACTO = os.getenv('GEOCODER_CONTACTO', '')
+# Punto desde el que se mide la distancia en línea recta (sede, Popayán).
+BASE_LAT = float(os.getenv('BASE_LAT', '2.4448'))
+BASE_LNG = float(os.getenv('BASE_LNG', '-76.6147'))
+
 # Flag de debug TEMPORAL para el Paso 2 del rediseño (protocolo de
 # opciones/botones backend->frontend). Habilita un menú hardcodeado de
 # prueba disparado por el mensaje "test menu" (ver router.py). False por
@@ -206,4 +215,28 @@ SPECTACULAR_SETTINGS = {
     ],
     'SERVE_INCLUDE_SCHEMA': False,
     'COMPONENT_SPLIT_REQUEST': True,
+}
+
+
+# Logs de las apps propias: celulares y correos enmascarados siempre
+# (apps.chatbot.privacidad.FiltroDatosContacto). Nivel por variable de entorno.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'filters': {
+        'sin_datos_contacto': {'()': 'apps.chatbot.privacidad.FiltroDatosContacto'},
+    },
+    'handlers': {
+        'consola_apps': {
+            'class': 'logging.StreamHandler',
+            'filters': ['sin_datos_contacto'],
+        },
+    },
+    'loggers': {
+        'apps': {
+            'handlers': ['consola_apps'],
+            'level': os.getenv('APPS_LOG_LEVEL', 'WARNING'),
+            'propagate': False,
+        },
+    },
 }

@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B09",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "a46540f4-08e8-416c-802d-0a8c6f20fea7",
+  "inicio": "2026-11-13T00:04:22-05:00",
+  "fin": "2026-11-13T00:04:51-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-13T00:04:22-05:00",
+      "t_respuesta": "2026-11-13T00:04:51-05:00",
+      "duracion_s": 28.96,
+      "http": 200,
+      "message": "¿Cuál es el precio de Panel de cielos faltantes?",
+      "display": "¿Cuál es el precio de Panel de cielos faltantes?",
+      "nota": "",
+      "reply": "El precio del servicio de Panel de cielos faltantes es de $42.000 por m², solo mano de obra.\n\nSi te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El precio del servicio de Panel de cielos faltantes es de $42.000 por m², solo mano de obra.",
+          "final": "El precio del servicio de Panel de cielos faltantes es de $42.000 por m², solo mano de obra."
+        }
+      ],
+      "logs_pipeline": []
+    }
+  ]
+}

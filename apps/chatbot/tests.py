@@ -30,10 +30,13 @@ def _ir_a_cotizacion(cm: ConversationManager, sesion: SesionChat) -> dict:
     cotización?". Este helper avanza esas dos preguntas con la ruta más
     corta (Seguimos -> Ir a la cotización), para los tests que solo les
     interesa un único servicio y llegar a Fase 3 como antes. Acepta la
-    autorización de datos (Ley 1581), que va justo antes de Fase 3."""
+    autorización de datos (Ley 1581), que va justo antes de Fase 3, y
+    toca "No puedo usar el mapa" (camino escrito: municipio + dirección)."""
     cm.procesar_mensaje(sesion, SENTINEL_SEGUIMOS)
     cm.procesar_mensaje(sesion, SENTINEL_IR_COTIZACION)
-    return cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)
+    cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)
+    cm.procesar_mensaje(sesion, "propietario")  # perfil
+    return cm.procesar_mensaje(sesion, "__sin_mapa__")
 
 
 class TestRegexValidators(unittest.TestCase):
@@ -306,9 +309,9 @@ class TestArbolServicios(unittest.TestCase):
 
         # Popayán + urbana: caso "sin aviso" de la política de viáticos.
         pasos = [
-            "Popayán", "urbana", DIRECCION, "80 m2", "2 meses",
+            "Popayán", "urbana", DIRECCION, "no", "80 m2", "2 meses",
             "no",
-            "Ana Torres", "3109876543", "ana@correo.com",
+            "Ana Torres", "3109876543", "ana@correo.com", "__confirmar_resumen__",
         ]
         resultado = None
         for paso in pasos:
@@ -352,8 +355,8 @@ class TestArbolServicios(unittest.TestCase):
         self.assertIn("ciudad o municipio", r["respuesta"])
         self.assertEqual(sesion.datos.get("area_m2"), 30.0)
 
-        pasos = ["Popayán", "urbana", DIRECCION, "20 millones", "2 meses", "no",
-                 "Martes en la tarde", "Ana Torres", "3109876543", "ana@correo.com"]
+        pasos = ["Popayán", "urbana", DIRECCION, "no", "20 millones", "2 meses", "no",
+                 "Martes en la tarde", "Ana Torres", "3109876543", "ana@correo.com", "__confirmar_resumen__"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -377,8 +380,8 @@ class TestArbolServicios(unittest.TestCase):
         self.assertIn("no cobramos una tarifa fija de visita", r["respuesta"])
         self.assertIn("caso a caso", r["respuesta"])
 
-        pasos = [DIRECCION, "80 m2", "20 millones", "2 meses", "no", "Cualquier día en la tarde",
-                 "Carlos Ruiz", "3201234567", "carlos@correo.com"]
+        pasos = [DIRECCION, "no", "80 m2", "20 millones", "2 meses", "no", "Cualquier día en la tarde",
+                 "Carlos Ruiz", "3201234567", "carlos@correo.com", "__confirmar_resumen__"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -402,8 +405,8 @@ class TestArbolServicios(unittest.TestCase):
         r = cm.procesar_mensaje(sesion, "rural")  # ubicacion_zona -> dispara el aviso
         self.assertIn("no cobramos una tarifa fija de visita", r["respuesta"])
 
-        pasos = [DIRECCION, "80 m2", "20 millones", "2 meses", "no", "Cualquier día en la tarde",
-                 "Laura Gil", "3157654321", "laura@correo.com"]
+        pasos = [DIRECCION, "no", "80 m2", "20 millones", "2 meses", "no", "Cualquier día en la tarde",
+                 "Laura Gil", "3157654321", "laura@correo.com", "__confirmar_resumen__"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -716,6 +719,7 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "Popayán")
         cm.procesar_mensaje(sesion, "urbana")
         cm.procesar_mensaje(sesion, DIRECCION)
+        cm.procesar_mensaje(sesion, "no")  # referencia
         cm.procesar_mensaje(sesion, "80 m2")
         cm.procesar_mensaje(sesion, "20 millones")
         cm.procesar_mensaje(sesion, "2 meses")
@@ -723,7 +727,7 @@ class TestArbolServicios(unittest.TestCase):
         r = cm.procesar_mensaje(sesion, "se rompió un tubo y hay una fuga de agua")
         self.assertIn("urgente", r["respuesta"].lower())
 
-        pasos = ["Ana Torres", "3109876543", "ana@correo.com"]
+        pasos = ["Ana Torres", "3109876543", "ana@correo.com", "__confirmar_resumen__"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -740,6 +744,7 @@ class TestArbolServicios(unittest.TestCase):
         cm.procesar_mensaje(sesion, "Popayán")
         cm.procesar_mensaje(sesion, "urbana")
         cm.procesar_mensaje(sesion, DIRECCION)
+        cm.procesar_mensaje(sesion, "no")  # referencia
         cm.procesar_mensaje(sesion, "80 m2")
         cm.procesar_mensaje(sesion, "20 millones")
         cm.procesar_mensaje(sesion, "2 meses")
@@ -747,7 +752,7 @@ class TestArbolServicios(unittest.TestCase):
         r = cm.procesar_mensaje(sesion, "no, nada más")
         self.assertNotIn("urgente", r["respuesta"].lower())
 
-        pasos = ["Ana Torres", "3109876543", "ana@correo.com"]
+        pasos = ["Ana Torres", "3109876543", "ana@correo.com", "__confirmar_resumen__"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -855,8 +860,8 @@ class TestSeleccionMultipleServicios(unittest.TestCase):
         self.assertIn("2.160.000", respuesta)
         self.assertEqual(cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)["estado"], "contacto")
 
-        pasos = ["Popayán", "urbana", DIRECCION, "50 m2", "2 meses", "no",
-                 "Marcela Ríos", "3111234567", "marcela@correo.com"]
+        pasos = ["propietario", "__sin_mapa__", "Popayán", "urbana", DIRECCION, "no", "50 m2", "2 meses", "no",
+                 "Marcela Ríos", "3111234567", "marcela@correo.com", "__confirmar_resumen__"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -910,8 +915,8 @@ class TestSeleccionMultipleServicios(unittest.TestCase):
         self.assertIn("Total estimado: $60.000", respuesta)
         cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)
 
-        pasos = ["Popayán", "urbana", DIRECCION, "80 m2", "2 meses", "no", "Martes en la tarde",
-                 "Juan Diaz", "3007654321", "juan@correo.com"]
+        pasos = ["propietario", "__sin_mapa__", "Popayán", "urbana", DIRECCION, "no", "80 m2", "2 meses", "no", "Martes en la tarde",
+                 "Juan Diaz", "3007654321", "juan@correo.com", "__confirmar_resumen__"]
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
@@ -1195,7 +1200,7 @@ class TestDireccion(unittest.TestCase):
         self.assertIn("tarifa fija de visita", r["respuesta"])
         self.assertIn("dirección exacta", r["respuesta"])
         r = None
-        for paso in (DIRECCION, "80 m2", "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com"):
+        for paso in (DIRECCION, "no", "80 m2", "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com", "__confirmar_resumen__"):
             r = cm.procesar_mensaje(sesion, paso)
         self.assertEqual(r["ficha_proyecto"]["direccion"], DIRECCION)
 
@@ -1257,8 +1262,8 @@ class TestHorarioVisita(unittest.TestCase):
         self.cm.procesar_mensaje(self.sesion, "13a")
         _ir_a_cotizacion(self.cm, self.sesion)
         r = None
-        for paso in ["Popayán", "urbana", DIRECCION, "80 m2", "2 meses", "no",
-                     "Ana Torres", "3109876543", "ana@correo.com"]:
+        for paso in ["Popayán", "urbana", DIRECCION, "no", "80 m2", "2 meses", "no",
+                     "Ana Torres", "3109876543", "ana@correo.com", "__confirmar_resumen__"]:
             r = self.cm.procesar_mensaje(self.sesion, paso)
         return r
 
@@ -1313,7 +1318,8 @@ class TestHorarioVisita(unittest.TestCase):
         r = self.cm.procesar_mensaje(self.sesion, catalogo.SENTINEL_VOLVER)
         self.assertIn("correo", r["respuesta"].lower())
         self.assertIsNone(r["selector"])
-        r = self.cm.procesar_mensaje(self.sesion, "otro@correo.com")
+        self.cm.procesar_mensaje(self.sesion, "otro@correo.com")
+        r = self.cm.procesar_mensaje(self.sesion, "__confirmar_resumen__")
         self.assertIsNotNone(r["selector"])
 
     def test_estado_reconstruido_al_reabrir_incluye_el_selector(self):

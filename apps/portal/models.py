@@ -45,10 +45,50 @@ class ProjectInquiry(models.Model):
     presupuesto_cliente = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
 
     ubicacion_municipio = models.CharField(max_length=100, blank=True, default='')
+    # Municipio validado contra DIVIPOLA en el chatbot (ver
+    # apps/chatbot/engine/rules/municipios.py). Vacíos en solicitudes previas.
+    municipio_codigo = models.CharField(max_length=5, blank=True, default='',
+                                        verbose_name='Código DANE del municipio')
+    departamento = models.CharField(max_length=100, blank=True, default='')
     ubicacion_zona = models.CharField(max_length=10, choices=ZonaUbicacion.choices, null=True, blank=True)
-    # Dirección exacta del lugar del trabajo, tal como la escribió el
-    # cliente en el chatbot (Fase 3) — sin ella no se puede ir a la visita.
+    # Dirección del lugar del trabajo: la que escribió el cliente (camino
+    # escrito) o la aproximada que devolvió el geocodificador para el punto
+    # del mapa (`fuente_ubicacion`).
     direccion = models.CharField(max_length=255, blank=True, default='', verbose_name='Dirección')
+    # Punto marcado en el mapa del chatbot (vacíos en el camino escrito y en
+    # solicitudes previas) y distancia en línea recta desde la sede
+    # (settings.BASE_LAT/BASE_LNG), no por carretera.
+    latitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    distancia_km = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True,
+                                       verbose_name='Distancia en línea recta (km)')
+    referencia = models.CharField(max_length=255, blank=True, default='', verbose_name='Referencia para llegar')
+
+    class FuenteUbicacion(models.TextChoices):
+        MAPA = 'mapa', 'Punto en el mapa'
+        ESCRITO = 'escrito', 'Escrita por el cliente'
+
+    fuente_ubicacion = models.CharField(max_length=10, choices=FuenteUbicacion.choices, blank=True, default='')
+
+    # Perfilamiento (P4): prioridad INTERNA de atención calculada con reglas
+    # fijas (apps/chatbot/engine/rules/calificacion.py). El cliente nunca ve
+    # el puntaje. Vacíos en solicitudes previas ("Sin calificar").
+    class Perfil(models.TextChoices):
+        PROPIETARIO = 'propietario', 'Propietario'
+        PROFESIONAL = 'profesional', 'Maestro de obra o profesional'
+        EMPRESA = 'empresa', 'Empresa o entidad'
+        EXPLORANDO = 'explorando', 'Solo está explorando'
+
+    class Nivel(models.TextChoices):
+        PRIORITARIO = 'Prioritario', 'Prioritario'
+        CALIFICADO = 'Calificado', 'Calificado'
+        EXPLORADOR = 'Explorador', 'Explorador'
+        CURIOSO = 'Curioso', 'Curioso'
+
+    perfil = models.CharField(max_length=15, choices=Perfil.choices, blank=True, default='')
+    puntaje = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Puntaje de prioridad')
+    nivel = models.CharField(max_length=15, choices=Nivel.choices, blank=True, default='', verbose_name='Nivel')
+    desglose = models.JSONField(default=dict, blank=True, verbose_name='Desglose del puntaje')
     # True cuando aplica la política de viáticos (proyecto fuera de Popayán
     # y/o zona rural — ver `conversation_manager._requiere_aviso_viaticos`):
     # no hay tarifa fija de visita, los costos de desplazamiento se
@@ -146,6 +186,38 @@ class ProjectInquiry(models.Model):
 
     def __str__(self):
         return f"{self.cliente_nombre or 'Sin nombre'} — {self.get_tipo_proyecto_display()} ({self.estado})"
+
+    @property
+    def desglose_legible(self) -> list:
+        """[{categoria, puntos, maximo, motivos}] para el panel: sirve para
+        explicarle al cliente cómo se calculó su prioridad."""
+        from apps.chatbot.engine.rules.calificacion import explicar
+        return explicar(self.desglose or {})
+
+    @property
+    def nivel_o_sin_calificar(self) -> str:
+        return self.nivel or 'Sin calificar'
+
+    @property
+    def tiene_punto(self) -> bool:
+        return self.latitud is not None and self.longitud is not None
+
+    @property
+    def coordenadas_texto(self) -> str:
+        """'2.444800,-76.614700' (punto decimal, sin espacios) o ''."""
+        return f"{self.latitud:.6f},{self.longitud:.6f}" if self.tiene_punto else ''
+
+    @property
+    def url_maps_busqueda(self) -> str:
+        if not self.tiene_punto:
+            return ''
+        return f"https://www.google.com/maps/search/?api=1&query={self.coordenadas_texto}"
+
+    @property
+    def url_maps_ruta(self) -> str:
+        if not self.tiene_punto:
+            return ''
+        return f"https://www.google.com/maps/dir/?api=1&destination={self.coordenadas_texto}"
 
     @property
     def esta_descartada(self) -> bool:

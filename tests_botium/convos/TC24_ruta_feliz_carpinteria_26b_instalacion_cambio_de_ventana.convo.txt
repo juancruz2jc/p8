@@ -46,6 +46,18 @@ Ley 1581
 __acepto_datos__
 
 #bot
+te describe mejor
+
+#me
+propietario
+
+#bot
+mapa
+
+#me
+__sin_mapa__
+
+#bot
 municipio
 
 #me
@@ -62,6 +74,12 @@ dirección exacta
 
 #me
 Carrera 9 # 4-35, barrio Valencia
+
+#bot
+referencia para llegar
+
+#me
+no
 
 #bot
 tener listo el proyecto
@@ -94,7 +112,13 @@ correo
 carlos@correo.com
 
 #bot
-lunes, entre las 8 a. m. y las 7 p. m.
+revisa tus datos
+
+#me
+__confirmar_resumen__
+
+#bot
+de 8 a. m. a 6 p. m.
 
 #me
 Prefiero que me llamen para acordarlo

@@ -1,0 +1,158 @@
+{
+  "meta": {
+    "componente": "A-texto",
+    "caso": "COT-H-05",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "86ef4d44-9784-427f-8e1b-9cda695226dd",
+  "inicio": "2026-11-12T22:24:41-05:00",
+  "fin": "2026-11-12T22:28:58-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-12T22:24:41-05:00",
+      "t_respuesta": "2026-11-12T22:26:00-05:00",
+      "duracion_s": 79.72,
+      "http": 200,
+      "message": "Tipo de proyecto: Remodelación",
+      "display": "Tipo de proyecto: Remodelación",
+      "nota": "",
+      "reply": "El servicio de remodelación abarca la renovación de pisos, paredes y cielos rasos en casas, apartamentos y locales comerciales. Incluye la preparación y instalación de materiales como cerámica en fachadas, así como la demolição de paredes existentes para modificar la distribución del espacio. Para más detalles, cuéntame más sobre tu proyecto.\n\nSi te animas con tu baño o tu cocina, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El servicio de remodelación abarca la renovación de pisos, paredes y cielos rasos en casas, apartamentos y locales comerciales. Incluye la preparación y instalación de materiales como cerámica en fachadas, así como la demolição de paredes existentes para modificar la distribución del espacio. Para más detalles, cuéntame más sobre tu proyecto.",
+          "final": "El servicio de remodelación abarca la renovación de pisos, paredes y cielos rasos en casas, apartamentos y locales comerciales. Incluye la preparación y instalación de materiales como cerámica en fachadas, así como la demolição de paredes existentes para modificar la distribución del espacio. Para más detalles, cuéntame más sobre tu proyecto."
+        }
+      ]
+    },
+    {
+      "t_envio": "2026-11-12T22:26:00-05:00",
+      "t_respuesta": "2026-11-12T22:26:40-05:00",
+      "duracion_s": 40.02,
+      "http": 200,
+      "message": "Descripción: Obra de antejardín de 12 m × 6 m (72 m²)",
+      "display": "Descripción: Obra de antejardín de 12 m × 6 m (72 m²)",
+      "nota": "",
+      "reply": "No tengo un precio específico confirmado para esto. Te recomendamos programar una visita de inspección gratuita para darte una cotización exacta.\n\n¿Quieres saber cuánto te costaría tu construcción? Toca *Quiero cotizar*: en un par de minutos te doy un precio estimado y agendas tu visita técnica aquí mismo.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "No tengo un precio específico confirmado para esto. Te recomendamos programar una visita de inspección gratuita para darte una cotización exacta.",
+          "final": "No tengo un precio específico confirmado para esto. Te recomendamos programar una visita de inspección gratuita para darte una cotización exacta."
+        }
+      ]
+    },
+    {
+      "t_envio": "2026-11-12T22:26:40-05:00",
+      "t_respuesta": "2026-11-12T22:27:16-05:00",
+      "duracion_s": 35.9,
+      "http": 200,
+      "message": "Área (m²): 72",
+      "display": "Área (m²): 72",
+      "nota": "",
+      "reply": "El área de 72 m² podría ser adecuado para servicios de construcción mixta o remodelación, dependiendo del proyecto. Para una evaluación precisa, necesitamos conocer el tipo de trabajo específico. ¿Te interesa un presupuesto para construcción mixta o remodelación en ese área?\n\nSi te animas con tu construcción, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El área de 72 m² podría ser adecuado para servicios de construcción mixta o remodelación, dependiendo del proyecto. Para una evaluación precisa, necesitamos conocer el tipo de trabajo específico. ¿Te interesa un presupuesto para construcción mixta o remodelación en ese área?",
+          "final": "El área de 72 m² podría ser adecuado para servicios de construcción mixta o remodelación, dependiendo del proyecto. Para una evaluación precisa, necesitamos conocer el tipo de trabajo específico. ¿Te interesa un presupuesto para construcción mixta o remodelación en ese área?"
+        }
+      ]
+    },
+    {
+      "t_envio": "2026-11-12T22:27:16-05:00",
+      "t_respuesta": "2026-11-12T22:27:46-05:00",
+      "duracion_s": 30.16,
+      "http": 200,
+      "message": "Ubicación: Popayán, zona urbana",
+      "display": "Ubicación: Popayán, zona urbana",
+      "nota": "",
+      "reply": "La empresa atiende proyectos en la zona urbana de Popayán sin costo adicional para las visitas de inspección y diagnóstico.\n\n¿Quieres saber cuánto te costaría tu construcción? Toca *Quiero cotizar*: en un par de minutos te doy un precio estimado y agendas tu visita técnica aquí mismo.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "La empresa atiende proyectos en la zona urbana de Popayán sin costo adicional para las visitas de inspección y diagnóstico.",
+          "final": "La empresa atiende proyectos en la zona urbana de Popayán sin costo adicional para las visitas de inspección y diagnóstico."
+        }
+      ]
+    },
+    {
+      "t_envio": "2026-11-12T22:27:46-05:00",
+      "t_respuesta": "2026-11-12T22:28:18-05:00",
+      "duracion_s": 31.73,
+      "http": 200,
+      "message": "Plazo: No informado",
+      "display": "Plazo: No informado",
+      "nota": "",
+      "reply": "El plazo para estos servicios no está especificado en el documento. Te recomendamos que inicies tu solicitud para que podamos evaluar tu proyecto y proporcionarte un plazo aproximado.\n\nSi te animas con tu construcción, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El plazo para estos servicios no está especificado en el documento. Te recomendamos que inicies tu solicitud para que podamos evaluar tu proyecto y proporcionarte un plazo aproximado.",
+          "final": "El plazo para estos servicios no está especificado en el documento. Te recomendamos que inicies tu solicitud para que podamos evaluar tu proyecto y proporcionarte un plazo aproximado."
+        }
+      ]
+    },
+    {
+      "t_envio": "2026-11-12T22:28:18-05:00",
+      "t_respuesta": "2026-11-12T22:28:58-05:00",
+      "duracion_s": 40.19,
+      "http": 200,
+      "message": "Observaciones: Trabajo de mano de obra más materiales",
+      "display": "Observaciones: Trabajo de mano de obra más materiales",
+      "nota": "",
+      "reply": "El trabajo de mano de obra incluye:\n- Preparación y reparación del sustrato.\n- Aplicación de materiales según el servicio requerido (resina epóxica, <a href=\"/aprende/que-es-el-estuco-y-sus-acabados/\" class=\"chat-glosario-term\" title=\"El estuco es la capa final que se aplica sobre el repello de una pared, antes de pintar — es lo que deja la superficie lisa y lista para recibir color.\">estuco</a>, pintura, etc.).\n- Integración y acabados finales.\n\nLas observaciones mencionan que también se consideran los materiales necesarios para el proyecto.\n\n¿Quieres saber cuánto te costaría tu construcción? Toca *Quiero cotizar*: en un par de minutos te doy un precio estimado y agendas tu visita técnica aquí mismo.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El trabajo de mano de obra incluye:\n- Preparación y reparación del sustrato.\n- Aplicación de materiales según el servicio requerido (resina epóxica, estuco, pintura, etc.).\n- Integración y acabados finales.\n\nLas observaciones mencionan que también se consideran los materiales necesarios para el proyecto.",
+          "final": "El trabajo de mano de obra incluye:\n- Preparación y reparación del sustrato.\n- Aplicación de materiales según el servicio requerido (resina epóxica, estuco, pintura, etc.).\n- Integración y acabados finales.\n\nLas observaciones mencionan que también se consideran los materiales necesarios para el proyecto."
+        }
+      ]
+    }
+  ]
+}

@@ -18,6 +18,8 @@ Cada validador expone:
 import re
 import unicodedata
 from dataclasses import dataclass
+
+from . import municipios
 from decimal import Decimal
 from typing import Optional
 
@@ -312,18 +314,6 @@ def formatear_rango_cop(rango: dict) -> str:
 ZONA_URBANA_REGEX = re.compile(r"\b(urbano|urbana|ciudad|casco\s*urbano)\b", re.IGNORECASE)
 ZONA_RURAL_REGEX = re.compile(r"\b(rural|vereda|campo|finca|zona\s*rural)\b", re.IGNORECASE)
 
-# Lista de referencia de municipios/ciudades mencionados en la cobertura
-# geográfica de la empresa (no exclusiva).
-MUNICIPIOS_CONOCIDOS = [
-    "popayán", "popayan", "cali", "medellín", "medellin", "pereira",
-    "bogotá", "bogota", "santander de quilichao",
-]
-
-MUNICIPIO_REGEX = re.compile(
-    r"\b(" + "|".join(re.escape(m) for m in MUNICIPIOS_CONOCIDOS) + r")\b",
-    re.IGNORECASE,
-)
-
 
 def extraer_zona(texto: str) -> Optional[str]:
     if ZONA_RURAL_REGEX.search(texto):
@@ -334,24 +324,21 @@ def extraer_zona(texto: str) -> Optional[str]:
 
 
 def extraer_municipio(texto: str) -> Optional[str]:
-    match = MUNICIPIO_REGEX.search(texto)
-    if match:
-        return match.group(1).title()
+    """Nombre del municipio si el texto identifica UNO solo del catálogo
+    DIVIPOLA (ver `municipios.resolver`); None si es ambiguo, parecido o no
+    existe. Ya no hay respaldo que acepte texto arbitrario."""
+    resultado = municipios.resolver(texto)
+    if resultado.estado == "exacto":
+        return municipios.nombre(resultado.codigos[0])
     return None
 
 
-_POPAYAN_REGEX = re.compile(r"\bpopayan\b", re.IGNORECASE)
-
-
-def es_popayan(municipio: Optional[str]) -> bool:
-    """True si el municipio informado corresponde a Popayán, admitiendo
-    variantes razonables de escritura/mayúsculas/tildes (vía `normalizar`).
-    Usado por la política de viáticos (ver `conversation_manager.
-    _requiere_aviso_viaticos`): fuera de Popayán no hay tarifa fija de
-    visita."""
-    if not municipio:
-        return False
-    return bool(_POPAYAN_REGEX.search(normalizar(municipio)))
+def es_popayan(municipio_codigo: Optional[str]) -> bool:
+    """True solo para el código DANE de Popayán (19001). Usado por la
+    política de viáticos (ver `conversation_manager._requiere_aviso_viaticos`):
+    fuera de Popayán no hay tarifa fija de visita. Se compara el código, no
+    el nombre: "Popatrust" o cualquier texto parecido nunca cuentan."""
+    return municipio_codigo == municipios.CODIGO_POPAYAN
 
 
 # ---------------------------------------------------------------------------
@@ -503,6 +490,87 @@ def detectar_urgencia(texto: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# 8b. CORRECCIÓN DE UN DATO YA DADO (Fase 3)
+# ---------------------------------------------------------------------------
+# Literales sin tilde: se comparan contra `normalizar(texto)`. "cambiar",
+# "no existe" o "está mal" SOLOS no son corrección ("quiero cambiar el piso"
+# es una observación válida): hace falta una frase de error explícita o
+# "cambiar/corregir el|mi <campo>" con un campo real.
+PREFIJO_CORREGIR = "__corregir__"
+
+# Palabra con la que el cliente nombra un campo -> nombre interno del campo.
+PALABRAS_CAMPO = {
+    "municipio": "ubicacion_municipio", "ciudad": "ubicacion_municipio", "pueblo": "ubicacion_municipio",
+    "zona": "ubicacion_zona", "perfil": "perfil",
+    "direccion": "direccion", "ubicacion": "ubicacion", "punto": "ubicacion",
+    "referencia": "referencia",
+    "area": "area_m2", "metros": "area_m2", "medidas": "area_m2", "medida": "area_m2",
+    "plazo": "plazo_dias", "tiempo": "plazo_dias",
+    "observacion": "observaciones", "observaciones": "observaciones", "detalle": "observaciones",
+    "detalles": "observaciones",
+    "nombre": "nombre",
+    "celular": "celular", "telefono": "celular", "numero": "celular",
+    "correo": "email", "email": "email", "mail": "email",
+}
+
+FRASE_CORRECCION_REGEX = re.compile(
+    r"\b(me equivoque|me equivoco|me confundi|escribi mal|lo escribi mal|lo puse mal|puse mal|"
+    r"quiero corregir|necesito corregir|deseo corregir|ese no es|esa no es|eso no es)\b"
+)
+# "cambiar el municipio", "corregir mi correo", "modificar la dirección"...
+CORREGIR_CAMPO_REGEX = re.compile(
+    r"\b(?:cambiar|cambiarle|corregir|modificar|editar)\s+(?:el|la|los|las|mi|mis)\s+(\w+)"
+)
+# "me equivoqué en el municipio", "escribí mal el correo"...
+ERROR_EN_CAMPO_REGEX = re.compile(
+    r"\b(?:me equivoque|me confundi|escribi mal|puse mal|quiero corregir|necesito corregir)"
+    r"\s+(?:en|de|con)?\s*(?:el|la|los|las|mi|mis)?\s*(\w+)"
+)
+
+
+PERFILES = ("propietario", "profesional", "empresa", "explorando")
+_PERFIL_REGEX = (
+    ("explorando", re.compile(r"\b(explorando|solo (estoy )?(mirando|averiguando|curioseando)|curiosidad)\b")),
+    ("empresa", re.compile(r"\b(empresa|entidad|institucion|colegio|conjunto|alcaldia|negocio|compania)\b")),
+    ("profesional", re.compile(r"\b(maestro|profesional|ingeniero|ingeniera|arquitecto|arquitecta|"
+                               r"contratista|constructor|constructora)\b")),
+    ("propietario", re.compile(r"\b(propietari[oa]|duen[oa]|mi casa|mi apartamento|mi local|mi finca)\b")),
+)
+
+
+def extraer_perfil(texto: str) -> Optional[str]:
+    """Valor del botón o una forma escrita reconocible del perfil."""
+    normalizado = normalizar(texto)
+    if normalizado in PERFILES:
+        return normalizado
+    for perfil, regex in _PERFIL_REGEX:
+        if regex.search(normalizado):
+            return perfil
+    return None
+
+
+def detectar_correccion(texto: str) -> Optional[str]:
+    """None si el mensaje NO pide corregir un dato. Si lo pide, devuelve el
+    nombre interno del campo cuando lo nombra ("cambiar mi correo" ->
+    "email"), o "" cuando no dice cuál ("me equivoqué")."""
+    valor = (texto or "").strip()
+    if valor.startswith(PREFIJO_CORREGIR):
+        return valor[len(PREFIJO_CORREGIR):]
+    normalizado = normalizar(valor)
+    for regex in (CORREGIR_CAMPO_REGEX, ERROR_EN_CAMPO_REGEX):
+        match = regex.search(normalizado)
+        if match and match.group(1) in PALABRAS_CAMPO:
+            return PALABRAS_CAMPO[match.group(1)]
+    if FRASE_CORRECCION_REGEX.search(normalizado):
+        return ""
+    return None
+
+
+def es_frase_correccion(texto: str) -> bool:
+    return detectar_correccion(texto) is not None
+
+
+# ---------------------------------------------------------------------------
 # 9. Contenedor de resultado de validación (usado por conversation_manager)
 # ---------------------------------------------------------------------------
 
@@ -520,6 +588,11 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
     detalles de cada regex.
     """
     texto = (texto or "").strip()
+
+    # Una frase de corrección ("me equivoqué", "ese no es") nunca es el
+    # valor de un campo de texto libre (ver `detectar_correccion`).
+    if campo in ("ubicacion_municipio", "direccion", "observaciones", "referencia") and es_frase_correccion(texto):
+        return ResultadoValidacion(False, mensaje_error="¿Qué dato quieres corregir?")
 
     if campo == "nombre":
         if validar_nombre(texto):
@@ -579,6 +652,16 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
                           "por ejemplo '15 millones' o '$15.000.000'.",
         )
 
+    # Perfil del cliente: se elige con botones; también se reconoce escrito.
+    if campo == "perfil":
+        valor = extraer_perfil(texto)
+        if valor:
+            return ResultadoValidacion(True, valor)
+        return ResultadoValidacion(
+            False,
+            mensaje_error="Elige la opción que mejor te describa en los botones de abajo.",
+        )
+
     if campo == "plazo_dias":
         valor = extraer_plazo_dias(texto)
         if valor is not None:
@@ -603,10 +686,27 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
                           "idea mejor.",
         )
 
+    # "referencia" (para llegar): texto libre como "observaciones"; "no" es
+    # una respuesta válida. Máximo = ProjectInquiry.referencia.
+    if campo == "referencia":
+        if not texto or es_negacion(texto):
+            return ResultadoValidacion(True, "")
+        if len(texto) >= 3:
+            return ResultadoValidacion(True, texto[:255])
+        return ResultadoValidacion(
+            False,
+            mensaje_error="¿Me das una referencia un poco más completa? Por ejemplo: "
+                          "'frente a la tienda La Esquina'. Si no hace falta, escribe 'no'.",
+        )
+
+    # Solo un municipio ÚNICO del catálogo DIVIPOLA es válido; el valor es
+    # el dict {ubicacion_municipio, municipio_codigo, departamento}. Los
+    # casos ambiguo/parecido/inexistente (botones, "¿Quisiste decir...?",
+    # selector) los maneja `conversation_manager` con `municipios.resolver`.
     if campo == "ubicacion_municipio":
-        municipio = extraer_municipio(texto) or (texto.title() if len(texto) >= 3 else None)
-        if municipio:
-            return ResultadoValidacion(True, municipio)
+        resultado = municipios.resolver(texto)
+        if resultado.estado == "exacto":
+            return ResultadoValidacion(True, municipios.datos_para_ficha(resultado.codigos[0]))
         return ResultadoValidacion(
             False,
             mensaje_error="¿En qué ciudad o municipio se realizaría el proyecto?",

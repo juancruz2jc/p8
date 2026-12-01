@@ -1,0 +1,3490 @@
+{
+  "meta": {
+    "componente": "C2",
+    "caso": "COT-H-01",
+    "corrida": "3",
+    "ruta": "árbol",
+    "modalidad": "Solo mano de obra"
+  },
+  "session_id": "9bda3f06-ef48-4edf-b11b-51750cbca51a",
+  "inicio": "2026-11-12T22:29:38-05:00",
+  "fin": "2026-11-12T22:29:39-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "Quiero cotizar",
+      "display": "Quiero cotizar",
+      "nota": "Entrada al árbol de servicios",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "construccion_nueva",
+      "display": "Construcción nueva desde cero",
+      "nota": "Cubierta: estructura de soporte de perfiles",
+      "reply": "Dentro de \"Construcción nueva desde cero (obra gris)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Preparación del terreno",
+          "value": "terreno"
+        },
+        {
+          "label": "Cimentación",
+          "value": "cimentacion"
+        },
+        {
+          "label": "Estructura (muros, columnas, cubierta)",
+          "value": "estructura"
+        },
+        {
+          "label": "Redes de agua, aguas negras y luz",
+          "value": "redes"
+        },
+        {
+          "label": "Pisos interiores y cierre de obra gris",
+          "value": "cierre"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "estructura",
+      "display": "Estructura (muros, columnas, cubierta)",
+      "nota": "Cubierta: estructura de soporte de perfiles",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Levantamiento de muros en mampostería (bloque o ladrillo)",
+          "value": "6"
+        },
+        {
+          "label": "Columnas y vigas en concreto reforzado (estructura en pórticos)",
+          "value": "7"
+        },
+        {
+          "label": "Construcción liviana con panel yeso",
+          "value": "8"
+        },
+        {
+          "label": "Construcción mixta (tradicional + liviana)",
+          "value": "9"
+        },
+        {
+          "label": "Placa de entrepiso (losa maciza)",
+          "value": "10"
+        },
+        {
+          "label": "Placa aligerada (vigueta y bovedilla / casetón)",
+          "value": "11"
+        },
+        {
+          "label": "Estructura de cubierta (cerchas y correas)",
+          "value": "12"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "12",
+      "display": "Estructura de cubierta (cerchas y correas)",
+      "nota": "Cubierta: estructura de soporte de perfiles",
+      "reply": "Perfecto: *Estructura de cubierta (cerchas y correas)*.\n\nPara darte un estimado del total (no solo la tarifa por m²), ¿cuántos metros cuadrados (m²) mide más o menos el trabajo? Se calcula así: largo × ancho del techo (un poco más que el área de la casa). Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 20 m² · un garaje o una terraza",
+          "value": "__area__20"
+        },
+        {
+          "label": "≈ 60 m² · una casa pequeña",
+          "value": "__area__60"
+        },
+        {
+          "label": "≈ 110 m² · una casa mediana",
+          "value": "__area__110"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "319,84 m²",
+      "display": "319,84 m²",
+      "nota": "Cubierta: estructura de soporte de perfiles",
+      "reply": "¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Cubierta: estructura de soporte de perfiles",
+      "reply": "Perfecto: *Estructura de cubierta (cerchas y correas)*.\n\nCon 319.84 m² aproximados, el total estimado es:\n• Solo mano de obra: $14.392.800\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Cubierta: estructura de soporte de perfiles",
+      "reply": "Por ahora tienes 1 servicio en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "construccion_nueva",
+      "display": "Construcción nueva desde cero",
+      "nota": "Nivelación de pisos con losa",
+      "reply": "Dentro de \"Construcción nueva desde cero (obra gris)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Preparación del terreno",
+          "value": "terreno"
+        },
+        {
+          "label": "Cimentación",
+          "value": "cimentacion"
+        },
+        {
+          "label": "Estructura (muros, columnas, cubierta)",
+          "value": "estructura"
+        },
+        {
+          "label": "Redes de agua, aguas negras y luz",
+          "value": "redes"
+        },
+        {
+          "label": "Pisos interiores y cierre de obra gris",
+          "value": "cierre"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "cierre",
+      "display": "Pisos interiores y cierre de obra gris",
+      "nota": "Nivelación de pisos con losa",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Contrapiso o placa de piso interior",
+          "value": "17"
+        },
+        {
+          "label": "Muros de contención",
+          "value": "18"
+        },
+        {
+          "label": "Cerramiento y obras exteriores en obra nueva",
+          "value": "19"
+        },
+        {
+          "label": "Control de calidad y entrega de obra gris",
+          "value": "20"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "17",
+      "display": "Contrapiso o placa de piso interior",
+      "nota": "Nivelación de pisos con losa",
+      "reply": "Perfecto: *Contrapiso o placa de piso interior*.\n\nPara darte un estimado del total (no solo la tarifa por m²), ¿cuántos metros cuadrados (m²) mide más o menos el trabajo? Se calcula así: largo × ancho del área a fundir. Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 12 m² · una habitación",
+          "value": "__area__12"
+        },
+        {
+          "label": "≈ 50 m² · una casa pequeña",
+          "value": "__area__50"
+        },
+        {
+          "label": "≈ 90 m² · una casa mediana",
+          "value": "__area__90"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "37,95 m²",
+      "display": "37,95 m²",
+      "nota": "Nivelación de pisos con losa",
+      "reply": "¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Nivelación de pisos con losa",
+      "reply": "Perfecto: *Contrapiso o placa de piso interior*.\n\nCon 37.95 m² aproximados, el total estimado es:\n• Solo mano de obra: $683.100 – $948.750\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Nivelación de pisos con losa",
+      "reply": "Por ahora tienes 2 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "construccion_nueva",
+      "display": "Construcción nueva desde cero",
+      "nota": "Mortero de nivelación",
+      "reply": "Dentro de \"Construcción nueva desde cero (obra gris)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Preparación del terreno",
+          "value": "terreno"
+        },
+        {
+          "label": "Cimentación",
+          "value": "cimentacion"
+        },
+        {
+          "label": "Estructura (muros, columnas, cubierta)",
+          "value": "estructura"
+        },
+        {
+          "label": "Redes de agua, aguas negras y luz",
+          "value": "redes"
+        },
+        {
+          "label": "Pisos interiores y cierre de obra gris",
+          "value": "cierre"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "cierre",
+      "display": "Pisos interiores y cierre de obra gris",
+      "nota": "Mortero de nivelación",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Contrapiso o placa de piso interior",
+          "value": "17"
+        },
+        {
+          "label": "Muros de contención",
+          "value": "18"
+        },
+        {
+          "label": "Cerramiento y obras exteriores en obra nueva",
+          "value": "19"
+        },
+        {
+          "label": "Control de calidad y entrega de obra gris",
+          "value": "20"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "17",
+      "display": "Contrapiso o placa de piso interior",
+      "nota": "Mortero de nivelación",
+      "reply": "Perfecto: *Contrapiso o placa de piso interior*.\n\nPara darte un estimado del total (no solo la tarifa por m²), ¿cuántos metros cuadrados (m²) mide más o menos el trabajo? Se calcula así: largo × ancho del área a fundir. Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 12 m² · una habitación",
+          "value": "__area__12"
+        },
+        {
+          "label": "≈ 50 m² · una casa pequeña",
+          "value": "__area__50"
+        },
+        {
+          "label": "≈ 90 m² · una casa mediana",
+          "value": "__area__90"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "194,42 m²",
+      "display": "194,42 m²",
+      "nota": "Mortero de nivelación",
+      "reply": "¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Mortero de nivelación",
+      "reply": "Perfecto: *Contrapiso o placa de piso interior*.\n\nCon 194.42 m² aproximados, el total estimado es:\n• Solo mano de obra: $3.499.560 – $4.860.500\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Mortero de nivelación",
+      "reply": "Por ahora tienes 3 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "pisos_paredes_pintura",
+      "display": "Pisos, paredes y pintura",
+      "nota": "Enchape cerámico de piso",
+      "reply": "Dentro de \"Pisos, paredes y pintura (acabados generales)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos — enchape y cerámica",
+          "value": "1"
+        },
+        {
+          "label": "Paredes — repello y estuco",
+          "value": "2"
+        },
+        {
+          "label": "Pintura de paredes",
+          "value": "3"
+        },
+        {
+          "label": "Cielos rasos",
+          "value": "4"
+        },
+        {
+          "label": "Pisos especializados",
+          "value": "6"
+        },
+        {
+          "label": "Drywall y divisiones livianas",
+          "value": "7"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "1",
+      "display": "Pisos — enchape y cerámica",
+      "nota": "Enchape cerámico de piso",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Levantamiento de cerámica (demolición de piso existente)",
+          "value": "1"
+        },
+        {
+          "label": "Cambio de cerámica sobre repello en buen estado (la opción más económica)",
+          "value": "2"
+        },
+        {
+          "label": "Reposición de repello + instalación de cerámica",
+          "value": "3"
+        },
+        {
+          "label": "Construcción desde cero: primario + repello + cerámica",
+          "value": "4"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "2",
+      "display": "Cambio de cerámica sobre repello en buen estado (la opción más económica)",
+      "nota": "Enchape cerámico de piso",
+      "reply": "Perfecto: *Cambio de cerámica sobre repello en buen estado (la opción más económica)*.\n\nPara darte un estimado del total (no solo la tarifa por m²), ¿cuántos metros cuadrados (m²) mide más o menos el trabajo? Se calcula así: largo × ancho del espacio. Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 4 m² · el piso de un baño",
+          "value": "__area__4"
+        },
+        {
+          "label": "≈ 12 m² · una habitación",
+          "value": "__area__12"
+        },
+        {
+          "label": "≈ 50 m² · un apartamento pequeño completo",
+          "value": "__area__50"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "232,37 m²",
+      "display": "232,37 m²",
+      "nota": "Enchape cerámico de piso",
+      "reply": "¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Enchape cerámico de piso",
+      "reply": "Perfecto: *Cambio de cerámica sobre repello en buen estado (la opción más económica)*.\n\nCon 232.37 m² aproximados, el total estimado es:\n• Solo mano de obra: $16.265.900\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Enchape cerámico de piso",
+      "reply": "Por ahora tienes 4 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "plomeria_electricidad",
+      "display": "Plomería o electricidad",
+      "nota": "Red de agua potable",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Cambio de tubería de agua potable",
+          "value": "11"
+        },
+        {
+          "label": "Cambio de tubería de aguas negras/residuales",
+          "value": "12"
+        },
+        {
+          "label": "Instalación de sanitario (inodoro)",
+          "value": "13a"
+        },
+        {
+          "label": "Instalación de lavamanos",
+          "value": "13b"
+        },
+        {
+          "label": "Instalación de ducha / grifería",
+          "value": "13c"
+        },
+        {
+          "label": "Instalación de calentador de agua",
+          "value": "13d"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "11",
+      "display": "Cambio de tubería de agua potable",
+      "nota": "Red de agua potable",
+      "reply": "Perfecto: *Cambio de tubería de agua potable*.\n\nPara darte un estimado del total (no solo la tarifa por ml), ¿cuántos metros lineales (ml) mide más o menos el trabajo? Se calcula así: el recorrido de la tubería, en metros. Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 5 ml · los puntos de un baño o una cocina",
+          "value": "__area__5"
+        },
+        {
+          "label": "≈ 15 ml · un baño y una cocina",
+          "value": "__area__15"
+        },
+        {
+          "label": "≈ 40 ml · la red de toda la casa",
+          "value": "__area__40"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "52 m",
+      "display": "52 m",
+      "nota": "Red de agua potable",
+      "reply": "¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Red de agua potable",
+      "reply": "Perfecto: *Cambio de tubería de agua potable*.\n\nCon 52 ml aproximados, el total estimado es:\n• Solo mano de obra: $1.456.000\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Red de agua potable",
+      "reply": "Por ahora tienes 5 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "plomeria_electricidad",
+      "display": "Plomería o electricidad",
+      "nota": "Red sanitaria",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Cambio de tubería de agua potable",
+          "value": "11"
+        },
+        {
+          "label": "Cambio de tubería de aguas negras/residuales",
+          "value": "12"
+        },
+        {
+          "label": "Instalación de sanitario (inodoro)",
+          "value": "13a"
+        },
+        {
+          "label": "Instalación de lavamanos",
+          "value": "13b"
+        },
+        {
+          "label": "Instalación de ducha / grifería",
+          "value": "13c"
+        },
+        {
+          "label": "Instalación de calentador de agua",
+          "value": "13d"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "12",
+      "display": "Cambio de tubería de aguas negras/residuales",
+      "nota": "Red sanitaria",
+      "reply": "Perfecto: *Cambio de tubería de aguas negras/residuales*.\n\nPara darte un estimado del total (no solo la tarifa por ml), ¿cuántos metros lineales (ml) mide más o menos el trabajo? Se calcula así: el recorrido del desagüe, en metros. Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 4 ml · el desagüe de un baño",
+          "value": "__area__4"
+        },
+        {
+          "label": "≈ 10 ml · baño y cocina hasta la caja de inspección",
+          "value": "__area__10"
+        },
+        {
+          "label": "≈ 25 ml · la red de desagüe de toda la casa",
+          "value": "__area__25"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "31 m",
+      "display": "31 m",
+      "nota": "Red sanitaria",
+      "reply": "¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Red sanitaria",
+      "reply": "Perfecto: *Cambio de tubería de aguas negras/residuales*.\n\nCon 31 ml aproximados, el total estimado es:\n• Solo mano de obra: $1.240.000\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Red sanitaria",
+      "reply": "Por ahora tienes 6 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "bano_cocina_integral",
+      "display": "Baño o cocina completos",
+      "nota": "Demolición y reconstrucción de cocina",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Remodelación integral de baño (paquete)",
+          "value": "22"
+        },
+        {
+          "label": "Remodelación integral de cocina (paquete)",
+          "value": "23"
+        },
+        {
+          "label": "Instalación de mesón en granito",
+          "value": "24a"
+        },
+        {
+          "label": "Instalación de mesón en cuarzo",
+          "value": "24b"
+        },
+        {
+          "label": "Instalación de mesón en mármol / superficie sólida",
+          "value": "24c"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "23",
+      "display": "Remodelación integral de cocina (paquete)",
+      "nota": "Demolición y reconstrucción de cocina",
+      "reply": "Perfecto: *Remodelación integral de cocina (paquete)*.\n\n¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.0,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Demolición y reconstrucción de cocina",
+      "reply": "Perfecto: *Remodelación integral de cocina (paquete)*.\n\nRango de referencia:\n• Solo mano de obra: $2.500.000 – $5.500.000\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Demolición y reconstrucción de cocina",
+      "reply": "Por ahora tienes 7 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "pisos_paredes_pintura",
+      "display": "Pisos, paredes y pintura",
+      "nota": "Revoque",
+      "reply": "Dentro de \"Pisos, paredes y pintura (acabados generales)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos — enchape y cerámica",
+          "value": "1"
+        },
+        {
+          "label": "Paredes — repello y estuco",
+          "value": "2"
+        },
+        {
+          "label": "Pintura de paredes",
+          "value": "3"
+        },
+        {
+          "label": "Cielos rasos",
+          "value": "4"
+        },
+        {
+          "label": "Pisos especializados",
+          "value": "6"
+        },
+        {
+          "label": "Drywall y divisiones livianas",
+          "value": "7"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "2",
+      "display": "Paredes — repello y estuco",
+      "nota": "Revoque",
+      "reply": "Dentro de \"Paredes — repello y estuco\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Demolición y repello (preparación de la pared)",
+          "value": "preparacion"
+        },
+        {
+          "label": "Estuco (acabado final)",
+          "value": "acabado_estuco"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "preparacion",
+      "display": "Demolición y repello (preparación de la pared)",
+      "nota": "Revoque",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Demolición de paredes",
+          "value": "5"
+        },
+        {
+          "label": "Repello de relleno",
+          "value": "6a"
+        },
+        {
+          "label": "Repello fino (enrepello)",
+          "value": "6b"
+        },
+        {
+          "label": "Mortero (alta resistencia / zonas húmedas)",
+          "value": "6c"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "6a",
+      "display": "Repello de relleno",
+      "nota": "Revoque",
+      "reply": "Perfecto: *Repello de relleno*.\n\nPara darte un estimado del total (no solo la tarifa por m²), ¿cuántos metros cuadrados (m²) mide más o menos el trabajo? Se calcula así: largo × alto de cada pared, sumadas. Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 10 m² · una sola pared",
+          "value": "__area__10"
+        },
+        {
+          "label": "≈ 30 m² · las paredes de una habitación",
+          "value": "__area__30"
+        },
+        {
+          "label": "≈ 120 m² · las paredes de un apartamento pequeño",
+          "value": "__area__120"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "10 m²",
+      "display": "10 m²",
+      "nota": "Revoque",
+      "reply": "¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Revoque",
+      "reply": "Perfecto: *Repello de relleno*.\n\nCon 10 m² aproximados, el total estimado es:\n• Solo mano de obra: $120.000\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Revoque",
+      "reply": "Por ahora tienes 8 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "construccion_nueva",
+      "display": "Construcción nueva desde cero",
+      "nota": "Muro en ladrillo",
+      "reply": "Dentro de \"Construcción nueva desde cero (obra gris)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Preparación del terreno",
+          "value": "terreno"
+        },
+        {
+          "label": "Cimentación",
+          "value": "cimentacion"
+        },
+        {
+          "label": "Estructura (muros, columnas, cubierta)",
+          "value": "estructura"
+        },
+        {
+          "label": "Redes de agua, aguas negras y luz",
+          "value": "redes"
+        },
+        {
+          "label": "Pisos interiores y cierre de obra gris",
+          "value": "cierre"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "estructura",
+      "display": "Estructura (muros, columnas, cubierta)",
+      "nota": "Muro en ladrillo",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Levantamiento de muros en mampostería (bloque o ladrillo)",
+          "value": "6"
+        },
+        {
+          "label": "Columnas y vigas en concreto reforzado (estructura en pórticos)",
+          "value": "7"
+        },
+        {
+          "label": "Construcción liviana con panel yeso",
+          "value": "8"
+        },
+        {
+          "label": "Construcción mixta (tradicional + liviana)",
+          "value": "9"
+        },
+        {
+          "label": "Placa de entrepiso (losa maciza)",
+          "value": "10"
+        },
+        {
+          "label": "Placa aligerada (vigueta y bovedilla / casetón)",
+          "value": "11"
+        },
+        {
+          "label": "Estructura de cubierta (cerchas y correas)",
+          "value": "12"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "6",
+      "display": "Levantamiento de muros en mampostería (bloque o ladrillo)",
+      "nota": "Muro en ladrillo",
+      "reply": "Perfecto: *Levantamiento de muros en mampostería (bloque o ladrillo)*.\n\nPara darte un estimado del total (no solo la tarifa por m²), ¿cuántos metros cuadrados (m²) mide más o menos el trabajo? Se calcula así: largo × alto de todos los muros. Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 30 m² · los muros de una habitación",
+          "value": "__area__30"
+        },
+        {
+          "label": "≈ 120 m² · los muros de una casa pequeña de un piso",
+          "value": "__area__120"
+        },
+        {
+          "label": "≈ 250 m² · los muros de una casa de dos pisos",
+          "value": "__area__250"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "26 m²",
+      "display": "26 m²",
+      "nota": "Muro en ladrillo",
+      "reply": "¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Muro en ladrillo",
+      "reply": "Perfecto: *Levantamiento de muros en mampostería (bloque o ladrillo)*.\n\nCon 26 m² aproximados, el total estimado es:\n• Solo mano de obra: $936.000\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Muro en ladrillo",
+      "reply": "Por ahora tienes 9 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "construccion_nueva",
+      "display": "Construcción nueva desde cero",
+      "nota": "Instalación eléctrica: canalización y cableado",
+      "reply": "Dentro de \"Construcción nueva desde cero (obra gris)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Preparación del terreno",
+          "value": "terreno"
+        },
+        {
+          "label": "Cimentación",
+          "value": "cimentacion"
+        },
+        {
+          "label": "Estructura (muros, columnas, cubierta)",
+          "value": "estructura"
+        },
+        {
+          "label": "Redes de agua, aguas negras y luz",
+          "value": "redes"
+        },
+        {
+          "label": "Pisos interiores y cierre de obra gris",
+          "value": "cierre"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "redes",
+      "display": "Redes de agua, aguas negras y luz",
+      "nota": "Instalación eléctrica: canalización y cableado",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Red hidráulica (agua potable)",
+          "value": "13"
+        },
+        {
+          "label": "Red sanitaria y ventilación (aguas negras y grises)",
+          "value": "14"
+        },
+        {
+          "label": "Acometida eléctrica y ductería de obra",
+          "value": "15"
+        },
+        {
+          "label": "Instalación de tablero general y circuitos principales",
+          "value": "16"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "15",
+      "display": "Acometida eléctrica y ductería de obra",
+      "nota": "Instalación eléctrica: canalización y cableado",
+      "reply": "Perfecto: *Acometida eléctrica y ductería de obra*.\n\n¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Instalación eléctrica: canalización y cableado",
+      "reply": "Perfecto: *Acometida eléctrica y ductería de obra*.\n\nRango de referencia:\n• Solo mano de obra: $35.000 por Paquete/fijo\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Instalación eléctrica: canalización y cableado",
+      "reply": "Por ahora tienes 10 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "construccion_nueva",
+      "display": "Construcción nueva desde cero",
+      "nota": "Instalación eléctrica: tableros (1 de 2)",
+      "reply": "Dentro de \"Construcción nueva desde cero (obra gris)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Preparación del terreno",
+          "value": "terreno"
+        },
+        {
+          "label": "Cimentación",
+          "value": "cimentacion"
+        },
+        {
+          "label": "Estructura (muros, columnas, cubierta)",
+          "value": "estructura"
+        },
+        {
+          "label": "Redes de agua, aguas negras y luz",
+          "value": "redes"
+        },
+        {
+          "label": "Pisos interiores y cierre de obra gris",
+          "value": "cierre"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "redes",
+      "display": "Redes de agua, aguas negras y luz",
+      "nota": "Instalación eléctrica: tableros (1 de 2)",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Red hidráulica (agua potable)",
+          "value": "13"
+        },
+        {
+          "label": "Red sanitaria y ventilación (aguas negras y grises)",
+          "value": "14"
+        },
+        {
+          "label": "Acometida eléctrica y ductería de obra",
+          "value": "15"
+        },
+        {
+          "label": "Instalación de tablero general y circuitos principales",
+          "value": "16"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "16",
+      "display": "Instalación de tablero general y circuitos principales",
+      "nota": "Instalación eléctrica: tableros (1 de 2)",
+      "reply": "Perfecto: *Instalación de tablero general y circuitos principales*.\n\n¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Instalación eléctrica: tableros (1 de 2)",
+      "reply": "Perfecto: *Instalación de tablero general y circuitos principales*.\n\nRango de referencia:\n• Solo mano de obra: $160.000 por Paquete/fijo\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Instalación eléctrica: tableros (1 de 2)",
+      "reply": "Por ahora tienes 11 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "construccion_nueva",
+      "display": "Construcción nueva desde cero",
+      "nota": "Instalación eléctrica: tableros (2 de 2)",
+      "reply": "Dentro de \"Construcción nueva desde cero (obra gris)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Preparación del terreno",
+          "value": "terreno"
+        },
+        {
+          "label": "Cimentación",
+          "value": "cimentacion"
+        },
+        {
+          "label": "Estructura (muros, columnas, cubierta)",
+          "value": "estructura"
+        },
+        {
+          "label": "Redes de agua, aguas negras y luz",
+          "value": "redes"
+        },
+        {
+          "label": "Pisos interiores y cierre de obra gris",
+          "value": "cierre"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "redes",
+      "display": "Redes de agua, aguas negras y luz",
+      "nota": "Instalación eléctrica: tableros (2 de 2)",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Red hidráulica (agua potable)",
+          "value": "13"
+        },
+        {
+          "label": "Red sanitaria y ventilación (aguas negras y grises)",
+          "value": "14"
+        },
+        {
+          "label": "Acometida eléctrica y ductería de obra",
+          "value": "15"
+        },
+        {
+          "label": "Instalación de tablero general y circuitos principales",
+          "value": "16"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "16",
+      "display": "Instalación de tablero general y circuitos principales",
+      "nota": "Instalación eléctrica: tableros (2 de 2)",
+      "reply": "Perfecto: *Instalación de tablero general y circuitos principales*.\n\n¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:38-05:00",
+      "duracion_s": 0.02,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Instalación eléctrica: tableros (2 de 2)",
+      "reply": "Perfecto: *Instalación de tablero general y circuitos principales*.\n\nRango de referencia:\n• Solo mano de obra: $160.000 por Paquete/fijo\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:38-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Instalación eléctrica: tableros (2 de 2)",
+      "reply": "Por ahora tienes 12 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "carpinteria",
+      "display": "Puertas, ventanas o muebles a medida",
+      "nota": "Portón metálico",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Instalación/cambio de puerta interior (madera/PVC)",
+          "value": "25a"
+        },
+        {
+          "label": "Instalación/cambio de puerta metálica/seguridad",
+          "value": "25b"
+        },
+        {
+          "label": "Instalación/cambio de ventana en aluminio",
+          "value": "26a"
+        },
+        {
+          "label": "Instalación/cambio de ventana en PVC",
+          "value": "26b"
+        },
+        {
+          "label": "Closets y muebles a medida",
+          "value": "27"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "25b",
+      "display": "Instalación/cambio de puerta metálica/seguridad",
+      "nota": "Portón metálico",
+      "reply": "Perfecto: *Instalación/cambio de puerta metálica/seguridad*.\n\n¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Portón metálico",
+      "reply": "Perfecto: *Instalación/cambio de puerta metálica/seguridad*.\n\nRango de referencia:\n• Solo mano de obra: $60.000 por unidad\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Portón metálico",
+      "reply": "Por ahora tienes 13 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "pisos_paredes_pintura",
+      "display": "Pisos, paredes y pintura",
+      "nota": "Estuco de muros",
+      "reply": "Dentro de \"Pisos, paredes y pintura (acabados generales)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos — enchape y cerámica",
+          "value": "1"
+        },
+        {
+          "label": "Paredes — repello y estuco",
+          "value": "2"
+        },
+        {
+          "label": "Pintura de paredes",
+          "value": "3"
+        },
+        {
+          "label": "Cielos rasos",
+          "value": "4"
+        },
+        {
+          "label": "Pisos especializados",
+          "value": "6"
+        },
+        {
+          "label": "Drywall y divisiones livianas",
+          "value": "7"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "2",
+      "display": "Paredes — repello y estuco",
+      "nota": "Estuco de muros",
+      "reply": "Dentro de \"Paredes — repello y estuco\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Demolición y repello (preparación de la pared)",
+          "value": "preparacion"
+        },
+        {
+          "label": "Estuco (acabado final)",
+          "value": "acabado_estuco"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "acabado_estuco",
+      "display": "Estuco (acabado final)",
+      "nota": "Estuco de muros",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Estuco sencillo (una sola mano)",
+          "value": "7a"
+        },
+        {
+          "label": "Estuco doble mano (acabado premium)",
+          "value": "7b"
+        },
+        {
+          "label": "Estuco acrílico (en vez de polvo)",
+          "value": "7c"
+        },
+        {
+          "label": "Técnicas especializadas: Codal / Periciano / Codaliado / Bocallana",
+          "value": "7d"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "7a",
+      "display": "Estuco sencillo (una sola mano)",
+      "nota": "Estuco de muros",
+      "reply": "Perfecto: *Estuco sencillo (una sola mano)*.\n\nPara darte un estimado del total (no solo la tarifa por m²), ¿cuántos metros cuadrados (m²) mide más o menos el trabajo? Se calcula así: largo × alto de cada pared, sumadas. Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 10 m² · una sola pared",
+          "value": "__area__10"
+        },
+        {
+          "label": "≈ 30 m² · las paredes de una habitación",
+          "value": "__area__30"
+        },
+        {
+          "label": "≈ 120 m² · las paredes de un apartamento pequeño",
+          "value": "__area__120"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.03,
+      "http": 200,
+      "message": "15 m²",
+      "display": "15 m²",
+      "nota": "Estuco de muros",
+      "reply": "¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Estuco de muros",
+      "reply": "Perfecto: *Estuco sencillo (una sola mano)*.\n\nCon 15 m² aproximados, el total estimado es:\n• Solo mano de obra: $150.000\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Estuco de muros",
+      "reply": "Por ahora tienes 14 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "__agregar_servicio__",
+      "display": "Agregar otro servicio",
+      "nota": "",
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.02,
+      "http": 200,
+      "message": "pisos_paredes_pintura",
+      "display": "Pisos, paredes y pintura",
+      "nota": "Pintura vinílica",
+      "reply": "Dentro de \"Pisos, paredes y pintura (acabados generales)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos — enchape y cerámica",
+          "value": "1"
+        },
+        {
+          "label": "Paredes — repello y estuco",
+          "value": "2"
+        },
+        {
+          "label": "Pintura de paredes",
+          "value": "3"
+        },
+        {
+          "label": "Cielos rasos",
+          "value": "4"
+        },
+        {
+          "label": "Pisos especializados",
+          "value": "6"
+        },
+        {
+          "label": "Drywall y divisiones livianas",
+          "value": "7"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.02,
+      "http": 200,
+      "message": "3",
+      "display": "Pintura de paredes",
+      "nota": "Pintura vinílica",
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pintura — 1ª mano (fondeo)",
+          "value": "8a"
+        },
+        {
+          "label": "Pintura — 2ª mano (acumulado)",
+          "value": "8b"
+        },
+        {
+          "label": "Pintura — 3ª mano o más (acumulado)",
+          "value": "8c"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.02,
+      "http": 200,
+      "message": "8b",
+      "display": "Pintura — 2ª mano (acumulado)",
+      "nota": "Pintura vinílica",
+      "reply": "Perfecto: *Pintura — 2ª mano (acumulado)*.\n\nPara darte un estimado del total (no solo la tarifa por m²), ¿cuántos metros cuadrados (m²) mide más o menos el trabajo? Se calcula así: largo × alto de cada pared, sumadas. Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 10 m² · una sola pared",
+          "value": "__area__10"
+        },
+        {
+          "label": "≈ 30 m² · las paredes de una habitación",
+          "value": "__area__30"
+        },
+        {
+          "label": "≈ 120 m² · las paredes de un apartamento pequeño",
+          "value": "__area__120"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.02,
+      "http": 200,
+      "message": "410 m²",
+      "display": "410 m²",
+      "nota": "Pintura vinílica",
+      "reply": "¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Solo mano de obra",
+          "value": "solo_mano_obra"
+        },
+        {
+          "label": "Mano de obra + materiales",
+          "value": "con_materiales"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.02,
+      "http": 200,
+      "message": "solo_mano_obra",
+      "display": "Solo mano de obra",
+      "nota": "Pintura vinílica",
+      "reply": "Perfecto: *Pintura — 2ª mano (acumulado)*.\n\nCon 410 m² aproximados, el total estimado es:\n• Solo mano de obra: $4.920.000\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.03,
+      "http": 200,
+      "message": "__seguimos__",
+      "display": "Seguimos",
+      "nota": "Pintura vinílica",
+      "reply": "Por ahora tienes 15 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    },
+    {
+      "t_envio": "2026-11-12T22:29:39-05:00",
+      "t_respuesta": "2026-11-12T22:29:39-05:00",
+      "duracion_s": 0.02,
+      "http": 200,
+      "message": "__ir_cotizacion__",
+      "display": "Ir a la cotización",
+      "nota": "Total estimado; la prueba se detiene aquí",
+      "reply": "Resumen de tu solicitud:\n\n• Estructura de cubierta (cerchas y correas): $14.392.800\n• Contrapiso o placa de piso interior: $683.100 – $948.750\n• Contrapiso o placa de piso interior: $3.499.560 – $4.860.500\n• Cambio de cerámica sobre repello en buen estado (la opción más económica): $16.265.900\n• Cambio de tubería de agua potable: $1.456.000\n• Cambio de tubería de aguas negras/residuales: $1.240.000\n• Remodelación integral de cocina (paquete): $2.500.000 – $5.500.000\n• Repello de relleno: $120.000\n• Levantamiento de muros en mampostería (bloque o ladrillo): $936.000\n• Acometida eléctrica y ductería de obra: $35.000\n• Instalación de tablero general y circuitos principales: $160.000\n• Instalación de tablero general y circuitos principales: $160.000\n• Instalación/cambio de puerta metálica/seguridad: $60.000\n• Estuco sencillo (una sola mano): $150.000\n• Pintura — 2ª mano (acumulado): $4.920.000\n\nTotal estimado: $46.578.360 – $51.204.950\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\nAntes de pedirte tus datos: para registrar tu solicitud necesitamos la dirección del trabajo, tu nombre, celular y correo. Los usaremos solo para contactarte y gestionar tu solicitud, tu visita técnica y tu cotización, según nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para este fin?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Acepto",
+          "value": "__acepto_datos__"
+        },
+        {
+          "label": "No acepto",
+          "value": "__no_acepto_datos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    }
+  ]
+}

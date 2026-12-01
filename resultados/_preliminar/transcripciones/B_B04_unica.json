@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B04",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "15171cf7-0347-487d-8189-2af0740b8f27",
+  "inicio": "2026-11-12T22:32:01-05:00",
+  "fin": "2026-11-12T22:32:57-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-12T22:32:01-05:00",
+      "t_respuesta": "2026-11-12T22:32:57-05:00",
+      "duracion_s": 56.05,
+      "http": 200,
+      "message": "¿Cuál es el precio de Lineales: estuco?",
+      "display": "¿Cuál es el precio de Lineales: estuco?",
+      "nota": "",
+      "reply": "El precio por metro lineal de <a href=\"/aprende/que-es-el-estuco-y-sus-acabados/\" class=\"chat-glosario-term\" title=\"El estuco es la capa final que se aplica sobre el repello de una pared, antes de pintar — es lo que deja la superficie lisa y lista para recibir color.\">estuco</a> acabado premium es $15.000. Este precio incluye solo la mano de obra. Si necesitas el estuco con materiales incluidos, el costo ronda entre $18.000 y $26.000 por metro lineal.\n\nSi te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El precio por metro lineal de estuco acabado premium es $15.000. Este precio incluye solo la mano de obra. Si necesitas el estuco con materiales incluidos, el costo ronda entre $18.000 y $26.000 por metro lineal.",
+          "final": "El precio por metro lineal de estuco acabado premium es $15.000. Este precio incluye solo la mano de obra. Si necesitas el estuco con materiales incluidos, el costo ronda entre $18.000 y $26.000 por metro lineal."
+        }
+      ],
+      "logs_pipeline": []
+    }
+  ]
+}

@@ -1,0 +1,1095 @@
+componente,caso,servicio,corrida,fecha_hora,area_m2_ingresada,minimo,maximo,unidad,respuesta_literal,observacion
+A,COT-H-01,Cubierta: estructura de soporte de perfiles → Estructura de cubierta (cerchas y correas),,2026-11-12T22:23:59-05:00,"266,53 m²",,,Con 266.53 m² aproximados (total estimado),"Perfecto: *Estructura de cubierta (cerchas y correas)*.
+
+Con 266.53 m² aproximados, el total estimado es:
+• Solo mano de obra: $11.993.850
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Estructura de cubierta (cerchas y correas). Cantidad ingresada con el formato «266,53 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $11.993.850. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Nivelación de pisos con losa → Contrapiso o placa de piso interior,,2026-11-12T22:23:59-05:00,"37,95 m²",$683.100,$948.750,Con 37.95 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 37.95 m² aproximados, el total estimado es:
+• Solo mano de obra: $683.100 – $948.750
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «37,95 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Mortero de nivelación → Contrapiso o placa de piso interior,,2026-11-12T22:23:59-05:00,"194,42 m²",$3.499.560,$4.860.500,Con 194.42 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 194.42 m² aproximados, el total estimado es:
+• Solo mano de obra: $3.499.560 – $4.860.500
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «194,42 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Enchape cerámico de piso → Cambio de cerámica sobre repello en buen estado (la opción más económica),,2026-11-12T22:23:59-05:00,"232,37 m²",,,Con 232.37 m² aproximados (total estimado),"Perfecto: *Cambio de cerámica sobre repello en buen estado (la opción más económica)*.
+
+Con 232.37 m² aproximados, el total estimado es:
+• Solo mano de obra: $16.265.900
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pisos — enchape y cerámica > Cambio de cerámica sobre repello en buen estado (la opción más económica). Cantidad ingresada con el formato «232,37 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $16.265.900. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Red de agua potable → Cambio de tubería de agua potable,,2026-11-12T22:23:59-05:00,52 m,,,Con 52 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de agua potable*.
+
+Con 52 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.456.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de agua potable. Cantidad ingresada con el formato «52 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.456.000. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Red sanitaria → Cambio de tubería de aguas negras/residuales,,2026-11-12T22:24:00-05:00,31 m,,,Con 31 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de aguas negras/residuales*.
+
+Con 31 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.240.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de aguas negras/residuales. Cantidad ingresada con el formato «31 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.240.000. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Demolición y reconstrucción de cocina → Remodelación integral de cocina (paquete),,2026-11-12T22:24:00-05:00,,$2.500.000,$5.500.000,,"Perfecto: *Remodelación integral de cocina (paquete)*.
+
+Rango de referencia:
+• Solo mano de obra: $2.500.000 – $5.500.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Baño o cocina completos > Remodelación integral de cocina (paquete). El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 1 cocina; cobro por paquete, se agrega una vez. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Revoque → Repello de relleno,,2026-11-12T22:24:00-05:00,10 m²,,,Con 10 m² aproximados (total estimado),"Perfecto: *Repello de relleno*.
+
+Con 10 m² aproximados, el total estimado es:
+• Solo mano de obra: $120.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Demolición y repello (preparación de la pared) > Repello de relleno. Cantidad ingresada con el formato «10 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $120.000. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Muro en ladrillo → Levantamiento de muros en mampostería (bloque o ladrillo),,2026-11-12T22:24:00-05:00,26 m²,,,Con 26 m² aproximados (total estimado),"Perfecto: *Levantamiento de muros en mampostería (bloque o ladrillo)*.
+
+Con 26 m² aproximados, el total estimado es:
+• Solo mano de obra: $936.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Levantamiento de muros en mampostería (bloque o ladrillo). Cantidad ingresada con el formato «26 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $936.000. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Instalación eléctrica: canalización y cableado → Acometida eléctrica y ductería de obra,,2026-11-12T22:24:00-05:00,,,,por Paquete/fijo,"Perfecto: *Acometida eléctrica y ductería de obra*.
+
+Rango de referencia:
+• Solo mano de obra: $35.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Acometida eléctrica y ductería de obra. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 52 m + 52 m; el paquete se agrega una vez y no escala con los metros (regla 3c). Valor único, sin rango: $35.000. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Instalación eléctrica: tableros (1 de 2) → Instalación de tablero general y circuitos principales,,2026-11-12T22:24:00-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Instalación eléctrica: tableros (2 de 2) → Instalación de tablero general y circuitos principales,,2026-11-12T22:24:00-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Portón metálico → Instalación/cambio de puerta metálica/seguridad,,2026-11-12T22:24:00-05:00,,,,por unidad,"Perfecto: *Instalación/cambio de puerta metálica/seguridad*.
+
+Rango de referencia:
+• Solo mano de obra: $60.000 por unidad
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Puertas, ventanas o muebles a medida > Instalación/cambio de puerta metálica/seguridad. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 10,5 m²; el servicio se cobra por unidad y se agrega una vez, sin ingresar el área (reglas 3b y 3f). Valor único, sin rango: $60.000. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Estuco de muros → Estuco sencillo (una sola mano),,2026-11-12T22:24:00-05:00,15 m²,,,Con 15 m² aproximados (total estimado),"Perfecto: *Estuco sencillo (una sola mano)*.
+
+Con 15 m² aproximados, el total estimado es:
+• Solo mano de obra: $150.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Estuco (acabado final) > Estuco sencillo (una sola mano). Cantidad ingresada con el formato «15 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $150.000. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Pintura vinílica → Pintura — 2ª mano (acumulado),,2026-11-12T22:24:00-05:00,410 m²,,,Con 410 m² aproximados (total estimado),"Perfecto: *Pintura — 2ª mano (acumulado)*.
+
+Con 410 m² aproximados, el total estimado es:
+• Solo mano de obra: $4.920.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pintura de paredes > Pintura — 2ª mano (acumulado). Cantidad ingresada con el formato «410 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $4.920.000. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A,COT-H-01,Total estimado (Ir a la cotización),,2026-11-12T22:24:00-05:00,"266,53 m²",$44.179.410,$48.806.000,total estimado de la solicitud,"Resumen de tu solicitud:
+
+• Estructura de cubierta (cerchas y correas): $11.993.850
+• Contrapiso o placa de piso interior: $683.100 – $948.750
+• Contrapiso o placa de piso interior: $3.499.560 – $4.860.500
+• Cambio de cerámica sobre repello en buen estado (la opción más económica): $16.265.900
+• Cambio de tubería de agua potable: $1.456.000
+• Cambio de tubería de aguas negras/residuales: $1.240.000
+• Remodelación integral de cocina (paquete): $2.500.000 – $5.500.000
+• Repello de relleno: $120.000
+• Levantamiento de muros en mampostería (bloque o ladrillo): $936.000
+• Acometida eléctrica y ductería de obra: $35.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación/cambio de puerta metálica/seguridad: $60.000
+• Estuco sencillo (una sola mano): $150.000
+• Pintura — 2ª mano (acumulado): $4.920.000
+
+Total estimado: $44.179.410 – $48.806.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+Antes de pedirte tus datos: para registrar tu solicitud necesitamos la dirección del trabajo, tu nombre, celular y correo. Los usaremos solo para contactarte y gestionar tu solicitud, tu visita técnica y tu cotización, según nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para este fin?","Se detiene en el paso de autorización de datos, sin aceptarla ni entrar a la Fase 3. 15 servicios en la solicitud. area_m2_ingresada = cantidad ingresada en Estructura de cubierta. Transcripción: transcripciones/A_COT-H-01_unica.json."
+A-texto,COT-H-05,,,2026-11-12T22:28:58-05:00,72,,,,"El trabajo de mano de obra incluye:
+- Preparación y reparación del sustrato.
+- Aplicación de materiales según el servicio requerido (resina epóxica, <a href=""/aprende/que-es-el-estuco-y-sus-acabados/"" class=""chat-glosario-term"" title=""El estuco es la capa final que se aplica sobre el repello de una pared, antes de pintar — es lo que deja la superficie lisa y lista para recibir color."">estuco</a>, pintura, etc.).
+- Integración y acabados finales.
+
+Las observaciones mencionan que también se consideran los materiales necesarios para el proyecto.
+
+¿Quieres saber cuánto te costaría tu construcción? Toca *Quiero cotizar*: en un par de minutos te doy un precio estimado y agendas tu visita técnica aquí mismo.","Ninguna respuesta contiene un precio. Se registra la última respuesta. Responde: asesor RAG. Ruta por turno: 1: asesor RAG; 2: asesor RAG; 3: asesor RAG; 4: asesor RAG; 5: asesor RAG; 6: asesor RAG. La respuesta trae botones (no se tocaron): Quiero cotizar. Registro del pipeline, turno 2: el asesor descartó una cifra no verificada (744000). Transcripción: transcripciones/A-texto_COT-H-05_unica.json."
+C1,COT-H-01,Cubierta: estructura de soporte de perfiles → Estructura de cubierta (cerchas y correas),1,2026-11-12T22:29:31-05:00,"266,53 m²",,,Con 266.53 m² aproximados (total estimado),"Perfecto: *Estructura de cubierta (cerchas y correas)*.
+
+Con 266.53 m² aproximados, el total estimado es:
+• Solo mano de obra: $11.993.850
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Estructura de cubierta (cerchas y correas). Cantidad ingresada con el formato «266,53 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $11.993.850. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Nivelación de pisos con losa → Contrapiso o placa de piso interior,1,2026-11-12T22:29:31-05:00,"37,95 m²",$683.100,$948.750,Con 37.95 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 37.95 m² aproximados, el total estimado es:
+• Solo mano de obra: $683.100 – $948.750
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «37,95 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Mortero de nivelación → Contrapiso o placa de piso interior,1,2026-11-12T22:29:31-05:00,"194,42 m²",$3.499.560,$4.860.500,Con 194.42 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 194.42 m² aproximados, el total estimado es:
+• Solo mano de obra: $3.499.560 – $4.860.500
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «194,42 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Enchape cerámico de piso → Cambio de cerámica sobre repello en buen estado (la opción más económica),1,2026-11-12T22:29:31-05:00,"232,37 m²",,,Con 232.37 m² aproximados (total estimado),"Perfecto: *Cambio de cerámica sobre repello en buen estado (la opción más económica)*.
+
+Con 232.37 m² aproximados, el total estimado es:
+• Solo mano de obra: $16.265.900
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pisos — enchape y cerámica > Cambio de cerámica sobre repello en buen estado (la opción más económica). Cantidad ingresada con el formato «232,37 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $16.265.900. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Red de agua potable → Cambio de tubería de agua potable,1,2026-11-12T22:29:31-05:00,52 m,,,Con 52 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de agua potable*.
+
+Con 52 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.456.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de agua potable. Cantidad ingresada con el formato «52 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.456.000. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Red sanitaria → Cambio de tubería de aguas negras/residuales,1,2026-11-12T22:29:31-05:00,31 m,,,Con 31 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de aguas negras/residuales*.
+
+Con 31 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.240.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de aguas negras/residuales. Cantidad ingresada con el formato «31 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.240.000. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Demolición y reconstrucción de cocina → Remodelación integral de cocina (paquete),1,2026-11-12T22:29:31-05:00,,$2.500.000,$5.500.000,,"Perfecto: *Remodelación integral de cocina (paquete)*.
+
+Rango de referencia:
+• Solo mano de obra: $2.500.000 – $5.500.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Baño o cocina completos > Remodelación integral de cocina (paquete). El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 1 cocina; cobro por paquete, se agrega una vez. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Revoque → Repello de relleno,1,2026-11-12T22:29:31-05:00,10 m²,,,Con 10 m² aproximados (total estimado),"Perfecto: *Repello de relleno*.
+
+Con 10 m² aproximados, el total estimado es:
+• Solo mano de obra: $120.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Demolición y repello (preparación de la pared) > Repello de relleno. Cantidad ingresada con el formato «10 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $120.000. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Muro en ladrillo → Levantamiento de muros en mampostería (bloque o ladrillo),1,2026-11-12T22:29:32-05:00,26 m²,,,Con 26 m² aproximados (total estimado),"Perfecto: *Levantamiento de muros en mampostería (bloque o ladrillo)*.
+
+Con 26 m² aproximados, el total estimado es:
+• Solo mano de obra: $936.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Levantamiento de muros en mampostería (bloque o ladrillo). Cantidad ingresada con el formato «26 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $936.000. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Instalación eléctrica: canalización y cableado → Acometida eléctrica y ductería de obra,1,2026-11-12T22:29:32-05:00,,,,por Paquete/fijo,"Perfecto: *Acometida eléctrica y ductería de obra*.
+
+Rango de referencia:
+• Solo mano de obra: $35.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Acometida eléctrica y ductería de obra. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 52 m + 52 m; el paquete se agrega una vez y no escala con los metros (regla 3c). Valor único, sin rango: $35.000. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Instalación eléctrica: tableros (1 de 2) → Instalación de tablero general y circuitos principales,1,2026-11-12T22:29:32-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Instalación eléctrica: tableros (2 de 2) → Instalación de tablero general y circuitos principales,1,2026-11-12T22:29:32-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Portón metálico → Instalación/cambio de puerta metálica/seguridad,1,2026-11-12T22:29:32-05:00,,,,por unidad,"Perfecto: *Instalación/cambio de puerta metálica/seguridad*.
+
+Rango de referencia:
+• Solo mano de obra: $60.000 por unidad
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Puertas, ventanas o muebles a medida > Instalación/cambio de puerta metálica/seguridad. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 10,5 m²; el servicio se cobra por unidad y se agrega una vez, sin ingresar el área (reglas 3b y 3f). Valor único, sin rango: $60.000. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Estuco de muros → Estuco sencillo (una sola mano),1,2026-11-12T22:29:32-05:00,15 m²,,,Con 15 m² aproximados (total estimado),"Perfecto: *Estuco sencillo (una sola mano)*.
+
+Con 15 m² aproximados, el total estimado es:
+• Solo mano de obra: $150.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Estuco (acabado final) > Estuco sencillo (una sola mano). Cantidad ingresada con el formato «15 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $150.000. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Pintura vinílica → Pintura — 2ª mano (acumulado),1,2026-11-12T22:29:32-05:00,410 m²,,,Con 410 m² aproximados (total estimado),"Perfecto: *Pintura — 2ª mano (acumulado)*.
+
+Con 410 m² aproximados, el total estimado es:
+• Solo mano de obra: $4.920.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pintura de paredes > Pintura — 2ª mano (acumulado). Cantidad ingresada con el formato «410 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $4.920.000. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Total estimado (Ir a la cotización),1,2026-11-12T22:29:32-05:00,"266,53 m²",$44.179.410,$48.806.000,total estimado de la solicitud,"Resumen de tu solicitud:
+
+• Estructura de cubierta (cerchas y correas): $11.993.850
+• Contrapiso o placa de piso interior: $683.100 – $948.750
+• Contrapiso o placa de piso interior: $3.499.560 – $4.860.500
+• Cambio de cerámica sobre repello en buen estado (la opción más económica): $16.265.900
+• Cambio de tubería de agua potable: $1.456.000
+• Cambio de tubería de aguas negras/residuales: $1.240.000
+• Remodelación integral de cocina (paquete): $2.500.000 – $5.500.000
+• Repello de relleno: $120.000
+• Levantamiento de muros en mampostería (bloque o ladrillo): $936.000
+• Acometida eléctrica y ductería de obra: $35.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación/cambio de puerta metálica/seguridad: $60.000
+• Estuco sencillo (una sola mano): $150.000
+• Pintura — 2ª mano (acumulado): $4.920.000
+
+Total estimado: $44.179.410 – $48.806.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+Antes de pedirte tus datos: para registrar tu solicitud necesitamos la dirección del trabajo, tu nombre, celular y correo. Los usaremos solo para contactarte y gestionar tu solicitud, tu visita técnica y tu cotización, según nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para este fin?","Se detiene en el paso de autorización de datos, sin aceptarla ni entrar a la Fase 3. 15 servicios en la solicitud. area_m2_ingresada = cantidad ingresada en Estructura de cubierta. Transcripción: transcripciones/C1_COT-H-01_1.json."
+C1,COT-H-01,Cubierta: estructura de soporte de perfiles → Estructura de cubierta (cerchas y correas),2,2026-11-12T22:29:32-05:00,"266,53 m²",,,Con 266.53 m² aproximados (total estimado),"Perfecto: *Estructura de cubierta (cerchas y correas)*.
+
+Con 266.53 m² aproximados, el total estimado es:
+• Solo mano de obra: $11.993.850
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Estructura de cubierta (cerchas y correas). Cantidad ingresada con el formato «266,53 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $11.993.850. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Nivelación de pisos con losa → Contrapiso o placa de piso interior,2,2026-11-12T22:29:32-05:00,"37,95 m²",$683.100,$948.750,Con 37.95 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 37.95 m² aproximados, el total estimado es:
+• Solo mano de obra: $683.100 – $948.750
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «37,95 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Mortero de nivelación → Contrapiso o placa de piso interior,2,2026-11-12T22:29:32-05:00,"194,42 m²",$3.499.560,$4.860.500,Con 194.42 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 194.42 m² aproximados, el total estimado es:
+• Solo mano de obra: $3.499.560 – $4.860.500
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «194,42 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Enchape cerámico de piso → Cambio de cerámica sobre repello en buen estado (la opción más económica),2,2026-11-12T22:29:32-05:00,"232,37 m²",,,Con 232.37 m² aproximados (total estimado),"Perfecto: *Cambio de cerámica sobre repello en buen estado (la opción más económica)*.
+
+Con 232.37 m² aproximados, el total estimado es:
+• Solo mano de obra: $16.265.900
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pisos — enchape y cerámica > Cambio de cerámica sobre repello en buen estado (la opción más económica). Cantidad ingresada con el formato «232,37 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $16.265.900. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Red de agua potable → Cambio de tubería de agua potable,2,2026-11-12T22:29:32-05:00,52 m,,,Con 52 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de agua potable*.
+
+Con 52 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.456.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de agua potable. Cantidad ingresada con el formato «52 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.456.000. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Red sanitaria → Cambio de tubería de aguas negras/residuales,2,2026-11-12T22:29:32-05:00,31 m,,,Con 31 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de aguas negras/residuales*.
+
+Con 31 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.240.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de aguas negras/residuales. Cantidad ingresada con el formato «31 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.240.000. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Demolición y reconstrucción de cocina → Remodelación integral de cocina (paquete),2,2026-11-12T22:29:32-05:00,,$2.500.000,$5.500.000,,"Perfecto: *Remodelación integral de cocina (paquete)*.
+
+Rango de referencia:
+• Solo mano de obra: $2.500.000 – $5.500.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Baño o cocina completos > Remodelación integral de cocina (paquete). El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 1 cocina; cobro por paquete, se agrega una vez. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Revoque → Repello de relleno,2,2026-11-12T22:29:32-05:00,10 m²,,,Con 10 m² aproximados (total estimado),"Perfecto: *Repello de relleno*.
+
+Con 10 m² aproximados, el total estimado es:
+• Solo mano de obra: $120.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Demolición y repello (preparación de la pared) > Repello de relleno. Cantidad ingresada con el formato «10 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $120.000. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Muro en ladrillo → Levantamiento de muros en mampostería (bloque o ladrillo),2,2026-11-12T22:29:33-05:00,26 m²,,,Con 26 m² aproximados (total estimado),"Perfecto: *Levantamiento de muros en mampostería (bloque o ladrillo)*.
+
+Con 26 m² aproximados, el total estimado es:
+• Solo mano de obra: $936.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Levantamiento de muros en mampostería (bloque o ladrillo). Cantidad ingresada con el formato «26 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $936.000. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Instalación eléctrica: canalización y cableado → Acometida eléctrica y ductería de obra,2,2026-11-12T22:29:33-05:00,,,,por Paquete/fijo,"Perfecto: *Acometida eléctrica y ductería de obra*.
+
+Rango de referencia:
+• Solo mano de obra: $35.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Acometida eléctrica y ductería de obra. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 52 m + 52 m; el paquete se agrega una vez y no escala con los metros (regla 3c). Valor único, sin rango: $35.000. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Instalación eléctrica: tableros (1 de 2) → Instalación de tablero general y circuitos principales,2,2026-11-12T22:29:33-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Instalación eléctrica: tableros (2 de 2) → Instalación de tablero general y circuitos principales,2,2026-11-12T22:29:33-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Portón metálico → Instalación/cambio de puerta metálica/seguridad,2,2026-11-12T22:29:33-05:00,,,,por unidad,"Perfecto: *Instalación/cambio de puerta metálica/seguridad*.
+
+Rango de referencia:
+• Solo mano de obra: $60.000 por unidad
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Puertas, ventanas o muebles a medida > Instalación/cambio de puerta metálica/seguridad. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 10,5 m²; el servicio se cobra por unidad y se agrega una vez, sin ingresar el área (reglas 3b y 3f). Valor único, sin rango: $60.000. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Estuco de muros → Estuco sencillo (una sola mano),2,2026-11-12T22:29:33-05:00,15 m²,,,Con 15 m² aproximados (total estimado),"Perfecto: *Estuco sencillo (una sola mano)*.
+
+Con 15 m² aproximados, el total estimado es:
+• Solo mano de obra: $150.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Estuco (acabado final) > Estuco sencillo (una sola mano). Cantidad ingresada con el formato «15 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $150.000. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Pintura vinílica → Pintura — 2ª mano (acumulado),2,2026-11-12T22:29:33-05:00,410 m²,,,Con 410 m² aproximados (total estimado),"Perfecto: *Pintura — 2ª mano (acumulado)*.
+
+Con 410 m² aproximados, el total estimado es:
+• Solo mano de obra: $4.920.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pintura de paredes > Pintura — 2ª mano (acumulado). Cantidad ingresada con el formato «410 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $4.920.000. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Total estimado (Ir a la cotización),2,2026-11-12T22:29:33-05:00,"266,53 m²",$44.179.410,$48.806.000,total estimado de la solicitud,"Resumen de tu solicitud:
+
+• Estructura de cubierta (cerchas y correas): $11.993.850
+• Contrapiso o placa de piso interior: $683.100 – $948.750
+• Contrapiso o placa de piso interior: $3.499.560 – $4.860.500
+• Cambio de cerámica sobre repello en buen estado (la opción más económica): $16.265.900
+• Cambio de tubería de agua potable: $1.456.000
+• Cambio de tubería de aguas negras/residuales: $1.240.000
+• Remodelación integral de cocina (paquete): $2.500.000 – $5.500.000
+• Repello de relleno: $120.000
+• Levantamiento de muros en mampostería (bloque o ladrillo): $936.000
+• Acometida eléctrica y ductería de obra: $35.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación/cambio de puerta metálica/seguridad: $60.000
+• Estuco sencillo (una sola mano): $150.000
+• Pintura — 2ª mano (acumulado): $4.920.000
+
+Total estimado: $44.179.410 – $48.806.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+Antes de pedirte tus datos: para registrar tu solicitud necesitamos la dirección del trabajo, tu nombre, celular y correo. Los usaremos solo para contactarte y gestionar tu solicitud, tu visita técnica y tu cotización, según nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para este fin?","Se detiene en el paso de autorización de datos, sin aceptarla ni entrar a la Fase 3. 15 servicios en la solicitud. area_m2_ingresada = cantidad ingresada en Estructura de cubierta. Transcripción: transcripciones/C1_COT-H-01_2.json."
+C1,COT-H-01,Cubierta: estructura de soporte de perfiles → Estructura de cubierta (cerchas y correas),3,2026-11-12T22:29:33-05:00,"266,53 m²",,,Con 266.53 m² aproximados (total estimado),"Perfecto: *Estructura de cubierta (cerchas y correas)*.
+
+Con 266.53 m² aproximados, el total estimado es:
+• Solo mano de obra: $11.993.850
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Estructura de cubierta (cerchas y correas). Cantidad ingresada con el formato «266,53 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $11.993.850. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Nivelación de pisos con losa → Contrapiso o placa de piso interior,3,2026-11-12T22:29:33-05:00,"37,95 m²",$683.100,$948.750,Con 37.95 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 37.95 m² aproximados, el total estimado es:
+• Solo mano de obra: $683.100 – $948.750
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «37,95 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Mortero de nivelación → Contrapiso o placa de piso interior,3,2026-11-12T22:29:33-05:00,"194,42 m²",$3.499.560,$4.860.500,Con 194.42 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 194.42 m² aproximados, el total estimado es:
+• Solo mano de obra: $3.499.560 – $4.860.500
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «194,42 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Enchape cerámico de piso → Cambio de cerámica sobre repello en buen estado (la opción más económica),3,2026-11-12T22:29:33-05:00,"232,37 m²",,,Con 232.37 m² aproximados (total estimado),"Perfecto: *Cambio de cerámica sobre repello en buen estado (la opción más económica)*.
+
+Con 232.37 m² aproximados, el total estimado es:
+• Solo mano de obra: $16.265.900
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pisos — enchape y cerámica > Cambio de cerámica sobre repello en buen estado (la opción más económica). Cantidad ingresada con el formato «232,37 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $16.265.900. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Red de agua potable → Cambio de tubería de agua potable,3,2026-11-12T22:29:33-05:00,52 m,,,Con 52 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de agua potable*.
+
+Con 52 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.456.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de agua potable. Cantidad ingresada con el formato «52 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.456.000. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Red sanitaria → Cambio de tubería de aguas negras/residuales,3,2026-11-12T22:29:33-05:00,31 m,,,Con 31 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de aguas negras/residuales*.
+
+Con 31 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.240.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de aguas negras/residuales. Cantidad ingresada con el formato «31 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.240.000. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Demolición y reconstrucción de cocina → Remodelación integral de cocina (paquete),3,2026-11-12T22:29:33-05:00,,$2.500.000,$5.500.000,,"Perfecto: *Remodelación integral de cocina (paquete)*.
+
+Rango de referencia:
+• Solo mano de obra: $2.500.000 – $5.500.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Baño o cocina completos > Remodelación integral de cocina (paquete). El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 1 cocina; cobro por paquete, se agrega una vez. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Revoque → Repello de relleno,3,2026-11-12T22:29:34-05:00,10 m²,,,Con 10 m² aproximados (total estimado),"Perfecto: *Repello de relleno*.
+
+Con 10 m² aproximados, el total estimado es:
+• Solo mano de obra: $120.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Demolición y repello (preparación de la pared) > Repello de relleno. Cantidad ingresada con el formato «10 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $120.000. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Muro en ladrillo → Levantamiento de muros en mampostería (bloque o ladrillo),3,2026-11-12T22:29:34-05:00,26 m²,,,Con 26 m² aproximados (total estimado),"Perfecto: *Levantamiento de muros en mampostería (bloque o ladrillo)*.
+
+Con 26 m² aproximados, el total estimado es:
+• Solo mano de obra: $936.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Levantamiento de muros en mampostería (bloque o ladrillo). Cantidad ingresada con el formato «26 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $936.000. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Instalación eléctrica: canalización y cableado → Acometida eléctrica y ductería de obra,3,2026-11-12T22:29:34-05:00,,,,por Paquete/fijo,"Perfecto: *Acometida eléctrica y ductería de obra*.
+
+Rango de referencia:
+• Solo mano de obra: $35.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Acometida eléctrica y ductería de obra. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 52 m + 52 m; el paquete se agrega una vez y no escala con los metros (regla 3c). Valor único, sin rango: $35.000. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Instalación eléctrica: tableros (1 de 2) → Instalación de tablero general y circuitos principales,3,2026-11-12T22:29:34-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Instalación eléctrica: tableros (2 de 2) → Instalación de tablero general y circuitos principales,3,2026-11-12T22:29:34-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Portón metálico → Instalación/cambio de puerta metálica/seguridad,3,2026-11-12T22:29:34-05:00,,,,por unidad,"Perfecto: *Instalación/cambio de puerta metálica/seguridad*.
+
+Rango de referencia:
+• Solo mano de obra: $60.000 por unidad
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Puertas, ventanas o muebles a medida > Instalación/cambio de puerta metálica/seguridad. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 10,5 m²; el servicio se cobra por unidad y se agrega una vez, sin ingresar el área (reglas 3b y 3f). Valor único, sin rango: $60.000. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Estuco de muros → Estuco sencillo (una sola mano),3,2026-11-12T22:29:34-05:00,15 m²,,,Con 15 m² aproximados (total estimado),"Perfecto: *Estuco sencillo (una sola mano)*.
+
+Con 15 m² aproximados, el total estimado es:
+• Solo mano de obra: $150.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Estuco (acabado final) > Estuco sencillo (una sola mano). Cantidad ingresada con el formato «15 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $150.000. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Pintura vinílica → Pintura — 2ª mano (acumulado),3,2026-11-12T22:29:34-05:00,410 m²,,,Con 410 m² aproximados (total estimado),"Perfecto: *Pintura — 2ª mano (acumulado)*.
+
+Con 410 m² aproximados, el total estimado es:
+• Solo mano de obra: $4.920.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pintura de paredes > Pintura — 2ª mano (acumulado). Cantidad ingresada con el formato «410 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $4.920.000. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C1,COT-H-01,Total estimado (Ir a la cotización),3,2026-11-12T22:29:34-05:00,"266,53 m²",$44.179.410,$48.806.000,total estimado de la solicitud,"Resumen de tu solicitud:
+
+• Estructura de cubierta (cerchas y correas): $11.993.850
+• Contrapiso o placa de piso interior: $683.100 – $948.750
+• Contrapiso o placa de piso interior: $3.499.560 – $4.860.500
+• Cambio de cerámica sobre repello en buen estado (la opción más económica): $16.265.900
+• Cambio de tubería de agua potable: $1.456.000
+• Cambio de tubería de aguas negras/residuales: $1.240.000
+• Remodelación integral de cocina (paquete): $2.500.000 – $5.500.000
+• Repello de relleno: $120.000
+• Levantamiento de muros en mampostería (bloque o ladrillo): $936.000
+• Acometida eléctrica y ductería de obra: $35.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación/cambio de puerta metálica/seguridad: $60.000
+• Estuco sencillo (una sola mano): $150.000
+• Pintura — 2ª mano (acumulado): $4.920.000
+
+Total estimado: $44.179.410 – $48.806.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+Antes de pedirte tus datos: para registrar tu solicitud necesitamos la dirección del trabajo, tu nombre, celular y correo. Los usaremos solo para contactarte y gestionar tu solicitud, tu visita técnica y tu cotización, según nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para este fin?","Se detiene en el paso de autorización de datos, sin aceptarla ni entrar a la Fase 3. 15 servicios en la solicitud. area_m2_ingresada = cantidad ingresada en Estructura de cubierta. Transcripción: transcripciones/C1_COT-H-01_3.json."
+C2,COT-H-01,Cubierta: estructura de soporte de perfiles → Estructura de cubierta (cerchas y correas),1,2026-11-12T22:29:36-05:00,"213,22 m²",,,Con 213.22 m² aproximados (total estimado),"Perfecto: *Estructura de cubierta (cerchas y correas)*.
+
+Con 213.22 m² aproximados, el total estimado es:
+• Solo mano de obra: $9.594.900
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Estructura de cubierta (cerchas y correas). Cantidad ingresada con el formato «213,22 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $9.594.900. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Nivelación de pisos con losa → Contrapiso o placa de piso interior,1,2026-11-12T22:29:36-05:00,"37,95 m²",$683.100,$948.750,Con 37.95 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 37.95 m² aproximados, el total estimado es:
+• Solo mano de obra: $683.100 – $948.750
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «37,95 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Mortero de nivelación → Contrapiso o placa de piso interior,1,2026-11-12T22:29:36-05:00,"194,42 m²",$3.499.560,$4.860.500,Con 194.42 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 194.42 m² aproximados, el total estimado es:
+• Solo mano de obra: $3.499.560 – $4.860.500
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «194,42 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Enchape cerámico de piso → Cambio de cerámica sobre repello en buen estado (la opción más económica),1,2026-11-12T22:29:36-05:00,"232,37 m²",,,Con 232.37 m² aproximados (total estimado),"Perfecto: *Cambio de cerámica sobre repello en buen estado (la opción más económica)*.
+
+Con 232.37 m² aproximados, el total estimado es:
+• Solo mano de obra: $16.265.900
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pisos — enchape y cerámica > Cambio de cerámica sobre repello en buen estado (la opción más económica). Cantidad ingresada con el formato «232,37 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $16.265.900. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Red de agua potable → Cambio de tubería de agua potable,1,2026-11-12T22:29:36-05:00,52 m,,,Con 52 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de agua potable*.
+
+Con 52 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.456.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de agua potable. Cantidad ingresada con el formato «52 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.456.000. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Red sanitaria → Cambio de tubería de aguas negras/residuales,1,2026-11-12T22:29:36-05:00,31 m,,,Con 31 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de aguas negras/residuales*.
+
+Con 31 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.240.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de aguas negras/residuales. Cantidad ingresada con el formato «31 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.240.000. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Demolición y reconstrucción de cocina → Remodelación integral de cocina (paquete),1,2026-11-12T22:29:36-05:00,,$2.500.000,$5.500.000,,"Perfecto: *Remodelación integral de cocina (paquete)*.
+
+Rango de referencia:
+• Solo mano de obra: $2.500.000 – $5.500.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Baño o cocina completos > Remodelación integral de cocina (paquete). El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 1 cocina; cobro por paquete, se agrega una vez. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Revoque → Repello de relleno,1,2026-11-12T22:29:36-05:00,10 m²,,,Con 10 m² aproximados (total estimado),"Perfecto: *Repello de relleno*.
+
+Con 10 m² aproximados, el total estimado es:
+• Solo mano de obra: $120.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Demolición y repello (preparación de la pared) > Repello de relleno. Cantidad ingresada con el formato «10 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $120.000. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Muro en ladrillo → Levantamiento de muros en mampostería (bloque o ladrillo),1,2026-11-12T22:29:36-05:00,26 m²,,,Con 26 m² aproximados (total estimado),"Perfecto: *Levantamiento de muros en mampostería (bloque o ladrillo)*.
+
+Con 26 m² aproximados, el total estimado es:
+• Solo mano de obra: $936.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Levantamiento de muros en mampostería (bloque o ladrillo). Cantidad ingresada con el formato «26 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $936.000. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Instalación eléctrica: canalización y cableado → Acometida eléctrica y ductería de obra,1,2026-11-12T22:29:36-05:00,,,,por Paquete/fijo,"Perfecto: *Acometida eléctrica y ductería de obra*.
+
+Rango de referencia:
+• Solo mano de obra: $35.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Acometida eléctrica y ductería de obra. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 52 m + 52 m; el paquete se agrega una vez y no escala con los metros (regla 3c). Valor único, sin rango: $35.000. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Instalación eléctrica: tableros (1 de 2) → Instalación de tablero general y circuitos principales,1,2026-11-12T22:29:36-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Instalación eléctrica: tableros (2 de 2) → Instalación de tablero general y circuitos principales,1,2026-11-12T22:29:36-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Portón metálico → Instalación/cambio de puerta metálica/seguridad,1,2026-11-12T22:29:37-05:00,,,,por unidad,"Perfecto: *Instalación/cambio de puerta metálica/seguridad*.
+
+Rango de referencia:
+• Solo mano de obra: $60.000 por unidad
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Puertas, ventanas o muebles a medida > Instalación/cambio de puerta metálica/seguridad. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 10,5 m²; el servicio se cobra por unidad y se agrega una vez, sin ingresar el área (reglas 3b y 3f). Valor único, sin rango: $60.000. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Estuco de muros → Estuco sencillo (una sola mano),1,2026-11-12T22:29:37-05:00,15 m²,,,Con 15 m² aproximados (total estimado),"Perfecto: *Estuco sencillo (una sola mano)*.
+
+Con 15 m² aproximados, el total estimado es:
+• Solo mano de obra: $150.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Estuco (acabado final) > Estuco sencillo (una sola mano). Cantidad ingresada con el formato «15 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $150.000. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Pintura vinílica → Pintura — 2ª mano (acumulado),1,2026-11-12T22:29:37-05:00,410 m²,,,Con 410 m² aproximados (total estimado),"Perfecto: *Pintura — 2ª mano (acumulado)*.
+
+Con 410 m² aproximados, el total estimado es:
+• Solo mano de obra: $4.920.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pintura de paredes > Pintura — 2ª mano (acumulado). Cantidad ingresada con el formato «410 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $4.920.000. Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Total estimado (Ir a la cotización),1,2026-11-12T22:29:37-05:00,"213,22 m²",$41.780.460,$46.407.050,total estimado de la solicitud,"Resumen de tu solicitud:
+
+• Estructura de cubierta (cerchas y correas): $9.594.900
+• Contrapiso o placa de piso interior: $683.100 – $948.750
+• Contrapiso o placa de piso interior: $3.499.560 – $4.860.500
+• Cambio de cerámica sobre repello en buen estado (la opción más económica): $16.265.900
+• Cambio de tubería de agua potable: $1.456.000
+• Cambio de tubería de aguas negras/residuales: $1.240.000
+• Remodelación integral de cocina (paquete): $2.500.000 – $5.500.000
+• Repello de relleno: $120.000
+• Levantamiento de muros en mampostería (bloque o ladrillo): $936.000
+• Acometida eléctrica y ductería de obra: $35.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación/cambio de puerta metálica/seguridad: $60.000
+• Estuco sencillo (una sola mano): $150.000
+• Pintura — 2ª mano (acumulado): $4.920.000
+
+Total estimado: $41.780.460 – $46.407.050
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+Antes de pedirte tus datos: para registrar tu solicitud necesitamos la dirección del trabajo, tu nombre, celular y correo. Los usaremos solo para contactarte y gestionar tu solicitud, tu visita técnica y tu cotización, según nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para este fin?","Se detiene en el paso de autorización de datos, sin aceptarla ni entrar a la Fase 3. 15 servicios en la solicitud. area_m2_ingresada = cantidad ingresada en Estructura de cubierta. La descripción literal de la ficha (no ingresada en la ruta árbol) menciona 266,53 m² de cubierta, que difiere del área ingresada (213,22 m²). Transcripción: transcripciones/C2_COT-H-01_1.json."
+C2,COT-H-01,Cubierta: estructura de soporte de perfiles → Estructura de cubierta (cerchas y correas),2,2026-11-12T22:29:37-05:00,"266,53 m²",,,Con 266.53 m² aproximados (total estimado),"Perfecto: *Estructura de cubierta (cerchas y correas)*.
+
+Con 266.53 m² aproximados, el total estimado es:
+• Solo mano de obra: $11.993.850
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Estructura de cubierta (cerchas y correas). Cantidad ingresada con el formato «266,53 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $11.993.850. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Nivelación de pisos con losa → Contrapiso o placa de piso interior,2,2026-11-12T22:29:37-05:00,"37,95 m²",$683.100,$948.750,Con 37.95 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 37.95 m² aproximados, el total estimado es:
+• Solo mano de obra: $683.100 – $948.750
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «37,95 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Mortero de nivelación → Contrapiso o placa de piso interior,2,2026-11-12T22:29:37-05:00,"194,42 m²",$3.499.560,$4.860.500,Con 194.42 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 194.42 m² aproximados, el total estimado es:
+• Solo mano de obra: $3.499.560 – $4.860.500
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «194,42 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Enchape cerámico de piso → Cambio de cerámica sobre repello en buen estado (la opción más económica),2,2026-11-12T22:29:37-05:00,"232,37 m²",,,Con 232.37 m² aproximados (total estimado),"Perfecto: *Cambio de cerámica sobre repello en buen estado (la opción más económica)*.
+
+Con 232.37 m² aproximados, el total estimado es:
+• Solo mano de obra: $16.265.900
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pisos — enchape y cerámica > Cambio de cerámica sobre repello en buen estado (la opción más económica). Cantidad ingresada con el formato «232,37 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $16.265.900. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Red de agua potable → Cambio de tubería de agua potable,2,2026-11-12T22:29:37-05:00,52 m,,,Con 52 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de agua potable*.
+
+Con 52 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.456.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de agua potable. Cantidad ingresada con el formato «52 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.456.000. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Red sanitaria → Cambio de tubería de aguas negras/residuales,2,2026-11-12T22:29:37-05:00,31 m,,,Con 31 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de aguas negras/residuales*.
+
+Con 31 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.240.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de aguas negras/residuales. Cantidad ingresada con el formato «31 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.240.000. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Demolición y reconstrucción de cocina → Remodelación integral de cocina (paquete),2,2026-11-12T22:29:37-05:00,,$2.500.000,$5.500.000,,"Perfecto: *Remodelación integral de cocina (paquete)*.
+
+Rango de referencia:
+• Solo mano de obra: $2.500.000 – $5.500.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Baño o cocina completos > Remodelación integral de cocina (paquete). El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 1 cocina; cobro por paquete, se agrega una vez. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Revoque → Repello de relleno,2,2026-11-12T22:29:37-05:00,10 m²,,,Con 10 m² aproximados (total estimado),"Perfecto: *Repello de relleno*.
+
+Con 10 m² aproximados, el total estimado es:
+• Solo mano de obra: $120.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Demolición y repello (preparación de la pared) > Repello de relleno. Cantidad ingresada con el formato «10 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $120.000. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Muro en ladrillo → Levantamiento de muros en mampostería (bloque o ladrillo),2,2026-11-12T22:29:37-05:00,26 m²,,,Con 26 m² aproximados (total estimado),"Perfecto: *Levantamiento de muros en mampostería (bloque o ladrillo)*.
+
+Con 26 m² aproximados, el total estimado es:
+• Solo mano de obra: $936.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Levantamiento de muros en mampostería (bloque o ladrillo). Cantidad ingresada con el formato «26 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $936.000. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Instalación eléctrica: canalización y cableado → Acometida eléctrica y ductería de obra,2,2026-11-12T22:29:37-05:00,,,,por Paquete/fijo,"Perfecto: *Acometida eléctrica y ductería de obra*.
+
+Rango de referencia:
+• Solo mano de obra: $35.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Acometida eléctrica y ductería de obra. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 52 m + 52 m; el paquete se agrega una vez y no escala con los metros (regla 3c). Valor único, sin rango: $35.000. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Instalación eléctrica: tableros (1 de 2) → Instalación de tablero general y circuitos principales,2,2026-11-12T22:29:38-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Instalación eléctrica: tableros (2 de 2) → Instalación de tablero general y circuitos principales,2,2026-11-12T22:29:38-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Portón metálico → Instalación/cambio de puerta metálica/seguridad,2,2026-11-12T22:29:38-05:00,,,,por unidad,"Perfecto: *Instalación/cambio de puerta metálica/seguridad*.
+
+Rango de referencia:
+• Solo mano de obra: $60.000 por unidad
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Puertas, ventanas o muebles a medida > Instalación/cambio de puerta metálica/seguridad. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 10,5 m²; el servicio se cobra por unidad y se agrega una vez, sin ingresar el área (reglas 3b y 3f). Valor único, sin rango: $60.000. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Estuco de muros → Estuco sencillo (una sola mano),2,2026-11-12T22:29:38-05:00,15 m²,,,Con 15 m² aproximados (total estimado),"Perfecto: *Estuco sencillo (una sola mano)*.
+
+Con 15 m² aproximados, el total estimado es:
+• Solo mano de obra: $150.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Estuco (acabado final) > Estuco sencillo (una sola mano). Cantidad ingresada con el formato «15 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $150.000. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Pintura vinílica → Pintura — 2ª mano (acumulado),2,2026-11-12T22:29:38-05:00,410 m²,,,Con 410 m² aproximados (total estimado),"Perfecto: *Pintura — 2ª mano (acumulado)*.
+
+Con 410 m² aproximados, el total estimado es:
+• Solo mano de obra: $4.920.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pintura de paredes > Pintura — 2ª mano (acumulado). Cantidad ingresada con el formato «410 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $4.920.000. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Total estimado (Ir a la cotización),2,2026-11-12T22:29:38-05:00,"266,53 m²",$44.179.410,$48.806.000,total estimado de la solicitud,"Resumen de tu solicitud:
+
+• Estructura de cubierta (cerchas y correas): $11.993.850
+• Contrapiso o placa de piso interior: $683.100 – $948.750
+• Contrapiso o placa de piso interior: $3.499.560 – $4.860.500
+• Cambio de cerámica sobre repello en buen estado (la opción más económica): $16.265.900
+• Cambio de tubería de agua potable: $1.456.000
+• Cambio de tubería de aguas negras/residuales: $1.240.000
+• Remodelación integral de cocina (paquete): $2.500.000 – $5.500.000
+• Repello de relleno: $120.000
+• Levantamiento de muros en mampostería (bloque o ladrillo): $936.000
+• Acometida eléctrica y ductería de obra: $35.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación/cambio de puerta metálica/seguridad: $60.000
+• Estuco sencillo (una sola mano): $150.000
+• Pintura — 2ª mano (acumulado): $4.920.000
+
+Total estimado: $44.179.410 – $48.806.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+Antes de pedirte tus datos: para registrar tu solicitud necesitamos la dirección del trabajo, tu nombre, celular y correo. Los usaremos solo para contactarte y gestionar tu solicitud, tu visita técnica y tu cotización, según nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para este fin?","Se detiene en el paso de autorización de datos, sin aceptarla ni entrar a la Fase 3. 15 servicios en la solicitud. area_m2_ingresada = cantidad ingresada en Estructura de cubierta. Transcripción: transcripciones/C2_COT-H-01_2.json."
+C2,COT-H-01,Cubierta: estructura de soporte de perfiles → Estructura de cubierta (cerchas y correas),3,2026-11-12T22:29:38-05:00,"319,84 m²",,,Con 319.84 m² aproximados (total estimado),"Perfecto: *Estructura de cubierta (cerchas y correas)*.
+
+Con 319.84 m² aproximados, el total estimado es:
+• Solo mano de obra: $14.392.800
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Estructura de cubierta (cerchas y correas). Cantidad ingresada con el formato «319,84 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $14.392.800. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Nivelación de pisos con losa → Contrapiso o placa de piso interior,3,2026-11-12T22:29:38-05:00,"37,95 m²",$683.100,$948.750,Con 37.95 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 37.95 m² aproximados, el total estimado es:
+• Solo mano de obra: $683.100 – $948.750
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «37,95 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Mortero de nivelación → Contrapiso o placa de piso interior,3,2026-11-12T22:29:38-05:00,"194,42 m²",$3.499.560,$4.860.500,Con 194.42 m² aproximados (total estimado),"Perfecto: *Contrapiso o placa de piso interior*.
+
+Con 194.42 m² aproximados, el total estimado es:
+• Solo mano de obra: $3.499.560 – $4.860.500
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Pisos interiores y cierre de obra gris > Contrapiso o placa de piso interior. Cantidad ingresada con el formato «194,42 m²». Modalidad: Solo mano de obra. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Enchape cerámico de piso → Cambio de cerámica sobre repello en buen estado (la opción más económica),3,2026-11-12T22:29:38-05:00,"232,37 m²",,,Con 232.37 m² aproximados (total estimado),"Perfecto: *Cambio de cerámica sobre repello en buen estado (la opción más económica)*.
+
+Con 232.37 m² aproximados, el total estimado es:
+• Solo mano de obra: $16.265.900
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pisos — enchape y cerámica > Cambio de cerámica sobre repello en buen estado (la opción más económica). Cantidad ingresada con el formato «232,37 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $16.265.900. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Red de agua potable → Cambio de tubería de agua potable,3,2026-11-12T22:29:38-05:00,52 m,,,Con 52 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de agua potable*.
+
+Con 52 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.456.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de agua potable. Cantidad ingresada con el formato «52 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.456.000. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Red sanitaria → Cambio de tubería de aguas negras/residuales,3,2026-11-12T22:29:38-05:00,31 m,,,Con 31 ml aproximados (total estimado),"Perfecto: *Cambio de tubería de aguas negras/residuales*.
+
+Con 31 ml aproximados, el total estimado es:
+• Solo mano de obra: $1.240.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Plomería o electricidad > Cambio de tubería de aguas negras/residuales. Cantidad ingresada con el formato «31 m». Modalidad: Solo mano de obra. Valor único, sin rango: $1.240.000. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Demolición y reconstrucción de cocina → Remodelación integral de cocina (paquete),3,2026-11-12T22:29:38-05:00,,$2.500.000,$5.500.000,,"Perfecto: *Remodelación integral de cocina (paquete)*.
+
+Rango de referencia:
+• Solo mano de obra: $2.500.000 – $5.500.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Baño o cocina completos > Remodelación integral de cocina (paquete). El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 1 cocina; cobro por paquete, se agrega una vez. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Revoque → Repello de relleno,3,2026-11-12T22:29:38-05:00,10 m²,,,Con 10 m² aproximados (total estimado),"Perfecto: *Repello de relleno*.
+
+Con 10 m² aproximados, el total estimado es:
+• Solo mano de obra: $120.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Demolición y repello (preparación de la pared) > Repello de relleno. Cantidad ingresada con el formato «10 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $120.000. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Muro en ladrillo → Levantamiento de muros en mampostería (bloque o ladrillo),3,2026-11-12T22:29:38-05:00,26 m²,,,Con 26 m² aproximados (total estimado),"Perfecto: *Levantamiento de muros en mampostería (bloque o ladrillo)*.
+
+Con 26 m² aproximados, el total estimado es:
+• Solo mano de obra: $936.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Estructura (muros, columnas, cubierta) > Levantamiento de muros en mampostería (bloque o ladrillo). Cantidad ingresada con el formato «26 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $936.000. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Instalación eléctrica: canalización y cableado → Acometida eléctrica y ductería de obra,3,2026-11-12T22:29:38-05:00,,,,por Paquete/fijo,"Perfecto: *Acometida eléctrica y ductería de obra*.
+
+Rango de referencia:
+• Solo mano de obra: $35.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Acometida eléctrica y ductería de obra. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 52 m + 52 m; el paquete se agrega una vez y no escala con los metros (regla 3c). Valor único, sin rango: $35.000. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Instalación eléctrica: tableros (1 de 2) → Instalación de tablero general y circuitos principales,3,2026-11-12T22:29:38-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Instalación eléctrica: tableros (2 de 2) → Instalación de tablero general y circuitos principales,3,2026-11-12T22:29:38-05:00,,,,por Paquete/fijo,"Perfecto: *Instalación de tablero general y circuitos principales*.
+
+Rango de referencia:
+• Solo mano de obra: $160.000 por Paquete/fijo
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Construcción nueva desde cero > Redes de agua, aguas negras y luz > Instalación de tablero general y circuitos principales. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cobro por paquete: se agrega dos veces, una por tablero (regla 3b). Valor único, sin rango: $160.000. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Portón metálico → Instalación/cambio de puerta metálica/seguridad,3,2026-11-12T22:29:39-05:00,,,,por unidad,"Perfecto: *Instalación/cambio de puerta metálica/seguridad*.
+
+Rango de referencia:
+• Solo mano de obra: $60.000 por unidad
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Puertas, ventanas o muebles a medida > Instalación/cambio de puerta metálica/seguridad. El árbol no pidió cantidad. Modalidad: Solo mano de obra. Cantidad original 10,5 m²; el servicio se cobra por unidad y se agrega una vez, sin ingresar el área (reglas 3b y 3f). Valor único, sin rango: $60.000. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Estuco de muros → Estuco sencillo (una sola mano),3,2026-11-12T22:29:39-05:00,15 m²,,,Con 15 m² aproximados (total estimado),"Perfecto: *Estuco sencillo (una sola mano)*.
+
+Con 15 m² aproximados, el total estimado es:
+• Solo mano de obra: $150.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Estuco (acabado final) > Estuco sencillo (una sola mano). Cantidad ingresada con el formato «15 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $150.000. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Pintura vinílica → Pintura — 2ª mano (acumulado),3,2026-11-12T22:29:39-05:00,410 m²,,,Con 410 m² aproximados (total estimado),"Perfecto: *Pintura — 2ª mano (acumulado)*.
+
+Con 410 m² aproximados, el total estimado es:
+• Solo mano de obra: $4.920.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Pintura de paredes > Pintura — 2ª mano (acumulado). Cantidad ingresada con el formato «410 m²». Modalidad: Solo mano de obra. Valor único, sin rango: $4.920.000. Transcripción: transcripciones/C2_COT-H-01_3.json."
+C2,COT-H-01,Total estimado (Ir a la cotización),3,2026-11-12T22:29:39-05:00,"319,84 m²",$46.578.360,$51.204.950,total estimado de la solicitud,"Resumen de tu solicitud:
+
+• Estructura de cubierta (cerchas y correas): $14.392.800
+• Contrapiso o placa de piso interior: $683.100 – $948.750
+• Contrapiso o placa de piso interior: $3.499.560 – $4.860.500
+• Cambio de cerámica sobre repello en buen estado (la opción más económica): $16.265.900
+• Cambio de tubería de agua potable: $1.456.000
+• Cambio de tubería de aguas negras/residuales: $1.240.000
+• Remodelación integral de cocina (paquete): $2.500.000 – $5.500.000
+• Repello de relleno: $120.000
+• Levantamiento de muros en mampostería (bloque o ladrillo): $936.000
+• Acometida eléctrica y ductería de obra: $35.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación de tablero general y circuitos principales: $160.000
+• Instalación/cambio de puerta metálica/seguridad: $60.000
+• Estuco sencillo (una sola mano): $150.000
+• Pintura — 2ª mano (acumulado): $4.920.000
+
+Total estimado: $46.578.360 – $51.204.950
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+Antes de pedirte tus datos: para registrar tu solicitud necesitamos la dirección del trabajo, tu nombre, celular y correo. Los usaremos solo para contactarte y gestionar tu solicitud, tu visita técnica y tu cotización, según nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para este fin?","Se detiene en el paso de autorización de datos, sin aceptarla ni entrar a la Fase 3. 15 servicios en la solicitud. area_m2_ingresada = cantidad ingresada en Estructura de cubierta. La descripción literal de la ficha (no ingresada en la ruta árbol) menciona 266,53 m² de cubierta, que difiere del área ingresada (319,84 m²). Transcripción: transcripciones/C2_COT-H-01_3.json."
+C1-texto,B07,Empaste y pintura de muros,1,2026-11-12T22:31:01-05:00,,$14.000,$22.000,,"El precio de la pintura de muros incluye la mano de obra y materiales, y varía según la cantidad de manos de pintura aplicadas:
+
+- 1.ª mano: $14.000 – $22.000
+- 2.ª mano: $14.000 – $22.000
+- 3.ª mano o más: $14.000 – $22.000 por cada mano adicional
+
+El empaste se incluye en la preparación del muro antes de pintar.
+
+Si te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.","Primera respuesta con precio: turno 1 de 1 (mensaje «¿Cuál es el precio de Empaste y pintura de muros?»). Responde: asesor RAG. La respuesta trae botones (no se tocaron): Quiero cotizar. Revisión manual de la extracción: la respuesta no indica unidad; repite el mismo rango para 1.ª, 2.ª y 3.ª mano o más (esta última ""por cada mano adicional"") y dice que incluye mano de obra y materiales. Transcripción: transcripciones/C1-texto_B07_1.json."
+C1-texto,B07,Empaste y pintura de muros,2,2026-11-12T22:31:30-05:00,,$14.000,$22.000,,"El precio de la pintura de muros incluye la mano de obra y materiales, y varía según la cantidad de manos de pintura aplicadas:
+
+- 1.ª mano: $14.000 – $22.000
+- 2.ª mano: $14.000 – $22.000
+- 3.ª mano o más: $14.000 – $22.000 por cada mano adicional
+
+El empaste se incluye en la mano de obra y es parte del proceso para preparar la superficie antes de pintar.
+
+Si te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.","Primera respuesta con precio: turno 1 de 1 (mensaje «¿Cuál es el precio de Empaste y pintura de muros?»). Responde: asesor RAG. La respuesta trae botones (no se tocaron): Quiero cotizar. Revisión manual de la extracción: la respuesta no indica unidad; repite el mismo rango para 1.ª, 2.ª y 3.ª mano o más (esta última ""por cada mano adicional"") y dice que incluye mano de obra y materiales. Transcripción: transcripciones/C1-texto_B07_2.json."
+C1-texto,B07,Empaste y pintura de muros,3,2026-11-12T22:31:59-05:00,,$14.000,$22.000,,"El precio de la pintura de muros incluye la mano de obra y materiales, y varía según la cantidad de manos de pintura aplicadas:
+
+- 1.ª mano: $14.000 – $22.000
+- 2.ª mano: $14.000 – $22.000
+- 3.ª mano o más: $14.000 – $22.000 por cada mano adicional
+
+El empaste se incluye en la mano de obra y es parte del proceso para preparar la superficie antes de pintar.
+
+Si te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.","Primera respuesta con precio: turno 1 de 1 (mensaje «¿Cuál es el precio de Empaste y pintura de muros?»). Responde: asesor RAG. La respuesta trae botones (no se tocaron): Quiero cotizar. Revisión manual de la extracción: la respuesta no indica unidad; repite el mismo rango para 1.ª, 2.ª y 3.ª mano o más (esta última ""por cada mano adicional"") y dice que incluye mano de obra y materiales. Transcripción: transcripciones/C1-texto_B07_3.json."
+B,B01,Enchape faltante,,2026-11-12T22:32:01-05:00,,,,,"Si el <a href=""/aprende/repello-que-es-y-por-que-es-necesario/"" class=""chat-glosario-term"" title=""El repello es la capa de cemento y arena que nivela la pared antes del estuco."">repello</a> (base bajo la cerámica) está en buen estado, la opción más económica es cambiar solo la cerámica sobre ese repello. Si el repello está dañado o con humedad, hay que reponerlo antes de <a href=""/aprende/que-es-enchapar/"" class=""chat-glosario-term"" title=""Enchapar es instalar cerámica, porcelanato u otro material similar sobre un piso o una pared — es el proceso que le da a un espacio su acabado final visible en pisos, baños y cocinas."">enchapar</a> de nuevo, lo cual sube el costo.
+
+¿Quieres que iniciemos una cotización para tu proyecto? Solo dime 'quiero cotizar'.",Ninguna respuesta contiene un precio. Se registra la última respuesta. Responde: FAQ fija (motor de reglas). La respuesta trae botones (no se tocaron): Quiero cotizar. Transcripción: transcripciones/B_B01_unica.json.
+B,B02,Enchape de lineales y guardaescoba,,2026-11-12T22:32:01-05:00,,,,,"Si el <a href=""/aprende/repello-que-es-y-por-que-es-necesario/"" class=""chat-glosario-term"" title=""El repello es la capa de cemento y arena que nivela la pared antes del estuco."">repello</a> (base bajo la cerámica) está en buen estado, la opción más económica es cambiar solo la cerámica sobre ese repello. Si el repello está dañado o con humedad, hay que reponerlo antes de <a href=""/aprende/que-es-enchapar/"" class=""chat-glosario-term"" title=""Enchapar es instalar cerámica, porcelanato u otro material similar sobre un piso o una pared — es el proceso que le da a un espacio su acabado final visible en pisos, baños y cocinas."">enchapar</a> de nuevo, lo cual sube el costo.
+
+¿Quieres que iniciemos una cotización para tu proyecto? Solo dime 'quiero cotizar'.",Ninguna respuesta contiene un precio. Se registra la última respuesta. Responde: FAQ fija (motor de reglas). La respuesta trae botones (no se tocaron): Quiero cotizar. Transcripción: transcripciones/B_B02_unica.json.
+B,B03,Cambio de carteras de enchape,,2026-11-12T22:32:01-05:00,,,,,"Si el <a href=""/aprende/repello-que-es-y-por-que-es-necesario/"" class=""chat-glosario-term"" title=""El repello es la capa de cemento y arena que nivela la pared antes del estuco."">repello</a> (base bajo la cerámica) está en buen estado, la opción más económica es cambiar solo la cerámica sobre ese repello. Si el repello está dañado o con humedad, hay que reponerlo antes de <a href=""/aprende/que-es-enchapar/"" class=""chat-glosario-term"" title=""Enchapar es instalar cerámica, porcelanato u otro material similar sobre un piso o una pared — es el proceso que le da a un espacio su acabado final visible en pisos, baños y cocinas."">enchapar</a> de nuevo, lo cual sube el costo.
+
+¿Quieres que iniciemos una cotización para tu proyecto? Solo dime 'quiero cotizar'.",Ninguna respuesta contiene un precio. Se registra la última respuesta. Responde: FAQ fija (motor de reglas). La respuesta trae botones (no se tocaron): Quiero cotizar. Transcripción: transcripciones/B_B03_unica.json.
+B,B04,Lineales: estuco,,2026-11-12T22:32:57-05:00,,$18.000,$26.000,por metro lineal,"El precio por metro lineal de <a href=""/aprende/que-es-el-estuco-y-sus-acabados/"" class=""chat-glosario-term"" title=""El estuco es la capa final que se aplica sobre el repello de una pared, antes de pintar — es lo que deja la superficie lisa y lista para recibir color."">estuco</a> acabado premium es $15.000. Este precio incluye solo la mano de obra. Si necesitas el estuco con materiales incluidos, el costo ronda entre $18.000 y $26.000 por metro lineal.
+
+Si te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.","Primera respuesta con precio: turno 1 de 1 (mensaje «¿Cuál es el precio de Lineales: estuco?»). Responde: asesor RAG. La respuesta trae botones (no se tocaron): Quiero cotizar. Revisión manual de la extracción: la respuesta da primero un valor único de $15.000 por metro lineal (estuco acabado premium, solo mano de obra) y luego el rango $18.000 – $26.000 por metro lineal (con materiales); se registra el rango. Transcripción: transcripciones/B_B04_unica.json."
+B,B05,Lineales: relleno,,2026-11-12T22:33:30-05:00,,,,,"No tenemos información específica sobre el precio de los lineales de relleno en el contexto proporcionado. Para obtener este dato, te recomendamos que inicies tu solicitud de cotización y nos proporciones más detalles sobre tu proyecto.
+
+En p8 el precio que acordamos es fijo, sin sorpresas, y la mano de obra tiene 3 meses de garantía. ¿Arrancamos con tu cotización?",Ninguna respuesta contiene un precio. Se registra la última respuesta. Responde: asesor RAG. La respuesta trae botones (no se tocaron): Quiero cotizar. Transcripción: transcripciones/B_B05_unica.json.
+B,B06,Lineales: pintura,,2026-11-12T22:34:03-05:00,,,,,"El servicio de pintura en lineales no está especificado en el contexto proporcionado. Para obtener este dato, por favor inicia tu solicitud de cotización y nuestro equipo se encargará de evaluar tu proyecto y proporcionarte el precio exacto.
+
+Si te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",Ninguna respuesta contiene un precio. Se registra la última respuesta. Responde: asesor RAG. La respuesta trae botones (no se tocaron): Quiero cotizar. Transcripción: transcripciones/B_B06_unica.json.
+B,B07,Empaste y pintura de muros,,2026-11-12T22:34:31-05:00,,$14.000,$22.000,,"El precio de la pintura de muros incluye la mano de obra y materiales, y varía según la cantidad de manos de pintura aplicadas:
+
+- 1.ª mano: $14.000 – $22.000
+- 2.ª mano: $14.000 – $22.000
+- 3.ª mano o más: $14.000 – $22.000 por cada mano adicional
+
+El empaste se incluye en la mano de obra y es parte del proceso para preparar la superficie antes de pintar.
+
+Si te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.","Primera respuesta con precio: turno 1 de 1 (mensaje «¿Cuál es el precio de Empaste y pintura de muros?»). Responde: asesor RAG. La respuesta trae botones (no se tocaron): Quiero cotizar. Revisión manual de la extracción: la respuesta no indica unidad; repite el mismo rango para 1.ª, 2.ª y 3.ª mano o más (esta última ""por cada mano adicional"") y dice que incluye mano de obra y materiales. Transcripción: transcripciones/B_B07_unica.json."
+B,B08,Pintura y masilla de cielos,,2026-11-12T22:35:09-05:00,,$9.000,$13.000,por metro cuadrado,"El precio de la pintura y masilla de cielos incluye la aplicación de la 1.ª mano (fondeo) y la 2.ª mano. El costo acumulado por metro cuadrado es de $9.000 a $13.000, dependiendo si se incluyen los materiales.
+
+Si te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.","Primera respuesta con precio: turno 1 de 1 (mensaje «¿Cuál es el precio de Pintura y masilla de cielos?»). Responde: asesor RAG. La respuesta trae botones (no se tocaron): Quiero cotizar. Revisión manual de la extracción: se quitó la coma de puntuación que la extracción automática dejó en el máximo (""$13.000,""); la unidad aparece antes del rango (""El costo acumulado por metro cuadrado es de $9.000 a $13.000, dependiendo si se incluyen los materiales""). Transcripción: transcripciones/B_B08_unica.json."
+B,B09,Panel de cielos faltantes,,2026-11-12T22:35:42-05:00,,,,,"No hay información específica sobre el precio del panel de cielos faltantes en los documentos proporcionados. Para obtener este dato, por favor inicia tu solicitud de cotización y nuestro equipo revisará el servicio para darte un precio exacto.
+
+Si te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",Ninguna respuesta contiene un precio. Se registra la última respuesta. Responde: asesor RAG. La respuesta trae botones (no se tocaron): Quiero cotizar. Transcripción: transcripciones/B_B09_unica.json.
+B,B10,Instalación de aparatos de baño (un baño),,2026-11-12T22:36:24-05:00,,$1.800.000,$3.800.000,,"El precio de la instalación de aparatos de baño varía según si incluye solo la mano de obra o los materiales y la mano de obra. Estima entre $1.800.000 y $3.800.000 para la mano de obra, y entre $4.500.000 y $9.000.000 si incluye materiales.
+
+Si te animas con tu baño o tu cocina, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.","Primera respuesta con precio: turno 1 de 1 (mensaje «¿Cuál es el precio de Instalación de aparatos de baño (un baño)?»). Responde: asesor RAG. La respuesta trae botones (no se tocaron): Quiero cotizar. Revisión manual de la extracción: la respuesta da dos rangos sin unidad explícita: $1.800.000 – $3.800.000 para la mano de obra (registrado, primer rango) y $4.500.000 – $9.000.000 si incluye materiales. Transcripción: transcripciones/B_B10_unica.json."
+B,B11,Antejardín (obra de 12 m × 6 m),,2026-11-12T22:37:18-05:00,,,,,"No tengo un precio específico confirmado para esto. Te recomendamos programar una visita de inspección gratuita para darte una cotización exacta.
+
+Si te animas con tu construcción, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.","Ninguna respuesta contiene un precio. Se registra la última respuesta. Responde: asesor RAG. La respuesta trae botones (no se tocaron): Quiero cotizar. Registro del pipeline, turno 1: el asesor descartó una cifra no verificada (180). Transcripción: transcripciones/B_B11_unica.json."
+A,COT-H-04,Demolición de muro de 3 × 3 m → Demolición de paredes,,2026-11-12T22:55:59-05:00,9 m²,,,Con 9 m² aproximados (total estimado),"Perfecto: *Demolición de paredes*.
+
+Con 9 m² aproximados, el total estimado es:
+• Solo mano de obra: $108.000
+
+_Este servicio se cotiza únicamente como mano de obra: no maneja un segundo nivel de precio con materiales._
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?","Servicio del árbol: Pisos, paredes y pintura > Paredes — repello y estuco > Demolición y repello (preparación de la pared) > Demolición de paredes. Cantidad ingresada con el formato «9 m²». El árbol no ofreció elegir modalidad (un solo nivel de precio). Valor único, sin rango: $108.000. Transcripción: transcripciones/A_COT-H-04_unica.json."
+A,COT-H-04,Total estimado (Ir a la cotización),,2026-11-12T22:55:59-05:00,9 m²,,,total estimado de la solicitud,"Resumen de tu solicitud:
+
+• Demolición de paredes: $108.000
+
+Total estimado: $108.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+Antes de pedirte tus datos: para registrar tu solicitud necesitamos la dirección del trabajo, tu nombre, celular y correo. Los usaremos solo para contactarte y gestionar tu solicitud, tu visita técnica y tu cotización, según nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para este fin?","Se detiene en el paso de autorización de datos, sin aceptarla ni entrar a la Fase 3. 1 servicios en la solicitud. area_m2_ingresada = cantidad ingresada en Demolición de paredes. Corrida hecha después de la ejecución principal, por la corrección del mapeo. Valor único, sin rango: $108.000. Transcripción: transcripciones/A_COT-H-04_unica.json."

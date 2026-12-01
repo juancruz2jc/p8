@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B05",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "cbd22e4f-6348-452c-81bc-4e4d74a3c3b5",
+  "inicio": "2026-11-13T00:02:08-05:00",
+  "fin": "2026-11-13T00:02:37-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-13T00:02:08-05:00",
+      "t_respuesta": "2026-11-13T00:02:37-05:00",
+      "duracion_s": 28.22,
+      "http": 200,
+      "message": "¿Cuál es el precio de Lineales: relleno?",
+      "display": "¿Cuál es el precio de Lineales: relleno?",
+      "nota": "",
+      "reply": "El precio del servicio de Lineales: relleno es de $6.000 por m², solo mano de obra.\n\nEn p8 el precio que acordamos es fijo, sin sorpresas, y la mano de obra tiene 3 meses de garantía. ¿Arrancamos con tu cotización?",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "El precio del servicio de Lineales: relleno es de $6.000 por m², solo mano de obra.",
+          "final": "El precio del servicio de Lineales: relleno es de $6.000 por m², solo mano de obra."
+        }
+      ],
+      "logs_pipeline": []
+    }
+  ]
+}

@@ -1,0 +1,289 @@
+{
+  "meta": {
+    "componente": "A",
+    "caso": "COT-H-04",
+    "corrida": "",
+    "intento": 1,
+    "via": "arbol",
+    "inicio": "2026-11-12T21:57:06-05:00",
+    "session_id": "0dbf928a-c82b-431c-a8e3-2d0b4304073b",
+    "servicios": [
+      {
+        "concepto": "Demolición de muro de 3 × 3 m",
+        "botones": [
+          "Pisos, paredes y pintura",
+          "Paredes — repello y estuco",
+          "Demolición y repello (preparación de la pared)",
+          "Demolición de paredes"
+        ],
+        "cantidad": "9",
+        "repeticion": 1,
+        "nota": "",
+        "indice_turno": 5,
+        "t": "2026-11-12T21:57:06-05:00"
+      }
+    ],
+    "indice_turno_resumen": 7,
+    "fin": "2026-11-12T21:57:06-05:00",
+    "estado": "ok",
+    "nota": ""
+  },
+  "turnos": [
+    {
+      "tipo": "texto",
+      "enviado": "Quiero cotizar",
+      "display": "Quiero cotizar",
+      "t_envio": "2026-11-12T21:57:06-05:00",
+      "t_respuesta": "2026-11-12T21:57:06-05:00",
+      "segundos": 0.02,
+      "reply": "¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos, paredes y pintura",
+          "value": "pisos_paredes_pintura"
+        },
+        {
+          "label": "Baño o cocina completos",
+          "value": "bano_cocina_integral"
+        },
+        {
+          "label": "Plomería o electricidad",
+          "value": "plomeria_electricidad"
+        },
+        {
+          "label": "Puertas, ventanas o muebles a medida",
+          "value": "carpinteria"
+        },
+        {
+          "label": "Fachada o exteriores",
+          "value": "fachada_exteriores"
+        },
+        {
+          "label": "Construcción nueva desde cero",
+          "value": "construccion_nueva"
+        },
+        {
+          "label": "No estoy seguro",
+          "value": "no_seguro"
+        }
+      ],
+      "selector": null
+    },
+    {
+      "tipo": "boton",
+      "enviado": "pisos_paredes_pintura",
+      "display": "Pisos, paredes y pintura",
+      "t_envio": "2026-11-12T21:57:06-05:00",
+      "t_respuesta": "2026-11-12T21:57:06-05:00",
+      "segundos": 0.06,
+      "reply": "Dentro de \"Pisos, paredes y pintura (acabados generales)\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Pisos — enchape y cerámica",
+          "value": "1"
+        },
+        {
+          "label": "Paredes — repello y estuco",
+          "value": "2"
+        },
+        {
+          "label": "Pintura de paredes",
+          "value": "3"
+        },
+        {
+          "label": "Cielos rasos",
+          "value": "4"
+        },
+        {
+          "label": "Pisos especializados",
+          "value": "6"
+        },
+        {
+          "label": "Drywall y divisiones livianas",
+          "value": "7"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null
+    },
+    {
+      "tipo": "boton",
+      "enviado": "2",
+      "display": "Paredes — repello y estuco",
+      "t_envio": "2026-11-12T21:57:06-05:00",
+      "t_respuesta": "2026-11-12T21:57:06-05:00",
+      "segundos": 0.03,
+      "reply": "Dentro de \"Paredes — repello y estuco\", ¿cuál de estas opciones se ajusta más a lo que necesitas?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Demolición y repello (preparación de la pared)",
+          "value": "preparacion"
+        },
+        {
+          "label": "Estuco (acabado final)",
+          "value": "acabado_estuco"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null
+    },
+    {
+      "tipo": "boton",
+      "enviado": "preparacion",
+      "display": "Demolición y repello (preparación de la pared)",
+      "t_envio": "2026-11-12T21:57:06-05:00",
+      "t_respuesta": "2026-11-12T21:57:06-05:00",
+      "segundos": 0.04,
+      "reply": "Elige la opción que mejor describa el trabajo específico:",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Demolición de paredes",
+          "value": "5"
+        },
+        {
+          "label": "Repello de relleno",
+          "value": "6a"
+        },
+        {
+          "label": "Repello fino (enrepello)",
+          "value": "6b"
+        },
+        {
+          "label": "Mortero (alta resistencia / zonas húmedas)",
+          "value": "6c"
+        },
+        {
+          "label": "Tengo una duda, hablar con el asesor",
+          "value": "__ir_a_rag__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null
+    },
+    {
+      "tipo": "boton",
+      "enviado": "5",
+      "display": "Demolición de paredes",
+      "t_envio": "2026-11-12T21:57:06-05:00",
+      "t_respuesta": "2026-11-12T21:57:06-05:00",
+      "segundos": 0.03,
+      "reply": "Perfecto: *Demolición de paredes*.\n\nPara darte un estimado del total (no solo la tarifa por m²), ¿cuántos metros cuadrados (m²) mide más o menos el trabajo? Se calcula así: largo × alto del muro a demoler. Si no lo sabes, elige la opción que más se parezca a tu caso.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "≈ 7 m² · un muro de 3 m de largo",
+          "value": "__area__7"
+        },
+        {
+          "label": "≈ 14 m² · un muro de 6 m de largo",
+          "value": "__area__14"
+        },
+        {
+          "label": "≈ 30 m² · varios muros para abrir un espacio",
+          "value": "__area__30"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null
+    },
+    {
+      "tipo": "texto_area",
+      "enviado": "9",
+      "display": "9",
+      "t_envio": "2026-11-12T21:57:06-05:00",
+      "t_respuesta": "2026-11-12T21:57:06-05:00",
+      "segundos": 0.03,
+      "reply": "Perfecto: *Demolición de paredes*.\n\nCon 9 m² aproximados, el total estimado es:\n• Solo mano de obra: $108.000\n\n_Este servicio se cotiza únicamente como mano de obra: no maneja un segundo nivel de precio con materiales._\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\n¿Quieres más información sobre este servicio, o seguimos?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Más información",
+          "value": "__mas_info__"
+        },
+        {
+          "label": "Seguimos",
+          "value": "__seguimos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null
+    },
+    {
+      "tipo": "boton",
+      "enviado": "__seguimos__",
+      "display": "Seguimos",
+      "t_envio": "2026-11-12T21:57:06-05:00",
+      "t_respuesta": "2026-11-12T21:57:06-05:00",
+      "segundos": 0.03,
+      "reply": "Por ahora tienes 1 servicio en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Agregar otro servicio",
+          "value": "__agregar_servicio__"
+        },
+        {
+          "label": "Ir a la cotización",
+          "value": "__ir_cotizacion__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null
+    },
+    {
+      "tipo": "boton",
+      "enviado": "__ir_cotizacion__",
+      "display": "Ir a la cotización",
+      "t_envio": "2026-11-12T21:57:06-05:00",
+      "t_respuesta": "2026-11-12T21:57:06-05:00",
+      "segundos": 0.06,
+      "reply": "Resumen de tu solicitud:\n\n• Demolición de paredes: $108.000\n\nTotal estimado: $108.000\n\n_Precio de referencia; se confirma tras la visita de inspección gratuita._\n\nAntes de pedirte tus datos: para registrar tu solicitud necesitamos la dirección del trabajo, tu nombre, celular y correo. Los usaremos solo para contactarte y gestionar tu solicitud, tu visita técnica y tu cotización, según nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para este fin?",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Acepto",
+          "value": "__acepto_datos__"
+        },
+        {
+          "label": "No acepto",
+          "value": "__no_acepto_datos__"
+        },
+        {
+          "label": "← Volver",
+          "value": "__volver__"
+        }
+      ],
+      "selector": null
+    }
+  ]
+}

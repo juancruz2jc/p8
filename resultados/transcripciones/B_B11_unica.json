@@ -1,0 +1,41 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B11",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "99740fd1-c3a5-4cc6-bea4-192fff83d837",
+  "inicio": "2026-11-13T00:05:20-05:00",
+  "fin": "2026-11-13T00:06:15-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-13T00:05:20-05:00",
+      "t_respuesta": "2026-11-13T00:06:15-05:00",
+      "duracion_s": 55.01,
+      "http": 200,
+      "message": "¿Cuál es el precio de Antejardín (obra de 12 m × 6 m)?",
+      "display": "¿Cuál es el precio de Antejardín (obra de 12 m × 6 m)?",
+      "nota": "",
+      "reply": "No tengo un precio específico confirmado para esto. Te recomendamos programar una visita de inspección gratuita para darte una cotización exacta.\n\nSi te animas con tu construcción, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.",
+      "mode": "ai",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [
+        {
+          "crudo": "No tengo un precio específico confirmado para esto. Te recomendamos programar una visita de inspección gratuita para darte una cotización exacta.",
+          "final": "No tengo un precio específico confirmado para esto. Te recomendamos programar una visita de inspección gratuita para darte una cotización exacta."
+        }
+      ],
+      "logs_pipeline": [
+        "WARNING src.rag_pipeline: Precio no verificado descartado (v1_contexto) — pregunta='¿Cuál es el precio de Antejardín (obra de 12 m × 6 m)?' cifra='180'"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "meta": {
+    "componente": "B",
+    "caso": "B03",
+    "corrida": "",
+    "ruta": "texto",
+    "intento": 1
+  },
+  "session_id": "166e2a0b-4760-4892-8cbf-16153f154061",
+  "inicio": "2026-11-12T22:32:01-05:00",
+  "fin": "2026-11-12T22:32:01-05:00",
+  "turnos": [
+    {
+      "t_envio": "2026-11-12T22:32:01-05:00",
+      "t_respuesta": "2026-11-12T22:32:01-05:00",
+      "duracion_s": 0.01,
+      "http": 200,
+      "message": "¿Cuál es el precio de Cambio de carteras de enchape?",
+      "display": "¿Cuál es el precio de Cambio de carteras de enchape?",
+      "nota": "",
+      "reply": "Si el <a href=\"/aprende/repello-que-es-y-por-que-es-necesario/\" class=\"chat-glosario-term\" title=\"El repello es la capa de cemento y arena que nivela la pared antes del estuco.\">repello</a> (base bajo la cerámica) está en buen estado, la opción más económica es cambiar solo la cerámica sobre ese repello. Si el repello está dañado o con humedad, hay que reponerlo antes de <a href=\"/aprende/que-es-enchapar/\" class=\"chat-glosario-term\" title=\"Enchapar es instalar cerámica, porcelanato u otro material similar sobre un piso o una pared — es el proceso que le da a un espacio su acabado final visible en pisos, baños y cocinas.\">enchapar</a> de nuevo, lo cual sube el costo.\n\n¿Quieres que iniciemos una cotización para tu proyecto? Solo dime 'quiero cotizar'.",
+      "mode": "intake",
+      "options": [
+        {
+          "label": "Quiero cotizar",
+          "value": "Quiero cotizar"
+        }
+      ],
+      "selector": null,
+      "recorte_asesor": [],
+      "logs_pipeline": []
+    }
+  ]
+}
