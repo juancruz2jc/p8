@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/portal/apps.py
+# -----------------------------------------------------------------------------
+# Configuración de la app portal (nombre visible en /admin/). No se edita.
+# =============================================================================
 from django.apps import AppConfig
 
 

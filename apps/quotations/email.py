@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/quotations/email.py
+# -----------------------------------------------------------------------------
+# Correo al cliente con la cotización adjunta. Texto del correo: aquí.
+# =============================================================================
 from django.core.mail import EmailMessage
 
 

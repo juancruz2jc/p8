@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/test_appointment_integration.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: chat -> solicitud -> cita.
+# Correr: python manage.py test apps.chatbot.test_appointment_integration
+# (las marcadas pytest: python -m pytest apps/chatbot/test_appointment_integration.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 test_appointment_integration.py
 ================================
@@ -24,13 +34,14 @@ from apps.agenda.disponibilidad import (
     franjas_disponibles, parsear_valor_franja, valor_franja,
 )
 from apps.agenda.models import Appointment
+from apps.chatbot.engine.rules.conversation_manager import PREGUNTA_DUDAS_FINAL
 from apps.chatbot.views import MENSAJE_FRANJA_PERDIDA
 from apps.portal.models import ProjectInquiry
 
 PASOS_HASTA_HORARIO = [
     'quiero cotizar', 'plomeria_electricidad', '13a',
     '__seguimos__', '__ir_cotizacion__', '__acepto_datos__',
-    'propietario', '__sin_mapa__', 'Popayán', 'urbana', 'Carrera 9 # 4-35, barrio Valencia', 'no', '80 m2', '2 meses', 'no',
+    '__sin_mapa__', 'Popayán', 'urbana', 'Carrera 9 # 4-35, barrio Valencia', 'no', '80 m2', '2 meses', 'no',
     'Ana Torres', '3109876543',
 ]
 
@@ -116,7 +127,8 @@ class ChatbotAppointmentIntegrationTests(TestCase):
         # Otra conversación la toma justo entre la validación y la creación.
         with patch('apps.agenda.services.franja_esta_disponible', return_value=False):
             r = self._enviar(session_id, elegida)
-        self.assertEqual(r['reply'], MENSAJE_FRANJA_PERDIDA)
+        # La franja perdida se avisa y, como en todo cierre, se invita a preguntar.
+        self.assertEqual(r['reply'], MENSAJE_FRANJA_PERDIDA + '\n\n' + PREGUNTA_DUDAS_FINAL)
         cita = Appointment.objects.get(proyecto_inquiry__cliente_email='perdida.test@correo.com')
         self.assertIsNone(cita.fecha_hora)
 

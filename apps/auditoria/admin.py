@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/auditoria/admin.py
+# -----------------------------------------------------------------------------
+# Admin de solo lectura del registro de accesos.
+# =============================================================================
 from django.contrib import admin
 
 from apps.auditoria.models import RegistroAcceso

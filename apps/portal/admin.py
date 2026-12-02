@@ -1,3 +1,11 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/portal/admin.py
+# -----------------------------------------------------------------------------
+# Admin de Django (/admin/) para Solicitudes, Proyectos del portafolio y
+# Artículos. Campo nuevo en un modelo -> agrégalo a list_display / fieldsets
+# / readonly_fields según quieras verlo. Los filtros de la lista se agregan
+# en list_filter y la búsqueda en search_fields.
+# =============================================================================
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join

@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/test_ubicacion_mapa.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: punto en el mapa y textos de privacidad.
+# Correr: python manage.py test apps.chatbot.test_ubicacion_mapa
+# (las marcadas pytest: python -m pytest apps/chatbot/test_ubicacion_mapa.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 test_ubicacion_mapa.py
 ======================
@@ -62,7 +72,7 @@ class _Base(unittest.TestCase):
         self.sesion = SesionChat()
         r = None
         for paso in ("quiero cotizar", "plomeria_electricidad", "13a",
-                     SENTINEL_SEGUIMOS, SENTINEL_IR_COTIZACION, SENTINEL_ACEPTO_DATOS, "propietario"):
+                     SENTINEL_SEGUIMOS, SENTINEL_IR_COTIZACION, SENTINEL_ACEPTO_DATOS):
             r = self.cm.procesar_mensaje(self.sesion, paso)
         self.r_inicio = r
 
@@ -324,7 +334,7 @@ class TestViaHTTPYReconstruccion(TestCase):
         with patch.object(chatbot_router._manager, "geocodificador", GeoFalso(GEO_POPAYAN)):
             session_id, data = '', {}
             for paso in ['quiero cotizar', 'plomeria_electricidad', '13a', '__seguimos__',
-                         '__ir_cotizacion__', '__acepto_datos__', 'propietario']:
+                         '__ir_cotizacion__', '__acepto_datos__']:
                 data = self._enviar(session_id, paso)
                 session_id = data['session_id']
             self.assertEqual(data['selector']['tipo'], 'mapa')
@@ -506,7 +516,7 @@ class TestTextosAjustados(TestCase):
 
     def test_autorizacion_y_politica(self):
         texto = ConversationManager()._texto_autorizacion_datos()
-        for fragmento in ("tu perfil como cliente", "clasificar tu solicitud para priorizar su atención",
+        for fragmento in ("con lo que nos cuentes en esta conversación", "clasificar tu solicitud para priorizar su atención",
                           "fuera de Colombia", "nunca tu nombre ni tus datos de contacto",
                           "[Política de privacidad](/politica-privacidad/)", "para estos fines?"):
             self.assertIn(fragmento, texto)

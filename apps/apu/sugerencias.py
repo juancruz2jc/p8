@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/apu/sugerencias.py
+# -----------------------------------------------------------------------------
+# Muestra en el APU lo que el chatbot le estimó al cliente (referencia).
+# =============================================================================
 """
 Referencia del chatbot para armar el APU.
 

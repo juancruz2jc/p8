@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/catalog/admin.py
+# -----------------------------------------------------------------------------
+# Admin de Django del catálogo.
+# =============================================================================
 from django.contrib import admin
 
 from apps.catalog.models import CategoriaItem, CatalogItem, CostParameter, PriceHistory

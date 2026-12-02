@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/admin_panel/urls.py
+# -----------------------------------------------------------------------------
+# TODAS las rutas del panel (/admin-p8/...). Pantalla nueva: importa la
+# vista y agrega path('<ruta>/', Vista.as_view(), name='<nombre>'); en las
+# plantillas se usa {% url 'admin_panel:<nombre>' %}.
+# =============================================================================
 from django.urls import path
 
 from apps.admin_panel import views

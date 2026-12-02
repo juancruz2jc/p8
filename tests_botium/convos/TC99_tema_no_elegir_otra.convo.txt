@@ -10,7 +10,7 @@ precio estimado
 quiero cotizarlo
 
 #bot
-tu solicitud es sobre
+esto que me contaste
 
 #me
 __tema_no__

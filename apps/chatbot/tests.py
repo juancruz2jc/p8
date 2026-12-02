@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/tests.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: motor de reglas: validadores, intención, árbol y medidas.
+# Correr: python manage.py test apps.chatbot.tests
+# (las marcadas pytest: python -m pytest apps/chatbot/tests.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 Pruebas del motor de reglas (regex_validators, nlp_engine,
 conversation_manager) que arranca la conversación antes de escalar a la
@@ -35,7 +45,7 @@ def _ir_a_cotizacion(cm: ConversationManager, sesion: SesionChat) -> dict:
     cm.procesar_mensaje(sesion, SENTINEL_SEGUIMOS)
     cm.procesar_mensaje(sesion, SENTINEL_IR_COTIZACION)
     cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)
-    cm.procesar_mensaje(sesion, "propietario")  # perfil
+    # (el perfil ya no se pregunta: se infiere de la conversación)
     return cm.procesar_mensaje(sesion, "__sin_mapa__")
 
 
@@ -860,7 +870,7 @@ class TestSeleccionMultipleServicios(unittest.TestCase):
         self.assertIn("2.160.000", respuesta)
         self.assertEqual(cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)["estado"], "contacto")
 
-        pasos = ["propietario", "__sin_mapa__", "Popayán", "urbana", DIRECCION, "no", "50 m2", "2 meses", "no",
+        pasos = ["__sin_mapa__", "Popayán", "urbana", DIRECCION, "no", "50 m2", "2 meses", "no",
                  "Marcela Ríos", "3111234567", "marcela@correo.com", "__confirmar_resumen__"]
         resultado = None
         for paso in pasos:
@@ -915,7 +925,7 @@ class TestSeleccionMultipleServicios(unittest.TestCase):
         self.assertIn("Total estimado: $60.000", respuesta)
         cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)
 
-        pasos = ["propietario", "__sin_mapa__", "Popayán", "urbana", DIRECCION, "no", "80 m2", "2 meses", "no", "Martes en la tarde",
+        pasos = ["__sin_mapa__", "Popayán", "urbana", DIRECCION, "no", "80 m2", "2 meses", "no", "Martes en la tarde",
                  "Juan Diaz", "3007654321", "juan@correo.com", "__confirmar_resumen__"]
         resultado = None
         for paso in pasos:
@@ -1086,13 +1096,23 @@ class TestAreaConMedidasDeEjemplo(unittest.TestCase):
         self.assertEqual(len(self._ejemplos(r)), 3)
         self.assertIn(catalogo.SENTINEL_VOLVER, [o["value"] for o in r["options"]])
 
-    def test_no_se_no_bloquea_y_ofrece_las_medidas(self):
+    def test_texto_sin_numero_no_bloquea_y_ofrece_las_medidas(self):
         self._hasta_area()
-        for texto in ("No sé", "ni idea", "no tengo la medida"):
+        for texto in ("mmm", "es grandecito", "como el de la sala"):
             r = self.cm.procesar_mensaje(self.sesion, texto)
             self.assertEqual(self.sesion.arbol_paso, "area")
             self.assertIn("aproximada", r["respuesta"])
             self.assertEqual(len(self._ejemplos(r)), 3)
+
+    def test_no_se_deja_las_medidas_pendientes_para_la_visita(self):
+        # Dic-2026: "no sé" ya no repite los ejemplos sin fin: las medidas
+        # quedan para la visita y se sigue con la tarifa (sin total).
+        for texto in ("No sé", "ni idea", "no tengo la medida"):
+            self._hasta_area()
+            r = self.cm.procesar_mensaje(self.sesion, texto)
+            self.assertNotEqual(self.sesion.arbol_paso, "area", texto)
+            self.assertTrue(self.sesion.arbol_resultado["area_pendiente"], texto)
+            self.assertIn("las medidas quedan pendientes", r["respuesta"])
 
     def test_elegir_una_medida_de_ejemplo_calcula_el_total(self):
         r = self._hasta_area()

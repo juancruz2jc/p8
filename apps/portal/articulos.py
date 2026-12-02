@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/portal/articulos.py
+# -----------------------------------------------------------------------------
+# Contenido de los artículos de /aprende/ (Markdown) y su render seguro.
+# Si cambias un slug, el chatbot dejará de enlazarlo (ver engine/glosario.py).
+# Cargar cambios a la base: python manage.py load_articulos --actualizar
+# =============================================================================
 """
 articulos.py
 ============

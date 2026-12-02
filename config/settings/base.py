@@ -1,3 +1,16 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — config/settings/base.py
+# -----------------------------------------------------------------------------
+# Configuración COMPARTIDA (desarrollo y producción): apps instaladas,
+# plantillas, base de datos SQLite, estáticos, correo, chatbot, idioma/hora.
+# - Nueva app: agrégala a INSTALLED_APPS ('apps.<nombre>') y crea sus urls.
+# - Nuevo context processor (variable disponible en TODAS las plantillas):
+#   agrégalo en TEMPLATES[0]['OPTIONS']['context_processors'].
+# - Nueva variable de entorno: léela con os.getenv(...) aquí y documéntala en
+#   .env.example.
+# - Tras tocar STATIC*/STORAGES: python manage.py collectstatic.
+# Probar: python manage.py check  y  python manage.py test --parallel 1
+# =============================================================================
 from pathlib import Path
 import os
 from dotenv import load_dotenv

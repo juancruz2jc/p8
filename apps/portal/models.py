@@ -1,3 +1,18 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/portal/models.py
+# -----------------------------------------------------------------------------
+# Modelos del PORTAL: ProjectInquiry (la SOLICITUD que crea el chatbot y
+# que gestiona el panel), GalleryProject (portafolio) y ArticuloEducativo.
+# - Campo nuevo: agrégalo aquí -> python manage.py makemigrations portal ->
+#   python manage.py migrate. Si lo llena el chatbot, agrégalo también en
+#   conversation_manager._generar_ficha_proyecto y en apps/chatbot/views.py
+#   (ProjectInquiry.objects.create). Para verlo en el panel, en
+#   templates/requests_mgmt/solicitud_detail.html; para editarlo en /admin/,
+#   en apps/portal/admin.py.
+# - Nueva opción de un choices (estado, perfil, categoría...): agrégala en la
+#   clase TextChoices + makemigrations (Django guarda los choices).
+# - Nunca borres un campo con datos sin respaldo (python manage.py respaldar_bd).
+# =============================================================================
 from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
 from django.db import models

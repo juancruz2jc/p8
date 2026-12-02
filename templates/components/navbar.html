@@ -1,3 +1,13 @@
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/components/navbar.html
+-----------------------------------------------------------------------------
+MENÚ SUPERIOR del portal (escritorio y móvil). Para agregar una SECCIÓN:
+1) crea la página (apps/portal/views.py + urls.py + plantilla);
+2) agrega el <a> en "Desktop nav" Y en "Mobile menu" (son dos listas);
+3) el estado activo compara request.resolver_match.url_name con el name.
+El botón "Solicitar Cotización" abre el chatbot (openChatWidget()).
+El menú móvil lo abre/cierra static/js/main.js.
+{% endcomment %}
 {% load static %}
 <!-- COMPONENTE: navbar -->
 <nav class="navbar border-b border-gray-100" id="navbar" role="navigation" aria-label="Navegación principal">

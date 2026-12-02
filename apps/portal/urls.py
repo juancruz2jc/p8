@@ -1,3 +1,11 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/portal/urls.py
+# -----------------------------------------------------------------------------
+# Rutas del PORTAL. Cada path tiene un name que usan las plantillas con
+# {% url 'name' %} (navbar, footer). Si cambias un name, busca y reemplaza su
+# uso en templates/ (grep "url 'name'"). Cambiar la URL (texto) no rompe
+# nada mientras el name siga igual.
+# =============================================================================
 from django.urls import path
 from . import views
 

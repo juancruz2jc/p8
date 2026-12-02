@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/catalog/forms.py
+# -----------------------------------------------------------------------------
+# Formularios del catálogo. StyledModelForm da el estilo a TODOS los
+# formularios del panel (clases Tailwind y placeholders): úsalo como base.
+# =============================================================================
 from django import forms
 
 from apps.catalog.models import CategoriaItem, CatalogItem, CostParameter

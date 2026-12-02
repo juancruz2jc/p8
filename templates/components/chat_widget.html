@@ -1,3 +1,11 @@
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/components/chat_widget.html
+-----------------------------------------------------------------------------
+Ventana flotante del CHATBOT (botón, panel, área de mensajes, entrada).
+La lógica está en static/js/chat.js: si cambias un id aquí (chat-panel,
+chat-messages, chat-input...), cámbialo también allá. El mensaje de
+bienvenida viene del backend (conversation_manager.MENSAJE_BIENVENIDA).
+{% endcomment %}
 {% load static %}
 <!-- COMPONENTE: chat_widget -->
 <!-- El catálogo de municipios usa el prefijo estático SIN el manifiesto: un

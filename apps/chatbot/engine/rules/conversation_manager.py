@@ -1,4 +1,23 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/rules/conversation_manager.py
+# -----------------------------------------------------------------------------
+# MOTOR DE REGLAS (máquina de estados) del chatbot: árbol de servicios
+# (Fase 1), autorización de datos, captura de datos (Fase 3), resumen, cierre y
+# dudas finales. Aquí están casi TODOS los textos que ve el cliente.
+# - Cambiar una pregunta de datos: CAMPOS_CONTACTO (orden = orden en que se
+#   pregunta). Campo NUEVO: agrégalo ahí + su validación en
+#   regex_validators.validar_y_normalizar + ETIQUETAS_CAMPO + en
+#   _generar_ficha_proyecto + en apps/chatbot/views.py + modelo ProjectInquiry.
+# - Botones de un paso: OPCIONES_CAMPO_CONTACTO o el método _opciones_<paso>.
+# - Proyecto especial (no es un servicio del catálogo): PROYECTOS_ESPECIALES;
+#   objeto que no se maneja: OBJETOS_FUERA_DE_CATALOGO_REGEX.
+# - Campo nuevo de la sesión: en SesionChat + router._ESTADO_FIELDS +
+#   router._cargar_sesion_fsm.
+# - Precios: NUNCA aquí; salen de chatbot_p8/data/arbol_servicios.json.
+# Probar: python manage.py test apps.chatbot  y
+#         python -m pytest apps/chatbot/test_volver_arbol.py apps/chatbot/test_mejoras_conversacion.py
+# =============================================================================
 """
 conversation_manager.py
 ========================
@@ -41,7 +60,8 @@ from . import medidas_ejemplo as medidas
 from . import municipios as mun
 from . import idea_cliente
 from .calificacion import calificar
-from .comprension_turno import ComprensionTurno, comprender_por_reglas, es_interrogativa
+from .comprension_turno import (Comprension, ComprensionTurno, comprender_por_reglas, es_interrogativa,
+                                parece_pregunta)
 from . import regex_validators as rv
 from . import ubicacion as ub
 from . import servicios_catalogo as catalogo
@@ -74,9 +94,13 @@ from .nlp_engine import clasificar_intencion, Intencion
 # gestiona en el proceso administrativo, después de la visita técnica. Si
 # se amplía esta lista en el futuro, mantener esa restricción.
 CAMPOS_CONTACTO = [
-    # Perfil del cliente (botones), justo después de la autorización de
-    # datos: entra en la calificación de la solicitud (ver calificacion.py).
-    ("perfil", "Para atenderte mejor, ¿cuál de estas opciones te describe mejor?"),
+    # El PERFIL del cliente ya NO se pregunta (un cliente leyó "¿cuál de estas
+    # opciones te describe mejor?" como discriminación: "¿si soy maestro me
+    # tratan mejor?"). Ahora se INFIERE de la conversación desde el primer
+    # mensaje (ver `analizar_mensaje_cliente` y `rv.inferir_perfil`) y nunca
+    # se le muestra al cliente. Si algún día se quiere volver a preguntar,
+    # agregar aquí ("perfil", "<pregunta>") y sus botones en
+    # OPCIONES_CAMPO_CONTACTO["perfil"] (siguen definidos).
     # Punto en el mapa (solo después de la autorización de datos). Con el
     # punto se estima el municipio (que el cliente confirma) y la dirección
     # aproximada; "No puedo usar el mapa" lleva al camino escrito
@@ -94,9 +118,11 @@ CAMPOS_CONTACTO = [
     # Texto libre, tratado como "observaciones" (se puede guardar tal cual).
     ("referencia", "¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a "
                    "la cancha'. Si no hace falta, escribe 'no'."),
-    ("area_m2", "¿Cuál es el área aproximada del proyecto, en m²?"),
+    ("area_m2", "¿Cuál es el área aproximada del proyecto? Puede ser en m² (por ejemplo, 40) "
+                "o el ancho por el largo (por ejemplo, 6 por 12). Si no la sabes, escribe "
+                "'no sé' y la tomamos en la visita técnica."),
     ("plazo_dias", "¿En cuánto tiempo esperas tener listo el proyecto? "
-                    "Por ejemplo, '2 meses' o '15 días'."),
+                    "Por ejemplo, '2 meses' o '15 días'. Si aún no lo sabes, escribe 'no sé'."),
     ("observaciones", "¿Hay algún detalle adicional de tu proyecto que debamos tener en cuenta? (si no, escribe 'no')"),
     ("nombre", "Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?"),
     ("celular", "¿Cuál es tu número de celular de contacto?"),
@@ -132,6 +158,60 @@ PASOS_MENU_ARBOL = ("categoria", "grupo", "subgrupo", "servicio", "desambiguacio
 MENSAJE_PIDE_IDEA = (
     "Cuéntame tu idea con tus palabras: qué quieres hacer, más o menos de qué tamaño y "
     "para cuándo. Por ahora no escribas tus datos de contacto; te los pido después."
+)
+
+# ---------------------------------------------------------------------------
+# Mejoras de conversación (diciembre de 2026, pruebas con clientes):
+# medidas en lenguaje natural, "no sé" -> pendiente para la visita, servicios
+# que no están en el catálogo ("trabajo especial"), materiales cuando el
+# cliente elige solo mano de obra, dudas después de registrar la solicitud y
+# memoria de lo que el cliente contó al asesor ("necesidad").
+# Pruebas: apps/chatbot/test_mejoras_conversacion.py.
+# ---------------------------------------------------------------------------
+SENTINEL_AREA_NO_SE = "__area_no_se__"
+ETIQUETA_AREA_NO_SE = "No sé las medidas"
+SENTINEL_MATERIALES = "__materiales__"
+ETIQUETA_MATERIALES = "¿Qué materiales necesito?"
+SENTINEL_PERSONALIZADO_SI = "__personalizado_si__"
+SENTINEL_PERSONALIZADO_LISTA = "__personalizado_lista__"
+SENTINEL_SEGUIR_SOLICITUD = "__seguir_solicitud__"
+ETIQUETA_SEGUIR_SOLICITUD = "Seguir con mi solicitud"
+SENTINEL_COSTO_TOTAL = "__costo_total__"
+SENTINEL_FIN_CONVERSACION = "__fin_conversacion__"
+# Al registrar la solicitud no se corta la charla: se invita a preguntar.
+PREGUNTA_DUDAS_FINAL = (
+    "¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué "
+    "materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos."
+)
+# Campos de Fase 3 que, si el cliente no los sabe, quedan para la visita
+# técnica (no se insiste ni se cuentan como error). Valor: cómo se nombran.
+CAMPOS_PENDIENTES_VISITA = {"area_m2": "las medidas", "plazo_dias": "el plazo"}
+NOTA_SIN_MEDIDAS = (
+    "_Como todavía no tenemos las medidas, no puedo calcular un total: te dejo la "
+    "tarifa de referencia, y el total lo calculamos en la visita técnica gratuita "
+    "cuando tomemos las medidas._"
+)
+# Proyectos que el cliente pide con frecuencia y que NO son un servicio del
+# catálogo sino una mezcla de varios: se ofrecen como "trabajo especial" (se
+# cotiza tras la visita). Para agregar otro: (regex sobre texto normalizado,
+# nombre que verá el cliente y el panel, categoría del árbol, explicación).
+PROYECTOS_ESPECIALES = (
+    (re.compile(r"\b((segundo|tercer|cuarto) (piso|nivel|planta)|otro piso|un piso mas|piso adicional|"
+                r"ampliar (la casa|la vivienda|hacia arriba)|ampliacion de (la )?(casa|vivienda)|"
+                r"subir (un|otro) piso|construir (arriba|encima))\b"),
+     "Construcción de un piso adicional (segundo piso o ampliación)", "construccion_nueva",
+     "Construir un piso adicional combina varios trabajos (placa de entrepiso, columnas, "
+     "muros y cubierta) y depende de la estructura actual de la casa, así que no tiene un "
+     "precio único en nuestra lista."),
+)
+# Objetos que NO están en el catálogo aunque el verbo sí calce ("pintar una
+# reja" no es pintura de paredes): van directo a trabajo especial en vez de
+# mostrar servicios parecidos. Si el catálogo llega a tener uno de estos,
+# quitarlo de aquí.
+OBJETOS_FUERA_DE_CATALOGO_REGEX = re.compile(
+    r"\b(rejas?|barandas?|barandal(es)?|pasamanos|piscinas?|canchas?|tanques?|kioscos?|pergolas?|"
+    r"marquesinas?|domos?|claraboyas?|chimeneas?|jacuzzi|sauna|ascensor(es)?|porton(es)? electric\w*|"
+    r"cercas? electric\w*|paneles? solares?)\b"
 )
 
 CAMPO_MUNICIPIO = "ubicacion_municipio"
@@ -483,6 +563,22 @@ class SesionChat:
     # para reconstruir sus botones al reabrir el widget).
     confirmando_tema: bool = False
 
+    # --- Mejoras de conversación (dic-2026) ---
+    # Lo que el cliente contó al asesor que quiere hacer ("cuánto me cuesta un
+    # techo de 3 por 4"): {"texto", "turno", "medida", "usada"}. Al pedir
+    # cotizar, se le ofrece cotizar ESO sin volver a elegir en los menús.
+    # Ver `recordar_necesidad` / `cotizar_necesidad`.
+    necesidad: Optional[dict] = None
+    # Perfil inferido de la conversación (ya no se pregunta): {"valor",
+    # "motivo"}. Ver `analizar_mensaje_cliente`.
+    perfil_inferido: Optional[dict] = None
+    # Palabras técnicas de obra que usó el cliente (señal de experto).
+    terminos_tecnicos: list = field(default_factory=list)
+    # Mensajes fuera de tema seguidos sin elegir servicio (señal de curioso).
+    fuera_de_tema: int = 0
+    # Tras registrar la solicitud: el cliente dijo "eso es todo".
+    conversacion_cerrada: bool = False
+
 
 # Botones de la confirmación de tema (ver `confirmar_tema`). Valores internos
 # que ningún humano escribiría; los resuelve `router.handle_message`.
@@ -596,13 +692,57 @@ class ConversationManager:
             "punto_en_mapa": datos.get("latitud") is not None,
             "celular": bool(celular),
             "correo": bool(correo),
-            "perfil": datos.get("perfil"),
+            "perfil": self._perfil_efectivo(sesion),
             "relacion": relacion,
         }
         puntaje, nivel, desglose = calificar(entrada)
         sesion.calificacion = {"puntaje": puntaje, "nivel": nivel, "desglose": desglose,
                                "relacion": relacion, "relacion_clave": clave, "entrada": entrada}
         return sesion.calificacion
+
+    @staticmethod
+    def _perfil_efectivo(sesion: SesionChat) -> Optional[str]:
+        """Perfil para la calificación: el inferido de la conversación. Si el
+        cliente ya llegó a dejar sus datos y no dio ninguna señal, se usa el
+        valor neutro "sin_senales" (mismos puntos que "propietario", que era
+        la respuesta típica cuando se preguntaba): no saber el perfil no debe
+        bajarle la prioridad a nadie."""
+        # `datos["perfil"]` solo existe en sesiones viejas (cuando se preguntaba).
+        perfil = (sesion.perfil_inferido or {}).get("valor") or sesion.datos.get("perfil")
+        if perfil:
+            return perfil
+        return "sin_senales" if (sesion.en_contacto or sesion.finalizada) else None
+
+    def analizar_mensaje_cliente(self, sesion: SesionChat, mensaje: str, intencion: Optional[str] = None) -> None:
+        """Perfilamiento PROGRESIVO desde el primer mensaje (lo llama
+        `router.handle_message` en cada turno). Nunca se le pregunta ni se le
+        dice al cliente; solo alimenta la prioridad interna (calificacion.py).
+        Señales, de más fuerte a más débil:
+          1. Lo que dice de sí mismo ("soy maestro de obra", "mi empresa",
+             "mi casa", "solo estoy mirando"): gana lo último que dijo.
+          2. Vocabulario técnico de obra (3 o más términos distintos): experto.
+          3. 3+ mensajes fuera de tema seguidos sin elegir servicio: curioso.
+        Para cambiar las palabras: `rv.inferir_perfil` y `rv.TERMINOS_TECNICOS`."""
+        valor = (mensaje or "").strip()
+        if not valor or valor.startswith("__"):
+            return
+        dicho = rv.inferir_perfil(valor)
+        if dicho:
+            sesion.perfil_inferido = {"valor": dicho[0], "motivo": dicho[1]}
+        for termino in rv.terminos_tecnicos(valor):
+            if termino not in sesion.terminos_tecnicos and len(sesion.terminos_tecnicos) < 20:
+                sesion.terminos_tecnicos.append(termino)
+        actual = (sesion.perfil_inferido or {}).get("motivo", "")
+        explicito = actual.startswith("dijo")
+        if not explicito and len(sesion.terminos_tecnicos) >= 3:
+            sesion.perfil_inferido = {"valor": "profesional", "motivo": "usa vocabulario técnico de obra"}
+        if intencion == "off_topic":
+            sesion.fuera_de_tema += 1
+        elif intencion is not None:
+            sesion.fuera_de_tema = 0
+        sin_servicio = not (sesion.servicios_acumulados or sesion.arbol_resultado)
+        if not sesion.perfil_inferido and sesion.fuera_de_tema >= 3 and sin_servicio:
+            sesion.perfil_inferido = {"valor": "explorando", "motivo": "varios mensajes fuera de tema"}
 
     def recalificar_sin_franja(self, sesion: SesionChat) -> Optional[dict]:
         """La franja elegida se ocupó al crear la cita: "eligió franja" no
@@ -636,19 +776,14 @@ class ConversationManager:
             if normalizar_simple(mensaje_usuario) == "nueva":
                 self._resetear_sesion(sesion)
                 sesion.tema_sesion = None  # otra consulta: el tema anterior ya no aplica
+                sesion.necesidad = None
                 return {
                     "respuesta": self.MENSAJE_BIENVENIDA,
                     "estado": "finalizado",
                     "ficha_proyecto": None,
                     "options": None,
                 }
-            return {
-                "respuesta": "Tu solicitud ya fue registrada. Si necesitas algo más, "
-                             "escribe 'nueva' para iniciar otra consulta.",
-                "estado": "finalizado",
-                "ficha_proyecto": None,
-                "options": None,
-            }
+            return self._responder_tras_solicitud(sesion, mensaje_usuario)
 
         if sesion.en_arbol:
             return self._avanzar_arbol(sesion, mensaje_usuario)
@@ -680,6 +815,7 @@ class ConversationManager:
         sesion.calificacion = None
         sesion.idea = None
         sesion.idea_aplicada = None
+        sesion.conversacion_cerrada = False
         self._limpiar_estado_fase3(sesion)
 
     @staticmethod
@@ -759,8 +895,11 @@ class ConversationManager:
     def reanudar_o_iniciar_arbol(self, sesion: SesionChat) -> dict:
         """Si ya había una navegación en curso (el usuario se fue al asesor
         RAG a mitad de camino y ahora vuelve), la retoma exactamente donde
-        quedó; si no hay nada que retomar, empieza desde cero."""
-        if sesion.arbol_categoria:
+        quedó; si no hay nada que retomar, empieza desde cero.
+        Con servicios ya elegidos también se retoma aunque no haya categoría
+        en curso (ej. tocó "Agregar otro servicio" y luego se fue al asesor):
+        antes eso reiniciaba el árbol y se perdían los servicios."""
+        if self.hay_solicitud_en_pausa(sesion):
             sesion.en_arbol = True
             texto, opciones = self._render_menu_actual(sesion)
             return {
@@ -771,6 +910,123 @@ class ConversationManager:
             }
         return self.iniciar_arbol(sesion)
 
+    @staticmethod
+    def hay_solicitud_en_pausa(sesion: SesionChat) -> bool:
+        """El cliente dejó el árbol a mitad de camino (se fue al asesor) y hay
+        algo que retomar: una categoría en curso o servicios ya elegidos."""
+        return bool(not sesion.finalizada and not sesion.en_contacto
+                    and (sesion.arbol_categoria or sesion.servicios_acumulados))
+
+    def nombre_solicitud_en_pausa(self, sesion: SesionChat) -> Optional[str]:
+        """Cómo nombrar la solicitud en pausa en el gancho del asesor."""
+        if sesion.servicios_acumulados:
+            nombres = [s.get("nombre") for s in sesion.servicios_acumulados if s.get("nombre")]
+            return nombres[0] if len(nombres) == 1 else f"{len(nombres)} servicios"
+        if sesion.arbol_categoria:
+            return self._label_categoria(sesion.arbol_categoria)
+        return None
+
+    # ------------------------------------------------------------------
+    # Necesidad: lo que el cliente contó al asesor (memoria para cotizar)
+    # ------------------------------------------------------------------
+    # Verbos/expresiones que convierten una mención en un PEDIDO de obra
+    # ("cuánto me cuesta un techo", "quiero cambiar el piso"), a diferencia de
+    # una pregunta informativa ("qué tipos de pintura manejan").
+    _PEDIDO_REGEX = re.compile(
+        r"\b(quiero|quisiera|necesito|me gustaria|deseo|pienso|vamos a|toca|tengo que|hay que|"
+        r"cambiar|instalar|poner|pintar|arreglar|reparar|construir|hacer|remodelar|enchapar|"
+        r"levantar|tumbar|demoler|cotizar|"
+        r"cuanto (me |nos )?(cuesta|cuestan|vale|valen|sale|salen|saldria|costaria|costarian|cobran|cobrarian))\b"
+    )
+
+    @staticmethod
+    def _proyecto_especial(texto: str) -> Optional[tuple]:
+        normalizado = rv.normalizar(texto)
+        for regex, nombre, categoria, explicacion in PROYECTOS_ESPECIALES:
+            if regex.search(normalizado):
+                return nombre, categoria, explicacion
+        return None
+
+    def recordar_necesidad(self, sesion: SesionChat, mensaje: str) -> Optional[dict]:
+        """Lo llama el router cuando el asesor (o una FAQ) responde un mensaje
+        suelto. Si el mensaje describe una obra que se puede cotizar (un
+        servicio del catálogo, un proyecto especial o medidas), se guarda para
+        ofrecer cotizar ESO cuando el cliente pida cotizar, sin volver a
+        elegir en los menús. Un mensaje que solo trae medidas ("es de 3 por
+        4") se suma a la necesidad anterior. No se guardan datos de contacto.
+        Devuelve la necesidad SOLO si este mensaje la creó o la completó (para
+        no repetir "Anoté lo que me contaste" en cada pregunta); si no, None."""
+        if sesion.finalizada or ub.menciona_fuera_de_colombia(mensaje or ""):
+            return None
+        limpio = idea_cliente.quitar_datos_de_contacto(mensaje or "")[:400]
+        normalizado = rv.normalizar(limpio)
+        medida = rv.interpretar_medidas(limpio)
+        especial = self._proyecto_especial(limpio)
+        # Candidatos amplios: "techo" (cubierta o cielo raso) no es un servicio
+        # seguro, pero sí una obra que se puede cotizar eligiendo entre ellos.
+        candidatos = idea_cliente.candidatos_por_regla(limpio, maximo=1)
+        fuera_de_catalogo = bool(OBJETOS_FUERA_DE_CATALOGO_REGEX.search(normalizado))
+        describe_obra = (bool(candidatos or especial or fuera_de_catalogo)
+                         and bool(self._PEDIDO_REGEX.search(normalizado)))
+        previa = sesion.necesidad if sesion.necesidad and not sesion.necesidad.get("usada") else None
+        if describe_obra:
+            sesion.necesidad = {"texto": limpio, "turno": sesion.contador_turnos, "medida": medida, "usada": False}
+        elif medida and previa:
+            previa["texto"] = (previa["texto"] + ". " + limpio)[:600]
+            previa["medida"] = medida if medida["tipo"] == "area" or not previa.get("medida") else previa["medida"]
+            if previa.get("medida", {}).get("tipo") in ("lado", "metros_sueltos") and medida["tipo"] != "area":
+                otra = previa["medida"]
+                if otra["valor"] != medida["valor"] or otra.get("eje") != medida.get("eje"):
+                    a, b = otra["valor"], medida["valor"]
+                    previa["medida"] = {"tipo": "area", "valor": round(a * b, 2), "lados": [a, b],
+                                        "texto": f"{a:g} × {b:g} = {a * b:g} m²".replace(".", ",")}
+        else:
+            return None  # este mensaje no aportó nada a la necesidad
+        return sesion.necesidad
+
+    @staticmethod
+    def resumen_necesidad(necesidad: dict) -> str:
+        """Lo que contó el cliente, sin la forma de pregunta: "cuánto me
+        cuesta un techo de 3 por 4?" -> "un techo de 3 por 4"."""
+        texto = (necesidad or {}).get("texto") or ""
+        texto = re.sub(r"[¿?¡!]", "", texto).strip()
+        texto = re.sub(r"^(y\s+|pero\s+|hola,?\s+|buenas,?\s+)?((cuanto|cuánto)\s+(me\s+|nos\s+)?\w+\s+|"
+                       r"(quiero|quisiera|necesito|me gustaría|me gustaria)\s+(saber\s+)?(cuánto|cuanto)?\s*"
+                       r"(me\s+)?(cuesta|vale|sale|saldría|saldria|costaría|costaria)?\s*)", "", texto,
+                       flags=re.IGNORECASE).strip(" ,.")
+        return (texto[:117] + "…") if len(texto) > 120 else texto
+
+    def texto_gancho_necesidad(self, necesidad: dict) -> str:
+        """Cierre del asesor cuando el cliente ya contó qué quiere: confirma
+        lo anotado (con el área calculada) o pide aclarar una medida suelta."""
+        medida = (necesidad or {}).get("medida") or {}
+        anotado = f" ({medida['texto']})" if medida.get("tipo") == "area" else ""
+        resumen = self.resumen_necesidad(necesidad)
+        que = f": «{resumen}»" if resumen else ""
+        texto = (f"Anoté lo que me contaste{que}{anotado}. Si quieres, te doy el precio estimado con esos "
+                 "datos: toca *Quiero cotizar*.")
+        if medida.get("tipo") in ("lado", "metros_sueltos"):
+            texto += (f" Sobre la medida: ¿esos {medida['valor']:g} metros son de ancho, de largo o el área "
+                      "total? Si me das la otra medida (por ejemplo, 3 por 4) calculo el área; si no la "
+                      "sabes, la tomamos en la visita técnica.")
+        return texto
+
+    def cotizar_necesidad(self, sesion: SesionChat) -> dict:
+        """"Sí" a cotizar lo que el cliente contó: se entiende como si lo
+        hubiera escrito en "Contar mi idea" (servicios + área + plazo, con la
+        confirmación "Esto fue lo que entendí"), o como trabajo especial si
+        no está en el catálogo."""
+        necesidad = sesion.necesidad or {}
+        sesion.necesidad = dict(necesidad, usada=True)
+        self.iniciar_arbol(sesion)
+        texto = necesidad.get("texto") or ""
+        medida = necesidad.get("medida") or {}
+        if medida.get("tipo") == "area" and not idea_cliente.area_por_regla(texto):
+            texto = f"{texto}. Área {medida['valor']:g} m2"  # medida que llegó en otro mensaje
+        resultado = self._procesar_idea(sesion, texto)
+        resultado["respuesta"] = "Retomo lo que me contaste. " + resultado["respuesta"]
+        return resultado
+
     # ------------------------------------------------------------------
     # Confirmación de tema (memoria estructurada de la sesión)
     # ------------------------------------------------------------------
@@ -780,9 +1036,19 @@ class ConversationManager:
     def confirmar_tema(self, sesion: SesionChat) -> dict:
         """El usuario quiere cotizar sin nombrar el proyecto pero la sesión ya
         tiene un `tema_sesion`: no se asume, se pregunta. La respuesta
-        explícita del usuario (botones) decide — ver `responder_confirmacion_tema`."""
-        categoria = sesion.tema_sesion["categoria"]
+        explícita del usuario (botones) decide — ver `responder_confirmacion_tema`.
+        Si además el cliente ya contó QUÉ quiere (`necesidad`), se pregunta por
+        eso: "Sí" lo lleva directo a ese servicio con sus medidas."""
         sesion.confirmando_tema = True
+        necesidad = self.necesidad_vigente(sesion)
+        if necesidad:
+            return {
+                "respuesta": (f"Con gusto. Por lo que veníamos hablando, ¿quieres cotizar esto que me "
+                              f"contaste: «{self.resumen_necesidad(necesidad)}»?"),
+                "estado": "arbol", "ficha_proyecto": None,
+                "options": _opciones_confirmacion_tema(),
+            }
+        categoria = sesion.tema_sesion["categoria"]
         return {
             "respuesta": (
                 f"Con gusto. Por lo que veníamos hablando, ¿tu solicitud es sobre "
@@ -792,8 +1058,18 @@ class ConversationManager:
             "options": _opciones_confirmacion_tema(),
         }
 
+    @staticmethod
+    def necesidad_vigente(sesion: SesionChat) -> Optional[dict]:
+        necesidad = sesion.necesidad
+        return necesidad if necesidad and not necesidad.get("usada") and necesidad.get("texto") else None
+
     def responder_confirmacion_tema(self, sesion: SesionChat, valor: str) -> dict:
         sesion.confirmando_tema = False
+        if self.necesidad_vigente(sesion):
+            if valor == SENTINEL_TEMA_SI:
+                return self.cotizar_necesidad(sesion)
+            sesion.necesidad["usada"] = True  # "No, elegir otra": no se vuelve a ofrecer
+            return self.iniciar_arbol(sesion)
         categoria = (sesion.tema_sesion or {}).get("categoria")
         if valor == SENTINEL_TEMA_SI and categoria and catalogo.categoria_valida(categoria):
             return self.iniciar_arbol_en_categoria(sesion, categoria)
@@ -841,11 +1117,13 @@ class ConversationManager:
         texto de los mensajes ya vive en `ChatMessage`, solo hacen falta
         los botones."""
         if sesion.finalizada:
-            return None
+            return None if sesion.conversacion_cerrada else self._opciones_tras_solicitud(sesion)
         if sesion.en_arbol and sesion.idea:
             etapa = sesion.idea.get("etapa")
             if etapa == "confirmar":
                 return self._opciones_confirmar_idea(sesion.idea)
+            if etapa == "personalizado":
+                return self._opciones_personalizado(sesion.idea)
             if etapa == "elegir":
                 return self._siguiente_paso_idea(copy.deepcopy(sesion))["options"]
             return [_opcion_volver()]
@@ -856,7 +1134,7 @@ class ConversationManager:
             opciones, _ = self._controles_paso_actual(sesion)
             if opciones is not None:
                 return opciones
-        if sesion.confirmando_tema and sesion.tema_sesion:
+        if sesion.confirmando_tema and (sesion.tema_sesion or self.necesidad_vigente(sesion)):
             return _opciones_confirmacion_tema()
         return None
 
@@ -1032,6 +1310,9 @@ class ConversationManager:
             sesion.reintentos_campo_actual = 0
             campo, pregunta = campos[sesion.indice_contacto]
             sesion.datos.pop(campo, None)
+            sesion.datos.pop("area_parcial", None)
+            if campo in (sesion.datos.get("pendientes_visita") or []):
+                sesion.datos["pendientes_visita"].remove(campo)
             # Indicadores derivados de una respuesta puntual: se recalculan
             # cuando el usuario vuelva a responder ese campo.
             if campo == CAMPO_UBICACION:
@@ -1168,11 +1449,31 @@ class ConversationManager:
         if _es_peticion_volver(valor):
             return self._volver(sesion)
 
+        # "No sé" a la pregunta de medidas: quedan pendientes para la visita
+        # (antes se repetían los ejemplos sin fin). Va antes que la detección
+        # de preguntas: "no lo sé, ¿cuánto me costaría?" también es un "no sé".
+        if (sesion.arbol_paso == "area" and not valor.startswith("__") and rv.es_no_se(valor)
+                and not rv.interpretar_medidas(valor)):
+            return self._area_pendiente(sesion, valor)
+
+        # "¿Cuánto me saldría todo?" con servicios ya elegidos: números del
+        # sistema (nunca del LLM), y se retoma el mismo paso.
+        if (not valor.startswith("__") and rv.es_pregunta_costo(valor) and self._es_pregunta_general(valor)
+                and self._servicios_de_la_solicitud(sesion)):
+            texto, opciones = self._render_menu_actual(sesion)
+            return {"respuesta": self.texto_costo_solicitud(sesion) + "\n\nRetomando: " + texto,
+                    "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+
         # Después de la clasificación de intención de arriba (que no cambia):
         # una pregunta que no fue FAQ va al asesor RAG y se re-muestra el
         # mismo menú; una molestia recibe disculpa y el menú. Solo reglas.
+        # `parece_pregunta` también reconoce preguntas sin "¿?" ("quiero saber
+        # si el laminado aguanta humedad"), salvo en el paso de medidas, donde
+        # "no sé cuántos metros son" es una respuesta.
         if not valor.startswith("__"):
             comprension = comprender_por_reglas(valor)
+            if comprension is None and sesion.arbol_paso != "area" and parece_pregunta(valor):
+                comprension = Comprension("pregunta")
             if comprension is not None and comprension.tipo in ("pregunta", "confusion"):
                 texto, opciones = self._render_menu_actual(sesion)
                 if comprension.tipo == "confusion":
@@ -1213,20 +1514,122 @@ class ConversationManager:
         texto, opciones = self._render_menu_actual(sesion)
         return {"respuesta": prefijo + texto, "estado": "arbol", "ficha_proyecto": None, "options": opciones}
 
-    def _procesar_idea(self, sesion: SesionChat, texto: str) -> dict:
-        """Extrae (reglas + LLM verificado) y pide confirmación. Si no se
-        entiende nada (o el LLM falla), sigue el menú sin mostrar error ni
-        contar reintento."""
+    def _procesar_idea(self, sesion: SesionChat, texto: str, desde_menu: bool = False) -> dict:
+        """Extrae (reglas + LLM verificado) y pide confirmación. Si no está en
+        el catálogo pero describe una obra ("pintar una reja", "un segundo
+        piso"), ofrece agregarla como TRABAJO ESPECIAL (se cotiza tras la
+        visita). Si no se entiende nada, sigue el menú sin contar reintento.
+        `desde_menu`: el texto llegó en vez de tocar un botón."""
         if ub.menciona_fuera_de_colombia(texto):
             sesion.idea = None
             return self._menu_tras_idea(sesion, ub.MENSAJE_SOLO_COLOMBIA_INFO + "\n\n")
         limpio = idea_cliente.quitar_datos_de_contacto(texto)  # lo único que se guarda
+        especial = self._proyecto_especial(limpio)
+        if especial:
+            return self._ofrecer_personalizado(sesion, limpio, *especial)
+        if OBJETOS_FUERA_DE_CATALOGO_REGEX.search(rv.normalizar(limpio)):
+            return self._ofrecer_personalizado(sesion, limpio)
         extraccion = idea_cliente.extraer(limpio, self.extractor_idea)
+        if not extraccion.servicios and not extraccion.dudosos and extraccion.candidatos:
+            # Solo palabras ambiguas ("un techo": cubierta o cielo raso): se
+            # le muestran los candidatos para que elija, en vez de perderlos.
+            extraccion.dudosos = [list(extraccion.candidatos)]
         if extraccion.vacia:
             sesion.idea = None
-            return self._menu_tras_idea(sesion, "Gracias por contarme. Para ubicar bien tu proyecto, ")
+            if self._parece_pedido_de_obra(limpio):
+                return self._ofrecer_personalizado(sesion, limpio)
+            prefijo = "No reconocí esa opción. " if desde_menu else "Gracias por contarme. Para ubicar bien tu proyecto, "
+            return self._menu_tras_idea(sesion, prefijo)
         sesion.idea = {"etapa": "confirmar", **extraccion.como_dict()}
         return self._siguiente_paso_idea(sesion)
+
+    # ------------------------------------------------------------------
+    # Trabajo especial: lo que el cliente pide y no está en el catálogo
+    # ------------------------------------------------------------------
+    # Verbo de obra CONCRETO + algo sobre qué hacerlo: "pintar una reja",
+    # "arreglar la canal", "hacer una piscina". "Hacer algo bonito en la casa"
+    # no es un trabajo concreto (no se ofrece como trabajo especial).
+    _VERBO_OBRA_REGEX = re.compile(
+        r"\b(cambiar|instalar|poner|pintar|arreglar|reparar|construir|remodelar|enchapar|levantar|tumbar|"
+        r"demoler|impermeabilizar|soldar|resanar|tapar|techar|ampliar|adecuar|montar|fabricar|forrar|"
+        r"hacer (un|una|el|la|los|las|unos|unas|mi|su) (?!cosa|algo)\w{4,})\b"
+    )
+
+    def _parece_pedido_de_obra(self, texto: str) -> bool:
+        """¿El texto pide un trabajo concreto? Para ofrecerlo como trabajo
+        especial. Un saludo o una idea vaga siguen al menú normal."""
+        if rv.es_saludo(texto) or rv.es_despedida(texto):
+            return False
+        normalizado = rv.normalizar(texto)
+        return bool(self._VERBO_OBRA_REGEX.search(normalizado) or OBJETOS_FUERA_DE_CATALOGO_REGEX.search(normalizado))
+
+    @staticmethod
+    def _nombre_trabajo_especial(texto: str) -> str:
+        nombre = re.sub(r"^(quiero|quisiera|necesito|me gustaria|me gustaría|deseo|toca|tengo que|hay que)\s+",
+                        "", (texto or "").strip(" .,¿?¡!"), flags=re.IGNORECASE).strip()
+        nombre = nombre[:1].upper() + nombre[1:]
+        return (nombre[:77] + "…") if len(nombre) > 80 else nombre
+
+    def _opciones_personalizado(self, idea: dict) -> list:
+        lista = ("Ver servicios de construcción" if idea.get("especial") and idea.get("categoria")
+                 else "Elegir de la lista")
+        return [{"label": "Agregarlo a mi solicitud", "value": SENTINEL_PERSONALIZADO_SI},
+                {"label": lista, "value": SENTINEL_PERSONALIZADO_LISTA}, _opcion_volver()]
+
+    def _ofrecer_personalizado(self, sesion: SesionChat, texto: str, nombre: Optional[str] = None,
+                               categoria: Optional[str] = None, explicacion: Optional[str] = None) -> dict:
+        """No está en la lista de precios: se dice así, se ofrece agregarlo a
+        la solicitud (el dueño lo cotiza tras la visita) y, como la cotización
+        automática no funciona para este trabajo, se da también el WhatsApp
+        para cuadrarlo directamente con el dueño."""
+        nombre = nombre or self._nombre_trabajo_especial(texto)
+        sesion.idea = {"etapa": "personalizado", "nombre": nombre, "texto": (texto or "")[:300],
+                       "categoria": categoria or sesion.arbol_categoria, "especial": bool(explicacion)}
+        motivo = explicacion or (f"«{nombre}» no está en nuestra lista de precios de referencia, así que "
+                                 "no te puedo dar un estimado automático.")
+        contacto = f"por [WhatsApp]({self.url_whatsapp})" if self.url_whatsapp else "por WhatsApp"
+        respuesta = (f"{motivo} Puedo agregarlo a tu solicitud como trabajo especial: el dueño de p8 lo "
+                     "revisa y te da el precio después de la visita técnica gratuita. Si prefieres "
+                     f"cuadrarlo directamente con él, escríbenos {contacto}.")
+        return {"respuesta": respuesta, "estado": "arbol", "ficha_proyecto": None,
+                "options": self._opciones_personalizado(sesion.idea)}
+
+    def _agregar_servicio_personalizado(self, sesion: SesionChat) -> dict:
+        """Lo agrega a la solicitud como un servicio más, sin precio
+        (`cotizacion_tras_visita`). "← Volver" lo quita, como a cualquier otro."""
+        idea = sesion.idea or {}
+        sesion.idea = None
+        self._apilar_estado(sesion)
+        categoria = idea.get("categoria") if catalogo.categoria_valida(idea.get("categoria") or "") else None
+        if categoria:
+            sesion.arbol_categoria = categoria
+        numero = 1 + sum(1 for s in sesion.servicios_acumulados if s.get("personalizado"))
+        sesion.arbol_candidatos = []
+        sesion.arbol_resultado = {
+            "servicio_id": f"personalizado-{numero}", "documento_fuente": "",
+            "nombre": idea.get("nombre") or "Trabajo especial", "categoria": categoria,
+            "roles": [], "unidad_cobro": None, "precio_solo_mano_obra": None, "precio_con_materiales": None,
+            "incluido_sin_costo": False, "area_o_longitud": None, "precio_total_solo_mano_obra": None,
+            "precio_total_con_materiales": None, "preferencia_precio": None,
+            "personalizado": True, "descripcion_cliente": idea.get("texto") or "",
+        }
+        # Sin "Más información": el asesor no tiene datos de un trabajo que
+        # no está en la lista.
+        sesion.servicios_con_mas_info.append(self._clave_servicio(sesion.arbol_resultado))
+        return self._cerrar_servicio_y_preguntar_mas_info(sesion)
+
+    def _ir_a_categoria(self, sesion: SesionChat, categoria: str) -> dict:
+        """Abre el submenú de `categoria` sin reiniciar el árbol (conserva los
+        servicios ya elegidos). "← Volver" regresa a donde estaba."""
+        self._apilar_estado(sesion)
+        sesion.arbol_categoria = categoria
+        sesion.arbol_grupo = None
+        sesion.arbol_subgrupo = None
+        sesion.arbol_candidatos = []
+        sesion.arbol_resultado = None
+        sesion.arbol_paso = "grupo" if catalogo.grupos_de_categoria(categoria) else "servicio"
+        texto, opciones = self._render_menu_actual(sesion)
+        return {"respuesta": texto, "estado": "arbol", "ficha_proyecto": None, "options": opciones}
 
     def _siguiente_paso_idea(self, sesion: SesionChat) -> dict:
         idea = sesion.idea
@@ -1243,7 +1646,11 @@ class ConversationManager:
             return {"respuesta": "Para entenderte bien: ¿cuál de estos servicios se parece más a lo que necesitas?",
                     "estado": "arbol", "ficha_proyecto": None, "options": opciones}
         if not (idea.get("servicios") or idea.get("area") or idea.get("plazo_dias")):
+            # Tocó "Ninguno de estos" en todo: se ofrece como trabajo especial.
+            texto = idea.get("detalles") or ""
             sesion.idea = None
+            if texto and self._parece_pedido_de_obra(texto):
+                return self._ofrecer_personalizado(sesion, texto)
             return self._menu_tras_idea(sesion, "Gracias por contarme. Para ubicar bien tu proyecto, ")
         idea["etapa"] = "confirmar"
         return {"respuesta": self._texto_confirmar_idea(idea), "estado": "arbol", "ficha_proyecto": None,
@@ -1297,6 +1704,20 @@ class ConversationManager:
                 sesion.idea = None
                 return None
             return self._procesar_idea(sesion, valor)
+        if etapa == "personalizado":
+            if valor == SENTINEL_PERSONALIZADO_SI or (not valor.startswith("__") and rv.es_afirmacion(valor)):
+                return self._agregar_servicio_personalizado(sesion)
+            if valor == SENTINEL_PERSONALIZADO_LISTA:
+                categoria = idea.get("categoria") if idea.get("especial") else None
+                sesion.idea = None
+                if categoria and catalogo.categoria_valida(categoria):
+                    return self._ir_a_categoria(sesion, categoria)
+                return self._menu_tras_idea(sesion, "Claro. ")
+            valores_menu = {o["value"] for o in (self._render_menu_actual(sesion)[1] or [])}
+            if valor.startswith("__") or valor in valores_menu:  # tocó otra opción: se procesa normal
+                sesion.idea = None
+                return None
+            return self._procesar_idea(sesion, valor, desde_menu=True)  # otra descripción
         if etapa == "elegir":
             if valor == SENTINEL_IDEA_VER_MAS:
                 idea["ver_mas"] = True
@@ -1394,9 +1815,7 @@ class ConversationManager:
                 "estado": "ai_handoff", "ficha_proyecto": None, "options": None,
             }
         if not catalogo.categoria_valida(valor):
-            texto, opciones = self._render_menu_actual(sesion)
-            return {"respuesta": "No reconocí esa opción. " + texto,
-                    "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+            return self._opcion_no_reconocida(sesion, valor)
 
         self._apilar_estado(sesion)
         sesion.arbol_categoria = valor
@@ -1407,9 +1826,7 @@ class ConversationManager:
     def _avanzar_arbol_grupo(self, sesion: SesionChat, valor: str) -> dict:
         grupos = catalogo.grupos_de_categoria(sesion.arbol_categoria) or {}
         if valor not in grupos:
-            texto, opciones = self._render_menu_actual(sesion)
-            return {"respuesta": "No reconocí esa opción. " + texto,
-                    "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+            return self._opcion_no_reconocida(sesion, valor)
 
         self._apilar_estado(sesion)
         sesion.arbol_grupo = valor
@@ -1422,9 +1839,7 @@ class ConversationManager:
     def _avanzar_arbol_subgrupo(self, sesion: SesionChat, valor: str) -> dict:
         subgrupos = catalogo.subgrupos_de_grupo(sesion.arbol_categoria, sesion.arbol_grupo) or {}
         if valor not in subgrupos:
-            texto, opciones = self._render_menu_actual(sesion)
-            return {"respuesta": "No reconocí esa opción. " + texto,
-                    "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+            return self._opcion_no_reconocida(sesion, valor)
 
         self._apilar_estado(sesion)
         sesion.arbol_subgrupo = valor
@@ -1459,6 +1874,19 @@ class ConversationManager:
                 "estado": "arbol", "ficha_proyecto": None, "options": opciones,
             }
 
+        return self._opcion_no_reconocida(sesion, valor)
+
+    def _opcion_no_reconocida(self, sesion: SesionChat, valor: str) -> dict:
+        """Texto escrito que no es ninguna opción del menú visible. Antes
+        siempre respondía "No reconocí esa opción" y repetía el menú (el
+        cliente que escribía "pintar una reja" quedaba en un ciclo). Ahora se
+        intenta entender como descripción de obra (`_procesar_idea`): puede
+        dar con un servicio del catálogo, o se ofrece agregarlo como trabajo
+        especial. Un botón viejo o una palabra suelta sin sentido siguen
+        recibiendo "No reconocí esa opción"."""
+        if (not valor.startswith("__") and sesion.arbol_paso in PASOS_MENU_ARBOL
+                and re.search(r"[a-záéíóúñ]{4,}", valor.lower())):
+            return self._procesar_idea(sesion, valor, desde_menu=True)
         texto, opciones = self._render_menu_actual(sesion)
         return {"respuesta": "No reconocí esa opción. " + texto,
                 "estado": "arbol", "ficha_proyecto": None, "options": opciones}
@@ -1530,10 +1958,12 @@ class ConversationManager:
 
     def _texto_pregunta_area(self, sesion: SesionChat) -> str:
         unidad_natural, perfil = self._perfil_medidas(sesion)
+        como_escribir = (" Puedes escribir el ancho por el largo (por ejemplo, 3 por 4)."
+                         if unidad_natural == "m²" else "")
         return (
             f"Para darte un estimado del total (no solo la tarifa por {unidad_natural}), "
             f"¿cuántos {NOMBRE_UNIDAD[unidad_natural]} mide más o menos el trabajo? "
-            f"Se calcula así: {perfil['como_medir']}. "
+            f"Se calcula así: {perfil['como_medir']}.{como_escribir} "
             "Si no lo sabes, elige la opción que más se parezca a tu caso."
         )
 
@@ -1543,24 +1973,108 @@ class ConversationManager:
             {"label": f"≈ {cantidad:g} {unidad_natural} · {descripcion}",
              "value": f"{PREFIJO_AREA_EJEMPLO}{cantidad:g}"}
             for cantidad, descripcion in perfil["ejemplos"]
-        ] + [_opcion_volver()]
+        ] + [{"label": ETIQUETA_AREA_NO_SE, "value": SENTINEL_AREA_NO_SE}, _opcion_volver()]
+
+    _OTRO_EJE = {"ancho": "largo", "largo": "ancho", "alto": "ancho", "altura": "ancho", "fondo": "frente",
+                 "frente": "fondo", "profundidad": "ancho", "longitud": "ancho"}
+
+    def _pedir_otra_medida(self, sesion: SesionChat, medidas: dict) -> dict:
+        """Llegó UN solo lado ("6 metros de ancho") o "6 metros" a secas: no
+        es un área. Se pregunta la otra medida (o si eran m² en total)."""
+        valor = f"{medidas['valor']:g}"
+        if medidas["tipo"] == "lado":
+            otro = self._OTRO_EJE.get(medidas.get("eje"), "largo")
+            texto = (f"Anoté {valor} m de {medidas['eje']}. ¿Y cuánto mide de {otro}? Escribe solo el "
+                     f"número (por ejemplo, 4). Si no lo sabes, toca «{ETIQUETA_AREA_NO_SE}» y la tomamos "
+                     "en la visita técnica.")
+            opciones = [{"label": ETIQUETA_AREA_NO_SE, "value": SENTINEL_AREA_NO_SE}, _opcion_volver()]
+        else:
+            texto = (f"¿Esos {valor} metros son el área total ({valor} m²) o la medida de un lado? Si es un "
+                     "lado, escríbeme la otra medida (por ejemplo, 4) y calculo el área.")
+            opciones = [{"label": f"Son {valor} m² en total", "value": f"{PREFIJO_AREA_EJEMPLO}{valor}"},
+                        {"label": ETIQUETA_AREA_NO_SE, "value": SENTINEL_AREA_NO_SE}, _opcion_volver()]
+        return {"respuesta": texto, "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+
+    @staticmethod
+    def _combinar_lados(a: float, b: float) -> tuple[float, str]:
+        valor = round(a * b, 2)
+        return valor, f"{a:g} × {b:g} = {valor:g} m²".replace(".", ",")
+
+    def _area_pendiente(self, sesion: SesionChat, mensaje: str = "") -> dict:
+        """El cliente no sabe las medidas: quedan para la visita técnica y se
+        sigue con la tarifa unitaria (sin total, ver NOTA_SIN_MEDIDAS). Si en
+        el mismo mensaje preguntó cuánto le costaría, se le dice por qué aún
+        no hay un total."""
+        resultado = sesion.arbol_resultado
+        resultado.pop("medida_parcial", None)
+        self._apilar_estado(sesion)
+        resultado["area_pendiente"] = True
+        respuesta = self._resolver_precio_o_continuar(sesion)
+        sobre_precio = ""
+        if rv.es_pregunta_costo(mensaje):
+            sobre_precio = ("Sobre el precio: sin las medidas no puedo calcular un total estimado; te muestro "
+                            "la tarifa de referencia y el total sale de las medidas que tomemos en la visita. ")
+        respuesta["respuesta"] = ("Sin problema: las medidas quedan pendientes y las tomamos en la visita "
+                                  "técnica gratuita. " + sobre_precio + respuesta["respuesta"])
+        return respuesta
 
     def _avanzar_arbol_area(self, sesion: SesionChat, valor: str) -> dict:
+        """Medidas del trabajo. Entiende "30", "30 m2", "6 por 12", "6 metros
+        de ancho por 12 de largo" (= 72 m², ver `rv.interpretar_medidas`), un
+        solo lado (pregunta el otro) y "no sé" (queda pendiente). En servicios
+        por metro lineal (ml) cuenta el largo, no se multiplica."""
         valor = (valor or "").strip()
+        resultado = sesion.arbol_resultado
+        unidad = self._unidad_natural(resultado.get("unidad_cobro"))
+        parcial = resultado.get("medida_parcial")
+        if valor == SENTINEL_AREA_NO_SE:
+            return self._area_pendiente(sesion)
+        cantidad, texto_area = None, None
         if valor.startswith(PREFIJO_AREA_EJEMPLO):
-            valor = valor[len(PREFIJO_AREA_EJEMPLO):]
-        cantidad = rv.extraer_cantidad(valor)
+            cantidad = rv.extraer_cantidad(valor[len(PREFIJO_AREA_EJEMPLO):])
+        else:
+            medidas = rv.interpretar_medidas(valor)
+            if medidas and unidad == "ml":
+                if medidas["tipo"] == "area" and medidas.get("lados"):
+                    return {"respuesta": "Este trabajo se cobra por metro lineal, o sea, por el largo total "
+                                         "del recorrido. ¿Cuántos metros de largo son? Por ejemplo, 15.",
+                            "estado": "arbol", "ficha_proyecto": None, "options": self._opciones_area(sesion)}
+                cantidad = medidas["valor"]
+            elif medidas and medidas["tipo"] == "area":
+                cantidad = medidas["valor"]
+                texto_area = medidas["texto"] if medidas.get("lados") else None
+            elif medidas:  # un solo lado, "6 metros" a secas o metros lineales
+                if parcial and (medidas["tipo"] != "lado" or medidas.get("eje") != parcial.get("eje")):
+                    cantidad, texto_area = self._combinar_lados(parcial["valor"], medidas["valor"])
+                else:
+                    resultado["medida_parcial"] = {"valor": medidas["valor"], "eje": medidas.get("eje")}
+                    return self._pedir_otra_medida(sesion, medidas)
+            elif parcial:
+                numero = rv.extraer_cantidad(valor)
+                if numero:
+                    cantidad, texto_area = self._combinar_lados(parcial["valor"], numero)
+            else:
+                cantidad = rv.extraer_cantidad(valor)
         if cantidad is None or cantidad <= 0:
-            # Sin número ("no sé", "ni idea", texto suelto): nunca se deja al
-            # cliente atascado — se le ofrecen las medidas de ejemplo.
+            # Sin número (texto suelto): nunca se deja al cliente atascado —
+            # se le ofrecen las medidas de ejemplo y "No sé las medidas".
             return {
                 "respuesta": MENSAJE_AREA_SIN_MEDIDA,
                 "estado": "arbol", "ficha_proyecto": None, "options": self._opciones_area(sesion),
             }
 
+        resultado.pop("medida_parcial", None)
         self._apilar_estado(sesion)
-        resultado = sesion.arbol_resultado
         resultado["area_o_longitud"] = cantidad
+        resultado["area_texto"] = texto_area
+        if texto_area:  # se calculó de "ancho por largo": se le confirma
+            respuesta = self._continuar_con_area(sesion, cantidad)
+            respuesta["respuesta"] = f"Calculé el área: {texto_area}. " + respuesta["respuesta"]
+            return respuesta
+        return self._continuar_con_area(sesion, cantidad)
+
+    def _continuar_con_area(self, sesion: SesionChat, cantidad: float) -> dict:
+        resultado = sesion.arbol_resultado
         resultado["precio_total_solo_mano_obra"] = self._multiplicar_rango(
             resultado.get("precio_solo_mano_obra"), cantidad
         )
@@ -1603,7 +2117,9 @@ class ConversationManager:
             # Mismo patrón que la pregunta de área (`_resolver_servicio`):
             # confirma el servicio resuelto antes de la siguiente pregunta,
             # en vez de dejar la pregunta de preferencia "seca".
-            prefijo = "" if sesion.arbol_resultado.get("area_o_longitud") else f"Perfecto: *{nombre}*.\n\n"
+            ya_confirmado = (sesion.arbol_resultado.get("area_o_longitud")
+                             or sesion.arbol_resultado.get("area_pendiente"))
+            prefijo = "" if ya_confirmado else f"Perfecto: *{nombre}*.\n\n"
             return {
                 "respuesta": prefijo + self._texto_pregunta_preferencia_precio(),
                 "estado": "arbol", "ficha_proyecto": None,
@@ -1648,12 +2164,21 @@ class ConversationManager:
             return "¿Seguimos con tu solicitud?"
         return "¿Quieres más información sobre este servicio, o seguimos?"
 
+    def _ofrecer_materiales(self, sesion: SesionChat) -> bool:
+        """Eligió solo mano de obra: los materiales los pone el cliente, así
+        que se le ofrece (una vez por servicio) saber cuáles podría necesitar."""
+        resultado = sesion.arbol_resultado or {}
+        return (resultado.get("preferencia_precio") == PREFERENCIA_SOLO_MANO_OBRA
+                and self._clave_servicio(resultado) + ":materiales" not in sesion.servicios_con_mas_info)
+
     def _opciones_mas_info(self, sesion: SesionChat) -> list:
         # "Más información" se ofrece UNA vez por servicio: pedirla de nuevo
         # devolvería la misma respuesta y dejaba al cliente en un ciclo.
         opciones = [] if self._mas_info_ya_dada(sesion) else [
             {"label": "Más información", "value": SENTINEL_MAS_INFO},
         ]
+        if self._ofrecer_materiales(sesion):
+            opciones.append({"label": ETIQUETA_MATERIALES, "value": SENTINEL_MATERIALES})
         return opciones + [
             {"label": "Seguimos", "value": SENTINEL_SEGUIMOS},
             _opcion_volver(),
@@ -1668,9 +2193,13 @@ class ConversationManager:
         sesion.en_arbol = True
         sesion.arbol_paso = "mas_info"
         sesion.servicios_acumulados.append(copy.deepcopy(sesion.arbol_resultado))
+        nota_materiales = ""
+        if self._ofrecer_materiales(sesion):
+            nota_materiales = ("Como elegiste solo mano de obra, los materiales los consigues tú. Si "
+                               f"quieres, toca «{ETIQUETA_MATERIALES}» y te digo cuáles podrías necesitar.\n\n")
         respuesta = (
             f"{self._formatear_precio_resultado(sesion.arbol_resultado)}\n\n"
-            f"{self._texto_pregunta_mas_info(sesion)}"
+            f"{nota_materiales}{self._texto_pregunta_mas_info(sesion)}"
         )
         return {"respuesta": respuesta, "estado": "arbol", "ficha_proyecto": None,
                 "options": self._opciones_mas_info(sesion)}
@@ -1690,6 +2219,18 @@ class ConversationManager:
                 "respuesta": self._texto_pregunta_agregar_servicio(sesion),
                 "estado": "arbol", "ficha_proyecto": None,
                 "options": self._opciones_agregar_servicio(),
+            }
+        if valor == SENTINEL_MATERIALES:
+            # Igual que "Más información" (lo resuelve router.py con el
+            # asesor), pero preguntando por los materiales típicos.
+            servicio = sesion.arbol_resultado or {}
+            clave = self._clave_servicio(servicio) + ":materiales"
+            if clave not in sesion.servicios_con_mas_info:
+                sesion.servicios_con_mas_info.append(clave)
+            return {
+                "respuesta": None, "estado": "mas_info_rag", "ficha_proyecto": None, "options": None,
+                "mas_info_categoria": servicio.get("categoria"), "mas_info_nombre": servicio.get("nombre"),
+                "mas_info_pregunta": self.pregunta_materiales(sesion, [servicio]),
             }
         if valor == SENTINEL_MAS_INFO and self._mas_info_ya_dada(sesion):
             # Botón viejo del historial (o el valor reenviado a mano): la
@@ -1776,10 +2317,11 @@ class ConversationManager:
         return (
             "Antes de pedirte tus datos: para registrar tu solicitud necesitamos la "
             "ubicación de la obra (un punto en el mapa o la dirección que escribas, y una "
-            "referencia para llegar), tu perfil como cliente, los detalles de tu proyecto, "
-            "tu nombre, celular y correo. Los usaremos para contactarte, ubicar y agendar "
-            "tu visita técnica, preparar tu cotización y clasificar tu solicitud para "
-            f"priorizar su atención, según nuestra [Política de privacidad]({self.url_politica}) "
+            "referencia para llegar), los detalles de tu proyecto, tu nombre, celular y "
+            "correo. Los usaremos para contactarte, ubicar y agendar tu visita técnica, "
+            "preparar tu cotización y, con lo que nos cuentes en esta conversación, "
+            "clasificar tu solicitud para priorizar su atención, según nuestra "
+            f"[Política de privacidad]({self.url_politica}) "
             "(Ley 1581 de 2012). El mapa usa OpenStreetMap, un servicio externo ubicado "
             "fuera de Colombia: al ver el mapa recibe tu dirección IP y la zona que "
             "consultas, y para obtener una dirección aproximada le enviamos solo las "
@@ -1842,7 +2384,9 @@ class ConversationManager:
         paquete (no se preguntó área para la cotización)."""
         campos = CAMPOS_CONTACTO
         servicios = sesion.servicios_acumulados
-        if len(servicios) == 1 and servicios[0].get("area_o_longitud") is not None:
+        if len(servicios) == 1 and (servicios[0].get("area_o_longitud") is not None
+                                    or servicios[0].get("area_pendiente")):
+            # Ya se preguntó en el árbol (o el cliente dijo que no la sabe).
             campos = [c for c in campos if c[0] != CAMPO_AREA_CONDICIONAL]
         if self.agenda is None:
             campos = [c for c in campos if c[0] != CAMPO_HORARIO_VISITA]
@@ -1910,6 +2454,13 @@ class ConversationManager:
                 lineas.append(f"• {nombre}: incluido, sin costo adicional")
                 continue
             rango = self._rango_elegido_servicio(resultado)
+            if rango and resultado.get("area_pendiente") and not resultado.get("area_o_longitud"):
+                # Sin medidas la tarifa es POR m²/ml: no se suma al total.
+                hay_sin_precio = True
+                unidad = self._unidad_natural(resultado.get("unidad_cobro"))
+                lineas.append(f"• {nombre}: {rv.formatear_rango_cop(rango)} por {unidad} "
+                              "(el total se calcula con las medidas de la visita)")
+                continue
             if rango:
                 hay_con_precio = True
                 total_min += rango["min"]
@@ -1947,6 +2498,9 @@ class ConversationManager:
             area_conocida = servicios[0].get("area_o_longitud")
             if area_conocida is not None:
                 sesion.datos[CAMPO_AREA_CONDICIONAL] = area_conocida
+            elif servicios[0].get("area_pendiente"):
+                sesion.datos[CAMPO_AREA_CONDICIONAL] = None
+                sesion.datos["pendientes_visita"] = [CAMPO_AREA_CONDICIONAL]
 
         # Lo que el cliente confirmó de su idea pasa a los datos (y a la
         # solicitud) solo ahora, tras aceptar la autorización de datos.
@@ -1970,6 +2524,10 @@ class ConversationManager:
 
     def _formatear_precio_resultado(self, resultado: dict) -> str:
         nombre = resultado["nombre"]
+        if resultado.get("personalizado"):
+            return (f"Listo, agregué a tu solicitud: *{nombre}*.\n\n"
+                    "Como no está en nuestra lista de precios, el dueño de p8 lo revisa y te da el "
+                    "precio después de la visita técnica gratuita.")
         if resultado.get("incluido_sin_costo"):
             return f"Perfecto: *{nombre}*.\n\nEste paso no tiene costo adicional: va incluido dentro del proyecto."
 
@@ -2007,7 +2565,10 @@ class ConversationManager:
             total_con_mat = resultado.get("precio_total_con_materiales")
             cantidad_fmt = f"{cantidad:g}"
             unidad_natural = self._unidad_natural(unidad)
-            lineas.append(f"Con {cantidad_fmt} {unidad_natural} aproximados, el total estimado es:")
+            if resultado.get("area_texto"):  # calculada de "ancho por largo"
+                lineas.append(f"Con {resultado['area_texto']} aproximados, el total estimado es:")
+            else:
+                lineas.append(f"Con {cantidad_fmt} {unidad_natural} aproximados, el total estimado es:")
             if total_mo and mostrar_mo:
                 lineas.append(f"• Solo mano de obra: {rv.formatear_rango_cop(total_mo)}")
             if total_con_mat and mostrar_materiales:
@@ -2030,6 +2591,8 @@ class ConversationManager:
                 "un segundo nivel de precio con materiales._"
             )
 
+        if resultado.get("area_pendiente") and not cantidad:
+            lineas.append("\n" + NOTA_SIN_MEDIDAS)
         lineas.append("\n_Precio de referencia; se confirma tras la visita de inspección gratuita._")
         return "\n".join(lineas)
 
@@ -2071,6 +2634,14 @@ class ConversationManager:
 
         campos = self._campos_contacto_efectivos(sesion)
         campo_actual, _ = campos[sesion.indice_contacto]
+
+        # Medidas / plazo: "no sé" queda pendiente para la visita; un solo lado
+        # ("6 de ancho") pide el otro. Antes de la comprensión del turno, para
+        # que "no lo sé, ¿cuánto costaría?" no se vaya entero al asesor.
+        if campo_actual in CAMPOS_PENDIENTES_VISITA and not valor.startswith("__"):
+            desvio = self._medida_o_no_se_en_fase3(sesion, campo_actual, valor)
+            if desvio is not None:
+                return desvio
 
         # Antes de tratar el texto como dato: ¿es respuesta, corrección,
         # pregunta, navegación o confusión? (ver `comprension_turno.py`). En
@@ -2136,6 +2707,63 @@ class ConversationManager:
             sesion.indice_contacto += 1
 
         return self._continuar_tras_campo(sesion, campo_actual, nota_municipio + nota_salto)
+
+    def _medida_o_no_se_en_fase3(self, sesion: SesionChat, campo: str, valor: str) -> Optional[dict]:
+        """None = seguir con la validación normal del campo."""
+        if campo == "area_m2":
+            medidas = rv.interpretar_medidas(valor)
+            parcial = sesion.datos.get("area_parcial")
+            numero = None if medidas else rv.extraer_cantidad(valor)
+            if parcial and (numero or (medidas and medidas["tipo"] != "area")):
+                otro = numero or medidas["valor"]
+                area, texto = self._combinar_lados(parcial, otro)
+                return self._guardar_area_fase3(sesion, area, f"Calculé el área: {texto}. ")
+            if medidas and medidas["tipo"] == "area" and medidas.get("lados"):
+                return self._guardar_area_fase3(sesion, medidas["valor"], f"Calculé el área: {medidas['texto']}. ")
+            if medidas and medidas["tipo"] in ("lado", "metros_sueltos"):
+                sesion.datos["area_parcial"] = medidas["valor"]
+                if medidas["tipo"] == "lado":
+                    otro_eje = self._OTRO_EJE.get(medidas.get("eje"), "largo")
+                    texto = (f"Anoté {medidas['valor']:g} m de {medidas['eje']}. ¿Y cuánto mide de {otro_eje}? "
+                             "Si no lo sabes, escribe 'no sé' y lo medimos en la visita técnica.")
+                else:
+                    texto = (f"¿Esos {medidas['valor']:g} metros son el área total o la medida de un lado? Si "
+                             f"son el total, escribe «{medidas['valor']:g} m2»; si es un lado, escríbeme la "
+                             "otra medida (por ejemplo, 4).")
+                return self._respuesta_contacto(sesion, texto)
+            if medidas or numero:
+                return None
+        elif rv.extraer_plazo_dias(valor) is not None:
+            return None
+        if rv.es_no_se(valor):
+            return self._dejar_pendiente(sesion, campo, valor)
+        return None
+
+    def _guardar_area_fase3(self, sesion: SesionChat, area: float, prefijo: str) -> dict:
+        sesion.datos.pop("area_parcial", None)
+        self._guardar_campo(sesion, "area_m2", area)
+        sesion.reintentos_campo_actual = 0
+        sesion.indice_contacto += 1
+        return self._continuar_tras_campo(sesion, "area_m2", prefijo)
+
+    def _dejar_pendiente(self, sesion: SesionChat, campo: str, valor: str) -> dict:
+        """"No sé" a las medidas o al plazo: no es un error ni un reintento.
+        El dato queda en None, se anota en `datos["pendientes_visita"]` y se
+        sigue. Si además preguntó cuánto le costaría, se le explica por qué
+        todavía no hay estimado (`texto_costo_solicitud`)."""
+        sesion.datos[campo] = None
+        pendientes = sesion.datos.setdefault("pendientes_visita", [])
+        if campo not in pendientes:
+            pendientes.append(campo)
+        sesion.datos.pop("area_parcial", None)
+        sesion.reintentos_campo_actual = 0
+        sesion.indice_contacto += 1
+        nombre = CAMPOS_PENDIENTES_VISITA[campo]
+        verbo = "quedan pendientes" if nombre.startswith("las ") else "queda pendiente"
+        prefijo = f"Sin problema: {nombre} {verbo} y lo aclaramos en la visita técnica. "
+        if rv.es_pregunta_costo(valor):
+            prefijo += "\n\n" + self.texto_costo_solicitud(sesion) + "\n\n"
+        return self._continuar_tras_campo(sesion, campo, prefijo)
 
     def _continuar_tras_campo(self, sesion: SesionChat, campo_actual: str, prefijo_inicial: str) -> dict:
         """Lo que pasa después de cerrar un campo de Fase 3 (con dato o
@@ -2428,6 +3056,8 @@ class ConversationManager:
             if mun.existe(valor.get("municipio_codigo")):
                 return mun.etiqueta(valor["municipio_codigo"])
             return str(valor.get("ubicacion_municipio") or "")
+        if valor is None and campo in CAMPOS_PENDIENTES_VISITA:
+            return "pendiente para la visita técnica"
         if valor is None:
             return "lo confirmamos contigo"
         if campo == "area_m2":
@@ -2683,6 +3313,9 @@ class ConversationManager:
         retomando = "Retomando: " + self._pregunta_pendiente(sesion)
         if ub.menciona_fuera_de_colombia(pregunta):  # nunca al LLM
             return self._respuesta_contacto(sesion, ub.MENSAJE_SOLO_COLOMBIA_INFO + "\n\n" + retomando)
+        if rv.es_pregunta_costo(pregunta) and self._es_pregunta_general(pregunta):
+            # "¿Cuánto me saldría todo?": con los números del sistema.
+            return self._respuesta_contacto(sesion, self.texto_costo_solicitud(sesion) + "\n\n" + retomando)
         intencion = clasificar_intencion(pregunta)
         if intencion.nombre == "faq" and intencion.respuesta_faq:
             return self._respuesta_contacto(sesion, intencion.respuesta_faq + "\n\n" + retomando)
@@ -2822,7 +3455,141 @@ class ConversationManager:
                 "revisará y te contactaremos para agendar la visita técnica y "
                 f"confirmar los detalles.{preferente} ¡Gracias por confiar en p8!"
             )
-        return {"respuesta": prefijo + cierre, "estado": "finalizado", "ficha_proyecto": ficha, "options": None}
+        # La charla no se corta: se invita a preguntar (costo total, materiales).
+        return {"respuesta": prefijo + cierre + "\n\n" + PREGUNTA_DUDAS_FINAL, "estado": "finalizado",
+                "ficha_proyecto": ficha, "options": self._opciones_tras_solicitud(sesion)}
+
+    # ------------------------------------------------------------------
+    # Después de registrar la solicitud: dudas finales
+    # ------------------------------------------------------------------
+    def _servicios_de_la_solicitud(self, sesion: SesionChat) -> list:
+        """Servicios elegidos (los acumulados; si aún no se acumuló el que se
+        está resolviendo en el árbol, también ese)."""
+        servicios = list(sesion.servicios_acumulados)
+        actual = sesion.arbol_resultado
+        if actual and self._clave_servicio(actual) not in {self._clave_servicio(s) for s in servicios}:
+            servicios.append(actual)
+        return servicios
+
+    def _hay_solo_mano_obra(self, sesion: SesionChat) -> bool:
+        return any(s.get("preferencia_precio") == PREFERENCIA_SOLO_MANO_OBRA
+                   for s in self._servicios_de_la_solicitud(sesion))
+
+    def _opciones_tras_solicitud(self, sesion: SesionChat) -> list:
+        opciones = [{"label": "¿Cuánto saldría todo?", "value": SENTINEL_COSTO_TOTAL}]
+        if self._hay_solo_mano_obra(sesion):
+            opciones.append({"label": ETIQUETA_MATERIALES, "value": SENTINEL_MATERIALES})
+        return opciones + [{"label": "Eso es todo, gracias", "value": SENTINEL_FIN_CONVERSACION}]
+
+    def pregunta_materiales(self, sesion: SesionChat, servicios: Optional[list] = None) -> str:
+        """Pregunta que se le hace al asesor RAG cuando el cliente pide los
+        materiales (botón o texto). Sin precios: solo la lista típica."""
+        servicios = servicios or [s for s in self._servicios_de_la_solicitud(sesion)
+                                  if s.get("preferencia_precio") == PREFERENCIA_SOLO_MANO_OBRA] \
+            or self._servicios_de_la_solicitud(sesion)
+        nombres = ", ".join(f'"{s.get("nombre")}"' for s in servicios if s.get("nombre")) or "la obra"
+        return (f"¿Qué materiales se necesitan normalmente para {nombres}? Da una lista corta de los "
+                "materiales típicos, sin precios ni cantidades exactas.")
+
+    def _responder_tras_solicitud(self, sesion: SesionChat, mensaje_usuario: str) -> dict:
+        """La solicitud ya quedó registrada: el cliente puede seguir
+        preguntando (costo total, materiales, cualquier duda) o despedirse.
+        Estado "pregunta_rag": el router le pasa `pregunta_rag` al asesor y
+        pega `respuesta` (la invitación a seguir) al final."""
+        valor = (mensaje_usuario or "").strip()
+        algo_mas = "¿Te ayudo con algo más? Si no, ya terminamos."
+
+        def responder(texto, estado="finalizado", **extra):
+            opciones = None if sesion.conversacion_cerrada else self._opciones_tras_solicitud(sesion)
+            return {"respuesta": texto, "estado": estado, "ficha_proyecto": None, "options": opciones, **extra}
+
+        intencion = clasificar_intencion(valor) if not valor.startswith("__") else None
+        if valor == SENTINEL_FIN_CONVERSACION or (intencion and intencion.nombre in ("despedida", "cancelar")) \
+                or rv.normalizar(valor) in ("no", "nada", "ninguna", "eso es todo", "no gracias", "listo"):
+            sesion.conversacion_cerrada = True
+            return responder("¡Con gusto! Gracias por confiar en p8: nuestro equipo te contactará pronto. "
+                             "Si más adelante necesitas otra cosa, escribe 'nueva'.")
+        sesion.conversacion_cerrada = False
+        if valor == SENTINEL_COSTO_TOTAL or (rv.es_pregunta_costo(valor) and self._es_pregunta_general(valor)):
+            return responder(self.texto_costo_solicitud(sesion) + "\n\n" + algo_mas)
+        if valor == SENTINEL_MATERIALES:
+            return responder(algo_mas, estado="pregunta_rag", pregunta_rag=self.pregunta_materiales(sesion))
+        if valor.startswith("__") or (intencion and intencion.nombre in ("iniciar_entrevista", "vacio")):
+            return responder("Tu solicitud ya quedó registrada. Si quieres pedir otra cotización, escribe "
+                             "'nueva'; si tienes una duda, escríbemela.")
+        if intencion and intencion.nombre == "saludo":
+            return responder("¡Hola de nuevo! Tu solicitud ya quedó registrada. " + PREGUNTA_DUDAS_FINAL)
+        if intencion and intencion.nombre == "faq" and intencion.respuesta_faq:
+            return responder(intencion.respuesta_faq + "\n\n" + algo_mas)
+        if intencion and intencion.nombre == "off_topic":
+            return responder("Soy un asistente especializado en construcción y remodelación de p8, así "
+                             "que no puedo ayudarte con ese tema. " + algo_mas)
+        pregunta = valor
+        if re.search(r"\bmateriales?\b", rv.normalizar(valor)) and self._es_pregunta_general(valor):
+            pregunta = self.pregunta_materiales(sesion)  # "¿qué materiales necesito?" -> de SU solicitud
+        return responder(algo_mas, estado="pregunta_rag", pregunta_rag=pregunta)
+
+    @staticmethod
+    def _es_pregunta_general(texto: str) -> bool:
+        """True si la pregunta no nombra otro servicio o categoría ("¿cuánto
+        es todo?", "¿qué materiales necesito?"): se responde sobre la
+        solicitud del cliente. "¿Cuánto cuesta el porcelanato?" no lo es."""
+        return (catalogo.detectar_categoria_en_texto(texto) is None
+                and not idea_cliente.candidatos_por_regla(texto, maximo=1))
+
+    # ------------------------------------------------------------------
+    # Pregunta por el costo: SIEMPRE con números del sistema, nunca del LLM
+    # ------------------------------------------------------------------
+    def texto_costo_solicitud(self, sesion: SesionChat) -> str:
+        """Respuesta a "¿cuánto me saldría todo?" con los servicios que el
+        cliente eligió. Si faltan las medidas, NO se da un total (no se puede
+        calcular) y se explica por qué; si falta el plazo, se aclara que puede
+        mover el precio (más personal si es muy rápido). Precios: los mismos
+        del árbol (`_rango_elegido_servicio`)."""
+        servicios = self._servicios_de_la_solicitud(sesion)
+        if not servicios:
+            return ("Todavía no hemos elegido ningún servicio, así que aún no tengo un estimado. "
+                    "Cuéntame qué quieres hacer o toca *Quiero cotizar* y lo calculamos.")
+        lineas, total_min, total_max = [], 0, 0
+        faltan_medidas = False
+        for s in servicios:
+            nombre = s.get("nombre", "")
+            if s.get("incluido_sin_costo"):
+                lineas.append(f"• {nombre}: incluido, sin costo adicional")
+                continue
+            if self._requiere_area(s) and not s.get("area_o_longitud") and self._tiene_precio_real(s):
+                faltan_medidas = True
+                tarifa = self._rango_elegido_servicio(s)
+                unidad = self._unidad_natural(s.get("unidad_cobro"))
+                lineas.append(f"• {nombre}: {rv.formatear_rango_cop(tarifa)} por {unidad} "
+                              "(el total depende de las medidas)" if tarifa else f"• {nombre}: depende de las medidas")
+                continue
+            rango = self._rango_elegido_servicio(s)
+            if rango:
+                total_min += rango["min"]
+                total_max += rango["max"]
+                lineas.append(f"• {nombre}: {rv.formatear_rango_cop(rango)}")
+            else:
+                lineas.append(f"• {nombre}: se cotiza en la visita técnica")
+        pendientes = set(sesion.datos.get("pendientes_visita") or [])
+        falta_plazo = "plazo_dias" in pendientes
+        faltan_medidas = faltan_medidas or "area_m2" in pendientes and not total_min
+        if faltan_medidas:
+            que_falta = "las medidas ni el plazo" if falta_plazo else "las medidas"
+            cabeza = (f"Por ahora no te puedo dar un estimado del total porque todavía no conocemos "
+                      f"{que_falta}: quedaron pendientes para la visita técnica gratuita, y con esos datos "
+                      "te damos el precio exacto. Lo que sí tengo:")
+        elif total_min:
+            cabeza = (f"Con lo que me contaste, el total estimado de tu solicitud es "
+                      f"{rv.formatear_rango_cop({'min': total_min, 'max': total_max})}:")
+        else:
+            cabeza = "Tu solicitud no tiene un precio automático; el equipo de p8 la cotiza tras la visita técnica:"
+        partes = [cabeza, ""] + lineas
+        if falta_plazo and not faltan_medidas:
+            partes.append("\nEl plazo quedó pendiente: si la obra se necesita muy rápido, puede requerir "
+                          "más personal y eso cambia el precio.")
+        partes.append("\n_Precio de referencia; se confirma tras la visita de inspección gratuita._")
+        return "\n".join(partes)
 
     # ------------------------------------------------------------------
     def _monto_mo(self, resultado: dict) -> Optional[dict]:
@@ -2832,11 +3599,15 @@ class ConversationManager:
         `arbol_resultado` para uso interno del equipo."""
         if resultado.get("area_o_longitud"):
             return resultado.get("precio_total_solo_mano_obra")
+        if resultado.get("area_pendiente"):
+            return None  # tarifa por m² sin medidas: no es un total
         return resultado.get("precio_solo_mano_obra")
 
     def _monto_cm(self, resultado: dict) -> Optional[dict]:
         if resultado.get("area_o_longitud"):
             return resultado.get("precio_total_con_materiales")
+        if resultado.get("area_pendiente"):
+            return None
         return resultado.get("precio_con_materiales")
 
     def _sumar_rangos(self, rangos: list) -> Optional[dict]:
@@ -2895,6 +3666,11 @@ class ConversationManager:
                 "precio_total_solo_mano_obra": resultado.get("precio_total_solo_mano_obra"),
                 "precio_total_con_materiales": resultado.get("precio_total_con_materiales"),
                 "cotizacion_tras_visita": sin_precio_este,
+                # Trabajo especial (no está en el catálogo): lo que escribió el cliente.
+                "personalizado": bool(resultado.get("personalizado")),
+                "descripcion_cliente": resultado.get("descripcion_cliente") or "",
+                # El cliente no sabía las medidas: se toman en la visita.
+                "area_pendiente": bool(resultado.get("area_pendiente")),
             })
 
         categorias_unicas = []
@@ -2947,8 +3723,9 @@ class ConversationManager:
             "cotizacion_tras_visita": algun_sin_precio,
             "urgencia_detectada": datos.get("urgencia_detectada") or rv.URGENCIA_NORMAL,
             "servicios_detalle": servicios_detalle,
-            # Calificación interna (nunca se le muestra al cliente).
-            "perfil": datos.get("perfil") or "",
+            # Calificación interna (nunca se le muestra al cliente). El perfil
+            # es el INFERIDO de la conversación ("" si no hubo señales).
+            "perfil": (sesion.perfil_inferido or {}).get("valor") or datos.get("perfil") or "",
             "puntaje": (sesion.calificacion or {}).get("puntaje"),
             "nivel": (sesion.calificacion or {}).get("nivel") or "",
             "desglose": (sesion.calificacion or {}).get("desglose") or {},

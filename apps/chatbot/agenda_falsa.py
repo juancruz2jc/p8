@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/agenda_falsa.py
+# -----------------------------------------------------------------------------
+# Agenda de mentira para PRUEBAS del motor (no la usa producción). Si cambias
+# la interfaz de apps/agenda/disponibilidad.AgendaChatbot, cámbiala aquí igual.
+# =============================================================================
 """Doble de prueba de `apps.agenda.disponibilidad.AgendaChatbot` para los
 tests del motor de reglas y del router: misma interfaz, sin base de datos
 ni reloj real. No lo usa el código de producción."""

@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/agenda/views.py
+# -----------------------------------------------------------------------------
+# Pantallas de AGENDA del panel: listado (filtros), crear/editar, confirmar,
+# cancelar y avisar al cliente. Filtro nuevo del listado: en
+# AppointmentListView.get_queryset + botón en templates/agenda/appointment_list.html.
+# =============================================================================
 from itertools import groupby
 from urllib.parse import urlencode
 

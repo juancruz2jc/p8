@@ -1,3 +1,11 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/catalog/views.py
+# -----------------------------------------------------------------------------
+# Catálogo y parámetros de costo en el panel, con edición en línea (HTMX):
+# cada fila tiene vista de lectura (_row), edición (_edit_row) y alta
+# (_create_form / _new_trigger). Para agregar un campo editable: modelo +
+# forms.py + las plantillas templates/catalog/_item_*.html.
+# =============================================================================
 from urllib.parse import urlencode
 
 from django.contrib import messages

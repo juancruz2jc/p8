@@ -1,3 +1,8 @@
+<#
+  GUIA DE MANTENIMIENTO - operacion/programar_respaldo.ps1
+  ----------------------------------------------------------------------
+  Registra la tarea diaria de respaldo en Windows (una sola vez).
+#>
 # Crea o reemplaza la tarea diaria de respaldo en el Programador de tareas de Windows.
 # Uso: powershell -ExecutionPolicy Bypass -File operacion\programar_respaldo.ps1 [-Hora 02:00]
 # Corre con la sesion del usuario iniciada, sin pedir ni guardar su contrasena.

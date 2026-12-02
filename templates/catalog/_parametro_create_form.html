@@ -1,3 +1,10 @@
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/catalog/_parametro_create_form.html
+-----------------------------------------------------------------------------
+FRAGMENTO HTMX: una vista del panel lo devuelve para reemplazar solo
+este trozo de la página (hx-target/hx-swap). Si cambias el id del elemento
+raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
+{% endcomment %}
 <form data-autofocus hx-post="{% url 'admin_panel:parametro_nuevo' %}" hx-target="#parametro-new-slot" hx-swap="innerHTML"
       aria-labelledby="parametro-nuevo-titulo" data-parametro-form
       class="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">

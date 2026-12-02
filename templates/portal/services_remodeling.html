@@ -1,4 +1,16 @@
 {% extends "base.html" %}
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/portal/services_remodeling.html
+-----------------------------------------------------------------------------
+Página del PORTAL público. Hereda templates/base.html (navbar, footer,
+chat y WhatsApp ya vienen incluidos): solo se edita lo de {% block content %}.
+- Título de pestaña / descripción SEO: {% block title %} y {% block meta_description %}.
+- Clases de estilo: Tailwind. Si usas una clase NUEVA que no estaba en
+  ninguna plantilla, recompila: npm run build:css (si no, no se verá).
+- Enlaces: siempre {% url 'nombre' %} (nombres en apps/portal/urls.py).
+- Botón que abre el chatbot: onclick="openChatWidget()".
+- Textos de servicios/precios: deben coincidir con chatbot_p8/data/documentos/.
+{% endcomment %}
 {% load static %}
 
 {% block title %}Servicios de Remodelación — p8 Construcción{% endblock %}

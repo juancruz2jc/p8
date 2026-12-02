@@ -1,3 +1,10 @@
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/apu/_enviar_cotizacion.html
+-----------------------------------------------------------------------------
+FRAGMENTO HTMX: una vista del panel lo devuelve para reemplazar solo
+este trozo de la página (hx-target/hx-swap). Si cambias el id del elemento
+raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
+{% endcomment %}
 <!-- COMPONENTE: enviar cotización desde el APU (debajo de los totales).
      Un solo paso: marca el APU completo, genera el PDF y lo deja para revisar
      o lo aprueba y se lo envía al cliente — ver

@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/portal/management/commands/load_projects.py
+# -----------------------------------------------------------------------------
+# Comando: python manage.py load_projects (carga el portafolio).
+# Si agregas un proyecto aquí, vuelve a correrlo; las fotos van en
+# static/images/projects/<slug>.webp o se suben desde /admin/.
+# =============================================================================
 from django.core.management.base import BaseCommand
 from apps.portal.models import GalleryProject
 

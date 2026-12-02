@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — chatbot_p8/scripts/parse_arbol_servicios.py
+# -----------------------------------------------------------------------------
+# Genera data/arbol_servicios.json (servicios y precios del árbol del
+# chatbot) a partir de los documentos *_ACTUALIZADO.md. Tras cambiar precios
+# o servicios en esos documentos, córrelo y reinicia el servidor.
+# =============================================================================
 """
 Parser determinista de servicios p8 -> arbol_servicios.json
 

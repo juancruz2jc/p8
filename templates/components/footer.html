@@ -1,3 +1,10 @@
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/components/footer.html
+-----------------------------------------------------------------------------
+PIE DE PÁGINA del portal (4 columnas). Enlace nuevo: agrega un <li> con
+{% url 'nombre' %}. Datos de contacto: el WhatsApp sale de settings
+(WHATSAPP_NUMBER vía context_processors) — no lo escribas a mano.
+{% endcomment %}
 {% load static %}
 <!-- COMPONENTE: footer -->
 <footer class="footer" role="contentinfo">

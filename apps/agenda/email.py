@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/agenda/email.py
+# -----------------------------------------------------------------------------
+# Correos de la agenda (cita nueva / confirmada) al equipo. Destinatario:
+# NOTIFICACIONES_ADMIN_EMAIL en .env.
+# =============================================================================
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.utils import timezone

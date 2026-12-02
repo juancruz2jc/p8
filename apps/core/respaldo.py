@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/core/respaldo.py
+# -----------------------------------------------------------------------------
+# Respaldo consistente de SQLite (API de backup). Lo usa respaldar_bd.
+# =============================================================================
 """Respaldo en línea de la base SQLite. Con WAL, copiar el archivo no sirve: las
 últimas transacciones pueden estar solo en `-wal`. La API de respaldo de SQLite
 entrega una copia consistente aunque el sistema esté en uso."""

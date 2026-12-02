@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/rules/nlp_engine.py
+# -----------------------------------------------------------------------------
+# Clasifica la intención de un mensaje libre: saludo, despedida, cancelar,
+# iniciar cotización, FAQ, fuera de tema o desconocido (-> asesor IA).
+# - Más frases para "quiero cotizar": INICIAR_INTERVIEW_REGEX.
+# - Más temas fuera de alcance: OFFTOPIC_HINTS.
+# - Las FAQ se editan en knowledge_base.py, no aquí.
+# Literales SIN tilde. Probar: python -m pytest apps/chatbot/test_routing_normalizacion.py
+# =============================================================================
 """
 nlp_engine.py
 =============
@@ -18,6 +28,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional
 
+from .comprension_turno import parece_pregunta
 from .knowledge_base import FAQ_BASE
 from . import regex_validators as rv
 from . import servicios_catalogo as catalogo
@@ -223,7 +234,13 @@ def clasificar_intencion(texto: str, modo_estructurado: bool = False) -> Intenci
     # Addendum: "quiero/necesito ... <categoría real>" (ver
     # VERBO_INTENCION_PROYECTO_REGEX arriba) — se evalúa aparte porque
     # depende del catálogo, no de un patrón fijo como el bloque anterior.
-    if VERBO_INTENCION_PROYECTO_REGEX.search(texto_norm) and catalogo.detectar_categoria_en_texto(texto) is not None:
+    # Pero una PREGUNTA ("quiero saber cuánto cuesta un piso", "necesito saber
+    # si hacen fachadas") no es pedir el menú: la responde el asesor y el
+    # sistema recuerda lo que contó (ver router `_recordar_necesidad`). Antes
+    # caía aquí y el cliente recibía los botones del árbol en vez de respuesta.
+    if (VERBO_INTENCION_PROYECTO_REGEX.search(texto_norm)
+            and catalogo.detectar_categoria_en_texto(texto) is not None
+            and not parece_pregunta(texto)):
         return Intencion(nombre="iniciar_entrevista", confianza=0.8)
 
     if rv.es_saludo(texto):

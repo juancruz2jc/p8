@@ -1,3 +1,13 @@
+/*
+ * GUÍA DE MANTENIMIENTO — static/css/custom.css
+ * ----------------------------------------------------------------------
+ * ESTILOS PROPIOS (además de Tailwind): colores de marca como variables
+ * (:root --color-primary...), botones (.btn-primary...), navbar, chat, panel.
+ * - Cambiar un color de marca: la variable aquí Y en tailwind.config.js Y en
+ *   templates/base_admin.html (tailwind.config del panel).
+ * - Clase nueva: agrégala aquí; no hace falta recompilar Tailwind.
+ * - En producción, tras cambiarlo: python manage.py collectstatic.
+ */
 /* ============================================================
    p8 Construcción & Remodelación — Design System
    Colores extraídos del logo oficial (rojo-naranja degradado)

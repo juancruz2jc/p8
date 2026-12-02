@@ -1,3 +1,12 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/adapter.py
+# -----------------------------------------------------------------------------
+# Puente Django -> RAG (chatbot_p8/src/rag_pipeline.py). get_response()
+# nunca lanza error: si Ollama falla devuelve MENSAJE_NO_DISPONIBLE.
+# - Cambiar el texto de "asistente no disponible": MENSAJE_NO_DISPONIBLE.
+# - Cambiar el largo de las respuestas: respuesta_rag.MAX_PALABRAS.
+# - Cambiar modelo/URL de Ollama: chatbot_p8/src/rag_pipeline.py.
+# =============================================================================
 import sys
 import os
 import logging

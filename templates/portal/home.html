@@ -1,4 +1,19 @@
 {% extends "base.html" %}
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/portal/home.html
+-----------------------------------------------------------------------------
+Página del PORTAL público. Hereda templates/base.html (navbar, footer,
+chat y WhatsApp ya vienen incluidos): solo se edita lo de {% block content %}.
+- Título de pestaña / descripción SEO: {% block title %} y {% block meta_description %}.
+- Clases de estilo: Tailwind. Si usas una clase NUEVA que no estaba en
+  ninguna plantilla, recompila: npm run build:css (si no, no se verá).
+- Enlaces: siempre {% url 'nombre' %} (nombres en apps/portal/urls.py).
+- Botón que abre el chatbot: onclick="openChatWidget()".
+- Textos de servicios/precios: deben coincidir con chatbot_p8/data/documentos/.
+Secciones del inicio: cada <section> es independiente; para agregar una,
+copia una <section> completa y cambia su contenido. Los proyectos
+destacados salen de HomeView (is_featured=True en /admin/).
+{% endcomment %}
 {% load static %}
 
 {% block title %}p8 Construcción & Remodelación — Popayán, Colombia{% endblock %}

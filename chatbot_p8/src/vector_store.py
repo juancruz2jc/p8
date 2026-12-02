@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — chatbot_p8/src/vector_store.py
+# -----------------------------------------------------------------------------
+# Base vectorial ChromaDB (data/chromadb). Se crea con scripts/indexar.py.
+# =============================================================================
 import os
 
 from langchain_chroma import Chroma

@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/catalog/importacion.py
+# -----------------------------------------------------------------------------
+# Importación de catálogo por CSV (analizar y luego importar). Columna nueva:
+# agrégala a COLUMNAS y a la plantilla CSV de PlantillaCatalogoCSVView.
+# =============================================================================
 """
 Importación masiva del catálogo desde un CSV, en dos pasos:
 

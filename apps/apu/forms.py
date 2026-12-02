@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/apu/forms.py
+# -----------------------------------------------------------------------------
+# Formularios del APU (crear, línea libre, cantidad, medidas).
+# =============================================================================
 from django import forms
 
 from apps.apu.models import APU, APUItem

@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/quotations/services.py
+# -----------------------------------------------------------------------------
+# Lógica de enviar/aprobar cotizaciones (usada por las vistas).
+# =============================================================================
 """Orquestación de alta/regeneración de una Quotation — separado de la vista
 para que el flujo "crear o regenerar" tenga un solo punto de verdad."""
 from django.core.files.base import ContentFile

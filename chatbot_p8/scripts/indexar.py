@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — chatbot_p8/scripts/indexar.py
+# -----------------------------------------------------------------------------
+# Reindexa los documentos: (desde chatbot_p8/) python scripts/indexar.py.
+# Córrelo cada vez que cambie algo en data/documentos/.
+# =============================================================================
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

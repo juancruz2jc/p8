@@ -1,3 +1,8 @@
+<#
+  GUIA DE MANTENIMIENTO - operacion/respaldo_diario.ps1
+  ----------------------------------------------------------------------
+  Respaldo diario (lo corre la tarea programada). Log en logs_produccion.
+#>
 # Respaldo de la base y de media/. Lo ejecuta la tarea programada; tambien se puede correr a mano.
 
 . "$PSScriptRoot\_entorno.ps1"

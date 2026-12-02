@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/quotations/numero.py
+# -----------------------------------------------------------------------------
+# Numeración COT-AAAA-NNNN atómica por año. No la cambies sin migración.
+# =============================================================================
 """
 Asignación atómica de numero_cotizacion (COT-YYYY-NNNN).
 

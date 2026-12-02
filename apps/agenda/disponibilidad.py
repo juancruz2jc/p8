@@ -1,3 +1,12 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/agenda/disponibilidad.py
+# -----------------------------------------------------------------------------
+# REGLAS DE HORARIO de visitas (única fuente): días (solo lunes), franjas
+# de 2 horas (HORAS_INICIO), cuántos lunes ofrece el chatbot y el panel.
+# Cambiar días u horas: aquí, y actualiza el texto del chatbot en
+# conversation_manager (CAMPOS_CONTACTO "horario_visita" y MENSAJE_HORARIO_*).
+# Probar: python manage.py test apps.agenda
+# =============================================================================
 """Disponibilidad de la agenda de visitas técnicas.
 
 Única fuente de verdad de las reglas de horario:

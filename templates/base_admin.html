@@ -1,5 +1,13 @@
 {% load static %}
 <!DOCTYPE html>
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/base_admin.html
+-----------------------------------------------------------------------------
+PLANTILLA BASE del PANEL (/admin-p8/): Tailwind por CDN con su propia
+configuración (colores aquí), Lucide, HTMX y el token CSRF para HTMX. Las
+pantallas del panel NO la heredan directo: heredan admin_panel/_panel_base.html.
+Si cambias un color de marca, cámbialo también en tailwind.config.js.
+{% endcomment %}
 <html lang="es-CO">
 <head>
   <meta charset="UTF-8">

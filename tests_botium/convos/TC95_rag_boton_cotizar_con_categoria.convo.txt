@@ -1,19 +1,19 @@
-TC95 - RAG: pregunta con categoría real ofrece el botón; al pulsarlo pide confirmar el tema y entra al árbol
+TC95 - RAG: una obra concreta se anota; el botón pide confirmar ESA obra y la cotiza sin menús
 
 #me
 cuánto cuesta cambiar la cerámica de un baño
 
 #bot
-precio estimado
+Anoté lo que me contaste
 
 #me
 Quiero cotizar
 
 #bot
-tu solicitud es sobre
+esto que me contaste
 
 #me
 __tema_si__
 
 #bot
-continuamos con
+Retomo lo que me contaste

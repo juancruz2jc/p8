@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/requests_mgmt/flujo.py
+# -----------------------------------------------------------------------------
+# Flujo de 3 PASOS de cada solicitud (visita -> APU -> cotización): qué está
+# hecho, en curso o pendiente. Si agregas un paso, agrégalo a PASOS y revisa
+# templates/requests_mgmt/_flujo.html y las tarjetas del inicio.
+# =============================================================================
 """
 Flujo de trabajo de una solicitud del chatbot, de punta a punta:
 

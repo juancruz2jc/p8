@@ -1,3 +1,9 @@
+<#
+  GUIA DE MANTENIMIENTO - operacion/start_produccion.ps1
+  ----------------------------------------------------------------------
+  Arranca PRODUCCION (Waitress + tunel de Cloudflare). Puerto e hilos por
+  parametro. La URL publica queda en logs_produccion/url_publica.txt.
+#>
 # Arranca produccion: Waitress + tunel rapido de Cloudflare. Ctrl+C detiene ambos.
 # Uso: powershell -ExecutionPolicy Bypass -File operacion\start_produccion.ps1
 

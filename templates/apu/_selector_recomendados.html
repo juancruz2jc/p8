@@ -1,3 +1,10 @@
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/apu/_selector_recomendados.html
+-----------------------------------------------------------------------------
+FRAGMENTO HTMX: una vista del panel lo devuelve para reemplazar solo
+este trozo de la página (hx-target/hx-swap). Si cambias el id del elemento
+raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
+{% endcomment %}
 {% comment %}
 Recomendados para el servicio elegido, de a 4 por página (los más
 relevantes primero, ver apps/apu/recomendaciones.py). Al cambiar de página

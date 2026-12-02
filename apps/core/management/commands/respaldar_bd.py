@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/core/management/commands/respaldar_bd.py
+# -----------------------------------------------------------------------------
+# Comando: python manage.py respaldar_bd [--incluir-media]. Carpeta en
+# DJANGO_RESPALDOS_DIR (.env).
+# =============================================================================
 """
 `python manage.py respaldar_bd [--incluir-media] [--destino RUTA] [--conservar N]`
 

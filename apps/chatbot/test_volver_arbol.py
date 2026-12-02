@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/test_volver_arbol.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: botón Volver en árbol y Fase 3 (pytest).
+# Correr: python manage.py test apps.chatbot.test_volver_arbol
+# (las marcadas pytest: python -m pytest apps/chatbot/test_volver_arbol.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 test_volver_arbol.py
 =====================
@@ -82,7 +92,7 @@ DIRECCION = "Carrera 9 # 4-35, barrio Valencia"
 
 
 def _completar_fase3(chat: Chat, *, con_area: bool = False) -> None:
-    respuestas = ["propietario", "__sin_mapa__", "Popayán", "urbana", DIRECCION, "no"]
+    respuestas = ["__sin_mapa__", "Popayán", "urbana", DIRECCION, "no"]
     if not con_area:
         respuestas.append("40 m2")
     respuestas += ["2 meses", "no", "Juan Perez", "3001234567", "juan@correo.com", "__confirmar_resumen__", PRIMERA_FRANJA]
@@ -126,8 +136,9 @@ class TestPresenciaDelBoton:
         c = Chat()
         c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3")
         assert c.st["arbol_paso"] == "area"
-        # 3 medidas de ejemplo de PISO (servicio 3: cerámica) + Volver al final.
-        assert c.valores() == ["__area__4", "__area__12", "__area__50", VOLVER]
+        # 3 medidas de ejemplo de PISO (servicio 3: cerámica) + "No sé las
+        # medidas" (queda pendiente para la visita) + Volver al final.
+        assert c.valores() == ["__area__4", "__area__12", "__area__50", "__area_no_se__", VOLVER]
         c.di("30 m2")
         assert c.st["arbol_paso"] == "preferencia_precio"
         assert c.valores() == ["solo_mano_obra", "con_materiales", VOLVER]
@@ -138,7 +149,7 @@ class TestPresenciaDelBoton:
         _ir_a_cotizacion(c)
         assert c.st["en_contacto"] is True
         assert VOLVER in c.valores()          # ubicación (mapa)
-        c.varios("propietario", "__sin_mapa__", "Popayán")
+        c.varios("__sin_mapa__", "Popayán")
         assert c.valores() == ["urbana", "rural", VOLVER]  # zona, con sus propios botones
 
 
@@ -244,7 +255,7 @@ class TestRetrocesoNivelPorNivel:
 
     def test_area_invalida_no_apila_estado_extra(self):
         c = Chat()
-        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "no se", "tampoco")
+        c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "mmm", "tampoco")
         assert c.st["arbol_paso"] == "area"
         c.di(VOLVER)
         assert c.st["arbol_paso"] == "servicio"  # un solo paso, no se quedó "en area"
@@ -320,11 +331,11 @@ class TestFase3YFicha:
         c = Chat()
         c.varios("quiero cotizar", "plomeria_electricidad", "13a")
         _ir_a_cotizacion(c)
-        c.varios("propietario", "__sin_mapa__", "Cali", "rural")
+        c.varios("__sin_mapa__", "Cali", "rural")
         assert c.st["datos"]["aplica_viaticos"] is True
-        assert c.st["indice_contacto"] == 4        # perfil, ubicación, municipio, zona
+        assert c.st["indice_contacto"] == 3        # ubicación, municipio, zona (el perfil ya no se pregunta)
         c.di(VOLVER)                               # vuelve a la zona
-        assert c.st["indice_contacto"] == 3
+        assert c.st["indice_contacto"] == 2
         assert "ubicacion_zona" not in c.st["datos"]
         assert "aplica_viaticos" not in c.st["datos"]
         assert c.st["datos"]["ubicacion_municipio"] == "Cali"
@@ -336,7 +347,7 @@ class TestFase3YFicha:
         c = Chat()
         c.varios("quiero cotizar", "plomeria_electricidad", "13a")
         _ir_a_cotizacion(c)
-        c.varios("propietario", "__sin_mapa__", "Popayán", "urbana", DIRECCION, "no", "40 m2", "2 meses", "es urgente, hay una fuga")
+        c.varios("__sin_mapa__", "Popayán", "urbana", DIRECCION, "no", "40 m2", "2 meses", "es urgente, hay una fuga")
         assert c.st["datos"]["urgencia_detectada"] != "normal"
         c.di(VOLVER)  # vuelve a observaciones
         assert "observaciones" not in c.st["datos"]
@@ -347,11 +358,11 @@ class TestFase3YFicha:
         # Servicio A: por m² con área, preferencia y varias respuestas de Fase 3.
         c.varios("quiero cotizar", "pisos_paredes_pintura", "1", "3", "30 m2", "con_materiales")
         _ir_a_cotizacion(c)
-        c.varios("propietario", "__sin_mapa__", "Cali", "rural", DIRECCION, "no", "2 meses")
+        c.varios("__sin_mapa__", "Cali", "rural", DIRECCION, "no", "2 meses")
         assert c.st["datos"]["plazo_dias"] is not None
         # Retrocede toda la Fase 3 hasta salir de ella:
-        # observaciones→plazo→referencia→dirección→zona→municipio→ubicación→perfil→sale.
-        for _ in range(8):
+        # observaciones→plazo→referencia→dirección→zona→municipio→ubicación→sale.
+        for _ in range(7):
             c.di(VOLVER)
         assert c.st["en_contacto"] is False
         assert c.st["arbol_paso"] == "autorizacion_datos"
@@ -447,7 +458,8 @@ class TestAutorizacionDatos:
         _hasta_autorizacion(c)
         r = c.di(SENTINEL_ACEPTO_DATOS)
         assert c.st["en_contacto"] is True and c.st["indice_contacto"] == 0
-        assert "te describe mejor" in r["reply"]  # primer paso de Fase 3: perfil
+        assert "Marca en el mapa" in r["reply"] or "marca en el mapa" in r["reply"]  # 1er paso: ubicación
+        assert "te describe mejor" not in r["reply"]  # el perfil ya no se pregunta
         assert datetime.fromisoformat(c.st["datos"]["autorizacion_datos_fecha"]).tzinfo is not None
         _completar_fase3(c)
         assert c.ficha["autorizacion_datos_fecha"] == c.st["datos"]["autorizacion_datos_fecha"]
@@ -521,7 +533,7 @@ class TestPersistencia:
         c = Chat()
         c.varios("quiero cotizar", "plomeria_electricidad", "13a")
         _ir_a_cotizacion(c)
-        c.varios("propietario", "__sin_mapa__", "Popayán")
+        c.varios("__sin_mapa__", "Popayán")
         estado = chatbot_router.obtener_estado_actual(c.session)
         assert [o["value"] for o in estado["options"]] == ["urbana", "rural", VOLVER]
 
@@ -531,6 +543,11 @@ class TestPersistencia:
         _ir_a_cotizacion(c)
         _completar_fase3(c)
         assert c.st["finalizada"] is True
+        # Tras registrar la solicitud se ofrecen las dudas finales (ya no se
+        # corta la conversación); "Eso es todo" las cierra.
+        assert [o["value"] for o in chatbot_router.obtener_estado_actual(c.session)["options"]] == [
+            "__costo_total__", "__fin_conversacion__"]
+        c.di("__fin_conversacion__")
         assert chatbot_router.obtener_estado_actual(c.session)["options"] is None
 
     def test_sesion_perdida_con_click_en_volver_no_escala_a_la_ia(self):

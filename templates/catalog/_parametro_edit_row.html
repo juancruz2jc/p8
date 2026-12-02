@@ -1,3 +1,10 @@
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/catalog/_parametro_edit_row.html
+-----------------------------------------------------------------------------
+FRAGMENTO HTMX: una vista del panel lo devuelve para reemplazar solo
+este trozo de la página (hx-target/hx-swap). Si cambias el id del elemento
+raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
+{% endcomment %}
 <tr id="parametro-row-{{ obj.pk }}" class="border-b border-gray-50 last:border-0 bg-primary/5" data-edit-row>
   {% csrf_token %}
   <td class="px-4 py-3 min-w-[10rem]">

@@ -1,4 +1,15 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/rules/regex_validators.py
+# -----------------------------------------------------------------------------
+# VALIDADORES y extractores por regex (sin IA): nombre, celular, correo,
+# municipio, dirección, plazo, MEDIDAS ("6 por 12" -> 72 m², ver
+# interpretar_medidas), "no sé" (es_no_se), preguntas de costo, urgencia,
+# correcciones y PERFIL inferido (inferir_perfil).
+# - Validar un campo nuevo: agrega un bloque en validar_y_normalizar(campo).
+# - Palabras: los literales van SIN tilde (se comparan contra normalizar()).
+# Probar: python manage.py test apps.chatbot.tests apps.chatbot.test_mejoras_conversacion
+# =============================================================================
 """
 regex_validators.py
 ====================
@@ -191,7 +202,11 @@ def extraer_cantidad(texto: str) -> Optional[float]:
     '30', '30 m2', '30 metros cuadrados' o '15 ml'. Reutiliza
     `extraer_area_m2` cuando el texto trae el sufijo explícito de m²; si no
     lo trae (ej. la unidad esperada es ml, o el usuario solo tipeó el
-    número), cae a la primera cifra del texto."""
+    número), cae a la primera cifra del texto.
+
+    OJO: para un ÁREA, antes de esta función hay que mirar
+    `interpretar_medidas` ("6 metros de ancho por 12 de largo" son 72 m²,
+    no 6): esta función sola devolvería el primer número."""
     valor = extraer_area_m2(texto)
     if valor is not None:
         return valor
@@ -202,6 +217,143 @@ def extraer_cantidad(texto: str) -> Optional[float]:
         return float(match.group(1).replace(",", "."))
     except ValueError:
         return None
+
+
+# ---------------------------------------------------------------------------
+# 3b. MEDIDAS ESCRITAS COMO DIMENSIONES
+# ---------------------------------------------------------------------------
+# El cliente casi nunca dice "72 m²": dice "una casa de 6 metros de ancho por
+# 12 de largo", "un techo de 2 por 1.5" o "3x4". Antes se tomaba el primer
+# número (6) como si fueran m². `interpretar_medidas` es la ÚNICA regla que
+# convierte esas frases en un área (la usan el árbol, la Fase 3, "Contar mi
+# idea" y la memoria de lo que el cliente contó al asesor). Nunca el LLM.
+_NUM = r"(\d{1,4}(?:[.,]\d{1,2})?)"
+_UNIDAD = r"(?:\s*(?:m|mt|mts|mtrs?|metros?)\b\.?)?"
+_EJES = r"(ancho|largo|alto|altura|fondo|frente|profundidad|longitud)"
+_EJE_OPCIONAL = r"(?:\s*(?:de\s+)?" + _EJES + r")?"
+_SEP_POR = r"\s*(?:x|por|\*|×)\s*"
+# "6 metros de ancho por 12 de largo", "2 por 1.5", "3x4", "3,5 x 4 m".
+DIMENSIONES_REGEX = re.compile(_NUM + _UNIDAD + _EJE_OPCIONAL + _SEP_POR + _NUM + _UNIDAD + _EJE_OPCIONAL)
+# "6 de ancho y 12 de largo" / "ancho 6 y largo 12": con "y" SOLO si los dos
+# lados dicen su eje (así "2 baños y 3 cuartos" nunca se multiplica).
+DIMENSIONES_CON_EJES_REGEX = re.compile(
+    _NUM + _UNIDAD + r"\s*(?:de\s+)?" + _EJES + r"\s*(?:,|y|e)?\s*" + _NUM + _UNIDAD + r"\s*(?:de\s+)?" + _EJES
+    + r"|" + _EJES + r"\s*(?:de\s+)?" + _NUM + _UNIDAD + r"\s*(?:,|y|e)?\s*" + _EJES + r"\s*(?:de\s+)?" + _NUM
+)
+# Un solo lado con su eje: "6 metros de ancho", "de largo 12".
+UN_LADO_REGEX = re.compile(_NUM + _UNIDAD + r"\s*(?:de\s+)?" + _EJES + r"|" + _EJES + r"\s*(?:de\s+)?" + _NUM)
+# "15 metros lineales", "15 ml".
+LINEAL_REGEX = re.compile(_NUM + r"\s*(?:ml|metros?\s+lineales?|mts?\s+lineales?)\b")
+# "6 metros" a secas: puede ser un área o un solo lado -> se pregunta.
+METROS_SUELTOS_REGEX = re.compile(_NUM + r"\s*(?:m|mt|mts|mtrs?|metros?)\b(?!\s*(?:2|²|cuadrad|lineal))")
+
+
+_NUMEROS_PALABRA_MEDIDA = {
+    "dos": "2", "tres": "3", "cuatro": "4", "cinco": "5", "seis": "6", "siete": "7", "ocho": "8",
+    "nueve": "9", "diez": "10", "once": "11", "doce": "12", "quince": "15", "veinte": "20",
+}
+
+
+def _num_medida(texto: str) -> float:
+    return float(texto.replace(",", "."))
+
+
+def _fmt_medida(numero: float) -> str:
+    return f"{numero:g}".replace(".", ",")
+
+
+def interpretar_medidas(texto: str) -> Optional[dict]:
+    """Lee una medida escrita en lenguaje natural. Devuelve None si no hay
+    ninguna, o un dict:
+
+        {"tipo": "area",   "valor": 72.0, "lados": [6, 12], "texto": "6 × 12 = 72 m²"}
+        {"tipo": "area",   "valor": 40.0, "lados": None,    "texto": "40 m²"}
+        {"tipo": "lineal", "valor": 15.0, "texto": "15 ml"}
+        {"tipo": "lado",   "valor": 6.0,  "eje": "ancho",   "texto": "6 m de ancho"}
+        {"tipo": "metros_sueltos", "valor": 6.0, "texto": "6 metros"}
+
+    "lado" y "metros_sueltos" NO son un área: quien llama debe preguntar la
+    otra medida (o si son m² en total) o dejarla pendiente para la visita.
+    Si cambias las palabras de los ejes, cambia `_EJES`; las pruebas están en
+    apps/chatbot/test_mejoras_conversacion.py."""
+    n = normalizar(texto or "")
+    if not n:
+        return None
+    # "tres por cuatro" -> "3 por 4" (solo números en palabra comunes).
+    n = " ".join(_NUMEROS_PALABRA_MEDIDA.get(p, p) for p in n.split())
+    for regex in (DIMENSIONES_CON_EJES_REGEX, DIMENSIONES_REGEX):
+        m = regex.search(n)
+        if m:
+            numeros = [g for g in m.groups() if g and re.fullmatch(r"[\d.,]+", g)]
+            if len(numeros) >= 2:
+                a, b = _num_medida(numeros[0]), _num_medida(numeros[1])
+                if 0 < a <= 1000 and 0 < b <= 1000:
+                    valor = round(a * b, 2)
+                    return {"tipo": "area", "valor": valor, "lados": [a, b],
+                            "texto": f"{_fmt_medida(a)} × {_fmt_medida(b)} = {_fmt_medida(valor)} m²"}
+    area = extraer_area_m2(n)
+    if area is not None and 0 < area <= 100000:
+        return {"tipo": "area", "valor": area, "lados": None, "texto": f"{_fmt_medida(area)} m²"}
+    m = LINEAL_REGEX.search(n)
+    if m:
+        valor = _num_medida(m.group(1))
+        return {"tipo": "lineal", "valor": valor, "texto": f"{_fmt_medida(valor)} ml"}
+    m = UN_LADO_REGEX.search(n)
+    if m:
+        numero = m.group(1) or m.group(4)
+        eje = m.group(2) or m.group(3)
+        valor = _num_medida(numero)
+        return {"tipo": "lado", "valor": valor, "eje": eje, "texto": f"{_fmt_medida(valor)} m de {eje}"}
+    m = METROS_SUELTOS_REGEX.search(n)
+    if m:
+        valor = _num_medida(m.group(1))
+        return {"tipo": "metros_sueltos", "valor": valor, "texto": f"{_fmt_medida(valor)} metros"}
+    return None
+
+
+# ---------------------------------------------------------------------------
+# 3c. "NO SÉ" Y PREGUNTAS POR EL COSTO
+# ---------------------------------------------------------------------------
+# "No sé" a una medida o un plazo no es un error del cliente: el dato queda
+# pendiente para la visita técnica (ver conversation_manager, "pendientes").
+# Literales sin tilde: se comparan contra `normalizar`.
+NO_SE_REGEX = re.compile(
+    r"\b(no\s*se|no lo se|no la se|no las se|no los se|ni idea|no tengo (ni )?idea|"
+    r"no estoy segur[oa]|no sabria|no lo tengo claro|no las tengo|no la tengo|no lo tengo|"
+    r"no tengo (las|la|esas|esa|el|los) (medidas?|metros|area|fecha|plazo|tiempo)|"
+    r"no conozco|desconozco|no recuerdo|no me acuerdo|no he medido|no lo he medido|"
+    r"no las he tomado|no lo he pensado|no he decidido|no tengo fecha|sin fecha|"
+    r"todavia no (se|lo se|tengo)|aun no (se|lo se|tengo)|no tengo afan)\b"
+)
+# Con más palabras que esto, "no sé" suele ser parte de otra frase ("no sé
+# si el piso aguanta humedad"): no se toma como "no sé el dato".
+MAX_PALABRAS_NO_SE = 12
+
+
+def es_no_se(texto: str) -> bool:
+    n = normalizar(texto or "")
+    if not n or len(n.split()) > MAX_PALABRAS_NO_SE:
+        return False
+    if re.search(r"\bno se si\b", n):  # "no sé si..." es una duda, no un "no sé"
+        return False
+    return bool(NO_SE_REGEX.search(n))
+
+
+# "¿Cuánto me saldría?", "¿cuánto es todo?", "precio total"... Se usa para
+# responder con los números DEL SISTEMA (nunca del LLM) cuando la solicitud
+# ya tiene servicios, o para explicar por qué aún no hay estimado.
+PREGUNTA_COSTO_REGEX = re.compile(
+    r"\b(cuanto|que)\s+(me\s+|nos\s+|le\s+)?(cuesta|costaria|costara|vale|valdria|valdra|sale|saldria|"
+    r"saldra|cobran|cobrarian|cobraria|seria|queda|quedaria|va(\s+a)?\s+(salir|costar|valer))\b"
+    r"|\bcuanto\s+(es|seria|sale|saldria)\s+(todo|el total|en total|eso|esto)\b"
+    r"|\b(precio|valor|costo)\s+(total|aproximado|estimado|final|de todo)\b"
+    r"|\bcuanto\s+(mas o menos|aproximadamente|en total|plata)\b"
+    r"|\bque precio\b"
+)
+
+
+def es_pregunta_costo(texto: str) -> bool:
+    return bool(PREGUNTA_COSTO_REGEX.search(normalizar(texto or "")))
 
 
 # ---------------------------------------------------------------------------
@@ -549,6 +701,51 @@ def extraer_perfil(texto: str) -> Optional[str]:
     return None
 
 
+# Perfil INFERIDO de la conversación (ya no se pregunta, ver
+# conversation_manager.analizar_mensaje_cliente). Exige que el cliente hable
+# de sí mismo ("soy maestro", "mi empresa", "mi casa"): mencionar un colegio
+# o un ingeniero en una descripción NO cambia el perfil. El orden importa: el
+# primero que calza gana. Devuelve (perfil, motivo legible para el panel).
+_PERFIL_DICHO_REGEX = (
+    ("explorando", "dijo que solo está explorando", re.compile(
+        r"\b(solo (estoy )?(mirando|averiguando|curioseando|preguntando|cotizando)|por curiosidad|"
+        r"todavia no (voy|pienso) a (hacer|construir|remodelar)|es para (una tarea|un trabajo de la "
+        r"(universidad|u|clase))|no tengo (plata|presupuesto|dinero) (todavia|aun|por ahora))\b")),
+    ("empresa", "dijo que es una empresa o entidad", re.compile(
+        r"\b(mi empresa|nuestra empresa|somos una (empresa|entidad|institucion|constructora|fundacion)|"
+        r"(para|de) (la|una|nuestra) (empresa|entidad|institucion|alcaldia|gobernacion|fundacion)|"
+        r"represento (a )?(una|la)|la administracion del (conjunto|edificio)|soy (el |la )?(administrador|administradora))\b")),
+    ("profesional", "dijo que es maestro de obra o profesional", re.compile(
+        r"\b(soy|somos|trabajo como|me desempeno como) (un |una )?(maestro( de obra)?|maestra|ingenier[oa]( civil)?|"
+        r"arquitect[oa]|contratista|constructor[a]?|tecnic[oa] (electricista|en construccion)|oficial de obra|albanil|"
+        r"electricista|plomer[oa])\b|\b(mi cuadrilla|mis trabajadores|mis obreros|para un cliente mio|tengo un cliente)\b")),
+    ("propietario", "dijo que la obra es en su propiedad", re.compile(
+        r"\b(mi casa|mi apartamento|mi apto|mi local|mi finca|mi lote|mi vivienda|mi bano|mi cocina|mi terraza|"
+        r"mi patio|mi fachada|soy (el |la )?(duen[oa]|propietari[oa])|es de mi propiedad)\b")),
+)
+# Vocabulario técnico de obra: 3 o más términos distintos -> perfil experto.
+TERMINOS_TECNICOS = frozenset({
+    "mamposteria", "zapata", "zapatas", "viga", "vigas", "columna", "columnas", "porticos", "bovedilla",
+    "caseton", "cercha", "cerchas", "correas", "acometida", "mortero", "enrepello", "psi", "varilla",
+    "formaleta", "ducteria", "hidrosanitaria", "hidrosanitario", "panete", "impermeabilizante",
+    "dilatacion", "descapote", "m3", "concreto", "estribos", "flejes", "dovelas", "sobrecimiento",
+    "plomada", "nivelacion", "entrepiso", "superboard", "drywall", "pirlan", "boquilla", "fragua",
+})
+
+
+def inferir_perfil(texto: str) -> Optional[tuple]:
+    normalizado = normalizar(texto)
+    for perfil, motivo, regex in _PERFIL_DICHO_REGEX:
+        if regex.search(normalizado):
+            return perfil, motivo
+    return None
+
+
+def terminos_tecnicos(texto: str) -> list:
+    palabras = re.sub(r"[^\w\s]", " ", normalizar(texto)).split()
+    return sorted({p for p in palabras if p in TERMINOS_TECNICOS})
+
+
 def detectar_correccion(texto: str) -> Optional[str]:
     """None si el mensaje NO pide corregir un dato. Si lo pide, devuelve el
     nombre interno del campo cuando lo nombra ("cambiar mi correo" ->
@@ -633,13 +830,20 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
         )
 
     if campo == "area_m2":
-        valor = extraer_area_m2(texto)
-        if valor is not None:
-            return ResultadoValidacion(True, valor)
+        # "6 por 12" o "6 metros de ancho por 12 de largo" = 72 m² (ver
+        # `interpretar_medidas`); un número solo ("45") también vale, porque
+        # la pregunta ya dice que es en m². Un solo lado ("6 de ancho") NO es
+        # un área: lo atiende conversation_manager pidiendo la otra medida.
+        medidas = interpretar_medidas(texto)
+        if medidas and medidas["tipo"] == "area":
+            return ResultadoValidacion(True, medidas["valor"])
+        if re.fullmatch(r"\s*\d{1,6}(?:[.,]\d{1,2})?\s*", texto):
+            return ResultadoValidacion(True, float(texto.strip().replace(",", ".")))
         return ResultadoValidacion(
             False,
-            mensaje_error="¿Me confirmas las medidas aproximadas del espacio? "
-                          "Puede ser algo como '45 m²' o un estimado.",
+            mensaje_error="¿Me confirmas las medidas aproximadas del espacio? Puede ser el "
+                          "área ('45 m²') o el ancho por el largo ('6 por 12'). Si no las "
+                          "sabes, escribe 'no sé' y las tomamos en la visita técnica.",
         )
 
     if campo == "presupuesto":

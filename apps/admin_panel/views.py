@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/admin_panel/views.py
+# -----------------------------------------------------------------------------
+# Login, logout e INICIO (dashboard) del panel. Tarjeta o dato nuevo en el
+# inicio: calcúlalo en DashboardView.get_context_data y píntalo en
+# templates/admin_panel/dashboard.html.
+# =============================================================================
 from django.contrib.auth.views import LoginView as DjangoLoginView
 from django.contrib.auth.views import LogoutView as DjangoLogoutView
 from django.db.models import Count

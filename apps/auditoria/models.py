@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/auditoria/models.py
+# -----------------------------------------------------------------------------
+# Registro INMUTABLE de inicios de sesión (no se edita ni borra).
+# =============================================================================
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
 from django.db import models

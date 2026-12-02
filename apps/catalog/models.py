@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/catalog/models.py
+# -----------------------------------------------------------------------------
+# Catálogo: CategoriaItem, CatalogItem (precio con historial automático),
+# PriceHistory y CostParameter (recargos). Los ítems se DESACTIVAN, no se
+# borran. DIAS_VIGENCIA_PRECIO marca precios viejos.
+# =============================================================================
 from decimal import Decimal
 
 from django.core.validators import MinValueValidator

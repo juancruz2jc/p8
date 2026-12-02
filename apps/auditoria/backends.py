@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/auditoria/backends.py
+# -----------------------------------------------------------------------------
+# Bloqueo tras 5 intentos fallidos en 15 min. Cambiar límites: aquí.
+# =============================================================================
 """Bloqueo por intentos fallidos, para el login del panel y el de /admin/.
 Solo lee RegistroAcceso, que ya guarda cada intento (ver signals.py)."""
 from datetime import timedelta

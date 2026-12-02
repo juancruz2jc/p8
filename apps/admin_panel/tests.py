@@ -1,3 +1,13 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/admin_panel/tests.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: login, permisos, menú e inicio del panel.
+# Correr: python manage.py test apps.admin_panel.tests
+# (las marcadas pytest: python -m pytest apps/admin_panel/tests.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 import json
 from datetime import timedelta
 

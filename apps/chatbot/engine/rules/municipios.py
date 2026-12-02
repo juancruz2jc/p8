@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/rules/municipios.py
+# -----------------------------------------------------------------------------
+# Municipios de Colombia (DIVIPOLA) para validar el municipio sin IA.
+# Datos en rules/data/divipola.json (se regenera con tools/generar_divipola.py).
+# Alias nuevos (apodos de municipios): ver ALIAS en este archivo.
+# =============================================================================
 """
 municipios.py
 =============

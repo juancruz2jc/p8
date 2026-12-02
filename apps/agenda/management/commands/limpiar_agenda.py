@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/agenda/management/commands/limpiar_agenda.py
+# -----------------------------------------------------------------------------
+# Comando que BORRA citas (para pruebas). No usarlo con datos reales.
+# =============================================================================
 """
 `python manage.py limpiar_agenda` — borra TODAS las citas (Appointment) para
 dejar la agenda limpia antes de una ronda de pruebas.

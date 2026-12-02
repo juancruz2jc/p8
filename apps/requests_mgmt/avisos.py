@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/requests_mgmt/avisos.py
+# -----------------------------------------------------------------------------
+# Textos y envío del aviso de DESCARTE al cliente (correo o WhatsApp).
+# =============================================================================
 """Aviso al cliente cuando el equipo descarta su solicitud, por WhatsApp o
 por correo.
 

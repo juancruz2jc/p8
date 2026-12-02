@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/agenda/admin.py
+# -----------------------------------------------------------------------------
+# Admin de Django para las citas.
+# =============================================================================
 from django.contrib import admin
 
 from apps.agenda.models import Appointment

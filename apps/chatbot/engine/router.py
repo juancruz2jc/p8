@@ -1,3 +1,18 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/router.py
+# -----------------------------------------------------------------------------
+# CEREBRO que decide quién responde cada mensaje: motor de REGLAS (menús,
+# datos) o ASESOR IA (RAG). Orden: botón Seguir -> solicitud ya registrada ->
+# confirmación de tema -> árbol/contacto en curso -> intenciones de control
+# (saludo, cotizar...) -> FAQ -> asesor IA (con gancho comercial).
+# - Campo nuevo en SesionChat: agrégalo a _ESTADO_FIELDS Y a
+#   _cargar_sesion_fsm, o se pierde entre mensajes.
+# - Cambiar el cierre comercial del asesor: respuesta_rag.gancho_cotizar o el
+#   bloque "gancho" del paso 4 de handle_message.
+# - Cambiar qué dispara la cotización: nlp_engine.INICIAR_INTERVIEW_REGEX.
+# Probar: python -m pytest apps/chatbot/test_routing_normalizacion.py
+#         apps/chatbot/test_tema_sesion.py apps/chatbot/test_mejoras_conversacion.py
+# =============================================================================
 """
 router.py
 =========
@@ -41,8 +56,10 @@ from .rules import servicios_catalogo as catalogo
 from .rules import ubicacion
 from .rules.comprension_turno import ClienteOllamaTurno, ComprensionTurno
 from .rules.idea_cliente import ClienteOllamaIdea
+from .rules import regex_validators as rv
 from .rules.conversation_manager import (
-    SENTINEL_TEMA_NO, SENTINEL_TEMA_SI, ConversationManager, SesionChat,
+    ETIQUETA_SEGUIR_SOLICITUD, SENTINEL_SEGUIR_SOLICITUD, SENTINEL_TEMA_NO, SENTINEL_TEMA_SI,
+    ConversationManager, SesionChat,
 )
 from .rules.nlp_engine import clasificar_intencion, normalizar
 
@@ -97,6 +114,10 @@ _ESTADO_FIELDS = (
     "correccion", "municipio_candidatos",
     "en_resumen", "resumen_confirmado", "observacion_pendiente", "esperando_pregunta",
     "no_entendidos_llm_seguidos", "calificacion", "idea", "idea_aplicada",
+    # Mejoras de conversación (dic-2026): ver SesionChat. Si agregas un campo
+    # a SesionChat, agrégalo AQUÍ y en `_cargar_sesion_fsm` o no se guardará
+    # entre mensajes.
+    "necesidad", "perfil_inferido", "terminos_tecnicos", "fuera_de_tema", "conversacion_cerrada",
 )
 
 
@@ -131,6 +152,11 @@ def _cargar_sesion_fsm(session) -> SesionChat:
     sesion.calificacion = data.get("calificacion")
     sesion.idea = data.get("idea")
     sesion.idea_aplicada = data.get("idea_aplicada")
+    sesion.necesidad = data.get("necesidad")
+    sesion.perfil_inferido = data.get("perfil_inferido")
+    sesion.terminos_tecnicos = list(data.get("terminos_tecnicos") or [])
+    sesion.fuera_de_tema = data.get("fuera_de_tema", 0)
+    sesion.conversacion_cerrada = data.get("conversacion_cerrada", False)
     return sesion
 
 
@@ -201,13 +227,17 @@ def _debe_confirmar_tema(sesion: SesionChat, message: str) -> bool:
     aún no es la categoría en curso del árbol -> preguntar antes de entrar.
     Si el usuario ya estaba en esa misma categoría del árbol, se reanuda
     directamente ("Retomamos donde quedamos")."""
+    if sesion.finalizada or catalogo.detectar_categoria_en_texto(message) is not None:
+        return False
+    # El cliente ya contó QUÉ quiere (ver ConversationManager.recordar_necesidad):
+    # se le pregunta si cotiza eso, salvo que tenga servicios ya elegidos.
+    if _manager.necesidad_vigente(sesion) and not sesion.servicios_acumulados:
+        return True
     tema = (sesion.tema_sesion or {}).get("categoria")
     return bool(
         tema
         and catalogo.categoria_valida(tema)
-        and not sesion.finalizada
         and tema != sesion.arbol_categoria
-        and catalogo.detectar_categoria_en_texto(message) is None
     )
 
 
@@ -259,6 +289,43 @@ def handle_message(session, message: str) -> dict:
     sesion = _cargar_sesion_fsm(session)
     sesion.contador_turnos += 1
     sesion.confirmando_tema = False  # se vuelve a activar solo si este turno la pregunta
+    # Perfilamiento progresivo desde el primer mensaje (ya no se pregunta el
+    # perfil): lo que el cliente dice de sí mismo, su vocabulario y si habla
+    # fuera de tema. Solo alimenta la prioridad interna; el cliente no lo ve.
+    en_flujo = sesion.en_arbol or sesion.en_contacto or sesion.finalizada
+    _manager.analizar_mensaje_cliente(
+        sesion, message, None if en_flujo or message.startswith("__") else clasificar_intencion(message).nombre
+    )
+
+    # Botón "Seguir con mi solicitud" (gancho del asesor cuando hay una
+    # solicitud en pausa): retoma el árbol donde quedó.
+    if message.strip() == SENTINEL_SEGUIR_SOLICITUD and not en_flujo:
+        resultado = _manager.reanudar_o_iniciar_arbol(sesion)
+        _guardar_sesion_fsm(session, sesion)
+        session.mode = "intake"
+        _log_turno("seguir_solicitud", modo_previo, "intake")
+        return {"reply": resultado["respuesta"], "mode": "intake", "ficha_proyecto": None,
+                "options": resultado.get("options"), "selector": resultado.get("selector")}
+
+    # Solicitud ya registrada: dudas finales (costo total, materiales, lo
+    # que sea) o despedida. Ver ConversationManager._responder_tras_solicitud.
+    if sesion.finalizada:
+        resultado = _manager.procesar_mensaje(sesion, message)
+        reply = resultado["respuesta"]
+        if resultado.get("estado") == "pregunta_rag":
+            pregunta = resultado["pregunta_rag"]
+            if ubicacion.menciona_fuera_de_colombia(pregunta):
+                respuesta_rag = ubicacion.MENSAJE_SOLO_COLOMBIA_INFO
+            else:
+                categorias = [s.get("categoria") for s in sesion.servicios_acumulados if s.get("categoria")]
+                hint = catalogo.hint_busqueda_categoria(categorias[0] if categorias else None)
+                respuesta_rag = glosario.resaltar_terminos(adapter.get_response(pregunta, hint_busqueda=hint))
+            reply = respuesta_rag + "\n\n" + reply
+        _guardar_sesion_fsm(session, sesion)
+        session.mode = "intake"
+        _log_turno("tras_solicitud", modo_previo, "intake")
+        return {"reply": reply, "mode": "intake", "ficha_proyecto": None,
+                "options": resultado.get("options"), "selector": None}
 
     # 0) Respuesta a la confirmación "¿Es sobre <tema>?" (botones "Sí,
     #    continuar" / "No, elegir otra"). Valores internos, solo pueden venir
@@ -302,7 +369,8 @@ def handle_message(session, message: str) -> dict:
             # afecta al resto de la conversación con el asesor.
             nombre_servicio = resultado.get("mas_info_nombre") or "este servicio"
             hint = catalogo.hint_busqueda_categoria(resultado.get("mas_info_categoria"))
-            pregunta_rag = (
+            # "¿Qué materiales necesito?" trae su propia pregunta (mas_info_pregunta).
+            pregunta_rag = resultado.get("mas_info_pregunta") or (
                 f'Dame información breve y útil sobre el servicio "{nombre_servicio}" '
                 "(qué incluye, para qué sirve, o algún detalle relevante que no sea el "
                 "precio). Responde en máximo 1 a 3 oraciones — quiero una aclaración "
@@ -394,7 +462,12 @@ def handle_message(session, message: str) -> dict:
 
     # 2) Intenciones de control / inicio o reanudación del árbol: siempre reglas.
     if intencion.nombre in ("vacio", "saludo", "despedida", "cancelar", "iniciar_entrevista"):
-        if intencion.nombre == "iniciar_entrevista" and _debe_confirmar_tema(sesion, message):
+        if (intencion.nombre == "iniciar_entrevista" and sesion.servicios_acumulados
+                and _manager.hay_solicitud_en_pausa(sesion)):
+            # Ya tenía servicios elegidos: se retoma, sin preguntar el tema
+            # (antes "Sí, continuar" reiniciaba el árbol y se perdían).
+            resultado = _manager.reanudar_o_iniciar_arbol(sesion)
+        elif intencion.nombre == "iniciar_entrevista" and _debe_confirmar_tema(sesion, message):
             resultado = _manager.confirmar_tema(sesion)
         else:
             resultado = _manager.procesar_mensaje(sesion, message)
@@ -422,6 +495,7 @@ def handle_message(session, message: str) -> dict:
             categoria_faq = catalogo.detectar_categoria_en_texto(message)
             if categoria_faq is not None:
                 _recordar_tema(sesion, categoria_faq)
+            _manager.recordar_necesidad(sesion, message)
         _guardar_sesion_fsm(session, sesion)
         resultado_router = {
             "reply": resultado["respuesta"],
@@ -449,8 +523,21 @@ def handle_message(session, message: str) -> dict:
         # Obras fuera de Colombia: respuesta fija, nunca del LLM (un asesor
         # RAG llegó a ofrecerlas "cobrando viáticos"; p8 no las toma).
         fuera_de_colombia = ubicacion.menciona_fuera_de_colombia(message)
-        reply = (ubicacion.MENSAJE_SOLO_COLOMBIA_INFO if fuera_de_colombia
-                 else adapter.get_response(message, hint_busqueda=hint_busqueda))
+        # Lo que el cliente cuenta que quiere hacer ("cuánto me cuesta un
+        # techo de 3 por 4") se recuerda para cotizarlo después sin menús.
+        necesidad = _manager.recordar_necesidad(sesion, message)
+        # "¿Cuánto me saldría todo?" con una solicitud en pausa: los números
+        # del sistema, no del LLM.
+        costo_de_la_solicitud = (
+            not fuera_de_colombia and sesion.servicios_acumulados
+            and rv.es_pregunta_costo(message) and _manager._es_pregunta_general(message)
+        )
+        if fuera_de_colombia:
+            reply = ubicacion.MENSAJE_SOLO_COLOMBIA_INFO
+        elif costo_de_la_solicitud:
+            reply = _manager.texto_costo_solicitud(sesion)
+        else:
+            reply = adapter.get_response(message, hint_busqueda=hint_busqueda)
         # Fase 2 del glosario educativo: el texto del RAG es de un LLM, así
         # que `resaltar_terminos` lo escapa como HTML antes de envolver
         # cualquier término reconocido — ver `glosario.py` para el porqué.
@@ -467,15 +554,35 @@ def handle_message(session, message: str) -> dict:
             _recordar_tema(sesion, categoria_del_mensaje)
             _guardar_sesion_fsm(session, sesion)
         if reply != adapter.MENSAJE_NO_DISPONIBLE and not fuera_de_colombia:
-            # El gancho sale siempre hasta que exista perfil. Con perfil
-            # respondido (Fase 3 iniciada) y nivel Curioso no se presiona:
-            # sin gancho, solo queda el botón.
-            nivel = (_manager.actualizar_calificacion(sesion) or {}).get("nivel")
-            sin_gancho = bool(sesion.datos.get("perfil")) and nivel in NIVELES_SIN_GANCHO
-            if not sin_gancho:
-                categoria_gancho = categoria_del_mensaje or (sesion.tema_sesion or {}).get("categoria")
-                reply += "\n\n" + gancho_cotizar(categoria_gancho, sesion.contador_turnos)
-            options = [dict(OPCION_COTIZAR_DESDE_RAG)]
+            # Con servicios ya elegidos se ofrece seguir; si solo iba
+            # explorando una categoría y ahora contó una obra concreta, se le
+            # ofrece cotizar ESA obra (rama de abajo).
+            if _manager.hay_solicitud_en_pausa(sesion) and (sesion.servicios_acumulados or not necesidad):
+                # Ya eligió un servicio (o va por una categoría) y vino a
+                # preguntar: no se le vuelve a vender "¿quieres saber cuánto
+                # te costaría...?", se le ofrece seguir donde iba.
+                nombre = _manager.nombre_solicitud_en_pausa(sesion)
+                de_que = f" de *{nombre}*" if nombre else ""
+                reply += (f"\n\nCuando quieras, seguimos con tu solicitud{de_que} justo donde la dejamos: "
+                          f"toca *{ETIQUETA_SEGUIR_SOLICITUD}*.")
+                options = [{"label": ETIQUETA_SEGUIR_SOLICITUD, "value": SENTINEL_SEGUIR_SOLICITUD}]
+            else:
+                # Sin gancho para quien dijo que solo está explorando, o para
+                # un "Curioso" que ya llegó a la Fase 3 (antes de eso el
+                # puntaje máximo posible es bajo y todos serían "Curioso").
+                nivel = (_manager.actualizar_calificacion(sesion) or {}).get("nivel")
+                perfil = (sesion.perfil_inferido or {}).get("valor") or sesion.datos.get("perfil")
+                fase3_iniciada = bool(sesion.datos.get("autorizacion_datos_fecha") or sesion.datos.get("perfil"))
+                sin_gancho = perfil == "explorando" or (fase3_iniciada and nivel in NIVELES_SIN_GANCHO)
+                if necesidad and not sin_gancho:
+                    reply += "\n\n" + _manager.texto_gancho_necesidad(necesidad)
+                elif not sin_gancho:
+                    categoria_gancho = categoria_del_mensaje or (sesion.tema_sesion or {}).get("categoria")
+                    reply += "\n\n" + gancho_cotizar(categoria_gancho, sesion.contador_turnos)
+                options = [dict(OPCION_COTIZAR_DESDE_RAG)]
+        # Guardado final: `recordar_necesidad` y el perfilamiento cambiaron la
+        # sesión después del guardado del inicio de este paso.
+        _guardar_sesion_fsm(session, sesion)
         resultado_router = {"reply": reply, "mode": "ai", "ficha_proyecto": None, "options": options}
 
     _log_turno(intencion_nombre, modo_previo, resultado_router["mode"])

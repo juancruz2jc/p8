@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/test_municipio_correccion.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: municipio y corrección de datos.
+# Correr: python manage.py test apps.chatbot.test_municipio_correccion
+# (las marcadas pytest: python -m pytest apps/chatbot/test_municipio_correccion.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 test_municipio_correccion.py
 ============================
@@ -43,7 +53,7 @@ class _BaseFase3(unittest.TestCase):
         self.sesion = SesionChat()
         for paso in ("quiero cotizar", "plomeria_electricidad", "13a",
                      SENTINEL_SEGUIMOS, SENTINEL_IR_COTIZACION, SENTINEL_ACEPTO_DATOS,
-                     "propietario", "__sin_mapa__"):  # camino escrito (sin mapa)
+                     "__sin_mapa__"):  # camino escrito (sin mapa)
             self.cm.procesar_mensaje(self.sesion, paso)
         assert self.sesion.en_contacto and _campo_actual(self.cm, self.sesion) == "ubicacion_municipio"
 
@@ -162,8 +172,9 @@ class TestCorreccionDirigida(_BaseFase3):
         self.assertEqual(self.campo, "ubicacion_municipio")
         self.assertNotIn("ubicacion_municipio", self.sesion.datos)
         self.assertEqual(self.sesion.reintentos_campo_actual, 0)
-        # El perfil ya se capturó (P4): se ofrece elegir qué dato corregir.
-        self.assertEqual(_valores(r), ["__corregir__perfil", SENTINEL_CORREGIR_CANCELAR])
+        # Aún no hay datos capturados (el perfil ya no se pregunta): se pide
+        # escribir de nuevo el dato del paso, con sus controles de siempre.
+        self.assertEqual(_valores(r), ["__volver__"])
 
     def test_me_equivoque_en_zona(self):
         self.di("Cali")
@@ -171,8 +182,7 @@ class TestCorreccionDirigida(_BaseFase3):
         self.assertEqual(self.campo, "ubicacion_zona")
         self.assertNotIn("ubicacion_zona", self.sesion.datos)
         self.assertEqual(self.sesion.reintentos_campo_actual, 0)
-        self.assertEqual(_valores(r), ["__corregir__ubicacion_municipio", "__corregir__perfil",
-                                       SENTINEL_CORREGIR_CANCELAR])
+        self.assertEqual(_valores(r), ["__corregir__ubicacion_municipio", SENTINEL_CORREGIR_CANCELAR])
         self.assertEqual(r["options"][0]["label"], "Municipio: Cali (Valle del Cauca)")
 
     def test_me_equivoque_en_direccion_ofrece_el_ultimo_dato_primero(self):
@@ -181,7 +191,7 @@ class TestCorreccionDirigida(_BaseFase3):
         self.assertEqual(self.campo, "direccion")
         self.assertNotIn("direccion", self.sesion.datos)
         self.assertEqual(_valores(r), ["__corregir__ubicacion_zona", "__corregir__ubicacion_municipio",
-                                       "__corregir__perfil", SENTINEL_CORREGIR_CANCELAR])
+                                       SENTINEL_CORREGIR_CANCELAR])
         self.assertEqual(r["options"][-1]["label"], ETIQUETA_SEGUIR_SIN_CAMBIOS)
 
     def test_me_equivoque_en_observaciones_no_se_guarda_como_observacion(self):
@@ -309,7 +319,7 @@ class TestFichaLlegaAlModelo(TestCase):
     def test_municipio_codigo_y_departamento_en_la_solicitud(self):
         session_id = ''
         pasos = ['quiero cotizar', 'plomeria_electricidad', '13a', '__seguimos__', '__ir_cotizacion__',
-                 '__acepto_datos__', 'propietario', '__sin_mapa__', 'La Unión', mun.valor_boton('76400'), 'urbana', DIRECCION, 'no', '80 m2',
+                 '__acepto_datos__', '__sin_mapa__', 'La Unión', mun.valor_boton('76400'), 'urbana', DIRECCION, 'no', '80 m2',
                  '2 meses', 'no', 'Ana Torres', '3109876543', 'ana.divipola@correo.com', '__confirmar_resumen__']
         data = {}
         for paso in pasos:

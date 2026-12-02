@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/test_calificacion.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: prioridad/perfil de la solicitud.
+# Correr: python manage.py test apps.chatbot.test_calificacion
+# (las marcadas pytest: python -m pytest apps/chatbot/test_calificacion.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 test_calificacion.py
 ====================
@@ -94,29 +104,46 @@ def _hasta_autorizacion(cm, sesion):
 
 class TestPerfilEnElFlujo(unittest.TestCase):
 
-    def test_perfil_justo_despues_de_la_autorizacion_y_antes_del_mapa(self):
+    # Dic-2026: el perfil ya NO se pregunta (un cliente lo leyó como
+    # discriminación). Se infiere de la conversación desde el primer mensaje
+    # y nunca se le muestra al cliente.
+    def test_el_perfil_ya_no_se_pregunta_tras_la_autorizacion_va_el_mapa(self):
         cm, sesion = _manager(), SesionChat()
         r = _hasta_autorizacion(cm, sesion)
-        self.assertIn(dict(CAMPOS_CONTACTO)["perfil"], r["respuesta"])
-        self.assertEqual([o["label"] for o in r["options"][:4]],
-                         ["Propietario", "Maestro de obra o profesional", "Empresa o entidad", "Solo estoy explorando"])
-        r = cm.procesar_mensaje(sesion, "explorando")
-        self.assertEqual(sesion.datos["perfil"], "explorando")
+        self.assertNotIn("te describe mejor", r["respuesta"])
+        self.assertNotIn("Propietario", [o["label"] for o in r["options"]])
         self.assertEqual(r["selector"]["tipo"], "mapa")
+        self.assertNotIn("perfil", dict(CAMPOS_CONTACTO))
 
-    def test_perfil_en_el_resumen_y_corregible(self):
+    def test_perfil_inferido_de_lo_que_dice_y_no_sale_en_el_resumen(self):
         cm, sesion = _manager(), SesionChat()
+        cm.analizar_mensaje_cliente(sesion, "Buenas, soy maestro de obra y necesito cotizar", "iniciar_entrevista")
         _hasta_autorizacion(cm, sesion)
         r = None
-        for paso in ("propietario", SENTINEL_SIN_MAPA, "Popayán", "urbana", "Carrera 9 # 4-35", "no", "80 m2",
+        for paso in (SENTINEL_SIN_MAPA, "Popayán", "urbana", "Carrera 9 # 4-35", "no", "80 m2",
                      "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com"):
             r = cm.procesar_mensaje(sesion, paso)
-        self.assertIn("• Perfil: Propietario", r["respuesta"])
-        cm.procesar_mensaje(sesion, SENTINEL_CORREGIR_DATO)
-        cm.procesar_mensaje(sesion, "__corregir__perfil")
-        r = cm.procesar_mensaje(sesion, "empresa")
-        self.assertIn("• Perfil: Empresa o entidad", r["respuesta"])
-        self.assertTrue(sesion.en_resumen)
+        self.assertNotIn("Perfil", r["respuesta"])  # el cliente nunca lo ve
+        self.assertEqual(sesion.perfil_inferido["valor"], "profesional")
+        self.assertEqual(cm.actualizar_calificacion(sesion)["desglose"]["perfil"]["puntos"], 15)
+
+    def test_sin_senales_de_perfil_al_llegar_a_contacto_cuenta_como_neutro(self):
+        cm, sesion = _manager(), SesionChat()
+        _hasta_autorizacion(cm, sesion)
+        d = cm.actualizar_calificacion(sesion)["desglose"]["perfil"]
+        self.assertEqual(d["puntos"], 10)
+        self.assertIn("valor neutro", d["motivos"][0])
+
+    def test_varios_mensajes_fuera_de_tema_lo_marcan_como_explorando(self):
+        cm, sesion = _manager(), SesionChat()
+        for _ in range(3):
+            cm.analizar_mensaje_cliente(sesion, "y quién ganó el partido de fútbol", "off_topic")
+        self.assertEqual(sesion.perfil_inferido["valor"], "explorando")
+
+    def test_vocabulario_tecnico_lo_marca_como_experto(self):
+        cm, sesion = _manager(), SesionChat()
+        cm.analizar_mensaje_cliente(sesion, "necesito zapatas, vigas de amarre y mampostería en bloque", None)
+        self.assertEqual(sesion.perfil_inferido["valor"], "profesional")
 
     def test_progresivo_aunque_no_haya_solicitud(self):
         cm, sesion = _manager(), SesionChat()
@@ -132,9 +159,10 @@ class TestCasoCienEnElFlujo(unittest.TestCase):
     def test_flujo_completo_da_100_prioritario_y_cierre_preferente_sin_puntaje(self):
         cm = _manager(agenda=AgendaFalsa(), consultar_relacion=lambda cel, correo: "cotizacion_aprobada")
         sesion = SesionChat()
+        cm.analizar_mensaje_cliente(sesion, "soy ingeniero civil", None)  # perfil inferido
         _hasta_autorizacion(cm, sesion)
         respuestas = []
-        for paso in ("profesional", CENTRO_POPAYAN, mun.valor_boton("19001"), "urbana", "no", "80 m2",
+        for paso in (CENTRO_POPAYAN, mun.valor_boton("19001"), "urbana", "no", "80 m2",
                      "15 días", "cambiar el sanitario del baño principal", "Ana Torres", "3109876543",
                      "ana@correo.com", SENTINEL_CONFIRMAR_RESUMEN, PRIMERA_FRANJA):
             respuestas.append(cm.procesar_mensaje(sesion, paso))
@@ -156,7 +184,7 @@ class TestPrimeroCorreccionTodoONada(unittest.TestCase):
     def test_cancelar_la_direccion_restaura_municipio_punto_distancia_y_viaticos(self):
         cm, sesion = _manager(), SesionChat()
         _hasta_autorizacion(cm, sesion)
-        for paso in ("propietario", CENTRO_POPAYAN, mun.valor_boton("19001"), "urbana"):
+        for paso in (CENTRO_POPAYAN, mun.valor_boton("19001"), "urbana"):
             cm.procesar_mensaje(sesion, paso)
         antes = {k: sesion.datos.get(k) for k in ("ubicacion_municipio", "municipio_codigo", "latitud", "longitud",
                                                    "distancia_km", "direccion", "aplica_viaticos", "fuente_ubicacion")}
@@ -189,8 +217,9 @@ class TestPersistenciaYPanel(TestCase):
     def test_solicitud_copia_calificacion_y_sesion_guarda_nivel(self):
         with patch.object(chatbot_router._manager, "geocodificador", lambda lat, lng: GEO_POPAYAN):
             session_id = ''
-            for paso in ['quiero cotizar', 'plomeria_electricidad', '13a', '__seguimos__', '__ir_cotizacion__',
-                         '__acepto_datos__', 'empresa', CENTRO_POPAYAN, mun.valor_boton('19001'), 'urbana', 'no',
+            # El perfil se infiere de lo que dice ("somos una empresa"), no se pregunta.
+            for paso in ['somos una empresa y queremos cotizar', 'plomeria_electricidad', '13a', '__seguimos__',
+                         '__ir_cotizacion__', '__acepto_datos__', CENTRO_POPAYAN, mun.valor_boton('19001'), 'urbana', 'no',
                          '80 m2', '2 meses', 'no', 'Ana Torres', '3109876543', 'ana.p4@correo.com',
                          '__confirmar_resumen__']:
                 data = self._enviar(session_id, paso)
@@ -213,8 +242,9 @@ class TestPersistenciaYPanel(TestCase):
     def test_franja_perdida_no_cuenta_los_25_puntos(self):
         with patch.object(chatbot_router._manager, "geocodificador", lambda lat, lng: GEO_POPAYAN):
             session_id = ''
-            for paso in ['quiero cotizar', 'plomeria_electricidad', '13a', '__seguimos__', '__ir_cotizacion__',
-                         '__acepto_datos__', 'empresa', CENTRO_POPAYAN, mun.valor_boton('19001'), 'urbana', 'no',
+            # El perfil se infiere de lo que dice ("somos una empresa"), no se pregunta.
+            for paso in ['somos una empresa y queremos cotizar', 'plomeria_electricidad', '13a', '__seguimos__',
+                         '__ir_cotizacion__', '__acepto_datos__', CENTRO_POPAYAN, mun.valor_boton('19001'), 'urbana', 'no',
                          '80 m2', '2 meses', 'no', 'Ana Torres', '3109876543', 'ana.perdida@correo.com',
                          '__confirmar_resumen__']:
                 data = self._enviar(session_id, paso)

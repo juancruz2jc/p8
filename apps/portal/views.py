@@ -1,3 +1,13 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/portal/views.py
+# -----------------------------------------------------------------------------
+# Vistas del PORTAL público (una por página). Para una PÁGINA NUEVA:
+# 1) crea la vista aquí (TemplateView con template_name);
+# 2) agrega la ruta en apps/portal/urls.py con un name;
+# 3) crea templates/portal/<pagina>.html con {% extends "base.html" %};
+# 4) enlázala en templates/components/navbar.html (desktop Y móvil) y/o footer.
+# Filtros de proyectos: ProjectsView.get_queryset (parámetro ?categoria=).
+# =============================================================================
 from django.views.generic import DetailView, ListView, TemplateView
 from .models import ArticuloEducativo, GalleryProject
 

@@ -1,4 +1,11 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/rules/medidas_ejemplo.py
+# -----------------------------------------------------------------------------
+# Medidas de EJEMPLO (botones) del paso de área del árbol, por servicio.
+# Servicio nuevo cobrado por m²/ml en arbol_servicios.json -> agrégale su
+# perfil aquí (lo exige una prueba de apps/chatbot/tests.py).
+# =============================================================================
 """
 medidas_ejemplo.py
 ==================

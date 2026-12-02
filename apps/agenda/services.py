@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/agenda/services.py
+# -----------------------------------------------------------------------------
+# Crea la cita a partir de una solicitud (lo usan el chatbot y el panel).
+# =============================================================================
 from datetime import datetime
 from typing import Optional
 

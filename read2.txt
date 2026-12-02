@@ -1,0 +1,893 @@
+================================================================================
+                 CHANCUCO P8 — CÓMO CAMBIAR CUALQUIER COSA
+           Portal web (lo que ve el cliente) + Panel de administración
+================================================================================
+Diciembre de 2026. Paso a paso, en orden, para hacer cambios sin romper nada.
+Cada archivo del proyecto tiene además, arriba, un bloque "GUÍA DE
+MANTENIMIENTO" con instrucciones específicas de ese archivo.
+
+CONTENIDO
+  0. Mapa rápido: ¿dónde está cada cosa?
+  1. Antes de empezar (arrancar el proyecto y comandos básicos)
+  2. Reglas de oro (lo que NO se debe romper)
+  3. PORTAL PÚBLICO
+     3.1  Cambiar un texto de una página
+     3.2  Crear una página nueva
+     3.3  Agregar / quitar / reordenar secciones del MENÚ SUPERIOR (header)
+     3.4  Cambiar el pie de página (footer)
+     3.5  Agregar una sección (bloque) a una página, p. ej. al inicio
+     3.6  Colores, fuente y logo
+     3.7  Imágenes y fotos
+     3.8  Proyectos: agregar un proyecto y una categoría de filtro
+     3.9  Artículos de "Aprende"
+     3.10 Título de pestaña y SEO
+     3.11 Número de WhatsApp y datos de la empresa
+     3.12 Agregar un FORMULARIO al portal (p. ej. "Contáctanos")
+     3.13 Estilos: Tailwind y custom.css
+  4. PANEL DE ADMINISTRACIÓN (/admin-p8/)
+     4.1  Cómo está armado el panel
+     4.2  Crear una pantalla nueva y ponerla en el MENÚ LATERAL
+     4.3  Contador (globito) en un ítem del menú
+     4.4  FILTROS en un listado (pestañas, casilla, lista desplegable)
+     4.5  BUSCADOR y ORDEN en un listado
+     4.6  Agregar una COLUMNA a una tabla
+     4.7  Agregar un CAMPO a un modelo (base de datos)
+     4.8  Crear un FORMULARIO del panel (crear / editar)
+     4.9  Formulario que no guarda un modelo
+     4.10 Edición en línea con HTMX (como el Catálogo)
+     4.11 Paginación
+     4.12 Tarjeta o dato nuevo en el INICIO del panel
+     4.13 Botón de acción (aprobar, cancelar, marcar...)
+     4.14 Usuarios, contraseñas y rol de acceso
+     4.15 Admin de Django (/admin/)
+     4.16 Catálogo, precios y parámetros de costo (uso diario)
+     4.17 Horarios de la agenda
+     4.18 PDF de la cotización y correos
+  5. CHATBOT (cambios frecuentes)
+  6. Base de datos: migraciones, respaldos y restauración
+  7. Pruebas automáticas
+  8. Publicar en producción
+  9. Git: guardar cambios y deshacer
+  10. Errores frecuentes y cómo resolverlos
+  11. Glosario para la evaluación de código
+
+
+================================================================================
+0. MAPA RÁPIDO: ¿DÓNDE ESTÁ CADA COSA?
+================================================================================
+  Quiero cambiar...                          Archivo(s)
+  -----------------------------------------  ----------------------------------
+  Texto de una página del portal             templates/portal/<pagina>.html
+  Menú superior del portal                   templates/components/navbar.html
+  Pie de página                              templates/components/footer.html
+  <head> común (CSS, scripts, SEO base)      templates/base.html
+  Rutas (URLs) del portal                    apps/portal/urls.py
+  Lógica de una página del portal            apps/portal/views.py
+  Colores / botones / estilos propios        static/css/custom.css
+  Colores de Tailwind                        tailwind.config.js (+ npm run build:css)
+  JS del portal (menú móvil, animaciones)    static/js/main.js
+  Ventana del chatbot (navegador)            static/js/chat.js
+                                             templates/components/chat_widget.html
+  Menú lateral del panel                     apps/admin_panel/mixins.py (NAV_ITEMS)
+  Rutas (URLs) del panel                     apps/admin_panel/urls.py
+  Marco de todas las pantallas del panel     templates/admin_panel/_panel_base.html
+  Inicio del panel                           apps/admin_panel/views.py + dashboard.html
+  Solicitudes (bandeja, filtros, ficha)      apps/requests_mgmt/views.py +
+                                             templates/requests_mgmt/*.html
+  Agenda                                     apps/agenda/ + templates/agenda/
+  APU                                        apps/apu/ + templates/apu/
+  Catálogo y parámetros                      apps/catalog/ + templates/catalog/
+  Cotizaciones y PDF                         apps/quotations/ + templates/quotations/
+  Modelos (tablas de la base)                apps/<app>/models.py
+  Configuración general                      config/settings/base.py y .env
+  Textos y pasos del chatbot                 apps/chatbot/engine/rules/conversation_manager.py
+  Preguntas frecuentes del chatbot           apps/chatbot/engine/rules/knowledge_base.py
+  Servicios y precios del chatbot            chatbot_p8/data/arbol_servicios.json
+  Conocimiento del asesor IA                 chatbot_p8/data/documentos/
+  Arranque de producción                     operacion/start_produccion.ps1
+
+
+================================================================================
+1. ANTES DE EMPEZAR
+================================================================================
+1.1 Abrir una terminal (PowerShell) en la carpeta Web_p8 y activar el entorno:
+      cd C:\Users\<usuario>\Documents\p8\Web_p8
+      .\venv\Scripts\activate
+    (Debe aparecer "(venv)" al inicio de la línea.)
+
+1.2 Arrancar el sitio en modo desarrollo:
+      python manage.py runserver
+    Portal:  http://127.0.0.1:8000/
+    Panel:   http://127.0.0.1:8000/admin-p8/
+    Admin de Django: http://127.0.0.1:8000/admin/
+    Para el asesor IA del chatbot, en OTRA terminal:  ollama serve
+
+1.3 Cuándo reiniciar el servidor (Ctrl+C y volver a runserver):
+    - Cambios en archivos .py: runserver se reinicia solo (mira la terminal).
+    - Cambios en plantillas .html o en static/: basta recargar el navegador
+      (Ctrl+F5 para saltar la caché).
+    - Cambios en chatbot_p8/data/arbol_servicios.json o en .env: SÍ
+      reiniciar (se leen una sola vez al arrancar).
+
+1.4 Comandos que más se usan:
+      python manage.py check                 revisa errores de configuración
+      python manage.py makemigrations        prepara cambios de modelos
+      python manage.py migrate               aplica cambios a la base
+      python manage.py test --parallel 1     corre TODAS las pruebas (~6 min)
+      python manage.py createsuperuser       crea un usuario administrador
+      python manage.py respaldar_bd          copia de seguridad de la base
+      npm run build:css                      recompila Tailwind (clases nuevas)
+      python manage.py collectstatic         (solo producción) publica static/
+
+1.5 Antes de un cambio grande: haz un respaldo (python manage.py respaldar_bd)
+    y un commit de git (sección 9), así siempre puedes volver atrás.
+
+
+================================================================================
+2. REGLAS DE ORO
+================================================================================
+  1. Enlaces SIEMPRE con {% url 'nombre' %}, nunca "/pagina/" escrito a mano.
+  2. Toda vista del panel hereda PanelViewMixin (o RoleRequiredMixin para
+     acciones POST): sin eso cualquiera podría entrar.
+  3. Todo <form method="post"> lleva {% csrf_token %}.
+  4. Si cambias un modelo (models.py): makemigrations + migrate, siempre.
+  5. Los PRECIOS del chatbot salen de arbol_servicios.json, nunca se escriben
+     en los textos del chatbot ni los inventa la IA.
+  6. No cambies las claves de la respuesta del chat {reply, session_id, mode,
+     options, selector}: el navegador (chat.js) depende de ellas.
+  7. La autorización de datos (Ley 1581) va ANTES de pedir cualquier dato
+     personal en el chatbot.
+  8. No borres registros de auditoría ni reabras un APU con cotización
+     aprobada o enviada.
+  9. Si una prueba falla sin que hayas querido cambiar eso, el error está en
+     el código, no en la prueba.
+ 10. Clase de Tailwind nueva en una plantilla del PORTAL = npm run build:css.
+
+
+================================================================================
+3. PORTAL PÚBLICO
+================================================================================
+
+3.1 CAMBIAR UN TEXTO DE UNA PÁGINA
+----------------------------------
+  1. Busca el texto: en VS Code, Ctrl+Shift+F y escribe una parte del texto.
+     Casi siempre está en templates/portal/<pagina>.html.
+  2. Cámbialo dentro de las etiquetas HTML, sin borrar {% ... %} ni {{ ... }}.
+  3. Guarda y recarga el navegador (Ctrl+F5).
+  Si el texto habla de servicios, precios, garantía o cobertura, revisa que
+  diga lo mismo que chatbot_p8/data/documentos/ (el chatbot usa esos).
+
+3.2 CREAR UNA PÁGINA NUEVA (ej. "Trabaja con nosotros" en /trabaja-con-nosotros/)
+--------------------------------------------------------------------------
+  PASO 1 — Vista. En apps/portal/views.py agrega:
+
+      class TrabajaView(TemplateView):
+          template_name = 'portal/trabaja.html'
+
+  PASO 2 — Ruta. En apps/portal/urls.py, dentro de urlpatterns:
+
+      path('trabaja-con-nosotros/', views.TrabajaView.as_view(), name='trabaja'),
+
+  PASO 3 — Plantilla. Crea templates/portal/trabaja.html (copia la estructura
+  de otra página, p. ej. about.html):
+
+      {% extends "base.html" %}
+      {% block title %}Trabaja con nosotros — p8{% endblock %}
+      {% block meta_description %}Únete al equipo de p8...{% endblock %}
+      {% block content %}
+      <section class="py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h1 class="font-heading font-800 text-3xl text-dark">Trabaja con nosotros</h1>
+          <p class="mt-4 text-gray-700">...</p>
+        </div>
+      </section>
+      {% endblock %}
+
+  PASO 4 — Enlázala desde el menú (3.3) o el footer (3.4).
+  PASO 5 — Prueba: abre http://127.0.0.1:8000/trabaja-con-nosotros/
+  Error típico: "TemplateDoesNotExist" = el nombre en template_name no
+  coincide con la ruta del archivo. "NoReverseMatch" = el name de urls.py no
+  coincide con el usado en {% url %}.
+
+3.3 SECCIONES DEL MENÚ SUPERIOR (HEADER / NAVBAR)
+-------------------------------------------------
+  Archivo: templates/components/navbar.html. Hay DOS listas: "Desktop nav"
+  (pantallas grandes) y "Mobile menu" (celular). Siempre cambia las dos.
+
+  AGREGAR una sección:
+  1. La página debe existir (3.2) y tener name en apps/portal/urls.py.
+  2. En "Desktop nav" agrega, en la posición deseada:
+       <a href="{% url 'trabaja' %}" class="nav-link {% if request.resolver_match.url_name == 'trabaja' %}active{% endif %}">Trabaja con nosotros</a>
+  3. En "Mobile menu" agrega:
+       <a href="{% url 'trabaja' %}" class="mobile-nav-link">Trabaja con nosotros</a>
+  4. Con muchas secciones el menú puede no caber en pantallas medianas:
+     prueba el navegador a 768 px y 1024 px de ancho (F12 -> icono de celular).
+     Si no cabe, acorta textos o reduce el espacio (gap-4 xl:gap-8).
+  QUITAR: borra el <a> en ambas listas (la página sigue existiendo).
+  REORDENAR: mueve los <a> en ambas listas.
+  "ACTIVO" (resaltado): compara url_name con el name; para que se resalte en
+  varias páginas a la vez usa:  {% if 'service' in request.resolver_match.url_name %}
+  BOTÓN "Solicitar Cotización": abre el chat con onclick="openChatWidget()".
+  El menú móvil lo abre static/js/main.js (ids menu-btn y mobile-menu: no
+  los cambies sin cambiar ese JS).
+
+  Menú desplegable (submenú) — pasos:
+  1. En "Desktop nav" reemplaza el <a> por:
+       <div class="relative group">
+         <button class="nav-link" aria-haspopup="true">Servicios</button>
+         <div class="absolute left-0 top-full hidden group-hover:block group-focus-within:block bg-white shadow-lg rounded-lg py-2 min-w-[14rem]">
+           <a href="{% url 'services_remodeling' %}" class="block px-4 py-2 hover:bg-gray-50">Remodelación</a>
+           <a href="{% url 'services_construction' %}" class="block px-4 py-2 hover:bg-gray-50">Construcción</a>
+         </div>
+       </div>
+  2. En móvil pon los enlaces uno debajo del otro (sin desplegable).
+  3. npm run build:css (clases nuevas como group-hover:block).
+
+3.4 PIE DE PÁGINA (FOOTER)
+--------------------------
+  Archivo: templates/components/footer.html (4 columnas).
+  - Enlace nuevo: copia un <li><a href="{% url '...' %}" class="footer-link ...">...</a></li>
+  - Columna nueva: copia un <div> de columna completo; si quedan 5, cambia
+    lg:grid-cols-4 por lg:grid-cols-5 y recompila (npm run build:css).
+  - Teléfono/WhatsApp: NO lo escribas a mano: sale de WHATSAPP_NUMBER (3.11).
+
+3.5 AGREGAR UNA SECCIÓN (BLOQUE) A UNA PÁGINA
+---------------------------------------------
+  1. Abre la página (p. ej. templates/portal/home.html). Cada bloque visual es
+     un <section> ... </section>.
+  2. Copia una <section> completa parecida a lo que quieres y pégala donde
+     debe ir (entre otras dos </section> ... <section>).
+  3. Cambia textos, imágenes e íconos (íconos: <i data-lucide="nombre"></i>,
+     nombres en https://lucide.dev).
+  4. Si necesita datos de la base (p. ej. proyectos), agrégalos en la vista:
+     apps/portal/views.py -> get_context_data:  ctx['mis_datos'] = ...
+     y en la plantilla: {% for x in mis_datos %} ... {% endfor %}
+  5. Recarga. Si usas clases de Tailwind nuevas: npm run build:css.
+  6. Bloque que debe salir en TODAS las páginas: créalo como
+     templates/components/<nombre>.html e inclúyelo en templates/base.html:
+     {% include "components/<nombre>.html" %}
+
+3.6 COLORES, FUENTE Y LOGO
+--------------------------
+  Color de marca (los tres lugares, con el mismo código #RRGGBB):
+    1. static/css/custom.css  -> :root { --color-primary: ...; }
+    2. tailwind.config.js     -> colors: { primary: '...' }   (portal)
+    3. templates/base_admin.html -> tailwind.config (panel)
+    Luego: npm run build:css. Revisa el contraste (texto blanco sobre el
+    color) con una herramienta de contraste WCAG AA.
+  Fuente: templates/components/_fonts.html y --font-primary en custom.css.
+  Logo: reemplaza los archivos de static/images/logo/ con el MISMO nombre y
+    tamaño (o cambia el nombre en navbar.html, footer.html, _panel_base.html).
+
+3.7 IMÁGENES Y FOTOS
+--------------------
+  - Fotos del portafolio: en /admin/ -> Proyectos -> campo imagen, o un
+    archivo static/images/projects/<slug>.webp.
+  - Imágenes fijas: ponlas en static/images/<carpeta>/ y úsalas con
+      {% load static %} <img src="{% static 'images/carpeta/foto.webp' %}"
+        alt="descripción" width="800" height="600" loading="lazy">
+  - Usa .webp (pesa menos). width/height evitan saltos al cargar.
+    loading="lazy" en imágenes que no se ven al abrir la página.
+  - En producción, tras agregar archivos a static/: python manage.py collectstatic
+
+3.8 PROYECTOS: AGREGAR UN PROYECTO Y UNA CATEGORÍA DE FILTRO
+------------------------------------------------------------
+  Proyecto nuevo: /admin/ -> Portal Web -> Proyectos -> "Añadir". Marca
+  "is_featured" para que salga en el inicio; "order" define el orden.
+  Categoría nueva del filtro (ej. "Comercial"):
+    1. apps/portal/models.py -> GalleryProject.CATEGORY_CHOICES:
+         ('comercial', 'Comercial'),
+    2. python manage.py makemigrations portal  y  python manage.py migrate
+    3. El botón del filtro en templates/portal/projects.html se genera solo
+       desde las categorías; si el color de la etiqueta depende de la
+       categoría, agrega el caso nuevo en esa plantilla.
+  El filtro funciona con ?categoria=<valor> (ProjectsView.get_queryset) y
+  con JavaScript sin recargar (al final de projects.html).
+
+3.9 ARTÍCULOS DE "APRENDE"
+--------------------------
+  Editar o crear: /admin/ -> Artículos educativos (texto en Markdown).
+  Para reponer los textos originales: python manage.py load_articulos --actualizar
+  OJO: el chatbot enlaza artículos por su slug; no cambies un slug existente.
+
+3.10 TÍTULO DE PESTAÑA Y SEO
+----------------------------
+  En cada página:  {% block title %}...{% endblock %}
+                   {% block meta_description %}...{% endblock %}
+                   {% block og_title %} / {% block og_description %} (redes)
+  Datos de empresa para Google (LocalBusiness): templates/base.html.
+
+3.11 NÚMERO DE WHATSAPP Y DATOS DE LA EMPRESA
+---------------------------------------------
+  - WhatsApp: archivo .env (y .env.produccion) -> WHATSAPP_NUMBER=+57XXXXXXXXXX
+    Reinicia el servidor. Lo usan el botón flotante, el footer y el chatbot.
+  - Nombre/ciudad de la empresa: apps/portal/context_processors.py.
+  - Correo del equipo para avisos: NOTIFICACIONES_ADMIN_EMAIL en .env.
+
+3.12 AGREGAR UN FORMULARIO AL PORTAL (ej. "Contáctanos")
+--------------------------------------------------------
+  Hoy el portal no tiene formulario (el chatbot cumple esa función). Si se
+  pide uno:
+  PASO 1 — Modelo (si se guardará): apps/portal/models.py
+      class MensajeContacto(models.Model):
+          nombre = models.CharField(max_length=120)
+          correo = models.EmailField()
+          mensaje = models.TextField()
+          creado = models.DateTimeField(auto_now_add=True)
+    y: python manage.py makemigrations portal ; python manage.py migrate
+  PASO 2 — Formulario: crea apps/portal/forms.py
+      from django import forms
+      from .models import MensajeContacto
+      class ContactoForm(forms.ModelForm):
+          class Meta:
+              model = MensajeContacto
+              fields = ['nombre', 'correo', 'mensaje']
+  PASO 3 — Vista (apps/portal/views.py):
+      from django.contrib import messages
+      from django.urls import reverse_lazy
+      from django.views.generic import FormView
+      from .forms import ContactoForm
+      class ContactoFormView(FormView):
+          template_name = 'portal/contacto_form.html'
+          form_class = ContactoForm
+          success_url = reverse_lazy('contacto_form')
+          def form_valid(self, form):
+              form.save()
+              messages.success(self.request, '¡Gracias! Te contactaremos pronto.')
+              return super().form_valid(form)
+  PASO 4 — Ruta (apps/portal/urls.py):
+      path('escribenos/', views.ContactoFormView.as_view(), name='contacto_form'),
+  PASO 5 — Plantilla templates/portal/contacto_form.html:
+      {% extends "base.html" %}
+      {% block content %}
+      <form method="post" class="max-w-xl mx-auto py-12 space-y-4">
+        {% csrf_token %}
+        {% for m in messages %}<p class="text-green-700">{{ m }}</p>{% endfor %}
+        {{ form.as_p }}
+        <button type="submit" class="btn-primary">Enviar</button>
+      </form>
+      {% endblock %}
+  PASO 6 — Para verlos en /admin/: apps/portal/admin.py ->
+      admin.site.register(MensajeContacto)
+  PASO 7 — Privacidad: si pide datos personales, agrega una casilla de
+      autorización (Ley 1581) con enlace a la política y actualiza
+      templates/portal/privacy_policy.html.
+  PASO 8 — (Opcional) correo al equipo: ver apps/agenda/email.py como modelo.
+
+3.13 ESTILOS: TAILWIND Y CUSTOM.CSS
+-----------------------------------
+  - El portal usa Tailwind COMPILADO (static/css/tailwind.css). Si escribes
+    una clase que no existía en ninguna plantilla (ej. "bg-teal-500"), no se
+    verá hasta correr:  npm run build:css   (necesita Node instalado y
+    "npm install" la primera vez).
+  - Mientras trabajas: npm run watch:css (recompila solo al guardar).
+  - El PANEL usa Tailwind por CDN (base_admin.html): ahí cualquier clase
+    funciona sin compilar.
+  - Estilos propios (botones .btn-primary, .nav-link, chat...):
+    static/css/custom.css. No requiere compilar.
+  - static/css/tailwind.css NO se edita a mano.
+
+
+================================================================================
+4. PANEL DE ADMINISTRACIÓN (/admin-p8/)
+================================================================================
+
+4.1 CÓMO ESTÁ ARMADO EL PANEL
+-----------------------------
+  - templates/base_admin.html: documento HTML del panel (Tailwind CDN, HTMX).
+  - templates/admin_panel/_panel_base.html: marco (menú lateral, móvil,
+    mensajes). Toda pantalla hace {% extends "admin_panel/_panel_base.html" %}
+    y pone su contenido en {% block panel_content %}.
+  - apps/admin_panel/mixins.py: NAV_ITEMS (menú), PanelViewMixin (exige
+    login + rol "Administrador Principal" y arma el menú).
+  - apps/admin_panel/urls.py: TODAS las rutas del panel, con app_name
+    'admin_panel' -> en plantillas: {% url 'admin_panel:<name>' %}.
+  - Cada módulo (agenda, apu, catalog, quotations, requests_mgmt) tiene su
+    views.py y sus plantillas en templates/<modulo>/.
+
+4.2 CREAR UNA PANTALLA NUEVA Y PONERLA EN EL MENÚ LATERAL
+---------------------------------------------------------
+  Ejemplo: pantalla "Proveedores" (listado simple).
+  PASO 1 — (Si guarda datos) crea el modelo (4.7) en la app que corresponda
+           o en una app nueva:
+             mkdir apps\proveedores
+             python manage.py startapp proveedores apps/proveedores
+           -> en apps/proveedores/apps.py: name = 'apps.proveedores'
+           -> agrega 'apps.proveedores' a INSTALLED_APPS (config/settings/base.py)
+  PASO 2 — Vista (apps/proveedores/views.py):
+      from django.views.generic import ListView
+      from apps.admin_panel.mixins import PanelViewMixin
+      from .models import Proveedor
+      class ProveedorListView(PanelViewMixin, ListView):
+          model = Proveedor
+          template_name = 'proveedores/proveedor_list.html'
+          context_object_name = 'proveedores'
+          active_nav_key = 'proveedores'      # resalta el ítem del menú
+          paginate_by = 25
+  PASO 3 — Ruta en apps/admin_panel/urls.py:
+      from apps.proveedores import views as proveedor_views
+      path('proveedores/', proveedor_views.ProveedorListView.as_view(), name='proveedores'),
+  PASO 4 — Plantilla templates/proveedores/proveedor_list.html:
+      {% extends "admin_panel/_panel_base.html" %}
+      {% block title %}Proveedores — Panel p8{% endblock %}
+      {% block panel_content %}
+      <div class="mb-6">
+        <span class="section-tag">Configuración</span>
+        <h1 class="font-heading font-800 text-2xl text-dark mt-2">Proveedores</h1>
+      </div>
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead><tr class="text-left text-gray-600 border-b border-gray-100">
+            <th scope="col" class="px-4 py-3 font-600">Nombre</th>
+            <th scope="col" class="px-4 py-3 font-600">Teléfono</th>
+          </tr></thead>
+          <tbody>
+          {% for p in proveedores %}
+            <tr class="border-b border-gray-50"><td class="px-4 py-3">{{ p.nombre }}</td><td class="px-4 py-3">{{ p.telefono }}</td></tr>
+          {% empty %}
+            <tr><td colspan="2" class="px-4 py-6 text-gray-600">Aún no hay proveedores.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "admin_panel/_paginacion.html" with pagina=page_obj param="page" etiqueta="proveedores" %}
+      {% endblock %}
+  PASO 5 — MENÚ: en apps/admin_panel/mixins.py, dentro de NAV_ITEMS, en la
+           posición donde debe aparecer:
+      {'key': 'proveedores', 'label': 'Proveedores', 'url_name': 'admin_panel:proveedores',
+       'group': 'Configuración', 'icon': 'truck'},
+     - 'key' debe ser igual al active_nav_key de la vista.
+     - 'group': 'Gestión' o 'Configuración' (o un texto nuevo: crea un
+       nuevo título de grupo en el menú, en el orden en que aparezca).
+     - 'icon': nombre de https://lucide.dev (versión 0.460).
+  PASO 6 — Prueba entrando con un usuario del rol (4.14). Sin el rol -> 403.
+  PASO 7 — Agrega una prueba (copia una de apps/admin_panel/tests.py) que
+           compruebe 200 con rol y 403 sin rol.
+
+4.3 CONTADOR (GLOBITO) EN UN ÍTEM DEL MENÚ
+------------------------------------------
+  En apps/admin_panel/mixins.py -> PanelContextMixin.get_context_data ->
+  diccionario `badges`, agrega la cuenta:
+      'citas_sin_confirmar': Appointment.objects.filter(estado='propuesta').count(),
+  y en el ítem de NAV_ITEMS:  'badge': 'citas_sin_confirmar'
+  (Importa el modelo dentro de la función, como ya se hace con ProjectInquiry.)
+
+4.4 FILTROS EN UN LISTADO
+-------------------------
+  Un filtro es un parámetro en la URL (?estado=pendiente) que la vista lee y
+  aplica en get_queryset. Siempre son 3 partes: VISTA (filtrar), CONTEXTO
+  (decirle a la plantilla qué está activo) y PLANTILLA (los botones).
+
+  A) PESTAÑA de estado (como en Solicitudes: Por revisar / Contactadas...)
+     Archivo: apps/requests_mgmt/views.py
+     1. Agrega la pestaña a FILTROS_ESTADO: ('mi_clave', 'Mi etiqueta'),
+     2. Si es un estado nuevo del modelo, primero agrégalo a
+        ProjectInquiry.EstadoSolicitud (+ makemigrations/migrate).
+     3. En get_context_data, en conteos = ...aggregate(...), agrega:
+          mi_clave=Count('pk', filter=Q(estado='mi_clave')),
+     4. get_queryset ya filtra con qs.filter(estado=estado) para cualquier
+        clave distinta de 'todas'. Si la pestaña NO es un estado (p. ej.
+        "Sin teléfono"), agrega un if:
+          if estado == 'sin_telefono':
+              qs = qs.filter(cliente_telefono='')
+     5. La plantilla (solicitud_list.html) pinta las pestañas solas desde
+        filtros_estado; no hay que tocarla.
+
+  B) CASILLA (checkbox), como "Solo urgentes"
+     1. Vista (get_queryset):
+          if self.request.GET.get('con_viaticos') == '1':
+              qs = qs.filter(aplica_viaticos=True)
+     2. Contexto (get_context_data):
+          ctx['con_viaticos'] = self.request.GET.get('con_viaticos') == '1'
+     3. Plantilla, dentro del <form method="get">:
+          <label class="inline-flex items-center gap-2 text-sm text-gray-700 px-1">
+            <input type="checkbox" name="con_viaticos" value="1" {% if con_viaticos %}checked{% endif %}
+                   class="w-4 h-4 rounded border-gray-300 text-primary"> Con viáticos
+          </label>
+     4. Para no perder el filtro al cambiar de pestaña, agrégalo a los href de
+        las pestañas:  {% if con_viaticos %}&con_viaticos=1{% endif %}
+        y en la paginación (parámetro qs).
+
+  C) LISTA DESPLEGABLE (select), ej. filtrar por municipio
+     1. Vista:  muni = self.request.GET.get('municipio', '')
+                if muni: qs = qs.filter(ubicacion_municipio=muni)
+     2. Contexto: ctx['municipios'] = (ProjectInquiry.objects.exclude(ubicacion_municipio='')
+                     .values_list('ubicacion_municipio', flat=True).distinct().order_by('ubicacion_municipio'))
+                  ctx['municipio_filtro'] = self.request.GET.get('municipio', '')
+     3. Plantilla (dentro del form GET):
+          <select name="municipio" onchange="this.form.submit()" class="border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm bg-white">
+            <option value="">Todos los municipios</option>
+            {% for m in municipios %}<option value="{{ m }}" {% if m == municipio_filtro %}selected{% endif %}>{{ m }}</option>{% endfor %}
+          </select>
+
+  D) Agenda: filtros en apps/agenda/views.py (FILTROS_ESTADO, ORDENES y
+     AppointmentListView.get_queryset); botones en appointment_list.html.
+
+  E) Filtros en /admin/ de Django: en apps/<app>/admin.py, list_filter = [...].
+
+  Después de cualquier filtro: prueba combinándolo con la búsqueda y con
+  otra pestaña, y que "Quitar filtro" vuelva a la lista completa.
+
+4.5 BUSCADOR Y ORDEN EN UN LISTADO
+----------------------------------
+  Listados con BuscarOrdenarMixin (APU, Cotizaciones):
+    - Campo nuevo en la búsqueda: agrégalo a campos_busqueda (se puede
+      cruzar relaciones con "__", ej. 'proyecto_inquiry__cliente_email').
+    - Orden nuevo: agrega a `ordenes`: 'monto': ('Monto: mayor primero', ('-total',)),
+  Para un listado NUEVO: hereda BuscarOrdenarMixin, define campos_busqueda,
+  ordenes y placeholder_busqueda, termina get_queryset con
+  return self.buscar_y_ordenar(qs) y en la plantilla:
+      {% include "admin_panel/_buscar_ordenar.html" with total=page_obj.paginator.count %}
+  Solicitudes tiene su propio buscador: agrega Q(<campo>__icontains=q) en
+  SolicitudListView.get_queryset y actualiza el placeholder del input.
+
+4.6 AGREGAR UNA COLUMNA A UNA TABLA
+-----------------------------------
+  1. Plantilla del listado: agrega <th scope="col" ...>Título</th> en <thead>
+     en la posición deseada y su <td>...{{ s.<campo> }}...</td> en la MISMA
+     posición dentro del {% for %}.
+  2. Si la tabla tiene min-w-[660px] y se aprieta, súbelo (min-w-[760px]).
+  3. Formatos útiles: {{ fecha|date:"d/m/Y" }}  {{ texto|truncatechars:40 }}
+     {{ valor|default:"—" }}  {{ rango|rango_cop }} (con {% load solicitudes %}).
+  4. Si el dato es de otra tabla relacionada, agrega select_related(...) en
+     get_queryset para no hacer una consulta por fila.
+
+4.7 AGREGAR UN CAMPO A UN MODELO (BASE DE DATOS)
+------------------------------------------------
+  Ejemplo: "fuente" (cómo nos conoció) en la solicitud.
+  1. apps/portal/models.py, dentro de ProjectInquiry:
+       fuente = models.CharField('Cómo nos conoció', max_length=60, blank=True, default='')
+     - Texto opcional: blank=True, default=''.  Número opcional: null=True, blank=True.
+     - Con opciones fijas: choices=[('redes', 'Redes sociales'), ...].
+  2. python manage.py makemigrations portal     (crea apps/portal/migrations/00XX_...py)
+  3. python manage.py migrate
+  4. Mostrarlo: en la plantilla, {{ solicitud.fuente }}.
+  5. Editarlo en el panel: agrégalo a Meta.fields del formulario (4.8) y
+     píntalo con _campo.html. En /admin/: apps/portal/admin.py.
+  6. Si lo llena el chatbot: ver sección 5.6.
+  7. Corre las pruebas (sección 7) y haz commit INCLUYENDO la migración.
+  NUNCA borres un archivo de migrations/ que ya se aplicó.
+
+4.8 CREAR UN FORMULARIO DEL PANEL (CREAR / EDITAR)
+--------------------------------------------------
+  1. Formulario (apps/<app>/forms.py) — hereda StyledModelForm para el estilo:
+       from apps.catalog.forms import StyledModelForm
+       class ProveedorForm(StyledModelForm):
+           placeholders = {'nombre': 'Ej.: Ferretería El Constructor'}
+           class Meta:
+               model = Proveedor
+               fields = ['nombre', 'telefono', 'activo']
+               labels = {'telefono': 'Celular'}
+       Validación propia:
+           def clean_telefono(self):
+               t = self.cleaned_data['telefono']
+               if t and not t.isdigit():
+                   raise forms.ValidationError('Solo números.')
+               return t
+  2. Vistas (apps/<app>/views.py):
+       from django.contrib import messages
+       from django.urls import reverse_lazy
+       from django.views.generic import CreateView, UpdateView
+       class ProveedorCreateView(PanelViewMixin, CreateView):
+           model = Proveedor
+           form_class = ProveedorForm
+           template_name = 'proveedores/proveedor_form.html'
+           active_nav_key = 'proveedores'
+           success_url = reverse_lazy('admin_panel:proveedores')
+           def form_valid(self, form):
+               messages.success(self.request, 'Proveedor creado.')
+               return super().form_valid(form)
+       class ProveedorUpdateView(PanelViewMixin, UpdateView):
+           # Misma configuración que la de crear, pero hereda UpdateView (NO
+           # heredes de ProveedorCreateView: CreateView vacía el objeto).
+           model = Proveedor
+           form_class = ProveedorForm
+           template_name = 'proveedores/proveedor_form.html'
+           active_nav_key = 'proveedores'
+           success_url = reverse_lazy('admin_panel:proveedores')
+  3. Rutas (apps/admin_panel/urls.py):
+       path('proveedores/nuevo/', ProveedorCreateView.as_view(), name='proveedor_nuevo'),
+       path('proveedores/<int:pk>/editar/', ProveedorUpdateView.as_view(), name='proveedor_editar'),
+  4. Plantilla templates/proveedores/proveedor_form.html:
+       {% extends "admin_panel/_panel_base.html" %}
+       {% block panel_content %}
+       <h1 class="font-heading font-800 text-2xl text-dark mb-6">{% if object %}Editar{% else %}Nuevo{% endif %} proveedor</h1>
+       <form method="post" class="bg-white rounded-2xl border border-gray-100 p-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
+         {% csrf_token %}
+         {% for campo in form %}{% include "admin_panel/_campo.html" with campo=campo %}{% endfor %}
+         <div class="lg:col-span-2 flex gap-3">
+           <button type="submit" class="btn-primary">Guardar</button>
+           <a href="{% url 'admin_panel:proveedores' %}" class="btn-secondary">Cancelar</a>
+         </div>
+       </form>
+       {% endblock %}
+  5. Botón "Nuevo" en el listado:
+       <a href="{% url 'admin_panel:proveedor_nuevo' %}" class="btn-primary">Nuevo proveedor</a>
+  6. Los mensajes (messages.success / error) salen solos arriba (_panel_base).
+
+4.9 FORMULARIO QUE NO GUARDA UN MODELO (ej. "enviar recordatorio")
+------------------------------------------------------------------
+  Usa forms.Form + una View con post():
+       class RecordatorioForm(forms.Form):
+           mensaje = forms.CharField(widget=forms.Textarea)
+       class RecordatorioView(RoleRequiredMixin, View):
+           def post(self, request, pk):
+               form = RecordatorioForm(request.POST)
+               if form.is_valid():
+                   ...hacer la acción...
+                   messages.success(request, 'Enviado.')
+               else:
+                   messages.error(request, 'Revisa el mensaje.')
+               return redirect('admin_panel:solicitud_detalle', pk=pk)
+  Ejemplo real: SolicitudGestionView en apps/requests_mgmt/views.py.
+
+4.10 EDICIÓN EN LÍNEA CON HTMX (COMO EL CATÁLOGO)
+-------------------------------------------------
+  Idea: una fila de tabla se cambia por un formulario sin recargar la página.
+  Piezas (ver apps/catalog/views.py, clases Row*View):
+    - _x_row.html       fila en modo lectura, con botón hx-get a "editar".
+    - _x_edit_row.html  la misma fila con inputs; hx-post guarda y devuelve
+                        _x_row.html; "Cancelar" hace hx-get a la fila.
+    - _x_create_form.html / _x_new_trigger.html para "agregar".
+  Para un CAMPO nuevo editable en línea del catálogo:
+    1. Campo en el modelo (4.7) y en Meta.fields de CatalogItemForm.
+    2. Nueva <td> en _item_row.html (lectura) y en _item_edit_row.html y
+       _item_create_form.html (input: {{ form.<campo> }}).
+    3. Nueva <th> en catalog_page.html.
+  El token CSRF para HTMX ya lo agrega base_admin.html.
+
+4.11 PAGINACIÓN
+---------------
+  En la vista: paginate_by = 25. En la plantilla:
+    {% include "admin_panel/_paginacion.html" with pagina=page_obj param="page" etiqueta="registros" qs=qs_sin_pagina %}
+  qs = los demás filtros a conservar (ej. "estado=pendiente&q=juan").
+
+4.12 TARJETA O DATO NUEVO EN EL INICIO DEL PANEL
+------------------------------------------------
+  1. apps/admin_panel/views.py -> DashboardView.get_context_data:
+       ctx['cotizaciones_mes'] = Quotation.objects.filter(fecha_creacion__month=hoy.month).count()
+  2. templates/admin_panel/dashboard.html: copia una tarjeta existente y usa
+     {{ cotizaciones_mes }}. Enlázala al listado filtrado con
+     {% url 'admin_panel:cotizaciones' %}?...
+
+4.13 BOTÓN DE ACCIÓN (APROBAR, CANCELAR, MARCAR...)
+---------------------------------------------------
+  Las acciones que cambian datos van por POST (nunca un simple enlace):
+  1. Vista:
+       class CitaMarcarRealizadaView(RoleRequiredMixin, View):
+           def post(self, request, pk):
+               cita = get_object_or_404(Appointment, pk=pk)
+               ...cambiar y guardar...
+               messages.success(request, 'Listo.')
+               return redirect('admin_panel:cita_editar', pk=pk)
+  2. Ruta en apps/admin_panel/urls.py con un name.
+  3. Botón:
+       <form method="post" action="{% url 'admin_panel:cita_realizada' cita.pk %}">
+         {% csrf_token %}
+         <button type="submit" class="btn-secondary">Marcar realizada</button>
+       </form>
+  4. Si es peligroso (borrar), pide confirmación:
+       <button ... onclick="return confirm('¿Seguro?')">
+
+4.14 USUARIOS, CONTRASEÑAS Y ROL DE ACCESO
+------------------------------------------
+  - Crear administrador: python manage.py createsuperuser
+  - Dar acceso al PANEL: /admin/ -> Usuarios -> (usuario) -> Grupos ->
+    "Administrador Principal" -> Guardar. Sin ese grupo, el panel da 403.
+  - Cambiar contraseña: /admin/ -> Usuarios -> "este formulario", o
+    python manage.py changepassword <usuario>
+  - Tras 5 intentos fallidos en 15 minutos el login se bloquea (espera o
+    revisa apps/auditoria/backends.py).
+  - Sesión del panel: expira a los 30 min (DJANGO_SESSION_COOKIE_AGE en .env).
+
+4.15 ADMIN DE DJANGO (/admin/)
+------------------------------
+  Registrar un modelo nuevo (apps/<app>/admin.py):
+       @admin.register(Proveedor)
+       class ProveedorAdmin(admin.ModelAdmin):
+           list_display = ['nombre', 'telefono', 'activo']   # columnas
+           list_filter = ['activo']                         # filtros a la derecha
+           search_fields = ['nombre', 'telefono']           # buscador
+           readonly_fields = ['creado']                     # solo lectura
+
+4.16 CATÁLOGO, PRECIOS Y PARÁMETROS (USO DIARIO, SIN PROGRAMAR)
+---------------------------------------------------------------
+  - Panel -> Catálogo: editar en la fila (lápiz), "Nuevo ítem", activar o
+    desactivar (no se borra). Cada cambio de precio queda en el historial.
+  - Importar muchos: Catálogo -> Importar CSV (descarga la plantilla).
+  - Parámetros de costo (IVA, administración...): Panel -> Parámetros de
+    costo. Revisa sus valores antes de cotizar a clientes reales.
+  OJO: estos precios son los del APU interno. Los precios de REFERENCIA del
+  chatbot son otros (sección 5.3).
+
+4.17 HORARIOS DE LA AGENDA
+--------------------------
+  Archivo único: apps/agenda/disponibilidad.py (días, horas de inicio de
+  franja, cuántos lunes se ofrecen). Si cambias días u horas, cambia también
+  el texto del chatbot: conversation_manager.py -> CAMPOS_CONTACTO
+  ("horario_visita") y MENSAJE_HORARIO_*; y en knowledge_base.py las FAQ que
+  mencionen el horario. Prueba: python manage.py test apps.agenda
+
+4.18 PDF DE LA COTIZACIÓN Y CORREOS
+-----------------------------------
+  - Diseño del PDF: templates/quotations/pdf_cotizacion.html (CSS dentro del
+    archivo; no usa Tailwind). En Windows WeasyPrint necesita GTK3.
+  - Correo de cotización: apps/quotations/email.py. Correos de agenda:
+    apps/agenda/email.py. Configuración SMTP: EMAIL_* en .env.
+  - En desarrollo los correos se imprimen en la terminal (no se envían).
+
+
+================================================================================
+5. CHATBOT (CAMBIOS FRECUENTES)
+================================================================================
+  5.1 Mensaje de bienvenida: conversation_manager.py -> MENSAJE_BIENVENIDA.
+  5.2 Pregunta frecuente nueva: knowledge_base.py -> copia un bloque {id,
+      categoria, palabras_clave, respuesta}. Prueba con la frase en el chat.
+  5.3 Servicio o precio del ÁRBOL (lo que el chatbot cotiza):
+      1. Edita chatbot_p8/data/documentos/Servicios_*_ACTUALIZADO.md
+         (y el documento 04 de precios, que usa el asesor IA).
+      2. Desde chatbot_p8/:  python scripts/parse_arbol_servicios.py
+         -> regenera data/arbol_servicios.json
+      3. Si el servicio se cobra por m² o ml, agrega sus medidas de ejemplo
+         en apps/chatbot/engine/rules/medidas_ejemplo.py.
+      4. Si es de construcción, ubícalo en un grupo: servicios_catalogo.py
+         (CONSTRUCCION_GRUPOS).
+      5. Reindexa el asesor IA: python scripts/indexar.py
+      6. Reinicia el servidor y corre: python manage.py test apps.chatbot
+  5.4 Que entienda otra palabra para un servicio ("taza" = sanitario):
+      idea_cliente.py -> SINONIMOS.
+  5.5 Trabajo que NO está en el catálogo:
+      - Proyecto mixto conocido (p. ej. "segundo piso"): conversation_manager.py
+        -> PROYECTOS_ESPECIALES (regex, nombre, categoría, explicación).
+      - Objeto que la empresa no maneja en la lista (reja, piscina...):
+        OBJETOS_FUERA_DE_CATALOGO_REGEX. Se ofrece como "trabajo especial"
+        (se cotiza tras la visita) y se da el WhatsApp del dueño.
+  5.6 Pregunta nueva en los datos del cliente (Fase 3), de punta a punta:
+      1. conversation_manager.py -> CAMPOS_CONTACTO: ("mi_campo", "¿La pregunta?")
+         en la posición deseada (antes de "horario_visita", que es la última).
+      2. regex_validators.py -> validar_y_normalizar: un bloque
+         if campo == "mi_campo": ... return ResultadoValidacion(True, valor)
+      3. conversation_manager.py -> ETIQUETAS_CAMPO["mi_campo"] = "Mi campo"
+         (para el resumen y "Corregir un dato"); botones, si los hay, en
+         OPCIONES_CAMPO_CONTACTO.
+      4. _generar_ficha_proyecto: "mi_campo": datos.get("mi_campo"),
+      5. Modelo ProjectInquiry (4.7) y apps/chatbot/views.py (en el create).
+      6. Mostrarlo en templates/requests_mgmt/solicitud_detail.html.
+      7. Si es un dato personal, inclúyelo en el texto de autorización
+         (_texto_autorizacion_datos) y en la política de privacidad.
+      8. Actualiza las pruebas que recorren toda la Fase 3 y
+         tests_botium/generate_convos.py; corre las pruebas (sección 7).
+  5.7 Frases que invitan a cotizar tras una respuesta del asesor:
+      respuesta_rag.py (GANCHOS_*). Sin descuentos; visita gratis solo en Popayán.
+  5.8 Lo que SABE el asesor IA: chatbot_p8/data/documentos/*.txt -> luego
+      reindexar (python scripts/indexar.py, desde chatbot_p8/).
+      Su forma de responder: chatbot_p8/src/prompts.py.
+  5.9 Prioridad interna (puntaje): engine/rules/calificacion.py (PESOS). El
+      perfil se INFIERE de la conversación (regex_validators.inferir_perfil);
+      ya no se le pregunta al cliente.
+  5.10 Qué hace el chatbot si el cliente dice "no sé" a medidas o plazo:
+      queda pendiente para la visita técnica (CAMPOS_PENDIENTES_VISITA).
+  5.11 Después de registrar la solicitud el cliente puede seguir preguntando
+      (costo total, materiales): _responder_tras_solicitud.
+  Pruebas del chatbot: python manage.py test apps.chatbot
+                       python -m pytest apps/chatbot/test_mejoras_conversacion.py -q
+
+
+================================================================================
+6. BASE DE DATOS: MIGRACIONES, RESPALDOS Y RESTAURACIÓN
+================================================================================
+  - Cambié un modelo:  python manage.py makemigrations  ->  python manage.py migrate
+  - Ver qué falta aplicar: python manage.py showmigrations
+  - Respaldo: python manage.py respaldar_bd [--incluir-media]
+    (carpeta en DJANGO_RESPALDOS_DIR, por defecto C:\p8_datos\respaldos)
+  - Restaurar: DETÉN el servidor, copia el respaldo db-AAAAMMDD-HHMMSS.sqlite3
+    sobre db.sqlite3 (borra antes db.sqlite3-wal y db.sqlite3-shm si existen)
+    y vuelve a arrancar. Nunca copies db.sqlite3 con el sistema encendido.
+  - "No such column" al abrir una página = falta python manage.py migrate.
+  - Conflicto de migraciones (dos 00XX con el mismo número):
+    python manage.py makemigrations --merge
+
+
+================================================================================
+7. PRUEBAS AUTOMÁTICAS
+================================================================================
+  Todas:            python manage.py test --parallel 1          (~6 min)
+  Una app:          python manage.py test apps.requests_mgmt
+  Un archivo:       python manage.py test apps.chatbot.test_calificacion
+  Pruebas pytest:   python -m pytest apps/chatbot/test_volver_arbol.py
+                    apps/chatbot/test_reintentos.py apps/chatbot/test_routing_normalizacion.py
+                    apps/chatbot/test_tema_sesion.py apps/chatbot/test_mejoras_conversacion.py -q
+  Botium (conversaciones completas, con el servidor y Ollama encendidos):
+                    python tests_botium/generate_convos.py   (regenera)
+                    cd tests_botium ; botium-cli run --convos .\convos --timeout 120000
+  Regla: corre las pruebas ANTES de hacer commit. "OK" = todo bien.
+
+
+================================================================================
+8. PUBLICAR EN PRODUCCIÓN
+================================================================================
+  1. Pruebas en verde (sección 7) y commit (sección 9).
+  2. Si cambiaste static/ (CSS, JS, imágenes): python manage.py collectstatic
+     --settings=config.settings.production   (y npm run build:css si hubo
+     clases nuevas de Tailwind en el portal).
+  3. Si hay migraciones: python manage.py migrate --settings=config.settings.production
+     (después de un respaldo).
+  4. Arrancar: powershell -ExecutionPolicy Bypass -File operacion\start_produccion.ps1
+     La URL pública queda en logs_produccion\url_publica.txt (cambia en cada
+     reinicio del túnel).
+  5. Revisión: python manage.py check --deploy --settings=config.settings.production
+
+
+================================================================================
+9. GIT: GUARDAR CAMBIOS Y DESHACER
+================================================================================
+  Ver qué cambió:            git status      y     git diff
+  Guardar (commit):          git add <archivos>   ->   git commit -m "qué cambié"
+  Rama para probar algo:     git checkout -b mi-cambio      (volver: git checkout main)
+  Deshacer cambios de un archivo NO guardado en commit:
+                             git checkout -- ruta/archivo
+  Ver historial:             git log --oneline
+  Volver un commit atrás sin perder historia:  git revert <id>
+  No subas .env, .env.produccion ni db.sqlite3 (ya están en .gitignore).
+
+
+================================================================================
+10. ERRORES FRECUENTES Y CÓMO RESOLVERLOS
+================================================================================
+  TemplateDoesNotExist ........ el template_name no coincide con la ruta del
+                                archivo dentro de templates/.
+  NoReverseMatch .............. {% url 'x' %} con un name que no existe, o le
+                                falta un argumento (ej. {% url 'admin_panel:solicitud_detalle' s.pk %}).
+  TemplateSyntaxError ......... un {% if %}/{% for %}/{% block %} sin cerrar, o
+                                {% extends %} que no es la primera etiqueta.
+  403 Forbidden en el panel ... el usuario no tiene el grupo "Administrador
+                                Principal" (4.14), o falta {% csrf_token %}.
+  CSRF verification failed .... falta {% csrf_token %} en el <form method="post">.
+  El estilo no se ve .......... clase nueva de Tailwind sin npm run build:css;
+                                o caché del navegador (Ctrl+F5); en producción,
+                                falta collectstatic.
+  no such column / table ...... falta python manage.py migrate.
+  El chatbot dice "no está
+  disponible" ................. Ollama apagado: ollama serve (y ollama pull qwen2.5:7b).
+  Cambié el JSON de servicios
+  y no se nota ................ reinicia el servidor (se carga una vez).
+  ModuleNotFoundError ......... no está activado el venv (.\venv\Scripts\activate)
+                                o falta pip install -r requirements.txt.
+  Página en blanco con
+  DEBUG=False ................. revisa logs_produccion y ALLOWED_HOSTS en .env.produccion.
+
+
+================================================================================
+11. GLOSARIO PARA LA EVALUACIÓN DE CÓDIGO
+================================================================================
+  Django ............ framework web en Python: modelos (datos), vistas (lógica),
+                      plantillas (HTML) y URLs.
+  App ............... carpeta de apps/ con una parte del sistema (portal, chatbot,
+                      agenda...). Se registra en INSTALLED_APPS.
+  Modelo ............ clase en models.py = una tabla de la base de datos.
+  Migración ......... archivo que describe un cambio de tablas; makemigrations
+                      lo crea y migrate lo aplica.
+  Vista basada en
+  clase (CBV) ....... TemplateView, ListView, DetailView, CreateView, UpdateView:
+                      vistas ya hechas de Django que se configuran con atributos.
+  Mixin ............. clase que agrega una capacidad a una vista heredándola
+                      (PanelViewMixin = exige rol + arma el menú).
+  Plantilla ......... HTML con {{ variables }} y {% etiquetas %}; {% extends %}
+                      hereda un diseño y {% block %} rellena sus huecos.
+  Context processor . función que pone variables en TODAS las plantillas.
+  ORM / QuerySet .... consultas a la base con Python (Modelo.objects.filter(...)).
+  Q ................. permite combinar condiciones con OR en una consulta.
+  HTMX .............. librería que cambia partes de la página con peticiones al
+                      servidor sin recargar (atributos hx-get, hx-post, hx-target).
+  Tailwind .......... CSS por clases utilitarias (p-4, text-dark...).
+  CSRF .............. protección contra formularios falsos; {% csrf_token %}.
+  RAG ............... el asesor IA busca en documentos de la empresa (ChromaDB)
+                      y responde con un modelo local (Ollama, qwen2.5:7b).
+  Motor de reglas ... la parte del chatbot que NO usa IA: menús, validaciones,
+                      precios y datos (determinística).
+  Máquina de
+  estados (FSM) ..... el chatbot recuerda en qué paso va (SesionChat) y cada
+                      mensaje lo hace avanzar de paso.
+  APU ............... Análisis de Precios Unitarios: presupuesto interno.
+  Ley 1581 .......... ley colombiana de protección de datos (Habeas Data).
+================================================================================

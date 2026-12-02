@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/test_tema_sesion.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: memoria del tema y confirmación (pytest).
+# Correr: python manage.py test apps.chatbot.test_tema_sesion
+# (las marcadas pytest: python -m pytest apps/chatbot/test_tema_sesion.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 test_tema_sesion.py
 ====================
@@ -77,24 +87,24 @@ class TestPersistenciaDelTema:
 
     def test_pregunta_del_asesor_con_categoria_deja_el_tema(self, chat):
         assert chat.tema is None
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         assert chat.tema == "pisos_paredes_pintura"
         assert chat.st["tema_sesion"]["turno"] == 1
 
     def test_mensaje_sin_categoria_no_borra_el_tema(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         chat.di("aceptan pagos con tarjeta de crédito")
         assert chat.tema == "pisos_paredes_pintura"
 
     def test_cambio_real_de_tema_sobrescribe(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         assert chat.tema == "pisos_paredes_pintura"
         chat.di("y cuánto cuestan las ventanas en aluminio")
         assert chat.tema == "carpinteria"      # B, no se quedó pegado a A
         assert chat.st["tema_sesion"]["turno"] == 2
 
     def test_elegir_categoria_en_el_arbol_tambien_actualiza_el_tema(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         chat.di("quiero cotizar")
         chat.di(NO)                       # "No, elegir otra" -> menú de categorías
         assert chat.tema == "pisos_paredes_pintura"
@@ -109,7 +119,7 @@ class TestPersistenciaDelTema:
 class TestHintDeRecuperacion:
 
     def test_sin_categoria_propia_usa_el_tema_recordado(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         chat.di("aceptan pagos con tarjeta de crédito")
         assert chat.ultimo_hint() == HINT_PISOS
 
@@ -118,13 +128,13 @@ class TestHintDeRecuperacion:
         assert chat.ultimo_hint() is None
 
     def test_categoria_propia_gana_sobre_el_tema_recordado(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         chat.di("y cuánto cuestan las ventanas en aluminio")
         # El hint NO es el del tema viejo (pisos): el mensaje trae su propio tema.
         assert chat.ultimo_hint() != HINT_PISOS
 
     def test_el_hint_nunca_se_mezcla_con_el_texto_que_ve_el_llm(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         chat.di("aceptan pagos con tarjeta de crédito")
         # El mensaje que recibe el RAG es exactamente el del usuario.
         assert chat.mock_ia.call_args.args[0] == "aceptan pagos con tarjeta de crédito"
@@ -137,7 +147,7 @@ class TestHintDeRecuperacion:
 class TestConfirmacionDeTema:
 
     def test_caso_motivador_quiero_cotizarlo_pregunta_con_la_categoria_correcta(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         assert chat.tema == "pisos_paredes_pintura"
 
         r = chat.di("quiero cotizarlo")
@@ -157,12 +167,12 @@ class TestConfirmacionDeTema:
         "quisiera una cotización", "necesito proceder con eso",
     ])
     def test_distintas_formas_de_pedirlo_sin_nombrar_la_categoria(self, chat, frase):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         r = chat.di(frase)
         assert chat.valores() == [SI, NO], frase
 
     def test_si_continuar_entra_directo_al_submenu_de_esa_categoria(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         chat.di("quiero cotizarlo")
         r = chat.di(SI)
         assert chat.st["en_arbol"] is True
@@ -175,14 +185,14 @@ class TestConfirmacionDeTema:
         assert chat.st["arbol_paso"] == "categoria" and len(chat.valores()) == 8  # 7 + "Contar mi idea"
 
     def test_no_elegir_otra_muestra_el_menu_normal_de_7_categorias(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         chat.di("quiero cotizarlo")
         chat.di(NO)
         assert chat.st["en_arbol"] is True and chat.st["arbol_paso"] == "categoria"
         assert len(chat.valores()) == 8  # 7 + "Contar mi idea"
 
     def test_la_confirmacion_persiste_al_reabrir_el_widget(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         chat.di("quiero cotizarlo")
         estado = chatbot_router.obtener_estado_actual(chat.session)
         assert [o["value"] for o in estado["options"]] == [SI, NO]
@@ -192,13 +202,23 @@ class TestConfirmacionDeTema:
     def test_mismo_tema_que_la_categoria_en_curso_reanuda_sin_preguntar(self, chat):
         for paso in ("quiero una cotización", "pisos_paredes_pintura", "__ir_a_rag__"):
             chat.di(paso)
-        chat.di("cuánto cuesta un cielo raso en pvc")   # tema == categoría del árbol
+        chat.di("qué tal es un cielo raso en pvc")   # tema == categoría del árbol (sin pedir una obra)
         r = chat.di("quiero cotizarlo")
         assert "Retomamos donde quedamos" in r["reply"]
         assert chat.st["en_arbol"] is True
 
+    def test_si_conto_una_obra_concreta_se_ofrece_cotizar_eso(self, chat):
+        # Mejoras dic-2026: "cuánto cuesta un cielo raso en pvc" es una obra
+        # concreta (necesidad): se pregunta por ESO y "Sí" va directo al servicio.
+        for paso in ("quiero una cotización", "pisos_paredes_pintura", "__ir_a_rag__"):
+            chat.di(paso)
+        chat.di("cuánto cuesta un cielo raso en pvc")
+        r = chat.di("quiero cotizarlo")
+        assert "«un cielo raso en pvc»" in r["reply"]
+        assert chat.valores() == [SI, NO]
+
     def test_mensaje_con_categoria_propia_no_pide_confirmacion(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         r = chat.di("quiero cotizar unas ventanas")     # trae su propia categoría
         assert chat.valores() != [SI, NO]
         assert chat.st["en_arbol"] is True
@@ -224,7 +244,7 @@ class TestSinTemaPrevio:
         assert chat.st["arbol_paso"] == "categoria" and len(chat.valores()) == 8  # 7 + "Contar mi idea"
 
     def test_nueva_consulta_tras_finalizar_olvida_el_tema(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         chat.st["finalizada"] = True      # una sesión finalizada real conserva en_contacto=True
         chat.st["en_contacto"] = True
         chat.di("nueva")
@@ -281,7 +301,7 @@ class TestSingularPlural:
         assert catalogo.detectar_categoria_en_texto("cerámica, solo mano de obra") == "pisos_paredes_pintura"
 
     def test_pregunta_de_precio_con_mano_de_obra_no_pisa_el_tema_recordado(self, chat):
-        chat.di("cuánto cuesta cambiar la cerámica de un baño")
+        chat.di("qué tipo de cerámica recomiendan para un baño")
         chat.di("¿y cuánto cuestan dos manos, solo mano de obra?")
         assert chat.tema == "pisos_paredes_pintura"          # NO se volvió construccion_nueva
         assert chat.ultimo_hint() == HINT_PISOS               # y el hint salió del tema recordado

@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/urls.py
+# -----------------------------------------------------------------------------
+# Rutas del chatbot (/chatbot/...). Si cambias una URL de la API, cámbiala
+# también en static/js/chat.js (CHAT_API_URL, CHAT_STATE_URL, NEW_SESSION_URL).
+# =============================================================================
 from django.urls import path
 from . import views
 

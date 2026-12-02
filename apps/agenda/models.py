@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/agenda/models.py
+# -----------------------------------------------------------------------------
+# Modelo Appointment (visita técnica). Estados: propuesta/confirmada/
+# cancelada. Campo nuevo -> makemigrations agenda -> migrate, y agrégalo a
+# apps/agenda/forms.py si se edita desde el panel.
+# =============================================================================
 from django.conf import settings
 from django.db import models
 from django.utils import timezone

@@ -1,3 +1,16 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/requests_mgmt/views.py
+# -----------------------------------------------------------------------------
+# Bandeja de SOLICITUDES del panel: listado con pestañas por estado,
+# búsqueda, filtro de urgentes y por paso; ficha; gestión (estado/notas/
+# descarte) y agendar.
+# - Pestaña nueva: agrega (clave, etiqueta) a FILTROS_ESTADO + su conteo en
+#   get_context_data (aggregate) + filtro en get_queryset.
+# - Campo nuevo en la búsqueda: agrega Q(<campo>__icontains=q) en get_queryset.
+# - Filtro nuevo (checkbox): léelo con self.request.GET.get(...) en
+#   get_queryset, pásalo al contexto y agrega el input en solicitud_list.html.
+# Probar: python manage.py test apps.requests_mgmt
+# =============================================================================
 from urllib.parse import quote
 
 from django.contrib import messages

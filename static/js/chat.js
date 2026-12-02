@@ -1,3 +1,16 @@
+/*
+ * GUÍA DE MANTENIMIENTO — static/js/chat.js
+ * ----------------------------------------------------------------------
+ * WIDGET DEL CHATBOT (navegador). Envía mensajes a /chatbot/api/mensaje/,
+ * pinta burbujas, botones (options), menú de franjas o mapa (selector) y guarda
+ * el session_id en sessionStorage.
+ * - Si cambias una URL de la API, cámbiala también en apps/chatbot/urls.py.
+ * - Si cambias un id del HTML, revisa templates/components/chat_widget.html.
+ * - El backend manda Markdown: se pinta con marked + DOMPurify (no lo quites).
+ * - Un botón nuevo del chatbot NO requiere tocar este archivo: los botones se
+ *   pintan genéricos desde "options" (label/value).
+ * Probar: abrir el sitio, conversar, recargar la página y ver que se conserva.
+ */
 /* p8 Construcción — Chat Widget JS */
 
 const CHAT_API_URL = '/chatbot/api/mensaje/';

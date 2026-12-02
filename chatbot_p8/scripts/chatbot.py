@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — chatbot_p8/scripts/chatbot.py
+# -----------------------------------------------------------------------------
+# Chat del RAG por consola (pruebas sin Django).
+# =============================================================================
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

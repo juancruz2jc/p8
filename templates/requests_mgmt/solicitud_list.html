@@ -1,4 +1,13 @@
 {% extends "admin_panel/_panel_base.html" %}
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/requests_mgmt/solicitud_list.html
+-----------------------------------------------------------------------------
+LISTADO de solicitudes: pestañas por estado, buscador, "Solo urgentes" y
+tabla. Filtro nuevo: lógica en apps/requests_mgmt/views.py y el control
+(input/checkbox) dentro del <form method="get"> de aquí; recuerda mantener
+los demás filtros en los enlaces de las pestañas (?estado=...&q=...).
+Columna nueva: <th> en <thead> y su <td> en el {% for %}.
+{% endcomment %}
 {% load solicitudes %}
 
 {% block title %}Solicitudes — Panel p8{% endblock %}

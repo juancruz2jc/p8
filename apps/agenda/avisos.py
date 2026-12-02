@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/agenda/avisos.py
+# -----------------------------------------------------------------------------
+# Textos del aviso de visita al cliente (confirmación / reprogramación).
+# =============================================================================
 """Avisos al cliente sobre su visita técnica, por WhatsApp o por correo.
 
 El admin decide cuándo y por dónde avisar (botones en la ficha de la cita):

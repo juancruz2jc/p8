@@ -1,3 +1,15 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/views.py
+# -----------------------------------------------------------------------------
+# API JSON del widget: POST /chatbot/api/mensaje/, GET /api/estado/,
+# POST /api/sesion/nueva/. Aquí se CREA la ProjectInquiry y la cita cuando el
+# motor devuelve 'ficha_proyecto'.
+# - Campo nuevo en la solicitud: agrégalo en ProjectInquiry.objects.create(...)
+#   leyendo ficha.get('<campo>') (y que _generar_ficha_proyecto lo ponga).
+# - NO cambies las claves de la respuesta {reply, session_id, mode, options,
+#   selector}: las usan static/js/chat.js y Botium.
+# Probar: python manage.py test apps.chatbot
+# =============================================================================
 import json
 import logging
 import uuid
@@ -15,6 +27,7 @@ from rest_framework.views import APIView
 from .models import ChatSession, ChatMessage
 from .privacidad import texto_para_transcripcion
 from .engine import router
+from .engine.rules.conversation_manager import PREGUNTA_DUDAS_FINAL
 from .serializers import (
     ErrorSerializer, EstadoRespuestaSerializer, MensajeEntradaSerializer,
     MensajeRespuestaSerializer, SesionNuevaRespuestaSerializer,
@@ -228,7 +241,7 @@ class ChatMessageView(_ChatAPIView):
             fecha_hora = parsear_valor_franja(ficha.get('horario_visita') or '')
             cita = self._crear_cita_y_notificar(request, inquiry, fecha_hora)
             if fecha_hora is not None and cita.fecha_hora is None:
-                reply = MENSAJE_FRANJA_PERDIDA
+                reply = MENSAJE_FRANJA_PERDIDA + "\n\n" + PREGUNTA_DUDAS_FINAL
                 # Sin franja real no cuentan los 25 puntos de "eligió franja".
                 calificacion = router.recalificar_sin_franja(session)
                 if calificacion:

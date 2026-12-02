@@ -1,3 +1,11 @@
+/*
+ * GUÍA DE MANTENIMIENTO — static/js/main.js
+ * ----------------------------------------------------------------------
+ * JS general del portal: sombra del navbar al hacer scroll, menú móvil
+ * (hamburguesa), animaciones al aparecer y contadores. Si cambias los ids
+ * navbar / menu-btn / mobile-menu en templates/components/navbar.html,
+ * cámbialos aquí.
+ */
 /* p8 Construcción — Main JS */
 
 // ─── Navbar scroll shadow ───────────────────────────────────────────

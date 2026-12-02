@@ -1,5 +1,17 @@
 {% load static %}
 <!DOCTYPE html>
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/base.html
+-----------------------------------------------------------------------------
+PLANTILLA BASE del portal público: <head> (SEO, fuentes, CSS, Lucide,
+marked/DOMPurify, Leaflet), navbar, <main>, footer, widget del chat y botón
+de WhatsApp. TODAS las páginas del portal la heredan.
+- Script o CSS para todo el sitio: agrégalo aquí (versión fija en la URL).
+- Script solo para una página: {% block extra_js %} en esa página.
+- Sección fija en todas las páginas (ej. una barra de aviso): incluirla
+  aquí con {% include "components/<archivo>.html" %}.
+- NO cambies el orden custom.css -> tailwind.css (cambia el diseño).
+{% endcomment %}
 <html lang="es-CO">
 <head>
   <meta charset="UTF-8">

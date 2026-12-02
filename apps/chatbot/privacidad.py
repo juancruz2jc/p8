@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/privacidad.py
+# -----------------------------------------------------------------------------
+# Oculta celulares/correos escritos ANTES de aceptar la autorización de
+# datos (Ley 1581). Si cambias el paso de autorización, revisa esto.
+# =============================================================================
 """
 privacidad.py
 =============

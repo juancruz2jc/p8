@@ -1,3 +1,13 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/requests_mgmt/test_descarte.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: descarte de solicitudes con aviso.
+# Correr: python manage.py test apps.requests_mgmt.test_descarte
+# (las marcadas pytest: python -m pytest apps/requests_mgmt/test_descarte.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """Descartar una solicitud desde el panel: motivo obligatorio y aviso opcional
 al cliente por WhatsApp o por correo (ver forms.SolicitudGestionForm y
 avisos.py). Además, la conversación del chat se muestra como texto plano."""

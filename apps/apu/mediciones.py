@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/apu/mediciones.py
+# -----------------------------------------------------------------------------
+# TIPOS de medida de la visita (piso, paredes, recorrido...) y sus fórmulas.
+# Tipo nuevo: agrégalo a TIPOS con sus campos y fórmula.
+# =============================================================================
 """
 Medidas reales tomadas en la visita técnica, por servicio del APU.
 

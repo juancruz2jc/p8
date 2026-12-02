@@ -1,4 +1,11 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/glosario.py
+# -----------------------------------------------------------------------------
+# Resalta términos técnicos en respuestas del chatbot con enlace a /aprende/.
+# Término nuevo: agrégalo con el slug del artículo (debe existir en
+# apps/portal/articulos.py). El texto del LLM se ESCAPA antes: no lo quites.
+# =============================================================================
 """
 glosario.py
 ===========

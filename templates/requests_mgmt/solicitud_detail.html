@@ -1,4 +1,12 @@
 {% extends "admin_panel/_panel_base.html" %}
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/requests_mgmt/solicitud_detail.html
+-----------------------------------------------------------------------------
+FICHA de una solicitud: datos del cliente, servicios (con trabajos
+especiales y medidas pendientes), estimados, prioridad, conversación y
+gestión. Dato nuevo del cliente: {{ solicitud.<campo> }} en la sección que
+corresponda (el campo debe existir en ProjectInquiry).
+{% endcomment %}
 {% load solicitudes %}
 
 {% block title %}Solicitud #{{ solicitud.pk }} — Panel p8{% endblock %}
@@ -99,9 +107,10 @@
                 {{ d.nombre }}
                 {% if d.roles %}<span class="block text-xs text-gray-600">Equipo sugerido: {{ d.roles|join:", " }}</span>{% endif %}
                 {% if d.cotizacion_tras_visita %}<span class="block text-xs text-amber-800">Se cotiza tras la visita</span>{% endif %}
+                {% if d.personalizado %}<span class="block text-xs text-amber-800">Trabajo especial: no está en el catálogo{% if d.descripcion_cliente %}. El cliente escribió: «{{ d.descripcion_cliente }}»{% endif %}</span>{% endif %}
                 {% if d.incluido_sin_costo %}<span class="block text-xs text-green-700">Incluido sin costo</span>{% endif %}
               </td>
-              <td class="px-1 py-3 text-gray-700 whitespace-nowrap">{% if d.area_o_longitud %}{{ d.area_o_longitud }} {{ d.unidad_cobro }}{% else %}— <span class="text-xs">(por {{ d.unidad_cobro|default:"unidad" }})</span>{% endif %}</td>
+              <td class="px-1 py-3 text-gray-700 whitespace-nowrap">{% if d.area_o_longitud %}{{ d.area_o_longitud }} {{ d.unidad_cobro }}{% elif d.area_pendiente %}Pendiente <span class="text-xs">(el cliente no sabía las medidas; se miden en la visita)</span>{% else %}— <span class="text-xs">(por {{ d.unidad_cobro|default:"unidad" }})</span>{% endif %}</td>
               <td class="px-1 py-3 text-gray-700 whitespace-nowrap">{{ d.precio_solo_mano_obra|rango_cop }}{% if d.precio_total_solo_mano_obra %}<span class="block text-xs text-gray-600">Total: {{ d.precio_total_solo_mano_obra|rango_cop }}</span>{% endif %}</td>
               <td class="px-1 py-3 text-gray-700 whitespace-nowrap">{{ d.precio_con_materiales|rango_cop }}{% if d.precio_total_con_materiales %}<span class="block text-xs text-gray-600">Total: {{ d.precio_total_con_materiales|rango_cop }}</span>{% endif %}</td>
               <td class="px-1 py-3 text-gray-700 text-xs">{% if d.preferencia_precio == 'con_materiales' %}Con materiales{% elif d.preferencia_precio == 'solo_mano_obra' %}Solo mano de obra{% else %}—{% endif %}</td>
@@ -134,7 +143,7 @@
         <span class="inline-block text-xs font-700 px-2 py-0.5 rounded-full {{ solicitud.nivel|clase_nivel }}">{{ solicitud.nivel_o_sin_calificar }}</span>
         {% if solicitud.puntaje is not None %}<span class="text-sm text-gray-700">{{ solicitud.puntaje }}/100</span>{% endif %}
       </div>
-      {% if solicitud.perfil %}<p class="text-sm text-gray-700 mb-3">Perfil: {{ solicitud.get_perfil_display }}</p>{% endif %}
+      {% if solicitud.perfil %}<p class="text-sm text-gray-700 mb-3">Perfil (inferido de la conversación, no se le pregunta al cliente): {{ solicitud.get_perfil_display }}</p>{% endif %}
       {% if solicitud.desglose %}
       <table class="w-full text-sm">
         <caption class="sr-only">Cómo se calculó el puntaje</caption>

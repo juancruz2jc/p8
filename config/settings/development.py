@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — config/settings/development.py
+# -----------------------------------------------------------------------------
+# Ajustes SOLO de desarrollo (DEBUG=True, hosts locales). Hereda base.py.
+# Lo que deba valer también en producción va en base.py, no aquí.
+# =============================================================================
 from .base import *
 
 DEBUG = True

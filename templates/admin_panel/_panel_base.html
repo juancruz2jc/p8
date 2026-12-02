@@ -1,4 +1,14 @@
 {% extends "base_admin.html" %}
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/admin_panel/_panel_base.html
+-----------------------------------------------------------------------------
+MARCO de todas las pantallas del PANEL: menú lateral (escritorio), barra
+y menú móvil, mensajes (messages) y {% block panel_content %}.
+- Sección nueva en el MENÚ: no se toca aquí; se agrega en
+  apps/admin_panel/mixins.py (NAV_ITEMS). Ver rea.txt.
+- Pantalla nueva: {% extends "admin_panel/_panel_base.html" %} y su
+  contenido en {% block panel_content %}.
+{% endcomment %}
 {% load static %}
 
 {% block panel_body %}

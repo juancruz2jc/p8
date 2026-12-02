@@ -16,4 +16,4 @@ precio estimado
 quiero cotizarlo
 
 #bot
-Puertas, ventanas
+las ventanas en aluminio

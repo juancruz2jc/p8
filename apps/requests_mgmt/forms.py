@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/requests_mgmt/forms.py
+# -----------------------------------------------------------------------------
+# Formulario de gestión de una solicitud (estado, notas, descarte). Campo
+# editable nuevo: agrégalo a Meta.fields y píntalo en solicitud_detail.html
+# con {% include "admin_panel/_campo.html" with campo=gestion_form.<campo> %}.
+# =============================================================================
 from django import forms
 
 from apps.catalog.forms import StyledModelForm

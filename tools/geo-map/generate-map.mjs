@@ -1,3 +1,8 @@
+/*
+ * GUÍA DE MANTENIMIENTO — tools/geo-map/generate-map.mjs
+ * ----------------------------------------------------------------------
+ * Herramienta de una sola vez para el mapa SVG de Colombia del inicio.
+ */
 // Genera el <path> SVG del contorno de Colombia y las coordenadas x,y de las
 // ciudades de cobertura, proyectados con la MISMA proyección geografica, para
 // pegar a mano en templates/portal/home.html (seccion "Donde Trabajamos").

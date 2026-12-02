@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/test_reintentos.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: reintentos y saltos de campos (pytest).
+# Correr: python manage.py test apps.chatbot.test_reintentos
+# (las marcadas pytest: python -m pytest apps/chatbot/test_reintentos.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 test_reintentos.py
 ===================
@@ -63,10 +73,10 @@ class TestReintentosContacto:
         cm.procesar_mensaje(sesion, SENTINEL_SEGUIMOS)
         cm.procesar_mensaje(sesion, SENTINEL_IR_COTIZACION)
         cm.procesar_mensaje(sesion, SENTINEL_ACEPTO_DATOS)
-        cm.procesar_mensaje(sesion, "propietario")  # perfil
+        # (el perfil ya no se pregunta: se infiere de la conversación)
         cm.procesar_mensaje(sesion, "__sin_mapa__")  # camino escrito
         assert sesion.en_contacto is True
-        assert sesion.indice_contacto == _i("ubicacion_municipio") == 2
+        assert sesion.indice_contacto == _i("ubicacion_municipio") == 1
 
     def _avanzar_hasta_observaciones(self, cm: ConversationManager, sesion: SesionChat) -> None:
         """Continúa desde `_avanzar_hasta_contacto` resolviendo ubicación
@@ -135,9 +145,9 @@ class TestReintentosContacto:
         cm.procesar_mensaje(sesion, "no")  # referencia
         assert sesion.indice_contacto == _i("area_m2")
 
-        cm.procesar_mensaje(sesion, "no tengo idea")  # 1er fallo (sin número)
+        cm.procesar_mensaje(sesion, "grande")  # 1er fallo (sin número; "no sé" deja pendiente, ver test_mejoras_conversacion)
         assert sesion.indice_contacto == _i("area_m2"), "no debe saltar en el primer fallo"
-        r2 = cm.procesar_mensaje(sesion, "ni idea tampoco")  # 2do fallo -> salta
+        r2 = cm.procesar_mensaje(sesion, "bastante amplio")  # 2do fallo -> salta
         assert sesion.indice_contacto == _i("plazo_dias")
         assert sesion.datos.get("area_m2") is None
         assert "seguimos con el resto" in r2["respuesta"]

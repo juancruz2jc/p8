@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/apu/recomendaciones.py
+# -----------------------------------------------------------------------------
+# Recomienda ítems del catálogo para un servicio del APU (puntajes).
+# =============================================================================
 """
 Recomendación de ítems del catálogo para un servicio del APU.
 

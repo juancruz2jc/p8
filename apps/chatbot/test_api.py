@@ -1,3 +1,13 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/test_api.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: API JSON del chat (contrato reply/options/selector).
+# Correr: python manage.py test apps.chatbot.test_api
+# (las marcadas pytest: python -m pytest apps/chatbot/test_api.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 Contrato HTTP de los tres endpoints JSON del chatbot (SRS v3.0 §3.1.4,
 RNF-SEG-03) y su documentación OpenAPI (§3.4). Las vistas son APIView de

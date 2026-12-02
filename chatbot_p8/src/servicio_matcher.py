@@ -1,4 +1,9 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — chatbot_p8/src/servicio_matcher.py
+# -----------------------------------------------------------------------------
+# Identifica el servicio de una pregunta para verificar precios citados.
+# =============================================================================
 """
 servicio_matcher.py
 ====================

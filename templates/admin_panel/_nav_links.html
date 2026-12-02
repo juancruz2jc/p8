@@ -1,3 +1,10 @@
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/admin_panel/_nav_links.html
+-----------------------------------------------------------------------------
+Pinta los enlaces del menú del panel a partir de NAV_ITEMS
+(apps/admin_panel/mixins.py). Para agregar/quitar secciones edita NAV_ITEMS,
+no esta plantilla.
+{% endcomment %}
 {% for item in nav_items %}
   {% ifchanged item.group %}
   <p class="px-3 {% if not forloop.first %}mt-5{% endif %} mb-1.5 text-xs font-700 uppercase tracking-wider text-gray-400">{{ item.group }}</p>

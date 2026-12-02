@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/quotations/telefono.py
+# -----------------------------------------------------------------------------
+# Normaliza celulares para enlaces wa.me (57 + 10 dígitos).
+# =============================================================================
 """
 Normalizador de teléfono chico y autocontenido para el enlace de WhatsApp
 (Fase 2d, Paso 6). Existe un normalizador equivalente en

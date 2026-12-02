@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — chatbot_p8/src/prompts.py
+# -----------------------------------------------------------------------------
+# INSTRUCCIONES (prompt) del asesor IA. Para cambiar su tono o reglas edita
+# TEMPLATE_SISTEMA. Después prueba con python evaluar_chatbot.py --smoke.
+# =============================================================================
 from langchain_core.prompts import ChatPromptTemplate
 
 TEMPLATE_SISTEMA = '''Eres un asistente virtual experto de p8 Construcción & Remodelación,

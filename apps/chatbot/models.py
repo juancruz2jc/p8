@@ -1,3 +1,11 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/models.py
+# -----------------------------------------------------------------------------
+# ChatSession (una conversación: modo reglas/IA, estado JSON del motor en
+# intake_state, puntaje y nivel) y ChatMessage (cada mensaje).
+# Campo nuevo -> makemigrations chatbot -> migrate. El ESTADO del motor no
+# necesita migración: vive en intake_state (ver router._ESTADO_FIELDS).
+# =============================================================================
 import uuid
 from django.db import models
 

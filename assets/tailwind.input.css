@@ -1,3 +1,9 @@
+/*
+ * GUÍA DE MANTENIMIENTO — assets/tailwind.input.css
+ * ----------------------------------------------------------------------
+ * Entrada de Tailwind. Se compila con: npm run build:css
+ * -> static/css/tailwind.css (ese archivo NO se edita a mano).
+ */
 /* Entrada de Tailwind. Salida: static/css/tailwind.css (npm run build:css). */
 @tailwind base;
 @tailwind components;

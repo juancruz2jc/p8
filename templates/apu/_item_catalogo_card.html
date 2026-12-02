@@ -1,3 +1,10 @@
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/apu/_item_catalogo_card.html
+-----------------------------------------------------------------------------
+FRAGMENTO HTMX: una vista del panel lo devuelve para reemplazar solo
+este trozo de la página (hx-target/hx-swap). Si cambias el id del elemento
+raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
+{% endcomment %}
 {% load solicitudes %}
 {% comment %}
 COMPONENTE: un ítem del catálogo listo para agregar al APU (recomendado o

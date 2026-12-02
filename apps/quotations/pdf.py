@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/quotations/pdf.py
+# -----------------------------------------------------------------------------
+# Genera el PDF con WeasyPrint desde templates/quotations/pdf_cotizacion.html.
+# En Windows necesita GTK3. Cambiar el diseño: edita esa plantilla.
+# =============================================================================
 """
 Generación del PDF de una cotización con WeasyPrint.
 

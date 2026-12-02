@@ -58,12 +58,6 @@ Ley 1581
 __acepto_datos__
 
 #bot
-te describe mejor
-
-#me
-propietario
-
-#bot
 mapa
 
 #me

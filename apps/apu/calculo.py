@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/apu/calculo.py
+# -----------------------------------------------------------------------------
+# Cálculo de TOTALES del APU (subtotales, recargos, total). Función pura:
+# si cambias la fórmula actualiza apps/apu/tests.py y el PDF de cotización.
+# =============================================================================
 """
 Lógica de cálculo de un APU — función pura, sin acceso a request/HTTP, para
 poder testearla directo (ver apps/apu/tests.py) sin pasar por una vista.

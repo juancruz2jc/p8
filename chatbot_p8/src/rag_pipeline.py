@@ -1,3 +1,11 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — chatbot_p8/src/rag_pipeline.py
+# -----------------------------------------------------------------------------
+# ASESOR IA (RAG): busca en los documentos y responde con Ollama
+# (qwen2.5:7b). Aquí: modelo, temperatura, cuántos fragmentos se recuperan y
+# la VERIFICACIÓN de precios (descarta respuestas con cifras no comprobadas).
+# Si cambias el modelo, cambia también comprension_turno.MODELO_LLM.
+# =============================================================================
 import csv
 import logging
 import re

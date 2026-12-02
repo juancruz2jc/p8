@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/rules/ubicacion.py
+# -----------------------------------------------------------------------------
+# Valida el punto del mapa ("ubicacion:<lat>,<lng>") y estima el municipio.
+# El texto de "solo trabajamos en Colombia" está aquí (MENSAJE_SOLO_COLOMBIA_INFO).
+# =============================================================================
 """
 ubicacion.py
 ============

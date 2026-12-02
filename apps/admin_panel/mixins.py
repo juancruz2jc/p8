@@ -1,3 +1,14 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/admin_panel/mixins.py
+# -----------------------------------------------------------------------------
+# Permisos y MENÚ LATERAL del panel (/admin-p8/).
+# - SECCIÓN NUEVA en el menú: agrega un dict a NAV_ITEMS (key, label,
+#   url_name, group 'Gestión'/'Configuración', icon de lucide.dev). En la
+#   vista pon active_nav_key = '<key>' para que se marque activa.
+# - Contador (badge) en el menú: agrega la cuenta en `badges` de
+#   PanelContextMixin y 'badge': '<nombre>' en el item.
+# - Toda vista del panel debe heredar PanelViewMixin (exige el rol).
+# =============================================================================
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse

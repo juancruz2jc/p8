@@ -1,4 +1,10 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — resultados/_preliminar/calculos_EV3.py
+# -----------------------------------------------------------------------------
+# Script de EVALUACIÓN del trabajo de grado (no lo usa el sitio). Se corre a
+# mano; si cambian textos del chatbot, sus resultados pueden variar.
+# =============================================================================
 """
 calculos_EV3.py
 ===============

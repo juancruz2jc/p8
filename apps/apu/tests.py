@@ -1,3 +1,13 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/apu/tests.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: APU: cálculo, líneas, medidas y envío.
+# Correr: python manage.py test apps.apu.tests
+# (las marcadas pytest: python -m pytest apps/apu/tests.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 from decimal import Decimal
 
 from django.contrib.auth.models import Group, User

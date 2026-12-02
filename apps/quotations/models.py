@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/quotations/models.py
+# -----------------------------------------------------------------------------
+# Cotización (estado, número COT-AAAA-NNNN, token público) y contador anual.
+# =============================================================================
 import uuid
 
 from django.conf import settings

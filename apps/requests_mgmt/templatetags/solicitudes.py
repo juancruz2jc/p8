@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/requests_mgmt/templatetags/solicitudes.py
+# -----------------------------------------------------------------------------
+# Filtros de plantilla del panel ({% load solicitudes %}): rango_cop,
+# nombre_categoria, clase_nivel... Filtro nuevo: @register.filter def f(v).
+# =============================================================================
 """Filtros para mostrar en el panel, en lenguaje claro, los datos que guarda
 el chatbot (ids de categoría del árbol, rangos de precio en JSON)."""
 import html

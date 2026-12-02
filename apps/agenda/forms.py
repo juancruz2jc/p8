@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/agenda/forms.py
+# -----------------------------------------------------------------------------
+# Formulario de la cita en el panel (valida cruces de horario). Campo nuevo:
+# agrégalo a Meta.fields y píntalo en templates/agenda/appointment_form.html.
+# =============================================================================
 from django import forms
 
 from apps.agenda.disponibilidad import (

@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/apu/admin.py
+# -----------------------------------------------------------------------------
+# Admin de Django del APU.
+# =============================================================================
 from django.contrib import admin
 
 from apps.apu.models import APU, APUCostParameter, APUItem

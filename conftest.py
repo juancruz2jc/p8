@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — conftest.py
+# -----------------------------------------------------------------------------
+# Configura Django para correr pruebas con pytest (python -m pytest ...).
+# Si cambias DJANGO_SETTINGS_MODULE aquí, revisa también manage.py.
+# Las pruebas con base de datos (TestCase) se corren con manage.py test.
+# =============================================================================
 """
 conftest.py
 ===========

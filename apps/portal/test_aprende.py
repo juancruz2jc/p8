@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/portal/test_aprende.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: sección /aprende/ y artículos.
+# Correr: python manage.py test apps.portal.test_aprende
+# (las marcadas pytest: python -m pytest apps/portal/test_aprende.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 Sección educativa "Aprende" (/aprende/): parseo del markdown fuente, comando
 de carga, vistas y enlace de navegación.

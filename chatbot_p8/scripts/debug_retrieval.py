@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — chatbot_p8/scripts/debug_retrieval.py
+# -----------------------------------------------------------------------------
+# Muestra qué fragmentos recupera el RAG para una pregunta (diagnóstico).
+# =============================================================================
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/test_idea_cliente.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: 'Contar mi idea con mis palabras'.
+# Correr: python manage.py test apps.chatbot.test_idea_cliente
+# (las marcadas pytest: python -m pytest apps/chatbot/test_idea_cliente.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 test_idea_cliente.py
 ====================
@@ -197,7 +207,7 @@ class TestConfirmarYAplicar(_Base):
         self.di(SENTINEL_IR_COTIZACION)
         self.di(SENTINEL_ACEPTO_DATOS)
         preguntas = []
-        for paso in ("propietario", SENTINEL_SIN_MAPA, "Popayán", "urbana", "Carrera 9 # 4-35", "no",
+        for paso in (SENTINEL_SIN_MAPA, "Popayán", "urbana", "Carrera 9 # 4-35", "no",
                      "Ana Torres", "3109876543", "ana@correo.com"):
             preguntas.append(self.di(paso)["respuesta"])
         todas = "\n".join(preguntas)
@@ -228,9 +238,11 @@ class TestFallosYFueraDeColombia(_Base):
     def test_timeout_sigue_con_el_menu_sin_error(self):
         r = self.contar("quiero arreglar el techo de la casa de mi mamá porque ya está muy viejo")
         self.assertEqual(len(self.llm.llamadas), 1)
-        self.assertIsNone(self.sesion.idea)
         self.assertNotIn("error", r["respuesta"].lower())
-        self.assertIn("plomeria_electricidad", self.valores(r))
+        # Dic-2026: "techo" es ambiguo (cubierta o cielo raso): en vez de
+        # perderlo y volver al menú, se le muestran esos servicios para elegir.
+        self.assertEqual(self.sesion.idea["etapa"], "elegir")
+        self.assertIn("__idea_servicio__construccion_nueva:12", self.valores(r))
 
     def test_timeout_con_reglas_igual_entiende(self):
         r = self.contar(IDEA)
@@ -363,7 +375,8 @@ class TestLLMApagadoPorDefecto(_Base):
         self.assertFalse(ic.IDEA_USAR_LLM)
         r = self.contar("quiero arreglar el techo de la casa de mi mamá porque ya está muy viejo")
         self.assertEqual(self.llm.llamadas, [])
-        self.assertIn("plomeria_electricidad", self.valores(r), "sigue con el menú, sin error")
+        # Sin LLM y sin error: los servicios de "techo" para elegir (ver arriba).
+        self.assertIn("__idea_servicio__construccion_nueva:12", self.valores(r))
 
     def test_las_reglas_siguen_igual(self):
         r = self.contar(IDEA)

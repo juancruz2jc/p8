@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/portal/management/commands/load_articulos.py
+# -----------------------------------------------------------------------------
+# Comando: python manage.py load_articulos [--actualizar]. Sin --actualizar no
+# pisa ediciones hechas desde /admin/. Contenido en apps/portal/articulos.py.
+# =============================================================================
 """
 Carga los artículos de la sección educativa "Aprende" desde el archivo
 Markdown fuente (docs/contenido_educativo/contenido_educativo_ampliado.md).

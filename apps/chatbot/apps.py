@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/apps.py
+# -----------------------------------------------------------------------------
+# Arranque de la app chatbot: precarga el RAG al iniciar el servidor
+# (CHATBOT_PRECARGAR=0 en .env lo evita, útil en pruebas).
+# =============================================================================
 import os
 import threading
 import logging

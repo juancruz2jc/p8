@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — chatbot_p8/src/query_rewriter.py
+# -----------------------------------------------------------------------------
+# Reformula la pregunta antes de buscar (sin LLM). Sinónimos: aquí.
+# =============================================================================
 """Reformulación de consultas antes de la búsqueda vectorial.
 
 El retriever (ChromaDB + paraphrase-multilingual-MiniLM-L12-v2) pierde

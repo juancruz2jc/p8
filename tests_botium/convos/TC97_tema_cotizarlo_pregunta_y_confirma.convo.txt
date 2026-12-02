@@ -1,4 +1,4 @@
-TC97 - Tema recordado: 'quiero cotizarlo' pregunta el tema y 'Sí' entra directo al submenú
+TC97 - Tema recordado: 'quiero cotizarlo' pregunta por la obra que contó y 'Sí' la cotiza
 
 #me
 cuánto cuesta cambiar la cerámica de un baño
@@ -10,10 +10,10 @@ precio estimado
 quiero cotizarlo
 
 #bot
-Pisos, paredes y pintura
+cambiar la cerámica de un baño
 
 #me
 __tema_si__
 
 #bot
-Dentro de
+Retomo lo que me contaste

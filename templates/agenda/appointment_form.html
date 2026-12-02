@@ -1,4 +1,10 @@
 {% extends "admin_panel/_panel_base.html" %}
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/agenda/appointment_form.html
+-----------------------------------------------------------------------------
+Formulario de la cita (franjas, confirmar, avisar). Campo nuevo:
+apps/agenda/forms.py + {% include "admin_panel/_campo.html" %} aquí.
+{% endcomment %}
 
 {% block title %}{% if object %}Visita de {{ object.cliente_nombre|default:"cliente" }}{% else %}Nueva cita{% endif %} — Panel p8{% endblock %}
 

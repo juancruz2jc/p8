@@ -1,3 +1,11 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — config/settings/production.py
+# -----------------------------------------------------------------------------
+# Ajustes SOLO de producción (DEBUG=False, HTTPS, cookies seguras, HSTS,
+# OpenAPI restringido). Lo usa operacion/start_produccion.ps1 con
+# .env.produccion. Si agregas un ajuste de seguridad, pruébalo con
+# python manage.py check --deploy --settings=config.settings.production
+# =============================================================================
 from .base import *
 import os
 

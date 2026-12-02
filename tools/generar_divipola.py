@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — tools/generar_divipola.py
+# -----------------------------------------------------------------------------
+# Descarga DIVIPOLA (DANE) y regenera rules/data/divipola.json. Solo si cambia
+# el listado oficial de municipios.
+# =============================================================================
 """
 generar_divipola.py
 ===================

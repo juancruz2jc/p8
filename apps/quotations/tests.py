@@ -1,3 +1,13 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/quotations/tests.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: cotizaciones, número, PDF y envío.
+# Correr: python manage.py test apps.quotations.tests
+# (las marcadas pytest: python -m pytest apps/quotations/tests.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 import json
 import os
 import subprocess

@@ -10,4 +10,4 @@ PVC
 ayúdenme a avanzar con eso
 
 #bot
-Pisos, paredes y pintura
+un cielo raso

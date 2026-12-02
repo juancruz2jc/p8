@@ -1,4 +1,12 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/rules/knowledge_base.py
+# -----------------------------------------------------------------------------
+# PREGUNTAS FRECUENTES que responde el motor de reglas (sin IA). Para una
+# FAQ nueva copia un bloque {id, categoria, palabras_clave, respuesta}: el id
+# único, palabras_clave en minúscula (con o sin tilde) y la respuesta
+# tomada de chatbot_p8/data/documentos/. No pongas precios aquí.
+# =============================================================================
 """
 knowledge_base.py
 ==================

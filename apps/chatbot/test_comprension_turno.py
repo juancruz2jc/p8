@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/test_comprension_turno.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: comprensión del turno en Fase 3.
+# Correr: python manage.py test apps.chatbot.test_comprension_turno
+# (las marcadas pytest: python -m pytest apps/chatbot/test_comprension_turno.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 test_comprension_turno.py
 =========================
@@ -55,7 +65,7 @@ class _Base(unittest.TestCase):
         self.sesion = SesionChat()
         for paso in ("quiero cotizar", "plomeria_electricidad", "13a",
                      SENTINEL_SEGUIMOS, SENTINEL_IR_COTIZACION, SENTINEL_ACEPTO_DATOS,
-                     "propietario", "__sin_mapa__"):  # camino escrito (sin mapa)
+                     "__sin_mapa__"):  # camino escrito (sin mapa)
             self.cm.procesar_mensaje(self.sesion, paso)
 
     def di(self, mensaje):
@@ -85,8 +95,7 @@ class TestCorreccionYNoEraCorreccion(_Base):
         self.assertEqual(self.campo, "ubicacion_zona")
         self.assertNotIn("ubicacion_zona", self.sesion.datos)
         self.assertEqual(self.sesion.reintentos_campo_actual, 0)
-        self.assertEqual(self.valores(r), ["__corregir__ubicacion_municipio", "__corregir__perfil",
-                                          SENTINEL_CORREGIR_CANCELAR])
+        self.assertEqual(self.valores(r), ["__corregir__ubicacion_municipio", SENTINEL_CORREGIR_CANCELAR])
         self.assertEqual(self.llm.llamadas, [], "las reglas deciden: sin LLM")
 
     def test_me_equivoque_en_direccion_y_no_era_una_correccion(self):
@@ -209,22 +218,22 @@ class TestNoEntendidoDelLLM(_Base):
 
     def test_primera_vez_menu_segunda_vez_validacion_normal(self):
         self.varios("Popayán", "urbana", DIRECCION, "no", "80 m2")
-        r = self.di("pues mire que eso no lo tengo claro todavía")
+        r = self.di("pues mire que eso depende de muchas cosas")
         self.assertTrue(r["respuesta"].startswith(MENSAJE_NO_TE_ENTENDI))
         self.assertIn(PREGUNTA["plazo_dias"], r["respuesta"])
         self.assertEqual([o["label"] for o in r["options"]], ["Corregir un dato", "Hacer una pregunta", "← Volver"])
         self.assertEqual(self.sesion.reintentos_campo_actual, 0)
 
-        r = self.di("pues mire que eso no lo tengo claro todavía")
+        r = self.di("pues mire que eso depende de muchas cosas")
         self.assertFalse(r["respuesta"].startswith(MENSAJE_NO_TE_ENTENDI))
         self.assertEqual(self.sesion.reintentos_campo_actual, 1, "validación normal")
         self.assertEqual(len(self.llm.llamadas), 2)
 
     def test_un_dato_valido_entre_medio_reinicia_la_cuenta(self):
         self.varios("Popayán", "urbana", DIRECCION, "no")
-        self.di("pues mire que eso no lo tengo claro todavía")  # área: 1ª vez, menú
+        self.di("pues mire que eso depende de muchas cosas")  # área: 1ª vez, menú
         self.di("80 m2")  # dato válido
-        r = self.di("pues mire que eso no lo tengo claro todavía")  # plazo: de nuevo 1ª vez
+        r = self.di("pues mire que eso depende de muchas cosas")  # plazo: de nuevo 1ª vez
         self.assertTrue(r["respuesta"].startswith(MENSAJE_NO_TE_ENTENDI))
 
 
@@ -379,7 +388,7 @@ class TestPreguntaViaHTTP(TestCase):
         session_id = ""
         data = {}
         for paso in ["quiero cotizar", "plomeria_electricidad", "13a", SENTINEL_SEGUIMOS, SENTINEL_IR_COTIZACION,
-                     SENTINEL_ACEPTO_DATOS, "propietario", "__sin_mapa__", "Popayán", "urbana",
+                     SENTINEL_ACEPTO_DATOS, "__sin_mapa__", "Popayán", "urbana",
                      "¿Ustedes trabajan con estructuras metálicas para segundo piso?"]:
             r = self.client.post("/chatbot/api/mensaje/", content_type="application/json",
                                  data=json.dumps({"message": paso, "display": paso, "session_id": session_id}))

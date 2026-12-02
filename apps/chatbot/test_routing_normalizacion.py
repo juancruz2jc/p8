@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/test_routing_normalizacion.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: router reglas/IA y gancho comercial (pytest).
+# Correr: python manage.py test apps.chatbot.test_routing_normalizacion
+# (las marcadas pytest: python -m pytest apps/chatbot/test_routing_normalizacion.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 test_routing_normalizacion.py
 ==============================
@@ -167,7 +177,6 @@ class TestRouterHandleMessage:
             SENTINEL_SEGUIMOS,
             SENTINEL_IR_COTIZACION,
             SENTINEL_ACEPTO_DATOS,  # autorización de datos (Ley 1581)
-            "propietario",  # perfil
             "__sin_mapa__",  # ubicacion: camino escrito
             "Popayán",  # ubicacion_municipio
             "urbana",  # ubicacion_zona
@@ -216,9 +225,11 @@ class TestSugerenciaCotizarDesdeRAG:
 
     @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
     def test_mensaje_con_categoria_real_cierra_con_gancho_del_tema(self, _mock):
-        # Cerámica -> pisos_paredes_pintura: el gancho nombra ese tema.
+        # Cerámica -> pisos_paredes_pintura: el gancho nombra ese tema. (Una
+        # pregunta INFORMATIVA: si el cliente cuenta una obra concreta, el
+        # cierre es "Anoté lo que me contaste", ver test_mejoras_conversacion.)
         session = FakeSession()
-        resultado = chatbot_router.handle_message(session, "cuánto cuesta cambiar la cerámica de un baño")
+        resultado = chatbot_router.handle_message(session, "qué tipo de cerámica recomiendan para un baño")
         assert resultado["mode"] == "ai"
         assert resultado["reply"].startswith("Respuesta simulada del asesor.\n\n")
         assert OBJETO_CATEGORIA["pisos_paredes_pintura"] in resultado["reply"]
@@ -271,7 +282,7 @@ class TestSugerenciaCotizarDesdeRAG:
     @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
     def test_pulsar_el_boton_entra_al_arbol_sin_volver_a_llamar_a_la_ia(self, mock_ia):
         session = FakeSession()
-        primero = chatbot_router.handle_message(session, "cuánto cuesta cambiar la cerámica de un baño")
+        primero = chatbot_router.handle_message(session, "qué tipo de cerámica recomiendan para un baño")
         boton = primero["options"][0]
         assert session.mode == "ai" and mock_ia.call_count == 1
 
@@ -295,12 +306,26 @@ class TestSugerenciaCotizarDesdeRAG:
         for paso in ("quiero una cotización", "carpinteria", "__ir_a_rag__"):
             chatbot_router.handle_message(session, paso)
         assert session.mode == "ai"
-        r = chatbot_router.handle_message(session, "y cuánto cuestan las puertas de madera")
-        assert r["options"] == [OPCION_COTIZAR_DESDE_RAG]  # 'puertas' es de la categoría carpintería
+        r = chatbot_router.handle_message(session, "las puertas de madera aguantan la humedad")
+        # Ya venía en carpintería: en vez de "¿quieres saber cuánto te
+        # costaría...?", se ofrece seguir con la solicitud donde la dejó.
+        assert r["options"] == [{"label": "Seguir con mi solicitud", "value": "__seguir_solicitud__"}]
+        assert "seguimos con tu solicitud de *Puertas, ventanas o muebles a medida*" in r["reply"]
 
         r = chatbot_router.handle_message(session, r["options"][0]["value"])
         assert "Retomamos donde quedamos" in r["reply"]
         assert session.intake_state["arbol_categoria"] == "carpinteria"
+
+    @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
+    def test_explorando_una_categoria_y_cuenta_una_obra_se_ofrece_cotizar_esa(self, _mock):
+        session = FakeSession()
+        for paso in ("quiero una cotización", "carpinteria", "__ir_a_rag__"):
+            chatbot_router.handle_message(session, paso)
+        r = chatbot_router.handle_message(session, "y cuánto cuestan las puertas de madera")
+        assert r["options"] == [OPCION_COTIZAR_DESDE_RAG]
+        assert "Anoté lo que me contaste: «las puertas de madera»" in r["reply"]
+        r = chatbot_router.handle_message(session, r["options"][0]["value"])
+        assert "«las puertas de madera»" in r["reply"]
 
 
 # ---------------------------------------------------------------------------

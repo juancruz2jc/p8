@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/apu/models.py
+# -----------------------------------------------------------------------------
+# Modelos del APU (presupuesto interno): APU, APUItem (líneas), parámetros
+# de costo aplicados y medidas de la visita. Campo nuevo -> makemigrations apu.
+# =============================================================================
 from decimal import Decimal
 
 from django.conf import settings

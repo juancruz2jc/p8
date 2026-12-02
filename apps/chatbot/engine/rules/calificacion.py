@@ -1,3 +1,11 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/rules/calificacion.py
+# -----------------------------------------------------------------------------
+# PRIORIDAD interna de una solicitud (puntaje 1-100 y nivel). Función pura.
+# - Pesos: PESOS (la suma de máximos debe dar 100; lo prueba test_calificacion).
+# - Niveles: NIVELES. Textos del panel: ETIQUETAS_CATEGORIA / motivos.
+# El cliente NUNCA ve el puntaje. Probar: python manage.py test apps.chatbot.test_calificacion
+# =============================================================================
 """
 calificacion.py
 ===============
@@ -35,10 +43,13 @@ PESOS = {
         "celular": 4,
         "correo": 3,
     },
-    "perfil": {  # máx. 15
+    "perfil": {  # máx. 15. INFERIDO de la conversación (ya no se pregunta)
         "profesional": 15,
         "empresa": 15,
         "propietario": 10,
+        # Llegó a dejar sus datos sin dar señales de perfil: valor neutro,
+        # igual que "propietario" (la respuesta típica cuando se preguntaba).
+        "sin_senales": 10,
         "explorando": 0,
     },
     "relacion": {  # máx. 10: por celular o correo, sin contar la solicitud actual
@@ -130,7 +141,8 @@ def calificar(datos: dict) -> tuple[int, str, dict]:
 
     perfil = datos.get("perfil")
     etiquetas_perfil = {"propietario": "propietario", "profesional": "maestro de obra o profesional",
-                        "empresa": "empresa o entidad", "explorando": "solo está explorando"}
+                        "empresa": "empresa o entidad", "explorando": "solo está explorando",
+                        "sin_senales": "sin señales de perfil en la conversación (valor neutro)"}
     anotar("perfil", PESOS["perfil"].get(perfil, 0),
            [etiquetas_perfil.get(perfil, "perfil no indicado")])
 

@@ -1,3 +1,13 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/catalog/tests.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: catálogo, historial de precios e importación CSV.
+# Correr: python manage.py test apps.catalog.tests
+# (las marcadas pytest: python -m pytest apps/catalog/tests.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """Catálogo: fecha de la última actualización de precio (también en las
 líneas del APU), historial automático de cambios de precio e importación
 masiva desde CSV."""

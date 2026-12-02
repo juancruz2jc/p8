@@ -1,4 +1,14 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/test_autorizacion_datos.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: autorización de datos (Ley 1581).
+# Correr: python manage.py test apps.chatbot.test_autorizacion_datos
+# (las marcadas pytest: python -m pytest apps/chatbot/test_autorizacion_datos.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 test_autorizacion_datos.py
 ==========================
@@ -23,7 +33,7 @@ from apps.chatbot.models import ChatSession
 from apps.portal.models import ProjectInquiry
 
 HASTA_AUTORIZACION = ['quiero cotizar', 'plomeria_electricidad', '13a', '__seguimos__', '__ir_cotizacion__']
-FASE3 = ['propietario', '__sin_mapa__', 'Popayán', 'urbana', 'Carrera 9 # 4-35, barrio Valencia', 'no', '80 m2', '2 meses', 'no',
+FASE3 = ['__sin_mapa__', 'Popayán', 'urbana', 'Carrera 9 # 4-35, barrio Valencia', 'no', '80 m2', '2 meses', 'no',
          'Ana Torres', '3109876543', 'ana.autoriza@correo.com', '__confirmar_resumen__', PRIMERA_FRANJA]
 
 

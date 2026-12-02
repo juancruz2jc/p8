@@ -1,3 +1,13 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/core/tests.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: respaldo de la base.
+# Correr: python manage.py test apps.core.tests
+# (las marcadas pytest: python -m pytest apps/core/tests.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 import os
 import sqlite3
 import tempfile

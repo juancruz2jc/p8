@@ -1,3 +1,9 @@
+/*
+ * GUÍA DE MANTENIMIENTO — tailwind.config.js
+ * ----------------------------------------------------------------------
+ * Si agregas un color/fuente aquí, recompila (npm run build:css). Si usas
+ * una clase de Tailwind que solo se agrega desde JS, ponla en safelist.
+ */
 /**
  * Configuración de Tailwind 3.4.17 del portal público (antes estaba en línea
  * en templates/base.html y se compilaba en el navegador con cdn.tailwindcss.com).

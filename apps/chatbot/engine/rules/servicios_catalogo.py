@@ -1,4 +1,13 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/rules/servicios_catalogo.py
+# -----------------------------------------------------------------------------
+# Lee chatbot_p8/data/arbol_servicios.json y arma los MENÚS del árbol.
+# - Agrupar servicios en submenús: SECCION_LABELS, CONSTRUCCION_GRUPOS,
+#   SUBGRUPOS_GRUPO.
+# - Palabras que identifican cada categoría: HINT_BUSQUEDA_RAG.
+# Tras editar el JSON reinicia el servidor (se carga una vez y se cachea).
+# =============================================================================
 """
 servicios_catalogo.py
 ======================

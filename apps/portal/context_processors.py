@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/portal/context_processors.py
+# -----------------------------------------------------------------------------
+# Variables disponibles en TODAS las plantillas (whatsapp_url,
+# company_name...). Para agregar una: devuélvela en el dict. Está registrado
+# en config/settings/base.py (TEMPLATES -> context_processors).
+# =============================================================================
 from django.conf import settings
 
 

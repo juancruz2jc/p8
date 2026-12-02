@@ -1,3 +1,11 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/respuesta_rag.py
+# -----------------------------------------------------------------------------
+# Post-proceso de respuestas del asesor IA: recorte de largo y GANCHO
+# comercial (frases para invitar a cotizar). Para cambiar las frases edita
+# GANCHOS_CATEGORIA / GANCHOS_GENERALES; nunca prometas descuentos ni visita
+# gratis fuera de Popayán (lo verifica test_routing_normalizacion).
+# =============================================================================
 """
 respuesta_rag.py
 ================

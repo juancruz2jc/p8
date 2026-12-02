@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/auditoria/signals.py
+# -----------------------------------------------------------------------------
+# Guarda cada intento de login (panel y /admin/).
+# =============================================================================
 """Registra cada intento de inicio de sesión. Las señales de
 django.contrib.auth cubren a la vez el login del panel (PanelLoginView) y
 el del admin de Django, sin tocar esas vistas."""

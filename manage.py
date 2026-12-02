@@ -1,4 +1,11 @@
 #!/usr/bin/env python
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — manage.py
+# -----------------------------------------------------------------------------
+# Punto de entrada de Django (runserver, migrate, test, createsuperuser...).
+# No se edita. Si cambias el módulo de settings por defecto, cambia también
+# config/wsgi.py, config/asgi.py, conftest.py y operacion/_entorno.ps1.
+# =============================================================================
 """Django's command-line utility for administrative tasks."""
 import os
 import sys

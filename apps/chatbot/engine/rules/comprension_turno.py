@@ -1,3 +1,12 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/rules/comprension_turno.py
+# -----------------------------------------------------------------------------
+# Decide si un texto libre es respuesta, corrección, pregunta, navegación o
+# confusión (reglas primero; LLM local solo como respaldo en Fase 3).
+# - Frases nuevas de molestia: MOLESTIA_REGEX. De pregunta sin signos:
+#   PREGUNTA_EN_CUALQUIER_PARTE_REGEX / INICIO_PREGUNTA_REGEX.
+# Probar: python manage.py test apps.chatbot.test_comprension_turno
+# =============================================================================
 """
 comprension_turno.py
 ====================
@@ -103,6 +112,30 @@ def es_interrogativa(texto: str) -> bool:
     if "?" in texto or "¿" in texto:
         return True
     return bool(INICIO_PREGUNTA_REGEX.match(_sin_puntuacion(texto) + " "))
+
+
+# Preguntas sin signos ni inicio interrogativo, en CUALQUIER posición: "y el
+# laminado aguanta humedad, quiero saber", "me puedes decir qué materiales
+# necesito". Solo se usa en los menús del árbol y fuera de flujo (router /
+# nlp_engine), NO en los campos de Fase 3: allí "cuanto antes" o "qué pena,
+# es 3001234567" son respuestas. "cuanto antes" se excluye a propósito.
+PREGUNTA_EN_CUALQUIER_PARTE_REGEX = re.compile(
+    r"\b(quiero saber|quisiera saber|queria saber|necesito saber|me gustaria saber|"
+    r"quiero preguntar|una pregunta|tengo una (duda|pregunta)|"
+    r"me (puedes|podrias|pueden|podrian|puede|podria) (decir|explicar|contar|ayudar|recomendar|aclarar)|"
+    r"cuant[oa]s? (?!antes\b)\w+|que (materiales|necesito|me recomienda\w*|recomienda\w*|es mejor|incluye|significa)|"
+    r"cual (es|me) (mejor|conviene|recomienda\w*)|diferencia entre|sirve para|vale la pena|"
+    r"es (mejor|recomendable|necesario|obligatorio)|hay que|se necesita)\b"
+)
+
+
+def parece_pregunta(texto: str) -> bool:
+    """`es_interrogativa` + preguntas escritas sin signos en cualquier parte
+    del mensaje. Si un menú del árbol "no entiende" una pregunta (la toma como
+    opción), el ajuste se hace aquí."""
+    if es_interrogativa(texto):
+        return True
+    return bool(PREGUNTA_EN_CUALQUIER_PARTE_REGEX.search(_sin_puntuacion(texto)))
 
 
 def comprender_por_reglas(texto: str) -> Optional[Comprension]:

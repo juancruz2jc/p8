@@ -1,3 +1,13 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/requests_mgmt/tests.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: bandeja de solicitudes, filtros y flujo.
+# Correr: python manage.py test apps.requests_mgmt.tests
+# (las marcadas pytest: python -m pytest apps/requests_mgmt/tests.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """
 Solicitudes del chatbot en el panel: listado, detalle, flujo de 3 pasos y
 las acciones que lo hacen avanzar. Requiere BD — correr con

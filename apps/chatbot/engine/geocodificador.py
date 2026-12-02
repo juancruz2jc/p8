@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/geocodificador.py
+# -----------------------------------------------------------------------------
+# Dirección aproximada a partir del punto del mapa (Nominatim/OpenStreetMap).
+# Se elige con GEOCODER en .env (nominatim | ninguno) y exige GEOCODER_CONTACTO.
+# Si cambias de proveedor, respeta la interfaz: callable(lat, lng) -> dict.
+# =============================================================================
 """
 geocodificador.py
 =================

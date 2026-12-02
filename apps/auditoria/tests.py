@@ -1,3 +1,13 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/auditoria/tests.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: registro de accesos y bloqueo de login.
+# Correr: python manage.py test apps.auditoria.tests
+# (las marcadas pytest: python -m pytest apps/auditoria/tests.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 """Log de accesos: registra logins exitosos y fallidos (panel y admin de
 Django), se consulta en el admin con filtros y es inmutable."""
 from django.contrib.auth.models import Group, User

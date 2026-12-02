@@ -1,3 +1,9 @@
+<#
+  GUIA DE MANTENIMIENTO - operacion/_entorno.ps1
+  ----------------------------------------------------------------------
+  Variables comunes de los scripts de operacion (rutas, .env.produccion).
+  Si mueves el proyecto o el venv, ajusta las rutas aqui.
+#>
 # Entorno comun de los scripts de operacion. Se carga con: . "$PSScriptRoot\_entorno.ps1"
 # Las variables se definen solo para este proceso: el desarrollo sigue usando .env.
 # load_dotenv no sobrescribe variables ya definidas.

@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — chatbot_p8/src/document_loader.py
+# -----------------------------------------------------------------------------
+# Carga y parte en fragmentos los documentos de data/documentos/.
+# Documento nuevo: ponlo en esa carpeta y reindexa (scripts/indexar.py).
+# =============================================================================
 import re
 from pathlib import Path
 from langchain_community.document_loaders import (

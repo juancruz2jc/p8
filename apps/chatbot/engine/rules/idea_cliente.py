@@ -1,3 +1,12 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/rules/idea_cliente.py
+# -----------------------------------------------------------------------------
+# "Contar mi idea con mis palabras": de un texto libre saca servicios del
+# catálogo, área y plazo (reglas; LLM apagado con IDEA_USAR_LLM=False).
+# - Sinónimos nuevos ("inodoro" -> "sanitario"): diccionario SINONIMOS.
+# - Medidas: usa regex_validators.interpretar_medidas.
+# Probar: python manage.py test apps.chatbot.test_idea_cliente
+# =============================================================================
 """
 idea_cliente.py
 ===============
@@ -313,6 +322,12 @@ class Extraccion:
 # Reglas
 # ---------------------------------------------------------------------------
 def area_por_regla(texto: str) -> Optional[dict]:
+    # La regla común de medidas ("6 metros de ancho por 12 de largo" = 72 m²,
+    # ver regex_validators.interpretar_medidas). Solo cuenta si es un ÁREA:
+    # un lado suelto no se adivina.
+    medidas = rv.interpretar_medidas(texto)
+    if medidas and medidas["tipo"] == "area":
+        return {"valor": medidas["valor"], "texto": medidas["texto"]}
     n = _norm(texto)
     m = _DIMENSIONES_REGEX.search(n)
     if m:

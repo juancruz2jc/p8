@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — chatbot_p8/diag_ollama.py
+# -----------------------------------------------------------------------------
+# Prueba rápida de que Ollama responde.
+# =============================================================================
 from src.rag_pipeline import ChatbotRAG
 import traceback
  

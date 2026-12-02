@@ -1,4 +1,10 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — resultados/ejecutar_EV3.py
+# -----------------------------------------------------------------------------
+# Script de EVALUACIÓN del trabajo de grado (no lo usa el sitio). Se corre a
+# mano; si cambian textos del chatbot, sus resultados pueden variar.
+# =============================================================================
 """
 ejecutar_EV3.py
 ===============

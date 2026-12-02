@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/admin.py
+# -----------------------------------------------------------------------------
+# Admin de Django para sesiones y mensajes del chat (solo consulta).
+# =============================================================================
 from django.contrib import admin
 from .models import ChatSession, ChatMessage
 

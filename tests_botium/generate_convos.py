@@ -1,4 +1,11 @@
 # -*- coding: utf-8 -*-
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — tests_botium/generate_convos.py
+# -----------------------------------------------------------------------------
+# Genera las conversaciones de Botium (tests_botium/convos/). Si cambias un
+# texto o paso del chatbot, ajusta las constantes PREGUNTA_* de aquí y vuelve
+# a correr: python tests_botium/generate_convos.py
+# =============================================================================
 """
 generate_convos.py
 ===================
@@ -78,9 +85,8 @@ OBSERVACIONES_NEUTRAS = "No tengo observaciones adicionales"
 PREGUNTA_RESUMEN = "revisa tus datos"
 SENTINEL_CONFIRMAR_RESUMEN = "__confirmar_resumen__"
 # Paso "ubicacion" (P3): punto en el mapa; Botium toma el camino escrito.
-# Paso "perfil" (P4), justo después de la autorización de datos.
-PREGUNTA_PERFIL = "te describe mejor"
-PERFIL_NEUTRO = "propietario"
+# El paso "perfil" (P4) se retiró en dic-2026: el perfil se infiere de la
+# conversación y ya no hay pregunta ni botones (ver conversation_manager).
 PREGUNTA_UBICACION = "mapa"
 SENTINEL_SIN_MAPA = "__sin_mapa__"
 PREGUNTA_REFERENCIA = "referencia para llegar"
@@ -244,8 +250,7 @@ def construir_navegacion(categoria: str, servicio_id: str, area=None, preferenci
     turnos.append(("bot", PREGUNTA_AUTORIZACION))
     turnos.append(("me", SENTINEL_ACEPTO_DATOS))
 
-    turnos.append(("bot", PREGUNTA_PERFIL))
-    turnos.append(("me", PERFIL_NEUTRO))
+    # (El perfil ya no se pregunta desde dic-2026: se infiere de la conversación.)
     turnos.append(("bot", PREGUNTA_UBICACION))
     turnos.append(("me", SENTINEL_SIN_MAPA))
     turnos.append(("bot", "municipio"))
@@ -1079,7 +1084,7 @@ def generar_volver(n):
         ("me", "con_materiales"), ("bot", "más información"),
         ("me", SENTINEL_SEGUIMOS), ("bot", "cotización"),
         ("me", SENTINEL_IR_COTIZACION), ("bot", PREGUNTA_AUTORIZACION),
-        ("me", SENTINEL_ACEPTO_DATOS), ("bot", PREGUNTA_PERFIL),
+        ("me", SENTINEL_ACEPTO_DATOS), ("bot", PREGUNTA_UBICACION),
         ("me", VOLVER), ("bot", PREGUNTA_AUTORIZACION),
         ("me", VOLVER), ("bot", "agregar"),
         ("me", VOLVER), ("bot", "más información"),
@@ -1103,8 +1108,7 @@ def generar_volver(n):
         ("me", "13a"), ("bot", "más información"),
         ("me", SENTINEL_SEGUIMOS), ("bot", "cotización"),
         ("me", SENTINEL_IR_COTIZACION), ("bot", PREGUNTA_AUTORIZACION),
-        ("me", SENTINEL_ACEPTO_DATOS), ("bot", PREGUNTA_PERFIL),
-        ("me", PERFIL_NEUTRO), ("bot", PREGUNTA_UBICACION),
+        ("me", SENTINEL_ACEPTO_DATOS), ("bot", PREGUNTA_UBICACION),
         ("me", SENTINEL_SIN_MAPA), ("bot", "municipio"),
         ("me", "Popayán"), ("bot", "urbana o rural"),
         ("me", VOLVER), ("bot", "pregunta anterior"),
@@ -1131,10 +1135,10 @@ def generar_boton_cotizar(n):
         n += 1
 
     emitir("rag_boton_cotizar_con_categoria",
-           "RAG: pregunta con categoría real ofrece el botón; al pulsarlo pide confirmar el tema y entra al árbol", [
-        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "precio estimado"),
-        ("me", "Quiero cotizar"), ("bot", "tu solicitud es sobre"),
-        ("me", "__tema_si__"), ("bot", "continuamos con"),
+           "RAG: una obra concreta se anota; el botón pide confirmar ESA obra y la cotiza sin menús", [
+        ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "Anoté lo que me contaste"),
+        ("me", "Quiero cotizar"), ("bot", "esto que me contaste"),
+        ("me", "__tema_si__"), ("bot", "Retomo lo que me contaste"),
     ])
     # Primer turno de la sesión -> gancho general n.° 1 (rotan por turno,
     # ver apps/chatbot/engine/respuesta_rag.py).
@@ -1165,27 +1169,27 @@ def generar_tema_sesion(n):
         n += 1
 
     emitir("tema_cotizarlo_pregunta_y_confirma",
-           "Tema recordado: 'quiero cotizarlo' pregunta el tema y 'Sí' entra directo al submenú", [
+           "Tema recordado: 'quiero cotizarlo' pregunta por la obra que contó y 'Sí' la cotiza", [
         ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "precio estimado"),
-        ("me", "quiero cotizarlo"), ("bot", "Pisos, paredes y pintura"),
-        ("me", SI_TEMA), ("bot", "Dentro de"),
+        ("me", "quiero cotizarlo"), ("bot", "cambiar la cerámica de un baño"),
+        ("me", SI_TEMA), ("bot", "Retomo lo que me contaste"),
     ])
     emitir("tema_faq_cielo_raso_cotizarlo",
            "Tema recordado desde una FAQ (cielo raso): 'ayúdenme a avanzar con eso' pregunta el tema", [
         ("me", "cuánto cuesta un cielo raso"), ("bot", "PVC"),
-        ("me", "ayúdenme a avanzar con eso"), ("bot", "Pisos, paredes y pintura"),
+        ("me", "ayúdenme a avanzar con eso"), ("bot", "un cielo raso"),
     ])
     emitir("tema_no_elegir_otra",
            "Tema recordado: 'No, elegir otra' muestra el menú normal de categorías", [
         ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "precio estimado"),
-        ("me", "quiero cotizarlo"), ("bot", "tu solicitud es sobre"),
+        ("me", "quiero cotizarlo"), ("bot", "esto que me contaste"),
         ("me", NO_TEMA), ("bot", "tipo de proyecto"),
     ])
     emitir("tema_cambio_de_tema",
            "Cambio real de tema A -> B: la confirmación pregunta por B, no por A", [
         ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "precio estimado"),
         ("me", "y cuánto cuestan las ventanas en aluminio"), ("bot", "precio estimado"),
-        ("me", "quiero cotizarlo"), ("bot", "Puertas, ventanas"),
+        ("me", "quiero cotizarlo"), ("bot", "las ventanas en aluminio"),
     ])
     emitir("tema_sin_tema_previo_menu_normal",
            "Sin tema previo: 'quiero cotizarlo' cae al menú normal de categorías", [
@@ -1387,7 +1391,7 @@ def generar_autorizacion_datos(n):
         "Autorización de datos: Volver desde la primera pregunta de Fase 3 la vuelve a pedir, "
         "y Volver desde la autorización regresa a 'agregar servicio'",
         hasta_autorizacion + [
-            ("me", SENTINEL_ACEPTO_DATOS), ("bot", PREGUNTA_PERFIL),
+            ("me", SENTINEL_ACEPTO_DATOS), ("bot", PREGUNTA_UBICACION),
             ("me", VOLVER), ("bot", PREGUNTA_AUTORIZACION),
             ("me", VOLVER), ("bot", "agregar"),
         ],

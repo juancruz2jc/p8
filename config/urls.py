@@ -1,3 +1,13 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — config/urls.py
+# -----------------------------------------------------------------------------
+# URLs RAÍZ del proyecto: /admin/ (Django), /admin-p8/ (panel), portal (/),
+# /chatbot/, documentación OpenAPI y descarga pública de cotizaciones.
+# - Página nueva del PORTAL: no la pongas aquí, va en apps/portal/urls.py.
+# - Pantalla nueva del PANEL: va en apps/admin_panel/urls.py.
+# - Una app nueva con prefijo propio: path('<prefijo>/', include('apps.x.urls')).
+# Ojo: en producción /media/ solo sirve fotos de proyectos (ver el final).
+# =============================================================================
 from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings

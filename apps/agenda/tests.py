@@ -1,3 +1,13 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/agenda/tests.py
+# -----------------------------------------------------------------------------
+# PRUEBAS de: agenda, franjas de lunes, cruces y avisos.
+# Correr: python manage.py test apps.agenda.tests
+# (las marcadas pytest: python -m pytest apps/agenda/tests.py -q).
+# Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
+# aserción; si una prueba falla sin que hayas querido cambiar eso, el error
+# está en el código, no en la prueba.
+# =============================================================================
 from datetime import datetime, timedelta
 
 from django.contrib.auth.models import Group, User

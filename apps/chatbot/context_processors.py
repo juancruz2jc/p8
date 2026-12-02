@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/context_processors.py
+# -----------------------------------------------------------------------------
+# Pasa el mensaje de bienvenida del chatbot a las plantillas. El TEXTO se
+# cambia en conversation_manager.MENSAJE_BIENVENIDA (única fuente).
+# =============================================================================
 from .engine.rules.conversation_manager import MENSAJE_BIENVENIDA
 
 

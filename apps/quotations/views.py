@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/quotations/views.py
+# -----------------------------------------------------------------------------
+# Cotizaciones en el panel: lista, crear desde APU, aprobar/enviar,
+# rechazar, reenviar, PDF y descarga pública por token.
+# =============================================================================
 from urllib.parse import quote
 
 from django.contrib import messages

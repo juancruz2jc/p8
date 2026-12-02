@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/admin_panel/permissions.py
+# -----------------------------------------------------------------------------
+# Permiso DRF para la documentación OpenAPI en producción (mismo rol del panel).
+# =============================================================================
 from rest_framework.permissions import BasePermission
 
 from apps.admin_panel.roles import ADMIN_GROUP

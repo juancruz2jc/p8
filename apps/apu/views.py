@@ -1,3 +1,10 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/apu/views.py
+# -----------------------------------------------------------------------------
+# Pantallas del APU en el panel (lista con buscador, crear, armar con HTMX,
+# medidas, enviar a cotización). Las vistas que devuelven un FRAGMENTO HTMX
+# renderizan plantillas templates/apu/_*.html. Probar: python manage.py test apps.apu
+# =============================================================================
 from decimal import Decimal
 
 from django.contrib import messages

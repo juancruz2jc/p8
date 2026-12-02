@@ -1,3 +1,9 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/serializers.py
+# -----------------------------------------------------------------------------
+# Esquema OpenAPI de la API del chat (/api/docs/). Si agregas una clave a la
+# respuesta del chat, descríbela aquí para que la documentación quede al día.
+# =============================================================================
 """Serializers de la API JSON del chatbot.
 
 Los de entrada validan el cuerpo de `POST /chatbot/api/mensaje/`; los de

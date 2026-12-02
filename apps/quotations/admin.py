@@ -1,3 +1,8 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/quotations/admin.py
+# -----------------------------------------------------------------------------
+# Admin de Django de cotizaciones.
+# =============================================================================
 from django.contrib import admin
 
 from apps.quotations.models import Quotation, SequenceCounter
