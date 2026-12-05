@@ -570,3 +570,173 @@ La marca el manejador que decide (`traza_turno.marcar_decision`); si ninguno la 
   `conftest.py` (pytest). Un servidor falso en otro puerto local sí se permite.
 - **Pruebas que dependían del entorno**: cada una fija su proveedor con
   `override_settings` (no depende de `LLM_PROVEEDOR` de la consola).
+
+## G26: la ficha como fuente de verdad (diciembre de 2026)
+
+### El problema
+
+En una conversación real con la nube conectada, el cliente dijo en el primer
+mensaje «Tengo mi casa de dos pisos, quiero cambiarle la pintura» y, durante
+once turnos, el asistente le volvió a preguntar «¿Qué trabajo tienes en
+mente?», incluso pidiendo disculpas por repetir. La causa no fue una sola:
+
+| Turno | Qué pasó | Capa | Causa |
+|---|---|---|---|
+| T3 | «¿Qué quieres pintar?»; casa y dos pisos se pierden | reglas (`idea_primero`) | nada guardaba el inmueble ni los pisos |
+| T7, T9 | el modelo dice «visita técnica gratuita»; se descarta | modelo → respaldo | `visita_fuera_de_lugar` y `promesa` dependían de la etiqueta del modelo, no de que el cliente preguntó el precio |
+| T7 | la pintura desaparece de la ficha | `decision_modelo.responder_y_retomar` | en el paso «inicio» abría la pregunta del trabajo y borraba la que esperaba (pintura) |
+| T11–T15 | «¿Qué trabajo tienes en mente?» tres veces, con disculpas | `meta_intencion.reformulacion` | la pregunta salía de una constante (`PREGUNTAS_CORTAS["inicio"]`), sin mirar la ficha |
+| T21 | «Toda la casa» reemplaza la pintura por «una casa» | `idea_primero._solo_lugar_escrito` → `_idea` | un lugar sin trabajo se tomaba como idea nueva |
+| T21 | HTTP 400 `json_validate_failed`; circuito abierto en T23 | `entendimiento_modelo._llamar_rotando` | solo el 429 rotaba; con `LLM_NUBE_ESFUERZO` vacío el modelo razonaba sin límite y agotaba los 180 tokens de salida |
+
+### La ficha como fuente de verdad
+
+La ficha es lo anotado en la sesión: los trabajos (`ficha_historial`) y,
+desde G26, los **detalles de la obra** en `capa["detalles"]`
+(`engine/detalles_obra.py`): inmueble, pisos, «toda la casa», m²
+aproximados, por dentro o por fuera, el espacio («solo el baño»), la ciudad,
+el plazo y si pidió un estimado. Se extraen por reglas **antes** del turno
+(`capa_intencion._anotar_detalles`), así ninguna capa (reglas, modelo o
+respaldo) los puede perder. Los textos se arman con los valores
+normalizados («Anoto: casa de dos pisos.»), nunca con la frase del cliente.
+
+### Un solo punto elige la siguiente pregunta
+
+`engine/siguiente_pregunta.py`, función `siguiente_pregunta(ficha, contexto)`,
+elige la pregunta por lo que **falta**, en este orden: trabajo → alcance (la
+pregunta abierta del trabajo, p. ej. qué partes pintar) → tipo de inmueble →
+pisos (si es una casa) → medidas aproximadas → ubicación → plazo.
+`contexto["evitar"]` lleva las preguntas que no se pueden repetir. Con el
+trabajo anotado nunca devuelve «¿Qué trabajo tienes en mente?»; sin el
+trabajo, no pregunta lo demás.
+
+Las plantillas que antes preguntaban con una constante ahora la consultan:
+`decision_modelo.pregunta_corta` (paso «inicio»),
+`decision_modelo.responder_y_retomar`, `meta_intencion.reformulacion` (quejas,
+«no te entiendo», rechazo de persona) y la oferta de persona de
+`ayuda_turno` (con ficha ya no pide el trabajo). Las demás (respaldo de
+dudas, `PIDE_REPETIR`, `RETOMAS`, plantillas de precio sin servicio) solo se
+usan sin trabajo en curso; si alguna llegara a pedirlo, la corrige la
+guarda I1 antes de enviar.
+
+Pintura tiene su propio alcance: paredes por dentro, fachada o exterior,
+techos y **«Toda la casa»** (todas las opciones a la vez). «Todas esas» elige
+todas las opciones del turno anterior (`idea_primero._elegir_todas`): la
+primera sigue y las demás quedan en la cola. Un mensaje que es **solo
+detalles** («toda la casa», «de dos pisos») con un trabajo esperando no lo
+reemplaza: queda en la ficha y se retoma la pregunta.
+
+### Invariantes (I1–I5)
+
+`engine/invariantes.py` revisa **cada** respuesta justo antes de enviarla,
+la haya producido la capa que sea (I5, en `capa_intencion.atender`):
+
+- **I1.** Ninguna respuesta pide algo que la ficha ya tiene (el trabajo, el
+  inmueble, los pisos, las medidas, la ciudad): se cambia por la que falta.
+- **I2.** Ninguna respuesta termina con la misma pregunta que la anterior:
+  se reconoce lo anotado («Tengo anotado: …») y se propone otro paso (otra
+  pregunta de la ficha; si el paso tiene botones, se invita a elegir entre
+  ellos; sin trabajo, la lista de servicios; si no hay nada más, una persona).
+  No es un bucle, y I2 no aplica, cuando el cliente hizo una pregunta (se
+  responde y se retoma el paso) o tocó un botón. En la toma de datos y en un
+  paso con botones, I2 solo aplica tras un reclamo explícito («ya te dije»,
+  «no me respondiste»): ahí el dato hace falta, su pregunta sigue cerrando la
+  respuesta y la oferta de una persona va justo antes.
+- **I3.** Una disculpa nunca va seguida de una pregunta que ya se repitió (dos
+  veces en las últimas tres respuestas) o que el cliente reclamó, salvo que
+  la respuesta ya ofrezca una persona. Reformular **una vez** la pregunta que
+  el cliente no entendió («no entiendo», G24) sí se permite.
+- **I4.** A la segunda señal seguida de molestia («ya te dije», «no me
+  entiendes»…) se ofrece una persona, salvo que ya la haya pedido o
+  rechazado.
+
+Lo que hizo la
+guarda queda en `capa["invariantes"]["aplicadas"]`. El arnés de guiones
+(`tests/guiones/motor.verificar_invariantes`) verifica I1–I4 en cada turno de
+todos los guiones, y el reproductor de evidencias las cuenta.
+
+### Regla «limpio» (G26, 3b)
+
+Un trabajo se resuelve sin el modelo solo si el léxico y los detalles de la
+obra consumen **todo** el mensaje (`decision_modelo._trabajo_limpio`): si
+queda una palabra con contenido que nadie conoce, lo entiende el modelo. El
+acuse de los detalles entendidos («Anoto: casa, 2 pisos.») lo agrega la
+guarda cuando el mensaje trae pisos, «toda la casa» o solo detalles; no
+cuando es una pregunta o un pedido de precio (la respuesta los atiende y el
+detalle queda igual en la ficha). El acuse usa los valores normalizados para
+no repetir la frase del cliente (sin eco).
+
+### Pedido de estimado
+
+Con el trabajo anotado, «quisiera un precio», «dame un estimado» o «cuánto
+me sale» los atiende `engine/estimado.py` antes del modelo: (i) dice con
+honestidad que un número sin ver el sitio puede fallar; (ii) explica qué
+datos permiten un estimado serio; (iii) pregunta el que falta; (iv) anota
+«pidió estimado» en la ficha. A la segunda insistencia ofrece una persona.
+No hay cifras en esos textos. El validador del modelo ahora deja decir que
+la visita técnica es gratuita y que allí se cotiza cuando el cliente
+pregunta por precio o por el proceso (con sus palabras, sin depender de la
+etiqueta del modelo). En desarrollo, la frase descartada queda enmascarada
+en `capa["n3"]["descartada_dev"]`; en producción, nunca.
+
+### Rotación de modelos de la nube
+
+- Un 400 `json_validate_failed` (aunque `failed_generation` venga vacío), un
+  429 o un 5xx **no** cuentan enseguida para el cortacircuitos: se prueba el
+  siguiente modelo de `LLM_NUBE_MODELOS`. Solo si se agotan todos cuenta como
+  falla. Otros errores (401, 400 de parámetros) cuentan de inmediato.
+- El modelo que devolvió `json_validate_failed` queda «frágil»
+  `LLM_NUBE_FRAGIL_MIN` minutos y la rotación lo salta.
+- El motivo guarda el código HTTP y el `code` del error, enmascarado
+  (`respaldo excepcion:http_400:json_validate_failed`); nunca el mensaje ni la
+  generación fallida.
+- Las llamadas fallidas también cuentan en el presupuesto de tokens.
+- Por modelo: esfuerzo de razonamiento (`LLM_NUBE_ESFUERZO`, «low» por
+  defecto), tope de salida (`LLM_NUBE_MAX_TOKENS`, 600; antes 180 fijo en
+  `MAX_TOKENS_SALIDA`) y cómo ocultar el razonamiento
+  (`LLM_NUBE_OCULTAR_RAZONAMIENTO`: `include_reasoning` o `reasoning_format`,
+  excluyentes). `LLM_NUBE_AJUSTES_POR_MODELO` los cambia para un modelo.
+- `LLM_PROVEEDOR=nube` con la clave, la URL o el modelo vacíos: `manage.py
+  check` da ERROR `chatbot.E001` nombrando la variable (en producción el
+  arranque se detiene); el chat responde con el respaldo, motivo `sin_clave`
+  o `sin_configuracion`, y **nunca** cae en silencio a Ollama (el local solo
+  con `LLM_PROVEEDOR=local`).
+- Al arrancar el servidor, una línea con el proveedor efectivo, la URL, los
+  modelos y si hay clave (nunca la clave), con AVISOS EN MAYÚSCULAS.
+- `manage.py diagnostico_nube` revisa todo sin llamar; con `--llamar` hace
+  una llamada de prueba por modelo (la corre el dueño a mano).
+
+### Pruebas
+
+- `apps/chatbot/test_g26_unidades.py`: detalles, «limpio», siguiente
+  pregunta, rotación (400/429/5xx sin abrir el circuito, frágil, presupuesto,
+  código enmascarado), validador, check y arranque.
+- `tests/guiones/test_g26_conversacion.py`: la conversación real con la nube
+  falsa (429 en T21, 400 en T23) y solo con reglas; la matriz de 20 mensajes
+  con detalles y 15 pedidos de estimado.
+
+## G27 (dic-2026): plazos, cortacircuitos y opciones explicadas
+
+- **Antes del nivel 1**, `explica_opciones` (capa_intencion._atender): con una
+  pregunta de opciones pendiente (`tipo: "elegir"`) y un «explícame», «no sé
+  qué es eso», «cuál me conviene», el chat explica las opciones (máx. 60
+  palabras, contenido general de `data/explicaciones_opciones.json`) y suma el
+  botón «No sé, que lo defina el técnico» (`__ip_tecnico__`), que anota el
+  trabajo «por definir en la visita» y avanza. Nunca repite la pregunta tal
+  cual; a la tercera vez seguida, una persona (si se puede ofrecer).
+- **Plazos (B1)**: ningún turno espera al local más de `LLM_LOCAL_TIMEOUT`
+  (12 s) ni a la nube más de `LLM_TIMEOUT_NUBE_S` (8 s). Local frío: respaldo
+  (motivo `frio`, no cuenta) y calentamiento en segundo plano.
+- **Cortacircuitos (B2)**: `llm_cliente.completar` (en turno) y el RAG lo
+  consultan antes y le cuentan el resultado después.
+- **Motivo (B8)**: `motivo:proveedor:fase`, p. ej. `timeout:local:entendimiento`,
+  `circuito_abierto:local:rag`. `traza_turno.es_motivo_respaldo` mira la
+  primera parte; el tablero cuenta por prefijo.
+- **I2 (B6)**: preguntar algo o no entender solo exime si la respuesta explicó
+  algo antes de la pregunta (o es la reformulación de G24); un reclamo con la
+  misma pregunta siempre es bucle.
+- **B7**: «tu pregunta anotada» solo con registro en `capa["preguntas_anotadas"]`.
+
+Pruebas: `tests/guiones/test_g27_conversacion.py` (C27 con el local que
+siempre vence, plazos y llamadas con el circuito abierto, 15 tipeos, 15
+medidas, 15 «no sé qué es eso»).
