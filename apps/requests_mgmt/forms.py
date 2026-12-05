@@ -4,6 +4,9 @@
 # Formulario de gestión de una solicitud (estado, notas, descarte). Campo
 # editable nuevo: agrégalo a Meta.fields y píntalo en solicitud_detail.html
 # con {% include "admin_panel/_campo.html" with campo=gestion_form.<campo> %}.
+# permitir_descarte=False quita la opción "Descartado" (rol sin permiso).
+# SolicitudPerfilForm: corrección a mano del perfil del cliente (solo el
+# campo; la vista pone el origen "manual" y recalcula la prioridad).
 # =============================================================================
 from django import forms
 
@@ -45,6 +48,16 @@ class SolicitudGestionForm(StyledModelForm):
             'motivo_descarte': forms.Textarea(attrs={'rows': 3}),
         }
 
+    def __init__(self, *args, permitir_descarte: bool = True, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Descartar es solo del Administrador (apps/admin_panel/roles.py):
+        # para los demás la opción no aparece y, si llega, es inválida.
+        if not permitir_descarte:
+            self.fields['estado'].choices = [
+                (valor, texto) for valor, texto in self.fields['estado'].choices
+                if valor != ProjectInquiry.EstadoSolicitud.DESCARTADO
+            ]
+
     def clean(self):
         cleaned = super().clean()
         if cleaned.get('estado') != ProjectInquiry.EstadoSolicitud.DESCARTADO:
@@ -61,3 +74,11 @@ class SolicitudGestionForm(StyledModelForm):
         elif aviso == AVISO_CORREO and not self.instance.cliente_email:
             self.add_error('avisar_por', 'El cliente no dejó correo.')
         return cleaned
+
+
+class SolicitudPerfilForm(forms.Form):
+    """Corrección a mano del perfil del cliente (Administrador y Asesor)."""
+    perfil_cliente = forms.ChoiceField(
+        label='Perfil del cliente', choices=ProjectInquiry.PerfilCliente.choices,
+        widget=forms.Select(attrs={'class': 'w-full border border-gray-200 rounded-lg px-3 py-2 text-sm'}),
+    )

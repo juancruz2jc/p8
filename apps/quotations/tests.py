@@ -193,19 +193,23 @@ class QuotationFlowTests(TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertFalse(Quotation.objects.filter(apu=self.apu).exists())
 
-    def test_usuario_sin_rol_no_puede_aprobar_ni_rechazar(self, _mock):
+    def test_sin_rol_ni_trabajador_experto_pueden_aprobar_ni_rechazar(self, _mock):
+        # Aprobar y rechazar son solo del Administrador (v2.4).
         self.ca.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'cliente@test.com'})
         quotation = Quotation.objects.get(apu=self.apu)
-        User.objects.create_user('sin_rol_q', password='pass12345')
-        sin_rol = self.client_class()
-        sin_rol.login(username='sin_rol_q', password='pass12345')
-
-        r = sin_rol.post(f'/admin-p8/cotizaciones/{quotation.pk}/aprobar/')
-        self.assertEqual(r.status_code, 403)
-        r = sin_rol.post(f'/admin-p8/cotizaciones/{quotation.pk}/rechazar/', {'comentario': 'x'})
-        self.assertEqual(r.status_code, 403)
-        quotation.refresh_from_db()
-        self.assertEqual(quotation.estado, Quotation.Estado.PENDIENTE_APROBACION)
+        for nombre, grupo in (('sin_rol_q', None), ('experto_q', 'Trabajador experto')):
+            with self.subTest(grupo or 'sin rol'):
+                usuario = User.objects.create_user(nombre, password='pass12345')
+                if grupo:
+                    usuario.groups.add(Group.objects.get(name=grupo))
+                otro = self.client_class()
+                otro.login(username=nombre, password='pass12345')
+                r = otro.post(f'/admin-p8/cotizaciones/{quotation.pk}/aprobar/')
+                self.assertEqual(r.status_code, 403)
+                r = otro.post(f'/admin-p8/cotizaciones/{quotation.pk}/rechazar/', {'comentario': 'x'})
+                self.assertEqual(r.status_code, 403)
+                quotation.refresh_from_db()
+                self.assertEqual(quotation.estado, Quotation.Estado.PENDIENTE_APROBACION)
 
     def test_aprobar_envia_correo_y_pasa_a_enviada(self, _mock):
         self.ca.post(f'/admin-p8/cotizaciones/generar/{self.apu.pk}/', {'cliente_email': 'cliente@test.com'})

@@ -16,6 +16,12 @@ específico
 23
 
 #bot
+paquete completo
+
+#me
+__paquete_completo__
+
+#bot
 Prefieres
 
 #me

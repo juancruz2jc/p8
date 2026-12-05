@@ -59,11 +59,10 @@ FAQ_BASE = [
         "categoria": "cobertura",
         "palabras_clave": ["otras ciudades", "fuera de popayan", "trabajan en", "cobertura nacional", "nacional"],
         "respuesta": (
-            "Sí trabajamos en cualquier ciudad o municipio de Colombia, siempre que el "
-            "proyecto sea viable y rentable. Hemos trabajado antes en Cali, Medellín y "
-            "Pereira, entre otras ciudades con buena conectividad. Fuera de Popayán "
-            "evaluamos cada solicitud caso a caso según rentabilidad y accesibilidad del "
-            "lugar, y los viáticos se acuerdan contigo antes de confirmar la visita."
+            "Sí trabajamos en cualquier ciudad o municipio de Colombia si el proyecto es "
+            "viable; ya hemos trabajado en Cali, Medellín y Pereira. Fuera de Popayán "
+            "evaluamos cada caso, y los viáticos se acuerdan contigo antes de confirmar "
+            "la visita."
         ),
     },
     {
@@ -156,11 +155,10 @@ FAQ_BASE = [
         "categoria": "proceso",
         "palabras_clave": ["como es el proceso", "cuales son los pasos", "como funciona el servicio"],
         "respuesta": (
-            "El proceso tiene estas etapas: 1) Primer contacto, 2) Agendamiento de "
-            "la visita de inspección, 3) Visita técnica (se mide el espacio y se "
-            "diagnostica), 4) Elaboración de la cotización, 5) Envío de la "
-            "cotización, y 6) Tu decisión: si aceptas, agendamos el inicio; si no, "
-            "el proceso termina sin ningún costo para ti."
+            "Son 6 etapas: 1) primer contacto, 2) agendamos la visita, 3) visita "
+            "técnica (medimos y diagnosticamos), 4) preparamos la cotización, 5) te "
+            "la enviamos y 6) tú decides: si aceptas, agendamos el inicio; si no, "
+            "no tiene ningún costo."
         ),
     },
     {
@@ -234,11 +232,10 @@ FAQ_BASE = [
         "categoria": "construccion",
         "palabras_clave": ["mamposteria o drywall", "steel framing", "construccion liviana", "diferencia sistemas"],
         "respuesta": (
-            "La mampostería tradicional es el sistema más usado en Colombia, pero "
-            "más lenta. La construcción liviana (steel framing/drywall) es hasta 3 "
-            "veces más rápida, genera menos escombros y es más liviana, aunque no "
-            "se recomienda sola en zonas húmedas como baños y cocinas. También "
-            "ofrecemos un sistema mixto combinando ambos."
+            "La mampostería tradicional es la más usada en Colombia, pero más "
+            "lenta. La construcción liviana (steel framing o drywall) es hasta 3 "
+            "veces más rápida y deja menos escombro, aunque sola no se recomienda "
+            "en baños y cocinas. También hacemos sistemas mixtos."
         ),
     },
     {

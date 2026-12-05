@@ -2,8 +2,10 @@
 {% comment "GUÍA DE MANTENIMIENTO" %}
 GUÍA DE MANTENIMIENTO — templates/403.html
 -----------------------------------------------------------------------------
-Página de "sin permiso" (usuario sin el rol del panel). Texto libre.
+Página de "sin permiso": el rol del usuario no tiene esa sección o acción
+(matriz de apps/admin_panel/roles.py). Muestra el rol actual. Texto libre.
 {% endcomment %}
+{% load roles_panel %}
 
 {% block title %}Acceso denegado — Panel p8{% endblock %}
 
@@ -14,17 +16,29 @@ Página de "sin permiso" (usuario sin el rol del panel). Texto libre.
       <i data-lucide="shield-x" class="w-7 h-7 text-primary-light"></i>
     </div>
     <h1 class="font-heading font-800 text-white text-2xl mb-2">Acceso denegado</h1>
-    <p class="text-gray-400 text-sm mb-8">
+    <p class="text-gray-400 text-sm mb-4">
       {{ exception|default:"Tu usuario no tiene un rol con acceso a esta sección del panel." }}
     </p>
     {% if request.user.is_authenticated %}
+    {% with rol=request.user|rol_panel %}
+    <p class="text-sm text-white mb-8">
+      Tu rol actual: <strong>{{ rol|default:"sin rol del panel" }}</strong>.
+      <span class="block text-gray-400 text-xs mt-1">Si necesitas este acceso, pídeselo al Administrador.</span>
+    </p>
+    {% if rol %}
+    <a href="{% url 'admin_panel:dashboard' %}" class="btn-primary inline-flex mb-3">
+      <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+      Volver al inicio del panel
+    </a>
+    {% endif %}
+    {% endwith %}
     <!-- Un link directo a login no sirve acá: si el usuario sigue
          autenticado, PanelLoginView.redirect_authenticated_user lo rebota
          de inmediato al dashboard, que vuelve a dar 403 (loop). Hay que
          cerrar la sesión primero, vía POST a logout. -->
     <form method="post" action="{% url 'admin_panel:logout' %}">
       {% csrf_token %}
-      <button type="submit" class="btn-primary inline-flex">
+      <button type="submit" class="{% if request.user|rol_panel %}btn-secondary{% else %}btn-primary{% endif %} inline-flex">
         <i data-lucide="log-out" class="w-4 h-4"></i>
         Cerrar sesión y volver al login
       </button>

@@ -36,7 +36,7 @@ Elegir el APU completo para crear una cotización.
         <td class="px-4 py-3 text-gray-500">{{ entry.apu.cliente_nombre }}</td>
         <td class="px-4 py-3">
           {% if entry.es_regeneracion %}
-          <span class="inline-block text-xs font-600" style="color:var(--color-error); background: rgba(220,38,38,0.08); padding: 0.125rem 0.5rem; border-radius: 9999px;">Cotización rechazada — regenerar</span>
+          <span class="inline-block text-xs font-600" style="color:var(--color-error); background: rgba(220,38,38,0.08); padding: 0.125rem 0.5rem; border-radius: 9999px;">{% if entry.apu.quotation.retirada %}Cotización retirada{% else %}Cotización rechazada{% endif %} — regenerar</span>
           {% else %}
           <span class="inline-block text-xs font-600 text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">Sin cotización</span>
           {% endif %}

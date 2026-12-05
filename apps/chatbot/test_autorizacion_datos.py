@@ -34,7 +34,7 @@ from apps.portal.models import ProjectInquiry
 
 HASTA_AUTORIZACION = ['quiero cotizar', 'plomeria_electricidad', '13a', '__seguimos__', '__ir_cotizacion__']
 FASE3 = ['__sin_mapa__', 'Popayán', 'urbana', 'Carrera 9 # 4-35, barrio Valencia', 'no', '80 m2', '2 meses', 'no',
-         'Ana Torres', '3109876543', 'ana.autoriza@correo.com', '__confirmar_resumen__', PRIMERA_FRANJA]
+         'Ana Torres', '3109876543', 'ana.autoriza@correo.com', '__perfil__propietario_vivienda', '__confirmar_resumen__', PRIMERA_FRANJA]
 
 
 class AutorizacionDatosTests(TestCase):

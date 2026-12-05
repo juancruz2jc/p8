@@ -225,6 +225,11 @@ def construir_navegacion(categoria: str, servicio_id: str, area=None, preferenci
         turnos.append(("me", subgrupo_id))
     turnos.append(("bot", "específico"))
     turnos.append(("me", servicio_id))
+    # Dic-2026: un paquete (baño/cocina integral) primero pregunta si se
+    # quiere completo o solo una parte; las rutas felices eligen completo.
+    if (servicio.get("unidad_cobro") or "") == "paquete":
+        turnos.append(("bot", "paquete completo"))
+        turnos.append(("me", "__paquete_completo__"))
 
     meta = {"servicio": servicio, "tipo": tipo, "preferencia": preferencia, "area_ya_conocida": necesita_area}
 
@@ -677,7 +682,7 @@ def generar_cambio_modo(n):
     # 8.2: RAG -> árbol, iniciando cotización desde una sesión que arrancó
     # con una pregunta desconocida (nunca pisó el árbol). OPENER_DESCONOCIDO
     # menciona "construcción" -> queda como tema recordado (tema_sesion), así
-    # que "quiero cotizar" pide confirmar el tema; "No, elegir otra" lleva al
+    # que "quiero cotizar" pide confirmar el tema; "No, quiero otro servicio" lleva al
     # menú normal de categorías ("desde cero").
     turnos = [
         ("me", OPENER_DESCONOCIDO), ("bot", ""),
@@ -730,8 +735,8 @@ def generar_contexto_rag(n):
     IMPORTANTE: mientras `sesion.en_arbol` sigue en True (justo tras elegir
     categoría, parado en el menú de servicio), TODO mensaje se trata como
     intento de botón del árbol (ver `router.handle_message`, paso 1) — un
-    texto libre ahí NUNCA llega al asesor RAG, cae en "No reconocí esa
-    opción" o, si por casualidad calza con una FAQ de las reglas, se
+    texto libre ahí lo responde el asesor RAG con el contexto del paso
+    (dic-2026) o, si por casualidad calza con una FAQ de las reglas, se
     responde ahí mismo (ver `_avanzar_arbol`, chequeo de FAQ en modo
     estructurado). Para probar de verdad el sesgo de categoría hacia el
     RAG hay que SALIR del árbol primero con el botón "Tengo una duda"
@@ -863,8 +868,8 @@ def generar_info_bloqueada(n):
 def generar_offtopic(n):
     generados = []
 
-    turnos = [("me", INICIO), ("bot", "proyecto"), ("me", "Cuéntame un chiste sobre gatos"), ("bot", "reconoc")]
-    titulo = f"TC{n:02d} - Off-topic durante el árbol: menú de categorías se repite"
+    turnos = [("me", INICIO), ("bot", "proyecto"), ("me", "Cuéntame un chiste sobre gatos"), ("bot", "seguimos con tu cotización")]
+    titulo = f"TC{n:02d} - Off-topic durante el árbol: responde el asesor y se repite el menú de categorías"
     escribir(f"TC{n:02d}_offtopic_menu_categoria.convo.txt", render(titulo, turnos))
     generados.append(f"TC{n:02d}_offtopic_menu_categoria.convo.txt")
     n += 1
@@ -873,9 +878,9 @@ def generar_offtopic(n):
         ("me", INICIO), ("bot", "proyecto"),
         ("me", "pisos_paredes_pintura"), ("bot", "ajusta"),
         ("me", "1"), ("bot", "específico"),
-        ("me", "¿cuál es tu música favorita?"), ("bot", "reconoc"),
+        ("me", "¿cuál es tu música favorita?"), ("bot", "seguimos con tu cotización"),
     ]
-    titulo = f"TC{n:02d} - Off-topic durante el árbol: menú de servicios se repite (más profundo)"
+    titulo = f"TC{n:02d} - Off-topic durante el árbol: responde el asesor y se repite el menú de servicios"
     escribir(f"TC{n:02d}_offtopic_menu_servicio.convo.txt", render(titulo, turnos))
     generados.append(f"TC{n:02d}_offtopic_menu_servicio.convo.txt")
     n += 1
@@ -1152,7 +1157,7 @@ def generar_boton_cotizar(n):
 # ===========================================================================
 # 19) MEMORIA ESTRUCTURADA DE LA SESIÓN (`tema_sesion`)
 #     "quiero cotizarlo" sin nombrar la categoría -> pregunta de confirmación
-#     con botones "Sí, continuar" / "No, elegir otra" (nunca entra en silencio).
+#     con botones "Sí, es eso" / "No, quiero otro servicio" (nunca entra en silencio).
 # ===========================================================================
 SI_TEMA = "__tema_si__"
 NO_TEMA = "__tema_no__"
@@ -1180,7 +1185,7 @@ def generar_tema_sesion(n):
         ("me", "ayúdenme a avanzar con eso"), ("bot", "un cielo raso"),
     ])
     emitir("tema_no_elegir_otra",
-           "Tema recordado: 'No, elegir otra' muestra el menú normal de categorías", [
+           "Tema recordado: 'No, quiero otro servicio' muestra el menú normal de categorías", [
         ("me", "cuánto cuesta cambiar la cerámica de un baño"), ("bot", "precio estimado"),
         ("me", "quiero cotizarlo"), ("bot", "esto que me contaste"),
         ("me", NO_TEMA), ("bot", "tipo de proyecto"),

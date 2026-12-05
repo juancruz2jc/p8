@@ -1,0 +1,241 @@
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/chatbot/panel/_tablero_metricas.html
+-----------------------------------------------------------------------------
+Bloques de métricas comunes al tablero y al informe semanal, en el lenguaje
+visual del panel (static/css/panel_design.css, docs/panel_diseno.md):
+  1. KPI principales (conversaciones destacada, solicitudes, quejas,
+     pidieron una persona) con variación y sparkline diario.
+  2. KPI secundarios: abandonos (anillo), tiempo de respuesta (p50 en
+     segundos + medidor contra TABLERO_META_P50_S), respaldo, contactos.
+  3. Embudo y abandono por paso.  4. Conversaciones por día y actividad
+     día x hora.  5. Origen de las respuestas, descartes, tiempos por
+     origen y consumo de la nube.  6. Quejas por tipo (donut que filtra
+     la lista) y tendencia.  7. Clientes y gestión de solicitudes.
+Variables: `m` (tablero.calcular), `anterior`, `kpis` (tablero.kpis), `g`
+(gráficos SVG de tablero_graficos.construir), `nube`, `actividad`.
+Cada gráfico trae su tabla oculta para lectores de pantalla y su estado
+vacío ("Aún no hay datos en este periodo.").
+{% endcomment %}
+{% load graficos %}
+
+<!-- ═══ 1. Indicadores principales ═══ -->
+<section aria-labelledby="t-tarjetas" class="pd-seccion">
+  <h2 id="t-tarjetas" class="sr-only">Indicadores principales</h2>
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="pd-tarjeta pd-destacada pd-kpi">
+      <div class="pd-kpi-cabeza"><span class="pd-kpi-icono"><i data-lucide="messages-square" aria-hidden="true"></i></span><h3 class="pd-kpi-etiqueta">Conversaciones</h3></div>
+      <div class="pd-kpi-fila">
+        <span class="pd-cifra pd-cifra--xl" data-metrica="conversaciones">{{ m.embudo.conversaciones }}</span>
+        <div class="pd-kpi-spark">{{ g.spark_conversaciones }}</div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">{% include "chatbot/panel/_kpi_variacion.html" with k=kpis.conversaciones %}<span class="pd-kpi-nota">frente a {{ anterior.embudo.conversaciones }} del periodo anterior</span></div>
+    </article>
+    <article class="pd-tarjeta pd-kpi">
+      <div class="pd-kpi-cabeza"><span class="pd-kpi-icono"><i data-lucide="file-check-2" aria-hidden="true"></i></span><h3 class="pd-kpi-etiqueta">Solicitudes de cotización</h3></div>
+      <div class="pd-kpi-fila">
+        <span class="pd-cifra" data-metrica="solicitudes">{{ m.embudo.solicitudes }}</span>
+        <div class="pd-kpi-spark">{{ g.spark_solicitudes }}</div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">{% include "chatbot/panel/_kpi_variacion.html" with k=kpis.solicitudes %}<span class="pd-kpi-nota">{{ m.embudo.tasa_solicitud|default:"—" }} % de las conversaciones</span></div>
+    </article>
+    <article class="pd-tarjeta pd-kpi">
+      <div class="pd-kpi-cabeza"><span class="pd-kpi-icono"><i data-lucide="message-square-warning" aria-hidden="true"></i></span><h3 class="pd-kpi-etiqueta">Quejas</h3></div>
+      <div class="pd-kpi-fila">
+        <span class="pd-cifra" data-metrica="quejas">{{ m.quejas.total }}</span>
+        <div class="pd-kpi-spark">{{ g.spark_quejas }}</div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">{% include "chatbot/panel/_kpi_variacion.html" with k=kpis.quejas %}<span class="pd-kpi-nota">{{ m.quejas.por_100|default:"—" }} por cada 100 conversaciones</span></div>
+    </article>
+    <article class="pd-tarjeta pd-kpi">
+      <div class="pd-kpi-cabeza"><span class="pd-kpi-icono"><i data-lucide="user-round" aria-hidden="true"></i></span><h3 class="pd-kpi-etiqueta">Pidieron una persona</h3></div>
+      <div class="pd-kpi-fila">
+        <span class="pd-cifra" data-metrica="persona">{{ m.persona.n }}</span>
+        <div class="pd-kpi-spark">{{ g.spark_persona }}</div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">{% include "chatbot/panel/_kpi_variacion.html" with k=kpis.persona %}<span class="pd-kpi-nota">{{ m.persona.porcentaje|default:"—" }} % de las conversaciones</span></div>
+    </article>
+  </div>
+
+  <!-- KPI secundarios -->
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mt-4">
+    <article class="pd-tarjeta pd-kpi pd-kpi--compacta">
+      <div class="pd-kpi-grafico">{{ g.anillo_abandono }}</div>
+      <div class="min-w-0">
+        <h3 class="pd-kpi-etiqueta">Abandonos</h3>
+        <span class="pd-cifra pd-cifra--sm" data-metrica="abandonos">{{ m.abandono.total }}</span>
+        <div class="mt-1">{% include "chatbot/panel/_kpi_variacion.html" with k=kpis.abandonos %}</div>
+      </div>
+    </article>
+    <article class="pd-tarjeta pd-kpi pd-kpi--compacta">
+      <div class="pd-kpi-grafico w-32">{{ g.medidor_p50 }}</div>
+      <div class="min-w-0">
+        <h3 class="pd-kpi-etiqueta">Tiempo de respuesta</h3>
+        <span class="pd-cifra pd-cifra--sm" data-metrica="p50">{{ m.tiempos.p50|ms_a_s }}<span class="pd-cifra-unidad">s</span></span>
+        <p class="pd-kpi-nota">p50 · p95 {{ m.tiempos.p95|ms_a_s }} s · meta {{ meta_p50_s|numero_co:1 }} s</p>
+        <div class="mt-1">{% include "chatbot/panel/_kpi_variacion.html" with k=kpis.p50 %}</div>
+      </div>
+    </article>
+    <article class="pd-tarjeta pd-kpi pd-kpi--compacta">
+      <div class="pd-kpi-grafico">{{ g.anillo_respaldo }}</div>
+      <div class="min-w-0">
+        <h3 class="pd-kpi-etiqueta">Respuestas de respaldo</h3>
+        <span class="pd-cifra pd-cifra--sm" data-metrica="respaldo">{{ m.origenes.respaldo }}</span>
+        <p class="pd-kpi-nota">{{ m.origenes.excepciones }} por error del turno · {{ m.origenes.circuito|default:"0" }} con el modelo en pausa (cortacircuitos)</p>
+        <div class="mt-1">{% include "chatbot/panel/_kpi_variacion.html" with k=kpis.respaldo %}</div>
+      </div>
+    </article>
+    <article class="pd-tarjeta pd-kpi pd-kpi--compacta">
+      <div class="pd-kpi-grafico">{{ g.anillo_contactos }}</div>
+      <div class="min-w-0">
+        <h3 class="pd-kpi-etiqueta">Contactos directos</h3>
+        <span class="pd-cifra pd-cifra--sm" data-metrica="contactos">{{ m.embudo.contactos_directos }}</span>
+        <p class="pd-kpi-nota">sin cotización (reclamos)</p>
+        <div class="mt-1">{% include "chatbot/panel/_kpi_variacion.html" with k=kpis.contactos %}</div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ═══ 2. Embudo y abandono ═══ -->
+<div class="grid gap-4 lg:gap-5 lg:grid-cols-12 pd-seccion">
+  <section aria-labelledby="t-embudo" class="pd-tarjeta lg:col-span-7">
+    <div class="pd-tarjeta-cabecera">
+      <div><h2 id="t-embudo" class="pd-tarjeta-titulo">Embudo</h2><p class="pd-tarjeta-sub">Cuántas conversaciones avanzan en cada etapa y el porcentaje que pasa de una a la siguiente.</p></div>
+      {% if m.embudo.tasa_solicitud is not None %}<span class="pd-chip pd-chip--marca"><span class="pd-chip-punto" aria-hidden="true"></span>{{ m.embudo.tasa_solicitud|numero_co:1 }} % termina en solicitud</span>{% endif %}
+    </div>
+    {{ g.embudo }}
+    <p class="pd-tarjeta-pie">Aparte: {{ m.embudo.contactos_directos }} contacto(s) directo(s) sin cotización ({{ m.embudo.tasa_contacto|default:"—" }} %). Visitas sobre solicitudes: {{ m.embudo.tasa_visita|default:"—" }} %.</p>
+  </section>
+  <section aria-labelledby="t-abandono" class="pd-tarjeta lg:col-span-5">
+    <div class="pd-tarjeta-cabecera">
+      <div><h2 id="t-abandono" class="pd-tarjeta-titulo">Abandono por paso</h2><p class="pd-tarjeta-sub">Dónde se quedan las conversaciones abandonadas; más oscuro, más abandonos.</p></div>
+      <span class="pd-chip pd-chip--aviso"><span class="pd-chip-punto" aria-hidden="true"></span>{{ m.abandono.tasa|default:"0" }} % abandona</span>
+    </div>
+    {{ g.abandono }}
+  </section>
+</div>
+
+<!-- ═══ 3. Por día y por hora ═══ -->
+<div class="grid gap-4 lg:gap-5 xl:grid-cols-12 pd-seccion">
+  <section aria-labelledby="t-por-dia" class="pd-tarjeta xl:col-span-7">
+    <div class="pd-tarjeta-cabecera">
+      <div><h2 id="t-por-dia" class="pd-tarjeta-titulo">Conversaciones y solicitudes por día</h2><p class="pd-tarjeta-sub">Las conversaciones cuentan el día en que empezaron; las quejas, el día del mensaje.</p></div>
+    </div>
+    {{ g.area }}
+  </section>
+  <section aria-labelledby="t-calor" class="pd-tarjeta xl:col-span-5">
+    <div class="pd-tarjeta-cabecera">
+      <div><h2 id="t-calor" class="pd-tarjeta-titulo">Actividad por día de la semana y hora</h2><p class="pd-tarjeta-sub">Mensajes de los clientes (hora de Colombia).</p></div>
+      {% if actividad.pico %}<span class="pd-chip"><span class="pd-chip-punto" aria-hidden="true"></span>Más activo: {{ actividad.pico.dia }} {{ actividad.pico.hora }}h</span>{% endif %}
+    </div>
+    {{ g.calor }}
+  </section>
+</div>
+
+<!-- ═══ 4. Origen de las respuestas, tiempos y nube ═══ -->
+<div class="grid gap-4 lg:gap-5 lg:grid-cols-12 pd-seccion">
+  <section aria-labelledby="t-tiempos" class="pd-tarjeta lg:col-span-8">
+    <div class="pd-tarjeta-cabecera">
+      <div><h2 id="t-tiempos" class="pd-tarjeta-titulo">Origen de las respuestas</h2><p class="pd-tarjeta-sub">{{ m.origenes.total }} respuestas del asistente en el periodo.</p></div>
+      <span class="pd-chip"><span class="pd-chip-punto" aria-hidden="true"></span>Modelo {{ m.origenes.pct_modelo|default:"0" }} % · Reglas {{ m.origenes.pct_reglas|default:"0" }} % · Respaldo {{ m.origenes.pct_respaldo|default:"0" }} %</span>
+    </div>
+    {{ g.origen }}
+    <div class="grid gap-6 md:grid-cols-2 mt-6">
+      <div>
+        <h3 class="text-sm font-700 text-dark mb-1">Descartes del validador por motivo</h3>
+        <p class="pd-tarjeta-sub mb-3">{{ m.origenes.descartes }} en total ({{ m.origenes.pct_descartes|default:"0" }} % de las respuestas).</p>
+        {{ g.descartes }}
+      </div>
+      <div>
+        <h3 class="text-sm font-700 text-dark mb-1">Tiempos por origen</h3>
+        <p class="pd-tarjeta-sub mb-3">Barra = p95; a la derecha, p50 y p95 en segundos.</p>
+        {{ g.tiempos_origen }}
+      </div>
+    </div>
+  </section>
+  <section aria-labelledby="t-nube" class="pd-tarjeta lg:col-span-4">
+    <div class="pd-tarjeta-cabecera">
+      <div><h2 id="t-nube" class="pd-tarjeta-titulo">Consumo de la nube</h2><p class="pd-tarjeta-sub">Promedio diario de tokens frente al cupo diario.</p></div>
+    </div>
+    {% if m.origenes.hay_nube %}
+    <div class="flex items-center gap-4">
+      {{ g.nube }}
+      <dl class="text-sm space-y-1 min-w-0">
+        <div><dt class="pd-kpi-nota">Promedio por día</dt><dd class="font-700">{{ nube.promedio_dia|numero_co }} tokens</dd></div>
+        <div><dt class="pd-kpi-nota">Día de más consumo</dt><dd class="font-700">{{ nube.pico_dia|numero_co }} ({{ nube.pct_pico|default:"—" }} %)</dd></div>
+        <div><dt class="pd-kpi-nota">Cupo diario</dt><dd class="font-700">{{ nube.cupo_dia|numero_co }} tokens</dd></div>
+      </dl>
+    </div>
+    <p class="pd-tarjeta-pie">Tokens de la nube: {{ m.origenes.tokens.contados }} contados ({{ m.origenes.tokens.entrada }} de entrada, {{ m.origenes.tokens.cache }} en caché, {{ m.origenes.tokens.salida }} de salida) en {{ m.origenes.tokens.llamadas }} respuestas.</p>
+    {% else %}
+    {% estado_vacio "Aún no hay datos en este periodo. El modelo de la nube no respondió en estas fechas." "Consumo de la nube" %}
+    {% endif %}
+  </section>
+</div>
+
+<!-- ═══ 5. Quejas por tipo ═══ -->
+<section aria-labelledby="t-quejas-tipo" class="pd-tarjeta pd-seccion">
+  <div class="pd-tarjeta-cabecera">
+    <div>
+      <h2 id="t-quejas-tipo" class="pd-tarjeta-titulo">Quejas por tipo</h2>
+      <p class="pd-tarjeta-sub">Sobre los mensajes del cliente (también las de nivel bajo, que no crean alerta). Total {{ m.quejas.total }}{% if m.quejas.variacion is not None %}, {{ m.quejas.variacion }} % frente al periodo anterior ({{ m.quejas.anterior }}){% endif %}. <span class="no-imprimir">Toca un tipo para filtrar la lista de quejas.</span></p>
+    </div>
+    <span class="pd-chip">Por nivel: bajo {{ m.quejas.por_nivel.bajo }} · medio {{ m.quejas.por_nivel.medio }} · alto {{ m.quejas.por_nivel.alto }}</span>
+  </div>
+  <div class="grid gap-6 lg:grid-cols-12">
+    <div class="lg:col-span-5">{{ g.quejas_donut }}</div>
+    <div class="lg:col-span-7 min-w-0">
+      <h3 class="text-sm font-700 text-dark mb-2">Tendencia: últimos {{ m.quejas.periodos|length }} periodos</h3>
+      <div class="pd-tabla-caja">
+        <table class="pd-tabla pd-tabla--compacta">
+          <caption class="sr-only">Quejas por tipo con variación y tendencia</caption>
+          <thead><tr><th scope="col">Tipo</th><th scope="col" class="pd-num">Quejas</th><th scope="col" class="pd-num">Antes</th><th scope="col">Variación</th><th scope="col">Tendencia</th></tr></thead>
+          <tbody>
+            {% for f in g.quejas_tendencia %}
+            <tr data-queja-tipo="{{ f.tipo }}">
+              <td>{{ f.etiqueta }}</td><td class="pd-num font-700">{{ f.n }}</td><td class="pd-num">{{ f.anterior }}</td>
+              <td>{% if f.variacion is not None %}<span class="pd-var {% if f.variacion > 0 %}pd-var--mala{% elif f.variacion < 0 %}pd-var--buena{% endif %}">{% if f.variacion > 0 %}▲{% elif f.variacion < 0 %}▼{% else %}={% endif %} {{ f.variacion|absoluto|numero_co:1 }} %</span>{% else %}<span class="pd-kpi-nota">—</span>{% endif %}</td>
+              <td class="w-24">{{ f.grafico }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 6. Clientes y gestión ═══ -->
+<div class="grid gap-4 lg:gap-5 lg:grid-cols-2 pd-seccion">
+  <section aria-labelledby="t-clientes" class="pd-tarjeta">
+    <div class="pd-tarjeta-cabecera">
+      <div><h2 id="t-clientes" class="pd-tarjeta-titulo">Clientes de las solicitudes</h2><p class="pd-tarjeta-sub">{{ m.distribucion.total }} solicitud{{ m.distribucion.total|pluralize:"es" }} del periodo.</p></div>
+    </div>
+    <h3 class="text-xs font-700 text-gray-700 mb-2 uppercase tracking-wide">Tipo de cliente</h3>
+    {{ g.perfiles }}
+    <h3 class="text-xs font-700 text-gray-700 mt-6 mb-2 uppercase tracking-wide">Prioridad estratégica</h3>
+    {{ g.prioridades }}
+  </section>
+  <section aria-labelledby="t-gestion" class="pd-tarjeta">
+    <div class="pd-tarjeta-cabecera">
+      <div><h2 id="t-gestion" class="pd-tarjeta-titulo">Gestión de solicitudes</h2><p class="pd-tarjeta-sub">{{ m.gestion.solicitudes }} solicitud{{ m.gestion.solicitudes|pluralize:"es" }} del periodo · mediana y p95 en horas.</p></div>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div class="rounded-xl border border-gray-100 p-4">
+        <p class="pd-kpi-etiqueta">Hasta la primera revisión</p>
+        <p class="pd-cifra pd-cifra--sm mt-1">{{ m.gestion.horas_revision_mediana|default:"—" }}<span class="pd-cifra-unidad">h</span></p>
+        <p class="pd-kpi-nota">p95 {{ m.gestion.horas_revision_p95|default:"—" }} h · {{ m.gestion.sin_revisar }} sin revisar</p>
+        <div class="mt-2">{% include "chatbot/panel/_kpi_variacion.html" with k=kpis.horas_revision unidad=" h" %}</div>
+      </div>
+      <div class="rounded-xl border border-gray-100 p-4">
+        <p class="pd-kpi-etiqueta">Hasta el envío de la cotización</p>
+        <p class="pd-cifra pd-cifra--sm mt-1">{{ m.gestion.horas_envio_mediana|default:"—" }}<span class="pd-cifra-unidad">h</span></p>
+        <p class="pd-kpi-nota">p95 {{ m.gestion.horas_envio_p95|default:"—" }} h · {{ m.gestion.sin_cotizacion }} sin cotización enviada</p>
+        <div class="mt-2">{% include "chatbot/panel/_kpi_variacion.html" with k=kpis.horas_envio unidad=" h" %}</div>
+      </div>
+    </div>
+    <h3 class="text-sm font-700 text-dark mt-6 mb-1">Datos rechazados por el validador</h3>
+    <p class="pd-tarjeta-sub mb-3">Rechazados sobre los datos que respondió el cliente en cada campo.</p>
+    {{ g.datos_rechazados }}
+  </section>
+</div>

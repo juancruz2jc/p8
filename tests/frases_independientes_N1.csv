@@ -1,0 +1,47 @@
+frase,campo_actual,intencion_esperada
+¿cuánto vale pintar la fachada?,,pregunta_precio
+precio de cambiar una ducha,,pregunta_precio
+¿qué tan costoso es un mesón en cuarzo?,,pregunta_precio
+cuánto me cobran por un closet,,pregunta_precio
+¿a cómo el metro de porcelanato?,,pregunta_precio
+y la puerta de seguridad cuánto sale,,pregunta_precio
+¿me queda muy caro remodelar el baño?,,pregunta_precio
+valor aproximado de un techo en teja,,pregunta_precio
+¿cuánto costaría el piso laminado?,,pregunta_precio
+qué precio maneja el drywall,,pregunta_precio
+¿cuánto cobran?,,pregunta_precio
+necesito el precio,,insiste_precio
+dame un estimado,,insiste_precio
+pero más o menos cuánto,,insiste_precio
+dime un número aproximado,,insiste_precio
+solo quiero saber cuánto vale eso,,insiste_precio
+necesito un valor aproximado,,insiste_precio
+ya pero dame un precio,,insiste_precio
+¿por qué mi correo?,email,por_que_dato
+para qué el celular,celular,por_que_dato
+¿para qué quieren mi nombre?,nombre,por_que_dato
+y eso para qué,email,por_que_dato
+¿es obligatorio dar la dirección?,direccion,por_que_dato
+por qué me piden tantos datos,nombre,por_que_dato
+¿para qué necesitan las medidas?,medidas,por_que_dato
+pa qué el teléfono,celular,por_que_dato
+¿qué van a hacer con mi número?,celular,por_que_dato
+sí,,si
+claro que sí,,si
+de una,,si
+listo sí,,si
+así es,,si
+no,,no
+no señor,,no
+para nada,,no
+negativo,,no
+no es eso,,no
+quiero cambiar el piso de la sala,,otra
+¿cuánto se demora la obra?,,otra
+¿hacen techos en pvc?,,otra
+vale la pena el porcelanato,,otra
+tengo dos baños,,otra
+¿por qué es tan caro?,,pregunta_precio
+ana@correo.com,email,otra
+3109876543,celular,otra
+no sé,,otra

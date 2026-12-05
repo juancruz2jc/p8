@@ -1,0 +1,8 @@
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/chatbot/panel/_kpi_variacion.html
+-----------------------------------------------------------------------------
+Chip de variación frente al periodo anterior. Recibe `k` (un valor de
+tablero.kpis(): direccion, tono, variacion, diferencia, anterior) y,
+opcional, `unidad` (texto tras la diferencia cuando antes era 0).
+Verde = cambio bueno, rojo = malo, gris = igual o neutro.
+{% endcomment %}{% load graficos %}{% if k.direccion %}<span class="pd-var pd-var--{{ k.tono }}"><span class="pd-var-flecha" aria-hidden="true">{% if k.direccion == 'sube' %}▲{% elif k.direccion == 'baja' %}▼{% else %}={% endif %}</span>{% if k.direccion == 'igual' %}igual{% elif k.variacion is not None %}{{ k.variacion|absoluto|numero_co:1 }} %{% else %}{{ k.diferencia|absoluto|numero_co:1 }}{{ unidad }}{% endif %}<span class="sr-only"> frente al periodo anterior ({{ k.anterior|numero_co:1 }}{{ unidad }}){% if k.tono == 'buena' %}, mejora{% elif k.tono == 'mala' %}, empeora{% endif %}</span></span>{% else %}<span class="pd-var">sin comparación</span>{% endif %}

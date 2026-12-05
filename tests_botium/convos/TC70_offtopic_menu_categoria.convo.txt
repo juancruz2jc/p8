@@ -1,4 +1,4 @@
-TC70 - Off-topic durante el árbol: menú de categorías se repite
+TC70 - Off-topic durante el árbol: responde el asesor y se repite el menú de categorías
 
 #me
 Quiero solicitar una cotización para un proyecto
@@ -10,4 +10,4 @@ proyecto
 Cuéntame un chiste sobre gatos
 
 #bot
-reconoc
+seguimos con tu cotización

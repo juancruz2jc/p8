@@ -1,0 +1,121 @@
+{% extends "admin_panel/_panel_base.html" %}
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/chatbot/panel/tablero.html
+-----------------------------------------------------------------------------
+TABLERO DE GESTIÓN: cabecera con el rango, chips de rango rápido (Hoy,
+7 días, Semana, 30 días) y "Rango personalizado" plegable (selector de
+semana y rango libre); métricas y gráficos (_tablero_metricas.html);
+"Últimas quejas" como tarjetas (últimas 15, filtros, CSV; el donut de
+quejas filtra por tipo) y sugerencias (marcar aplicada o descartada con
+nota). Datos: apps/chatbot/views_tablero.py (contexto_tablero); gráficos:
+apps/chatbot/tablero_graficos.py. Diseño: docs/panel_diseno.md.
+{% endcomment %}
+{% load graficos %}
+
+{% block title %}Tablero de gestión — Panel p8{% endblock %}
+
+{% block panel_content %}
+<header class="pd-cabecera">
+  <div class="pd-cabecera-textos">
+    <span class="pd-etiqueta"><i data-lucide="chart-column" class="w-3.5 h-3.5" aria-hidden="true"></i> Gestión</span>
+    <h1 class="pd-titulo">Tablero de gestión del chat</h1>
+    <p class="pd-subtitulo">Del {{ rango.etiqueta }}{% if not rango.es_semana %} (rango libre){% endif %} · comparado con el {{ anterior.rango.etiqueta }}.</p>
+  </div>
+  <div class="pd-acciones">
+    <a href="?{{ params_anterior }}" class="pd-btn" aria-label="Periodo anterior"><i data-lucide="chevron-left" aria-hidden="true"></i> Anterior</a>
+    <a href="?{{ params_siguiente }}" class="pd-btn" aria-label="Periodo siguiente">Siguiente <i data-lucide="chevron-right" aria-hidden="true"></i></a>
+    <a href="{% url 'admin_panel:tablero_informe' %}?{{ params_rango }}" class="pd-btn pd-btn--primario"><i data-lucide="printer" aria-hidden="true"></i> Informe semanal</a>
+  </div>
+</header>
+
+<div class="flex flex-wrap items-start gap-3 mb-6">
+  <nav class="pd-pildoras" aria-label="Rango rápido">
+    {% for r in rangos_rapidos %}<a href="?{{ r.params }}" class="pd-pildora"{% if r.activo %} aria-current="true"{% endif %}>{{ r.etiqueta }}</a>{% endfor %}
+  </nav>
+  <details class="pd-plegable flex-1 min-w-[16rem]">
+    <summary><i data-lucide="calendar-range" class="w-4 h-4" aria-hidden="true"></i> Rango personalizado</summary>
+    <div class="pd-tarjeta pd-tarjeta--plana mt-2 grid gap-4 md:grid-cols-2">
+      <form method="get" class="pd-filtros" aria-label="Periodo">
+        <div class="flex-1 min-w-[10rem]">
+          <label for="tb-semana" class="pd-label">Semana (cualquier día)</label>
+          <input id="tb-semana" type="date" name="semana" value="{% if rango.es_semana %}{{ rango.desde|date:'Y-m-d' }}{% endif %}" class="pd-input">
+        </div>
+        <button type="submit" class="pd-btn">Ver semana</button>
+      </form>
+      <form method="get" class="pd-filtros" aria-label="Rango libre">
+        <div class="flex-1 min-w-[8rem]">
+          <label for="tb-desde" class="pd-label">Desde</label>
+          <input id="tb-desde" type="date" name="desde" value="{{ rango.desde|date:'Y-m-d' }}" class="pd-input">
+        </div>
+        <div class="flex-1 min-w-[8rem]">
+          <label for="tb-hasta" class="pd-label">Hasta</label>
+          <input id="tb-hasta" type="date" name="hasta" value="{{ rango.hasta|date:'Y-m-d' }}" class="pd-input">
+        </div>
+        <button type="submit" class="pd-btn">Ver rango libre</button>
+      </form>
+    </div>
+  </details>
+</div>
+
+{% include "chatbot/panel/_tablero_metricas.html" %}
+
+<!-- ═══ Últimas quejas ═══ -->
+<section aria-labelledby="t-quejas-titulo" id="t-quejas" class="pd-tarjeta pd-seccion">
+  <div class="pd-tarjeta-cabecera">
+    <div>
+      <h2 class="pd-tarjeta-titulo" id="t-quejas-titulo">Últimas quejas</h2>
+      <p class="pd-tarjeta-sub">Últimas 15 del periodo{% if filtros_quejas.tipo or filtros_quejas.nivel %}, con filtros{% endif %}. Nombres, teléfonos y correos aparecen ocultos.</p>
+    </div>
+    <form method="get" class="pd-filtros" aria-label="Filtrar quejas" action="#t-quejas">
+      {% if rango.es_semana %}<input type="hidden" name="semana" value="{{ rango.desde|date:'Y-m-d' }}">{% else %}<input type="hidden" name="desde" value="{{ rango.desde|date:'Y-m-d' }}"><input type="hidden" name="hasta" value="{{ rango.hasta|date:'Y-m-d' }}">{% endif %}
+      <div>
+        <label for="tq-tipo" class="pd-label">Tipo</label>
+        <select id="tq-tipo" name="tipo" class="pd-select">
+          <option value="">Todos</option>
+          {% for v, e in opciones_tipo %}<option value="{{ v }}" {% if filtros_quejas.tipo == v %}selected{% endif %}>{{ e }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="tq-nivel" class="pd-label">Nivel</label>
+        <select id="tq-nivel" name="nivel" class="pd-select">
+          <option value="">Todos</option>
+          {% for v, e in opciones_nivel %}<option value="{{ v }}" {% if filtros_quejas.nivel == v %}selected{% endif %}>{{ e }}</option>{% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="pd-btn pd-btn--oscuro">Filtrar</button>
+      {% if filtros_quejas.tipo or filtros_quejas.nivel %}<a href="?{{ params_rango }}#t-quejas" class="pd-btn pd-btn--fantasma">Quitar filtros</a>{% endif %}
+      <a href="{% url 'admin_panel:tablero_quejas_csv' %}?{{ params_rango }}&tipo={{ filtros_quejas.tipo }}&nivel={{ filtros_quejas.nivel }}" class="pd-btn"><i data-lucide="download" aria-hidden="true"></i> CSV</a>
+    </form>
+  </div>
+  <ul class="pd-lista sm:grid-cols-2 2xl:grid-cols-3" aria-labelledby="t-quejas-titulo">
+    {% for f in ultimas_quejas %}
+    <li class="pd-item" data-queja>
+      <span class="pd-avatar pd-avatar--{{ f.nivel }}" aria-hidden="true">{{ f.iniciales|default:"?" }}</span>
+      <div class="pd-item-cuerpo">
+        <div class="pd-item-meta">
+          <span class="pd-chip pd-nivel--{{ f.nivel }}"><span class="pd-chip-punto" aria-hidden="true"></span>Nivel {{ f.nivel }}</span>
+          <strong class="text-dark">{{ f.tipo_etiqueta }}</strong>
+        </div>
+        <p class="pd-item-texto">«{{ f.extracto }}»</p>
+        <div class="pd-item-meta mt-2">
+          <time datetime="{{ f.fecha|date:'c' }}">{{ f.fecha|date:"d/m/Y H:i" }}</time>
+          <span aria-hidden="true">·</span>
+          {% if f.alerta_id %}<a href="{% url 'admin_panel:alerta_detalle' f.alerta_id %}" class="text-primary font-700 hover:underline">Alerta: {{ f.estado }}</a>{% else %}<span>{{ f.estado }}</span>{% endif %}
+          <span aria-hidden="true">·</span>
+          <a href="{% url 'admin_panel:conversacion_detalle' f.sesion_id %}" class="text-primary font-700 hover:underline">Ver conversación<span class="sr-only"> del {{ f.fecha|date:"d/m/Y H:i" }}</span></a>
+        </div>
+      </div>
+    </li>
+    {% empty %}
+    <li class="sm:col-span-2 2xl:col-span-3">{% estado_vacio "Aún no hay quejas con esos filtros en este periodo." %}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<!-- ═══ Sugerencias ═══ -->
+<section aria-labelledby="t-sugerencias" class="pd-seccion">
+  <h2 id="t-sugerencias" class="pd-seccion-titulo"><i data-lucide="lightbulb" class="w-5 h-5 text-primary" aria-hidden="true"></i> Sugerencias {% if rango.es_semana %}de la semana{% else %}del periodo{% endif %}</h2>
+  <p class="pd-subtitulo -mt-2 mb-3">Calculadas por reglas con umbrales configurables (TABLERO_UMBRALES). {% if not rango.es_semana %}Con un rango libre no se guardan en el historial.{% endif %}</p>
+  {% include "chatbot/panel/_tablero_sugerencias.html" with gestionar=True %}
+</section>
+{% endblock %}

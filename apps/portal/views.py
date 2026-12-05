@@ -74,6 +74,14 @@ class ContactView(TemplateView):
 class PrivacyPolicyView(TemplateView):
     template_name = 'portal/privacy_policy.html'
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        # Con LLM_PROVEEDOR=nube la sección 6 dice que algunos mensajes se
+        # procesan fuera de Colombia (apps/chatbot/engine/llm_cliente.py).
+        from apps.chatbot.engine.llm_cliente import usa_nube
+        ctx['llm_en_nube'] = usa_nube()
+        return ctx
+
 
 class TermsView(TemplateView):
     template_name = 'portal/terms_conditions.html'

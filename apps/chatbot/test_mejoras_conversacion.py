@@ -25,6 +25,7 @@ import json
 import unittest
 from unittest.mock import patch
 
+from apps.chatbot.engine import capa_intencion
 from apps.chatbot.engine import router as chatbot_router
 from apps.chatbot.engine.rules import regex_validators as rv
 from apps.chatbot.engine.rules.comprension_turno import parece_pregunta
@@ -203,7 +204,7 @@ class TestNoSe(unittest.TestCase):
         self.assertEqual(sesion.datos["pendientes_visita"], ["area_m2", "plazo_dias"])
         self.assertIn("el plazo queda pendiente", r["respuesta"])
         self.assertIn("Instalación de sanitario", r["respuesta"])  # respondió el costo de su solicitud
-        for paso in ("no", "Ana Torres", "3109876543", "ana@correo.com"):
+        for paso in ("no", "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda"):
             r = cm.procesar_mensaje(sesion, paso)
         self.assertIn("• Área: pendiente para la visita técnica", r["respuesta"])
         self.assertIn("• Plazo: pendiente para la visita técnica", r["respuesta"])
@@ -243,14 +244,20 @@ class TestPreguntasAbiertas(_ConChat):
                          "y el porcelanato es mejor que la ceramica para un baño")
         self.assertEqual(self.chat.ia.call_count, 1)
         self.assertIn("Respuesta simulada.", r["reply"])
-        self.assertIn("Retomando:", r["reply"])
+        # Parte 3 (dic-2026): la pregunta del paso ya cerró el mensaje anterior;
+        # en su lugar, una invitación abierta (los botones siguen a la vista).
+        self.assertTrue("seguimos con tu cotización" in r["reply"]
+                        or any(i in r["reply"] for i in capa_intencion.INVITACIONES), r["reply"])
         self.assertEqual(self.chat.st["arbol_paso"], "grupo")  # no perdió el hilo
 
     def test_pregunta_de_costo_con_servicios_usa_los_numeros_del_sistema(self):
         r = self.chat.di("quiero cotizar", "plomeria_electricidad", "13a", "¿y cuánto me saldría todo?")
         self.assertEqual(self.chat.ia.call_count, 0)  # nunca del LLM
         self.assertIn("Instalación de sanitario", r["reply"])
-        self.assertIn("Retomando:", r["reply"])
+        # Parte 3 (dic-2026): la pregunta del paso ya cerró el mensaje anterior;
+        # en su lugar, una invitación abierta (los botones siguen a la vista).
+        self.assertTrue("seguimos con tu cotización" in r["reply"]
+                        or any(i in r["reply"] for i in capa_intencion.INVITACIONES), r["reply"])
 
 
 # ---------------------------------------------------------------------------
@@ -306,7 +313,7 @@ class TestTrabajoEspecial(unittest.TestCase):
         cm.procesar_mensaje(sesion, "quiero cotizar")
         r = cm.procesar_mensaje(sesion, "cambiar el inodoro")
         self.assertNotIn("No reconocí esa opción", r["respuesta"])
-        self.assertTrue(r["respuesta"].startswith("Esto fue lo que entendí:"))
+        self.assertTrue(r["respuesta"].startswith("Entendí esto:"))
 
 
 # ---------------------------------------------------------------------------
@@ -316,10 +323,15 @@ class TestNecesidad(_ConChat):
 
     def test_techo_de_3_por_4_se_recuerda_y_se_cotiza_sin_volver_a_elegir(self):
         r = self.chat.di("Cuanto me cuesta un techo para una zona de ropas de 3 metros por 4")
-        self.assertIn("Anoté lo que me contaste", r["reply"])
+        # Ajuste (N1): una pregunta de precio se responde con la política de
+        # precios (sin cifras) en vez de "Anoté lo que me contaste"; la medida
+        # se sigue reconociendo y recordando para cotizar.
+        self.assertIn("visita técnica", r["reply"])
+        self.assertIn("Cotizar ese trabajo", r["reply"])
         self.assertIn("3 × 4 = 12 m²", r["reply"])
         r = self.chat.di("quiero cotizar")
-        self.assertIn("«un techo para una zona de ropas de 3 metros por 4»", r["reply"])
+        # Parte 1 (dic-2026): sin eco de la frase del cliente.
+        self.assertIn("el trabajo que me contaste", r["reply"])
         r = self.chat.di(SENTINEL_TEMA_SI)
         self.assertIn("Retomo lo que me contaste", r["reply"])
         self.assertIn("__idea_servicio__construccion_nueva:12", self.chat.valores())  # cubierta
@@ -391,7 +403,7 @@ class TestTrasLaSolicitud(unittest.TestCase):
         cm, sesion = _manager(), SesionChat()
         for paso in ("quiero cotizar", "pisos_paredes_pintura", "1", "2", "20", "solo_mano_obra", SENTINEL_SEGUIMOS,
                      SENTINEL_IR_COTIZACION, "__acepto_datos__", SIN_MAPA, "Popayán", "urbana", DIRECCION, "no",
-                     "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com", "__confirmar_resumen__"):
+                     "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda", "__confirmar_resumen__"):
             r = cm.procesar_mensaje(sesion, paso)
         self.assertTrue(sesion.finalizada)
         return cm, sesion, r

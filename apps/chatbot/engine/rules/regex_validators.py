@@ -451,12 +451,32 @@ def formatear_cop(valor: int, con_simbolo: bool = True) -> str:
 
 
 def formatear_rango_cop(rango: dict) -> str:
-    """{"min": 55000, "max": 80000} -> "$55.000 – $80.000". Si min y max
-    son iguales (el catálogo guarda así los precios de un solo valor, ej.
-    la tarifa de solo mano de obra) -> "$70.000", sin repetir la cifra."""
+    """{"min": 55000, "max": 80000} -> "entre $55.000 y $80.000". Si min y
+    max son iguales (el catálogo guarda así los precios de un solo valor, ej.
+    la tarifa de solo mano de obra) -> "$70.000", sin repetir la cifra.
+    (Antes era "$55.000 – $80.000": clientes lo leían como una resta.)"""
     if rango["min"] == rango["max"]:
         return formatear_cop(rango["min"])
-    return f"{formatear_cop(rango['min'])} – {formatear_cop(rango['max'])}"
+    return f"entre {formatear_cop(rango['min'])} y {formatear_cop(rango['max'])}"
+
+
+# "$1.000.000 - $2.000.000" o "1.000.000 – 2.000.000" escrito por el modelo:
+# se reescribe como "entre $1.000.000 y $2.000.000" (ver `rangos_en_palabras`).
+_RANGO_CON_GUION_REGEX = re.compile(
+    r"(?<![\w.])(?P<pre>(?:entre|de)\s+)?\$?\s?(?P<a>\d{1,3}(?:\.\d{3})+|\d{5,})\s?(?:COP\s?)?"
+    r"[-–—]\s?\$?\s?(?P<b>\d{1,3}(?:\.\d{3})+|\d{5,})(?!\.?\d)",
+    re.IGNORECASE,
+)
+
+
+def rangos_en_palabras(texto: str) -> str:
+    """Reescribe rangos de pesos con guion ("$1.000.000 - $2.000.000") como
+    "entre $1.000.000 y $2.000.000": con guion se confundían con una resta.
+    Solo toca cifras con puntos de miles o de 5+ dígitos (no "3-4 días",
+    años "2025-2026" ni direcciones "4-35")."""
+    def _cambiar(m: re.Match) -> str:
+        return f"entre ${m.group('a')} y ${m.group('b')}"
+    return _RANGO_CON_GUION_REGEX.sub(_cambiar, texto or "")
 
 
 # ---------------------------------------------------------------------------
@@ -545,12 +565,20 @@ AFIRMACION_REGEX = re.compile(r"^\s*(si|claro|correcto|exacto|asi\s*es|de\s*una|
 NEGACION_REGEX = re.compile(r"^\s*(no|nel|para\s*nada|negativo)\b")
 
 
+def normalizar_reglas(texto: str) -> str:
+    """normalizar() + errores de tipeo pequeños corregidos ("holas", "otra
+    vex", "grasias"), solo para comparar con las reglas: nunca se muestra ni
+    se guarda. Corrige solo con coincidencia fuerte (engine/conocimiento.py)."""
+    from ..conocimiento import corregir_tipeo
+    return corregir_tipeo(re.sub(r"[^a-z0-9ñ\s]", " ", normalizar(texto)))
+
+
 def es_saludo(texto: str) -> bool:
-    return bool(SALUDO_REGEX.search(normalizar(texto)))
+    return bool(SALUDO_REGEX.search(normalizar(texto)) or SALUDO_REGEX.search(normalizar_reglas(texto)))
 
 
 def es_despedida(texto: str) -> bool:
-    return bool(DESPEDIDA_REGEX.search(normalizar(texto)))
+    return bool(DESPEDIDA_REGEX.search(normalizar(texto)) or DESPEDIDA_REGEX.search(normalizar_reglas(texto)))
 
 
 def es_afirmacion(texto: str) -> bool:
@@ -559,6 +587,42 @@ def es_afirmacion(texto: str) -> bool:
 
 def es_negacion(texto: str) -> bool:
     return bool(NEGACION_REGEX.match(normalizar(texto)))
+
+
+# Respuesta limpia estricta (docs/orden_decision_turno.md): en un paso con
+# botones o sí/no, un texto libre responde la pregunta SOLO si es una de
+# estas palabras (hasta 3, con «por favor» de cortesía). «No, ahora mismo
+# quiero tener ese contacto aquí» empieza por «no» pero trae contenido: no
+# es un «no»; pasa por las meta-intenciones y el nivel 3.
+PALABRAS_SI = {"si", "sii", "sip", "ok", "okey", "dale", "listo", "claro", "acepto", "autorizo", "vale",
+               "perfecto", "correcto", "exacto", "gracias"}
+PALABRAS_NO = {"no", "nop", "gracias", "acepto", "autorizo"}
+FRASES_CORTAS = {"de una": "si", "si de una": "si", "no gracias": "no", "no acepto": "no", "no autorizo": "no",
+                 "no no": "no", "para nada": "no", "si acepto": "si", "si autorizo": "si", "claro que si": "si"}
+
+
+def respuesta_corta(texto: str) -> Optional[str]:
+    """"si", "no" o None. Estricta: hasta 3 palabras de la lista corta."""
+    n = " ".join(re.sub(r"[^\w\s]", " ", normalizar(texto or "")).split())
+    n = " ".join(n.replace("por favor", " ").split())
+    if not n or len(n.split()) > 3:
+        return None
+    if n in FRASES_CORTAS:
+        return FRASES_CORTAS[n]
+    palabras = n.split()
+    if palabras[0] == "no" and all(p in PALABRAS_NO for p in palabras) and not set(palabras) & {"acepto", "autorizo"}:
+        return "no"
+    if "no" not in palabras and all(p in PALABRAS_SI for p in palabras) and palabras != ["gracias"]:
+        return "si"
+    return None
+
+
+def si_corto(texto: str) -> bool:
+    return respuesta_corta(texto) == "si"
+
+
+def no_corto(texto: str) -> bool:
+    return respuesta_corta(texto) == "no"
 
 
 # Las direcciones colombianas no siguen un formato único (urbana: "Cra 9 #

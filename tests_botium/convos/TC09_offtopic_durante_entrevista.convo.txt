@@ -10,4 +10,4 @@ proyecto
 Cuéntame un chiste
 
 #bot
-reconoc
+seguimos con tu cotización

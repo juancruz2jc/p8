@@ -58,6 +58,20 @@ bienvenida viene del backend (conversation_manager.MENSAJE_BIENVENIDA).
     </button>
   </div>
 
+  {% if chatbot_aviso_nube %}
+  <!-- Aviso de la nube: solo con LLM_PROVEEDOR=nube (ver apps/chatbot/context_processors.py).
+       Se cierra con la ×; el cierre se recuerda en esta sesión del navegador
+       y el enlace «Aviso de privacidad» del pie lo vuelve a mostrar. -->
+  <div class="chat-aviso-nube" id="chat-aviso-nube" role="note">
+    <p>
+      {{ chatbot_aviso_nube }}
+      <a href="{% url 'privacy_policy' %}" target="_blank" rel="noopener">Política de privacidad</a>.
+    </p>
+    <button type="button" class="chat-aviso-cerrar" id="chat-aviso-cerrar" aria-label="Cerrar el aviso"
+            title="Cerrar el aviso">&times;</button>
+  </div>
+  {% endif %}
+
   <!-- Messages -->
   <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="Conversación"
        data-welcome-message="{{ chatbot_welcome_message }}"
@@ -81,5 +95,13 @@ bienvenida viene del backend (conversation_manager.MENSAJE_BIENVENIDA).
         <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
       </svg>
     </button>
+  </div>
+  <!-- Acceso permanente a una persona (misma acción que el botón del chat) -->
+  <div class="chat-pie">
+    <button type="button" class="chat-pie-enlace" id="chat-hablar-persona"
+            data-valor="{{ chatbot_sentinel_persona }}">Hablar con una persona</button>
+    {% if chatbot_aviso_nube %}
+    <button type="button" class="chat-pie-enlace" id="chat-ver-aviso" hidden>Aviso de privacidad</button>
+    {% endif %}
   </div>
 </div>

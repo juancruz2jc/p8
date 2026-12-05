@@ -44,17 +44,26 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = int(os.getenv('DJANGO_SECURE_HSTS_SECONDS', 3600))
 
+# El sitio se publica detrás de Cloudflare: la IP del cliente del chat sale de
+# Cf-Connecting-Ip (límites por IP y ChatSession.client_ip).
+CHATBOT_CONFIAR_PROXY = True
+
 # Registro de errores en consola (start_produccion.ps1 la guarda en un archivo).
 # Sin esto, con DEBUG=False las excepciones no controladas de las vistas solo
 # iban a mail_admins, y sin ADMINS definidos no quedaban registradas.
+# Reemplaza al LOGGING de base.py: por eso repite el filtro que enmascara
+# celulares y correos (apps.chatbot.privacidad.FiltroDatosContacto).
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    'filters': {
+        'sin_datos_contacto': {'()': 'apps.chatbot.privacidad.FiltroDatosContacto'},
+    },
     'formatters': {
         'simple': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'},
     },
     'handlers': {
-        'console': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'simple', 'filters': ['sin_datos_contacto']},
     },
     'loggers': {
         'django': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False},

@@ -4,6 +4,8 @@
 # Configura Django para correr pruebas con pytest (python -m pytest ...).
 # Si cambias DJANGO_SETTINGS_MODULE aquí, revisa también manage.py.
 # Las pruebas con base de datos (TestCase) se corren con manage.py test.
+# Sin DJANGO_SQLITE_PATH las pruebas usan una base en memoria con las tablas.
+# Al final: la guarda de red (apps/core/guarda_red.py), igual que manage.py test.
 # =============================================================================
 """
 conftest.py
@@ -26,3 +28,31 @@ import django
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
 django.setup()
+
+# Sin DJANGO_SQLITE_PATH, desarrollo da una base en memoria a las pruebas
+# (config/settings/proteccion_bd.py): se le crean las tablas como hace
+# manage.py test, así pytest nunca lee ni escribe db.sqlite3.
+from django.conf import settings  # noqa: E402
+
+if settings.DATABASES["default"]["NAME"] == ":memory:":
+    from django.db import connection  # noqa: E402
+
+    connection.creation.create_test_db(verbosity=0, autoclobber=True, keepdb=False)
+
+# Guarda de red (apps/core/guarda_red.py): ninguna prueba llama de verdad a la
+# nube ni a Ollama. Si una lo intenta, falla con el mensaje de la guarda
+# aunque el código haya atrapado el error de conexión.
+import pytest  # noqa: E402
+
+from apps.core import guarda_red  # noqa: E402
+
+guarda_red.activar()
+
+
+@pytest.fixture(autouse=True)
+def _sin_llamadas_reales_al_modelo():
+    guarda_red.tomar_intentos()
+    yield
+    intentos = guarda_red.tomar_intentos()
+    if intentos:
+        pytest.fail("\n".join(dict.fromkeys(intentos)), pytrace=False)

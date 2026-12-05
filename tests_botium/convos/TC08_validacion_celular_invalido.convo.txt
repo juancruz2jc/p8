@@ -16,6 +16,12 @@ específico
 22
 
 #bot
+paquete completo
+
+#me
+__paquete_completo__
+
+#bot
 Prefieres
 
 #me
@@ -38,12 +44,6 @@ Ley 1581
 
 #me
 __acepto_datos__
-
-#bot
-te describe mejor
-
-#me
-propietario
 
 #bot
 mapa

@@ -1,0 +1,302 @@
+{
+  "_meta": {
+    "descripcion": "Preguntas frecuentes con respuesta FIJA y aprobada (sin modelo de lenguaje). Cada respuesta sale solo de la base de conocimiento de p8, del sistema de agenda o de los textos del chat; la fuente va en 'fuente'. Una respuesta nueva necesita fuente: si el dato no existe, va a 'por_confirmar' y NO se responde aquí.",
+    "como_editar": "'patrones': cada patrón es un grupo de palabras que deben aparecer TODAS en el mensaje, en cualquier orden (sin tildes, singular o plural da igual). Gana el patrón con más palabras. '{whatsapp}' se reemplaza por el número de settings.WHATSAPP_NUMBER. 'atajos': botones opcionales (máximo 2) que se muestran con la respuesta. 'solo_sin_trabajo': true = no se usa si el mensaje nombra un trabajo concreto (\"¿con qué material trabajan las cocinas?\" es una duda de ese trabajo: la responde el asesor)."
+  },
+  "preguntas": [
+    {
+      "id": "servicios_ofrecidos",
+      "pregunta": "¿Qué servicios ofrecen?",
+      "patrones": [
+        "que servicio ofrecen",
+        "que servicio tienen",
+        "que servicio hacen",
+        "que servicio prestan",
+        "cuales servicio",
+        "que ofrecen",
+        "que me ofrecen",
+        "que hacen ustedes",
+        "a que se dedican",
+        "informacion ofrecen",
+        "informacion servicio",
+        "lista servicio",
+        "que trabajos hacen",
+        "que clase trabajo",
+        "que tipo trabajo hacen"
+      ],
+      "respuesta": "En p8 hacemos construcción, remodelación y acabados para casas y negocios en Popayán: pisos, paredes, pintura, cielos rasos, baños, cocinas, puertas y ventanas, fachadas y obra nueva. Cuéntame qué quieres hacer y te digo cómo lo trabajamos.",
+      "atajos": [
+        "lista",
+        "idea"
+      ],
+      "fuente": "chatbot_p8/data/arbol_servicios.json (categorías del catálogo) y 01_Cobertura_Geografica_P8.txt (sede en Popayán)",
+      "solo_sin_trabajo": true
+    },
+    {
+      "id": "visita_que_es",
+      "pregunta": "¿Cómo es la visita técnica?",
+      "patrones": [
+        "como visita",
+        "que hacen visita",
+        "para que visita",
+        "que es visita",
+        "en que consiste visita",
+        "visita tecnica sirve"
+      ],
+      "respuesta": "En la visita el maestro mide el espacio, revisa cómo está y aclara contigo los materiales y el resultado que esperas. De esa visita sale el precio exacto de tu cotización.",
+      "fuente": "05_Proceso_Trabajo_P8.txt, sección 3.3 (visita de inspección)"
+    },
+    {
+      "id": "visita_costo",
+      "pregunta": "¿La visita tiene costo?",
+      "patrones": [
+        "visita costo",
+        "visita cuesta",
+        "visita vale",
+        "visita cobran",
+        "visita gratis",
+        "visita gratuita",
+        "cobran visita",
+        "cuanto cobran ir",
+        "pagar visita"
+      ],
+      "respuesta": "La visita de inspección es gratis cuando la obra está en Popayán. Fuera de Popayán los viáticos se acuerdan caso a caso con el dueño.",
+      "fuente": "01_Cobertura_Geografica_P8.txt y 05_Proceso_Trabajo_P8.txt (preguntas frecuentes)"
+    },
+    {
+      "id": "cobertura",
+      "pregunta": "¿Dónde trabajan?",
+      "patrones": [
+        "donde trabajan",
+        "trabajan fuera",
+        "fuera popayan",
+        "otras ciudades",
+        "otra ciudad",
+        "otro municipio",
+        "cobertura",
+        "hasta donde llegan",
+        "atienden en",
+        "donde estan ubicados",
+        "donde quedan",
+        "sede",
+        "que ciudades",
+        "cuales ciudades",
+        "municipios cercanos",
+        "van municipios",
+        "otros pueblos"
+      ],
+      "respuesta": "Nuestra sede está en Popayán y trabajamos en cualquier municipio de Colombia cuando el proyecto es viable; ya hemos trabajado en ciudades como Cali, Medellín y Pereira. Fuera de Popayán los viáticos se acuerdan caso a caso.",
+      "fuente": "01_Cobertura_Geografica_P8.txt"
+    },
+    {
+      "id": "garantia",
+      "pregunta": "¿Qué garantía tienen?",
+      "patrones": [
+        "garantia",
+        "garantizan",
+        "si algo sale mal",
+        "si queda mal"
+      ],
+      "respuesta": "Todos los trabajos tienen 3 meses de garantía sobre la mano de obra, desde la entrega. Si los materiales los pone el cliente, la garantía cubre la instalación, no el material.",
+      "fuente": "02_Politicas_y_Condiciones_P8.txt, sección 5 (garantía)"
+    },
+    {
+      "id": "precio_fijo",
+      "pregunta": "¿El precio puede cambiar?",
+      "patrones": [
+        "precio fijo",
+        "precio cambia",
+        "precio puede cambiar",
+        "hacen descuento",
+        "hay descuento",
+        "descuento",
+        "rebaja",
+        "negociable",
+        "negociar precio"
+      ],
+      "respuesta": "El precio de la cotización es fijo: no cambia después de entregarla y no se hacen rebajas. Si durante la obra pides trabajos adicionales, esos se cotizan aparte.",
+      "fuente": "02_Politicas_y_Condiciones_P8.txt, sección 1 (precio fijo); knowledge_base.py, cambios_alcance"
+    },
+    {
+      "id": "materiales",
+      "pregunta": "¿La cotización incluye materiales?",
+      "patrones": [
+        "incluye material",
+        "incluyen material",
+        "ponen material",
+        "ustedes material",
+        "solo mano obra",
+        "mano obra material",
+        "yo pongo material",
+        "con material",
+        "sin material",
+        "materiales los pone",
+        "materiales necesito",
+        "materiales toca comprar",
+        "materiales debo comprar",
+        "quien pone materiales",
+        "quien compra materiales",
+        "incluyen materiales"
+      ],
+      "respuesta": "Tú eliges: podemos cotizarte solo la mano de obra (tú consigues los materiales) o la mano de obra con los materiales incluidos.",
+      "fuente": "02_Politicas_y_Condiciones_P8.txt, sección 2 (tipos de cotización)",
+      "solo_sin_trabajo": true
+    },
+    {
+      "id": "como_cotizar",
+      "pregunta": "¿Cómo pido una cotización?",
+      "patrones": [
+        "como cotizo",
+        "como cotizar",
+        "como pido cotizacion",
+        "como solicito",
+        "como funciona",
+        "como es proceso",
+        "cual es proceso",
+        "que pasos",
+        "como hago cotizacion",
+        "como trabajan",
+        "como es cotizacion"
+      ],
+      "respuesta": "Me cuentas aquí con tus palabras qué quieres hacer, tomo tus datos y agendas la visita técnica. Después de la visita el maestro te envía la cotización por WhatsApp.",
+      "atajos": [
+        "idea"
+      ],
+      "fuente": "05_Proceso_Trabajo_P8.txt, pasos 1 a 5; flujo del chat (conversation_manager.py)",
+      "solo_sin_trabajo": true
+    },
+    {
+      "id": "horario_visita",
+      "pregunta": "¿Qué días hacen las visitas?",
+      "patrones": [
+        "que dia hacen visita",
+        "que dia hacen las visitas",
+        "que dia visita",
+        "que dias visitan",
+        "dia visita",
+        "horario visita",
+        "hora visita",
+        "cuando pueden venir",
+        "hora pueden venir",
+        "hora vienen",
+        "cuando vienen",
+        "cuando visita",
+        "que dia pueden venir",
+        "fin semana visita",
+        "sabado",
+        "domingo"
+      ],
+      "respuesta": "Las visitas técnicas se hacen los lunes, de 8 a. m. a 6 p. m., en bloques de 2 horas. Al final de tu solicitud eliges el horario que te sirva.",
+      "fuente": "apps/agenda/disponibilidad.py (reglas de horario de visitas)"
+    },
+    {
+      "id": "tiempo_cotizacion",
+      "pregunta": "¿Cuánto tarda la cotización?",
+      "patrones": [
+        "cuanto tarda cotizacion",
+        "cuando llega cotizacion",
+        "cuando me mandan cotizacion",
+        "cuando envian cotizacion",
+        "demora cotizacion",
+        "cuanto se demora cotizacion",
+        "cuando tengo precio"
+      ],
+      "respuesta": "Después de la visita, la cotización llega desde el día siguiente hasta unos pocos días, según lo complejo del proyecto.",
+      "fuente": "05_Proceso_Trabajo_P8.txt, sección 3.4 y preguntas frecuentes"
+    },
+    {
+      "id": "contacto",
+      "pregunta": "¿Cómo los contacto?",
+      "patrones": [
+        "como contacto",
+        "como los contacto",
+        "numero telefono",
+        "numero celular",
+        "numero whatsapp",
+        "cual es su whatsapp",
+        "tienen whatsapp",
+        "su whatsapp",
+        "su numero",
+        "su telefono",
+        "a que numero"
+      ],
+      "respuesta": "Nuestro canal principal es WhatsApp: {whatsapp}. También puedes seguir aquí y dejar tu solicitud para que el equipo te contacte.",
+      "fuente": "05_Proceso_Trabajo_P8.txt, sección 1.1 (WhatsApp, canal principal); número en settings.WHATSAPP_NUMBER"
+    },
+    {
+      "id": "sin_compromiso",
+      "pregunta": "¿Si no acepto la cotización pago algo?",
+      "patrones": [
+        "si no acepto",
+        "no acepto cotizacion",
+        "tengo que pagar si no",
+        "compromiso",
+        "obligacion",
+        "pagar algo si no"
+      ],
+      "respuesta": "No. Si no aceptas la cotización, el proceso termina ahí sin ningún costo para ti.",
+      "fuente": "05_Proceso_Trabajo_P8.txt, sección 3.6.2 y preguntas frecuentes"
+    },
+    {
+      "id": "tamano_proyecto",
+      "pregunta": "¿Hacen trabajos pequeños?",
+      "patrones": [
+        "trabajo pequeno",
+        "trabajos pequenos",
+        "arreglo pequeno",
+        "cosa pequena",
+        "obra pequena",
+        "proyecto pequeno",
+        "trabajo grande",
+        "proyecto grande",
+        "tamano minimo",
+        "minimo trabajo"
+      ],
+      "respuesta": "Sí. No tenemos tamaño mínimo ni máximo: atendemos desde un arreglo pequeño hasta una construcción completa, y el precio se ajusta al alcance real.",
+      "fuente": "02_Politicas_y_Condiciones_P8.txt, sección 4 (magnitud y alcance)",
+      "solo_sin_trabajo": true
+    },
+    {
+      "id": "experiencia",
+      "pregunta": "¿Qué experiencia tienen?",
+      "patrones": [
+        "experiencia",
+        "que proyectos han hecho",
+        "proyectos anteriores",
+        "trabajos anteriores",
+        "portafolio",
+        "donde han trabajado",
+        "que obras han hecho",
+        "referencias"
+      ],
+      "respuesta": "Hemos hecho obras en conjuntos residenciales, sedes educativas, instalaciones institucionales y empresas, en Popayán y en otras ciudades del país. Si quieres, el dueño te comparte referencias en la visita.",
+      "fuente": "03_Portafolio_Proyectos_P8.txt, sección 1 (categorías de proyectos, sin nombres de clientes)",
+      "solo_sin_trabajo": true
+    },
+    {
+      "id": "cotizar_sin_visita",
+      "pregunta": "¿Pueden cotizar sin visita?",
+      "patrones": [
+        "sin visita",
+        "sin ir",
+        "por foto",
+        "con foto",
+        "por fotos",
+        "mandar foto",
+        "cotizar a distancia",
+        "sin que vengan"
+      ],
+      "respuesta": "La visita es la parte más importante, porque de ella depende que el precio sea exacto. Si en tu caso se puede cotizar sin visita, eso lo confirma el dueño.",
+      "fuente": "05_Proceso_Trabajo_P8.txt, preguntas frecuentes (el propio documento marca este dato como por confirmar)",
+      "solo_sin_trabajo": true
+    }
+  ],
+  "por_confirmar": [
+    "Formas de pago y si se pide anticipo (no aparece en la base de conocimiento).",
+    "Cuánto dura la obra según el tipo de trabajo (no hay plazos de ejecución en la base de conocimiento).",
+    "Si se puede cotizar sin visita, por fotos (el documento 05 lo marca como dato por confirmar).",
+    "Horario de atención por WhatsApp o teléfono (solo está el horario de visitas).",
+    "Valor de los viáticos fuera de Popayán (el documento 01 dice que no hay tarifa fija).",
+    "Si se pueden ver fotos de obras anteriores en el chat o en la web."
+  ]
+}

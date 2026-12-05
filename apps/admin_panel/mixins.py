@@ -7,16 +7,18 @@
 #   vista pon active_nav_key = '<key>' para que se marque activa.
 # - Contador (badge) en el menú: agrega la cuenta en `badges` de
 #   PanelContextMixin y 'badge': '<nombre>' en el item.
-# - Toda vista del panel debe heredar PanelViewMixin (exige el rol).
+# - Toda vista del panel debe heredar PanelViewMixin (exige el rol). Quién
+#   entra a cada vista y qué ve en el menú: matriz PERMISOS de roles.py.
+# - Acción dentro de una vista solo para algunos roles: exigir(request, '<clave>').
 # =============================================================================
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse
 
-from apps.admin_panel.roles import ADMIN_GROUP
+from apps.admin_panel.roles import puede, rol_del_usuario, roles_permitidos
 
-# Modulos del panel. Todos visibles para el unico rol con acceso
-# (Administrador Principal, ver apps/admin_panel/roles.py).
+# Modulos del panel. Cada rol ve solo los permitidos por la matriz de
+# apps/admin_panel/roles.py (PERMISOS, por el nombre de la URL).
 #
 # Agrupado por proceso (no por modulo tecnico) para el sidebar — GESTION es
 # el dia a dia (lo que un usuario revisa seguido), CONFIGURACION es lo que se
@@ -31,6 +33,9 @@ from apps.admin_panel.roles import ADMIN_GROUP
 NAV_ITEMS = [
     {'key': 'dashboard', 'label': 'Inicio', 'url_name': 'admin_panel:dashboard', 'group': 'Gestión', 'icon': 'layout-dashboard'},
     {'key': 'solicitudes', 'label': 'Solicitudes', 'url_name': 'admin_panel:solicitudes', 'group': 'Gestión', 'icon': 'inbox', 'badge': 'solicitudes_pendientes'},
+    {'key': 'conversaciones', 'label': 'Conversaciones', 'url_name': 'admin_panel:conversaciones', 'group': 'Gestión', 'icon': 'messages-square'},
+    {'key': 'tablero', 'label': 'Tablero de gestión', 'url_name': 'admin_panel:tablero', 'group': 'Gestión', 'icon': 'chart-column'},
+    {'key': 'alertas', 'label': 'Alertas', 'url_name': 'admin_panel:alertas', 'group': 'Gestión', 'icon': 'bell-ring', 'badge': 'alertas_nuevas'},
     {'key': 'agenda', 'label': 'Agenda', 'url_name': 'admin_panel:agenda', 'group': 'Gestión', 'icon': 'calendar-days'},
     {'key': 'apu', 'label': 'APU', 'url_name': 'admin_panel:apu', 'group': 'Gestión', 'icon': 'calculator'},
     {'key': 'cotizaciones', 'label': 'Cotizaciones', 'url_name': 'admin_panel:cotizaciones', 'group': 'Gestión', 'icon': 'file-text'},
@@ -39,33 +44,58 @@ NAV_ITEMS = [
 ]
 
 
+def denegar(request, permiso: str = '') -> None:
+    """403 con el rol actual en el mensaje, y queda en la auditoría
+    (apps/auditoria: usuario, ruta y rol; nada del cliente). Úsalo también
+    para acciones dentro de una vista (p. ej. descartar, enviar)."""
+    from apps.auditoria.denegados import registrar_denegado
+
+    rol = rol_del_usuario(request.user)
+    registrar_denegado(request, rol, permiso)
+    if rol is None:
+        raise PermissionDenied('Tu usuario no tiene un rol del panel. Pídele al Administrador que te asigne uno.')
+    raise PermissionDenied(f'Tu rol ({rol}) no tiene permiso para esta sección o acción del panel.')
+
+
+def exigir(request, permiso: str) -> None:
+    """Para una acción dentro de una vista: si el rol no la tiene, 403."""
+    if not puede(request.user, permiso):
+        denegar(request, permiso)
+
+
 class RoleRequiredMixin(LoginRequiredMixin):
     """
-    Restringe una vista del panel a usuarios autenticados que pertenezcan a
-    alguno de los grupos en `allowed_groups`.
+    Restringe una vista del panel según la matriz de apps/admin_panel/roles.py.
 
     - Usuario anonimo -> redirect a login (comportamiento estandar de
       LoginRequiredMixin), no es el caso que HU-01 pide como 403 explicito.
-    - Usuario autenticado SIN el rol requerido -> PermissionDenied (403
-      explicito, ver templates/403.html), nunca un redirect silencioso.
+    - Usuario autenticado cuyo rol no esta en `allowed_groups` ->
+      PermissionDenied (403 explicito con su rol, ver templates/403.html),
+      registrado en la auditoria. Nunca un redirect silencioso.
 
-    `allowed_groups`: solo el Administrador Principal (unico rol con acceso
-    al panel desde la v2.3 del SRS).
+    `allowed_groups` sale de PERMISOS por el nombre de la URL de la vista
+    (`permiso`). Una vista puede fijar `permiso` (otra clave de la matriz)
+    o `allowed_groups` (una tupla de grupos) para no depender de la URL.
     """
     login_url = 'admin_panel:login'
-    allowed_groups = (ADMIN_GROUP,)
+    permiso = None
+    allowed_groups = None
+
+    def get_permiso(self) -> str:
+        match = getattr(self.request, 'resolver_match', None)
+        return self.permiso or (match.url_name if match else '') or ''
+
+    def get_allowed_groups(self) -> tuple:
+        return self.allowed_groups or roles_permitidos(self.get_permiso())
 
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return self.handle_no_permission()
-        if not request.user.groups.filter(name__in=self.allowed_groups).exists():
-            raise PermissionDenied(
-                "Tu usuario no pertenece a un rol con acceso a esta sección del panel."
-            )
+        if rol_del_usuario(request.user) not in self.get_allowed_groups():
+            denegar(request, self.get_permiso())
         # Salta LoginRequiredMixin.dispatch (repetiría el chequeo de arriba)
         # y va directo a AccessMixin/View.dispatch.
         return super(LoginRequiredMixin, self).dispatch(request, *args, **kwargs)
-
 
 class PanelContextMixin:
     """Contexto compartido por las vistas del panel: items del nav (con el
@@ -79,12 +109,17 @@ class PanelContextMixin:
         # Contador del menú (badge de "Solicitudes"): una sola query por
         # página, para que una solicitud nueva del chatbot se note desde
         # cualquier pantalla del panel, no solo desde el inicio.
+        from apps.chatbot.models import AlertaConversacion
         from apps.portal.models import ProjectInquiry
         badges = {
             'solicitudes_pendientes': ProjectInquiry.objects.filter(
                 estado=ProjectInquiry.EstadoSolicitud.PENDIENTE
             ).count(),
         }
+        if puede(self.request.user, 'alertas'):
+            badges['alertas_nuevas'] = AlertaConversacion.objects.filter(
+                estado=AlertaConversacion.Estado.NUEVA).count()
+        # Solo lo que el rol del usuario puede abrir (matriz de roles.py).
         ctx['nav_items'] = [
             {
                 **item,
@@ -93,10 +128,10 @@ class PanelContextMixin:
                 'badge_count': badges.get(item.get('badge'), 0),
             }
             for item in NAV_ITEMS
+            if puede(self.request.user, item['url_name'].split(':')[-1])
         ]
-        # Solo se usa junto a RoleRequiredMixin (PanelViewMixin), que ya
-        # garantiza que el usuario tiene el único rol del panel.
-        ctx['user_role'] = ADMIN_GROUP
+        # El rol real del usuario (el de mayor privilegio si tiene varios).
+        ctx['user_role'] = rol_del_usuario(self.request.user)
         return ctx
 
 

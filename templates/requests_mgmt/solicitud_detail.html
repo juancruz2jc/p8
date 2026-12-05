@@ -6,8 +6,17 @@ FICHA de una solicitud: datos del cliente, servicios (con trabajos
 especiales y medidas pendientes), estimados, prioridad, conversación y
 gestión. Dato nuevo del cliente: {{ solicitud.<campo> }} en la sección que
 corresponda (el campo debe existir en ProjectInquiry).
+Visita técnica: fecha y dirección de la cita en solo lectura para todos los
+roles; "Abrir la cita" solo si el rol tiene la agenda.
+"Perfil del cliente" (columna lateral): perfil, origen y prioridad
+estratégica; el formulario para corregirlo sale solo con el permiso
+'solicitud_perfil' (Administrador y Asesor). No confundir con el "perfil
+para el puntaje" del bloque de prioridad de atención.
+Bloque "Historial": lista `eventos` (EventoSolicitud) que arma
+SolicitudDetailView; los tipos y sus textos están en
+apps/requests_mgmt/models.py.
 {% endcomment %}
-{% load solicitudes %}
+{% load solicitudes roles_panel %}
 
 {% block title %}Solicitud #{{ solicitud.pk }} — Panel p8{% endblock %}
 
@@ -143,7 +152,7 @@ corresponda (el campo debe existir en ProjectInquiry).
         <span class="inline-block text-xs font-700 px-2 py-0.5 rounded-full {{ solicitud.nivel|clase_nivel }}">{{ solicitud.nivel_o_sin_calificar }}</span>
         {% if solicitud.puntaje is not None %}<span class="text-sm text-gray-700">{{ solicitud.puntaje }}/100</span>{% endif %}
       </div>
-      {% if solicitud.perfil %}<p class="text-sm text-gray-700 mb-3">Perfil (inferido de la conversación, no se le pregunta al cliente): {{ solicitud.get_perfil_display }}</p>{% endif %}
+      {% if solicitud.perfil %}<p class="text-sm text-gray-700 mb-3">Perfil para el puntaje (inferido de la conversación, no se le pregunta al cliente): {{ solicitud.get_perfil_display }}</p>{% endif %}
       {% if solicitud.desglose %}
       <table class="w-full text-sm">
         <caption class="sr-only">Cómo se calculó el puntaje</caption>
@@ -167,6 +176,17 @@ corresponda (el campo debe existir en ProjectInquiry).
       {% endif %}
     </section>
 
+    {% if preguntas_sin_responder %}
+    <!-- COMPONENTE: preguntas sin responder (el chat respondió con el respaldo) -->
+    <section aria-labelledby="sin-responder-titulo" class="panel-card p-5 sm:p-6">
+      <h2 id="sin-responder-titulo" class="font-heading font-700 text-lg text-dark">Preguntas del cliente sin responder</h2>
+      <p class="text-sm text-gray-600 mt-1">El chat no tenía un dato aprobado y le dijo al cliente que el equipo se lo confirma. Respóndelas al contactarlo.</p>
+      <ul class="mt-3 space-y-1.5 text-sm text-dark list-disc pl-5">
+        {% for pregunta in preguntas_sin_responder %}<li>{{ pregunta }}</li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
     <section aria-labelledby="conversacion-titulo" class="panel-card p-5 sm:p-6">
       <details>
         <summary class="cursor-pointer">
@@ -185,12 +205,60 @@ corresponda (el campo debe existir en ProjectInquiry).
           <li class="text-sm text-gray-600">No hay mensajes guardados para esta solicitud.</li>
           {% endfor %}
         </ol>
+        {% if solicitud.session_id and request.user|puede:'conversacion_detalle' %}
+        <p class="mt-3 text-sm"><a href="{% url 'admin_panel:conversacion_detalle' solicitud.session_id %}" class="text-primary font-600 hover:underline">Ver la conversación y las otras interacciones de este cliente</a></p>
+        {% endif %}
       </details>
+    </section>
+
+    <!-- COMPONENTE: historial de la solicitud (EventoSolicitud, solo lectura). -->
+    <section aria-labelledby="historial-titulo" class="panel-card p-5 sm:p-6">
+      <h2 id="historial-titulo" class="font-heading font-700 text-lg text-dark mb-3">Historial</h2>
+      {% if eventos %}
+      <ol class="relative border-l border-gray-200 ml-2 space-y-4">
+        {% for e in eventos %}
+        <li class="ml-4">
+          <span class="absolute -left-1.5 mt-1.5 w-3 h-3 rounded-full bg-primary" aria-hidden="true"></span>
+          <p class="text-sm font-600 text-dark">{{ e.get_tipo_display }}</p>
+          <p class="text-xs text-gray-600">
+            <time datetime="{{ e.fecha|date:'c' }}">{{ e.fecha|date:"d/m/Y H:i" }}</time>
+            · {% if e.usuario %}{{ e.usuario.get_full_name|default:e.usuario.get_username }}{% else %}Sistema{% endif %}
+          </p>
+          {% if e.detalle %}<p class="text-xs text-gray-700 mt-0.5 break-words">{{ e.detalle }}</p>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="text-sm text-gray-600">Sin eventos registrados.</p>
+      {% endif %}
     </section>
   </div>
 
   <!-- ═══ Columna lateral ═══ -->
   <div class="space-y-6 min-w-0">
+
+    <!-- COMPONENTE: perfil del cliente y prioridad estratégica (no cambian el
+         puntaje ni los precios). Lo corrigen el Administrador y el Asesor. -->
+    <section aria-labelledby="perfil-cliente-titulo" class="panel-card p-5">
+      <h2 id="perfil-cliente-titulo" class="font-heading font-700 text-dark mb-3">Perfil del cliente</h2>
+      <dl class="space-y-2 text-sm">
+        <div><dt class="text-gray-600">Perfil</dt><dd class="text-dark font-600">{{ solicitud.get_perfil_cliente_display }}</dd></div>
+        {% if solicitud.perfil_origen %}<div><dt class="text-gray-600">Origen</dt><dd class="text-dark">{{ solicitud.get_perfil_origen_display }}</dd></div>{% endif %}
+        <div><dt class="text-gray-600">Prioridad estratégica</dt><dd>
+          {% if solicitud.prioridad_estrategica == 'alta' %}<span class="inline-flex items-center gap-1 text-xs font-700 text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-full"><i data-lucide="star" class="w-3 h-3" aria-hidden="true"></i>Alta</span>
+          {% else %}<span class="text-dark">Normal</span>{% endif %}
+        </dd></div>
+      </dl>
+      {% if perfil_form %}
+      <form method="post" action="{% url 'admin_panel:solicitud_perfil' solicitud.pk %}" class="mt-4 space-y-2">
+        {% csrf_token %}
+        <label for="{{ perfil_form.perfil_cliente.auto_id }}" class="block text-xs font-600 text-gray-700">Corregir el perfil</label>
+        {{ perfil_form.perfil_cliente }}
+        <button type="submit" class="btn-secondary text-sm w-full justify-center">Guardar perfil</button>
+        <p class="text-xs text-gray-600">Queda como «Corregido por el equipo» y se anota en el Historial. No cambia el puntaje ni los precios.</p>
+      </form>
+      {% endif %}
+    </section>
 
     <section aria-labelledby="contacto-titulo" class="panel-card p-5">
       <h2 id="contacto-titulo" class="font-heading font-700 text-dark mb-3">Contacto</h2>
@@ -266,7 +334,8 @@ corresponda (el campo debe existir en ProjectInquiry).
         </summary>
         <div class="px-5 pb-5 -mt-2">
           <p class="text-sm text-dark">{{ cita.fecha_hora|date:"l d/m/Y, H:i" }}</p>
-          <a href="{% url 'admin_panel:cita_editar' cita.pk %}" class="inline-block mt-2 text-sm text-primary font-600 hover:underline">Abrir la cita</a>
+          {% if cita.ubicacion %}<p class="text-sm text-gray-700 mt-1"><span class="text-gray-600">Dirección de la visita:</span> {{ cita.ubicacion }}</p>{% endif %}
+          {% if request.user|puede:'cita_editar' %}<a href="{% url 'admin_panel:cita_editar' cita.pk %}" class="inline-block mt-2 text-sm text-primary font-600 hover:underline">Abrir la cita</a>{% endif %}
         </div>
       </details>
     </section>
@@ -276,11 +345,12 @@ corresponda (el campo debe existir en ProjectInquiry).
       {% if cita %}
       <p class="text-sm text-dark font-600">{% if cita.fecha_hora %}{{ cita.fecha_hora|date:"l d/m/Y, H:i" }}{% else %}Sin fecha asignada{% endif %}</p>
       <p class="text-sm {% if cita.estado == 'confirmada' %}text-green-700{% else %}text-amber-800{% endif %}">{% if cita.estado == 'confirmada' %}Confirmada{% elif cita.fecha_hora %}Por confirmar{% else %}Por agendar{% endif %}</p>
+      {% if cita.ubicacion %}<p class="text-sm text-gray-700 mt-1"><span class="text-gray-600">Dirección de la visita:</span> {{ cita.ubicacion }}</p>{% endif %}
       {% if cita.preferencia_horario_cliente %}<p class="text-xs text-gray-700 mt-2"><strong>El cliente prefiere:</strong> {{ cita.preferencia_horario_cliente }}</p>{% endif %}
-      <a href="{% url 'admin_panel:cita_editar' cita.pk %}" class="inline-block mt-3 text-sm text-primary font-600 hover:underline">Abrir cita</a>
+      {% if request.user|puede:'cita_editar' %}<a href="{% url 'admin_panel:cita_editar' cita.pk %}" class="inline-block mt-3 text-sm text-primary font-600 hover:underline">Abrir cita</a>{% endif %}
       {% else %}
       <p class="text-sm text-gray-600 mb-3">Sin cita activa.</p>
-      {% if not solicitud.esta_descartada %}
+      {% if not solicitud.esta_descartada and request.user|puede:'solicitud_agendar' %}
       <form method="post" action="{% url 'admin_panel:solicitud_agendar' solicitud.pk %}">
         {% csrf_token %}
         <button type="submit" class="btn-secondary text-sm w-full justify-center"><i data-lucide="calendar-plus" class="w-4 h-4" aria-hidden="true"></i> Agendar visita</button>
@@ -300,11 +370,11 @@ corresponda (el campo debe existir en ProjectInquiry).
       <h2 id="presupuesto-titulo" class="font-heading font-700 text-dark mb-3">APU y cotización</h2>
       {% for apu in apus %}
       <div class="text-sm py-2 border-b border-gray-50 last:border-0">
-        <a href="{% url 'admin_panel:apu_detalle' apu.pk %}" class="text-dark font-600 hover:text-primary hover:underline">{{ apu.nombre_proyecto|truncatechars:40 }}</a>
+        {% if request.user|puede:'apu_detalle' %}<a href="{% url 'admin_panel:apu_detalle' apu.pk %}" class="text-dark font-600 hover:text-primary hover:underline">{{ apu.nombre_proyecto|truncatechars:40 }}</a>{% else %}<span class="text-dark font-600">{{ apu.nombre_proyecto|truncatechars:40 }}</span>{% endif %}
         <span class="block text-xs text-gray-600">APU {{ apu.get_estado_display|lower }}</span>
         {% for q in cotizaciones %}{% if q.apu_id == apu.pk %}
-        <a href="{% url 'admin_panel:cotizacion_detalle' q.pk %}" class="inline-flex items-center gap-1.5 mt-1 text-xs text-primary font-600 hover:underline">{{ q.numero_cotizacion }}</a>
-        {% include "quotations/_estado_badge.html" with estado=q.estado %}
+        {% if request.user|puede:'cotizacion_detalle' %}<a href="{% url 'admin_panel:cotizacion_detalle' q.pk %}" class="inline-flex items-center gap-1.5 mt-1 text-xs text-primary font-600 hover:underline">{{ q.numero_cotizacion }}</a>{% else %}<span class="inline-flex mt-1 text-xs text-dark font-600">{{ q.numero_cotizacion }}</span>{% endif %}
+        {% include "quotations/_estado_badge.html" with estado=q.estado_panel %}
         {% endif %}{% endfor %}
       </div>
       {% endfor %}
@@ -313,12 +383,20 @@ corresponda (el campo debe existir en ProjectInquiry).
 
     <section aria-labelledby="gestion-titulo" class="panel-card p-5">
       <h2 id="gestion-titulo" class="font-heading font-700 text-dark mb-3">Gestión interna</h2>
+      {% if solicitud.esta_descartada or not request.user|puede:'solicitud_gestion' %}
+      <!-- Descartar es definitivo: sin formulario, solo lo que quedó guardado.
+           Un rol sin gestión (Trabajador experto) ve lo mismo, en lectura. -->
       {% if solicitud.esta_descartada %}
-      <!-- Descartar es definitivo: sin formulario, solo lo que quedó guardado. -->
       <p class="text-sm text-gray-700 bg-gray-50 rounded-lg px-3 py-2 mb-3 flex items-start gap-2">
         <i data-lucide="lock" class="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true"></i>
         Solicitud descartada. Ya no puede cambiar de estado.
       </p>
+      {% else %}
+      <p class="text-sm text-gray-700 bg-gray-50 rounded-lg px-3 py-2 mb-3 flex items-start gap-2">
+        <i data-lucide="eye" class="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true"></i>
+        Solo lectura para tu rol.
+      </p>
+      {% endif %}
       <dl class="space-y-2 text-sm">
         <div><dt class="text-gray-600">Estado</dt><dd class="text-dark">{{ solicitud.get_estado_display }}</dd></div>
         <div><dt class="text-gray-600">Motivo del descarte</dt><dd class="text-dark whitespace-pre-wrap break-words">{{ solicitud.motivo_descarte|default:"—" }}</dd></div>

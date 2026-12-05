@@ -1,0 +1,105 @@
+{% extends "admin_panel/_panel_base.html" %}
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/chatbot/panel/conversacion_detail.html
+-----------------------------------------------------------------------------
+DETALLE de una conversación: resumen (resultado, último paso, nivel,
+origen de las respuestas), transcripción (texto que vio el cliente, con
+celulares y correos ocultos si no autorizó sus datos), solicitud si existe
+y otras interacciones del mismo cliente. Datos en
+apps/chatbot/views_panel.py (ConversacionDetailView).
+{% endcomment %}
+{% load solicitudes %}
+
+{% block title %}Conversación del {{ conversacion.created_at|date:"d/m/Y" }} — Panel p8{% endblock %}
+
+{% block panel_content %}
+<a href="{% url 'admin_panel:conversaciones' %}" class="inline-flex items-center gap-1.5 text-gray-600 text-sm hover:text-primary transition mb-4">
+  <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i> Volver a Conversaciones
+</a>
+
+<div class="mb-6">
+  <span class="section-tag">Conversación</span>
+  <h1 class="font-heading font-800 text-2xl text-dark mt-2">Conversación del {{ conversacion.created_at|date:"d/m/Y H:i" }}</h1>
+  <p class="text-gray-600 text-sm mt-1">Última actividad: {{ conversacion.updated_at|date:"d/m/Y H:i" }}</p>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="lg:col-span-2 space-y-6 min-w-0">
+    <section aria-labelledby="transcripcion-titulo" class="panel-card p-5 sm:p-6">
+      <h2 id="transcripcion-titulo" class="font-heading font-700 text-lg text-dark mb-1">Transcripción</h2>
+      {% if not autorizo_datos %}
+      <p class="text-xs text-gray-600 mb-3">El cliente no autorizó el tratamiento de sus datos: los celulares y correos aparecen ocultos.</p>
+      {% endif %}
+      <ol class="mt-3 space-y-2">
+        {% for m in mensajes %}
+        <li class="flex flex-col {% if m.role == 'user' %}items-end{% else %}items-start{% endif %}">
+          <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-line break-words {% if m.role == 'user' %}bg-dark text-white{% else %}bg-gray-100 text-gray-800{% endif %}"><span class="sr-only">{% if m.role == 'user' %}Cliente: {% else %}Asistente: {% endif %}</span>{{ m.texto|texto_chat }}</div>
+          <span class="text-[11px] text-gray-600 mt-0.5 px-1">{{ m.timestamp|date:"H:i:s" }}{% if m.origen %} · {{ m.origen }}{% endif %}{% if m.motivo_descarte %} · motivo: {{ m.motivo_descarte }}{% endif %}{% if m.duracion_ms is not None %} · {{ m.duracion_ms }} ms{% endif %}</span>
+        </li>
+        {% empty %}
+        <li class="text-sm text-gray-600">Esta conversación no tiene mensajes.</li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+
+  <div class="space-y-6 min-w-0">
+    <section aria-labelledby="resumen-titulo" class="panel-card p-5">
+      <h2 id="resumen-titulo" class="font-heading font-700 text-dark mb-3">Resumen</h2>
+      <dl class="space-y-2 text-sm">
+        <div><dt class="text-gray-600">Resultado</dt><dd class="text-dark">
+          {% if conversacion.resultado_actual == 'solicitud' %}Terminó en solicitud{% elif conversacion.resultado_actual == 'contacto' %}Terminó en contacto{% elif conversacion.resultado_actual == 'abandonada' %}Abandonada{% else %}En curso{% endif %}
+        </dd></div>
+        <div><dt class="text-gray-600">Último paso</dt><dd class="text-dark">{{ etiqueta_paso }}</dd></div>
+        <div><dt class="text-gray-600">Nivel</dt><dd><span class="inline-block text-xs font-700 px-2 py-0.5 rounded-full {{ conversacion.nivel|clase_nivel }}">{{ conversacion.nivel|default:"Sin nivel" }}</span>{% if conversacion.puntaje is not None %} <span class="text-xs text-gray-600">{{ conversacion.puntaje }}/100</span>{% endif %}</dd></div>
+        <div><dt class="text-gray-600">Autorizó sus datos</dt><dd class="text-dark">{% if autorizo_datos %}Sí{% else %}No{% endif %}</dd></div>
+        <div><dt class="text-gray-600">Respuestas del asistente</dt><dd class="text-dark">
+          {{ metricas.respuestas }}{% if metricas.duracion_media is not None %} · promedio {{ metricas.duracion_media|floatformat:0 }} ms{% endif %}
+          <span class="block text-xs text-gray-600">Reglas: {{ metricas.reglas }} · Validador: {{ metricas.validador }} · Modelo local: {{ metricas.llm_local }} · Modelo (nube): {{ metricas.llm_nube }} · Respaldo (sin modelo): {{ metricas.respaldo }} · Frases descartadas: {{ metricas.descartes }}</span>
+        </dd></div>
+      </dl>
+    </section>
+
+    {% if preguntas_sin_responder %}
+    <!-- COMPONENTE: preguntas sin responder (el chat respondió con el respaldo) -->
+    <section aria-labelledby="sin-responder-titulo" class="panel-card p-5">
+      <h2 id="sin-responder-titulo" class="font-heading font-700 text-dark mb-1">Preguntas del cliente sin responder</h2>
+      <p class="text-xs text-gray-600 mb-2">El chat no tenía un dato aprobado; el equipo debe confirmarlas.</p>
+      <ul class="space-y-1 text-sm text-dark list-disc pl-5">
+        {% for pregunta in preguntas_sin_responder %}<li>{{ pregunta }}</li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section aria-labelledby="solicitud-titulo" class="panel-card p-5">
+      <h2 id="solicitud-titulo" class="font-heading font-700 text-dark mb-3">Solicitud</h2>
+      {% for s in solicitudes %}
+      <p class="text-sm"><a href="{% url 'admin_panel:solicitud_detalle' s.pk %}" class="text-primary font-600 hover:underline">Solicitud #{{ s.pk }}{% if s.cliente_nombre %} — {{ s.cliente_nombre }}{% endif %}</a>
+        <span class="block text-xs text-gray-600">{{ s.fecha_creacion|date:"d/m/Y H:i" }} · {{ s.get_estado_display }}</span></p>
+      {% empty %}
+      <p class="text-sm text-gray-600">Esta conversación no terminó en solicitud.</p>
+      {% endfor %}
+    </section>
+
+    <section aria-labelledby="otras-titulo" class="panel-card p-5">
+      <h2 id="otras-titulo" class="font-heading font-700 text-dark mb-3">Otras interacciones de este cliente</h2>
+      {% if not tiene_contacto %}
+      <p class="text-sm text-gray-600">Sin celular ni correo autorizados: no se puede relacionar con otras interacciones.</p>
+      {% elif interacciones.total %}
+      <ul class="space-y-2 text-sm">
+        {% for s in interacciones.solicitudes %}
+        <li><a href="{% url 'admin_panel:solicitud_detalle' s.pk %}" class="text-primary font-600 hover:underline">Solicitud #{{ s.pk }}{% if s.cliente_nombre %} — {{ s.cliente_nombre }}{% endif %}</a>
+          <span class="block text-xs text-gray-600">{{ s.fecha_creacion|date:"d/m/Y H:i" }} · {{ s.get_estado_display }}</span></li>
+        {% endfor %}
+        {% for c in interacciones.sesiones %}
+        <li><a href="{% url 'admin_panel:conversacion_detalle' c.pk %}" class="text-primary font-600 hover:underline">Conversación del {{ c.created_at|date:"d/m/Y H:i" }}</a>
+          <span class="block text-xs text-gray-600">Sin solicitud</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-sm text-gray-600">No hay otras interacciones con el mismo celular o correo.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

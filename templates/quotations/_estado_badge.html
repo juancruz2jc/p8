@@ -5,11 +5,14 @@ Etiqueta de color del estado de una cotización.
 {% endcomment %}
 <!-- Badge de estado de una Quotation — extraído de quotation_list.html para
      reutilizarlo también en el dashboard del panel (admin_panel/dashboard.html)
-     sin duplicar los 4 colores. Recibe `estado` (Quotation.Estado). -->
+     sin duplicar los colores. Recibe `estado`: pasa quotation.estado_panel
+     (así una retirada no sale como "Rechazada"). -->
 {% if estado == 'enviada' %}
 <span class="inline-block text-xs font-600 text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Enviada</span>
 {% elif estado == 'aprobada' %}
 <span class="inline-block text-xs font-600" style="color:#15803D; background: rgba(22,163,74,0.08); padding: 0.125rem 0.5rem; border-radius: 9999px;">Aprobada</span>
+{% elif estado == 'retirada' %}
+<span class="inline-block text-xs font-600 text-gray-700 bg-gray-100 px-2 py-0.5 rounded-full">Retirada</span>
 {% elif estado == 'rechazada' %}
 <span class="inline-block text-xs font-600 text-red-700 bg-red-50 px-2 py-0.5 rounded-full">Rechazada</span>
 {% else %}

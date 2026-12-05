@@ -1,0 +1,121 @@
+{% extends "admin_panel/_panel_base.html" %}
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/chatbot/panel/alerta_detail.html
+-----------------------------------------------------------------------------
+DETALLE de una alerta de conversación: motivo, nivel, estado, notas,
+historial (EventoAlerta, inmutable) y la transcripción completa (con
+celulares y correos ocultos si el cliente no autorizó sus datos; los
+mensajes que son queja van marcados). Formulario de gestión: POST a
+admin_panel:alerta_gestion (estado y/o nota). Datos en
+apps/chatbot/views_alertas.py (AlertaDetailView).
+{% endcomment %}
+{% load solicitudes %}
+
+{% block title %}Alerta #{{ alerta.pk }} — Panel p8{% endblock %}
+
+{% block panel_content %}
+<a href="{% url 'admin_panel:alertas' %}" class="inline-flex items-center gap-1.5 text-gray-600 text-sm hover:text-primary transition mb-4">
+  <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i> Volver a Alertas
+</a>
+
+<div class="mb-6">
+  <span class="section-tag">Alerta de conversación</span>
+  <h1 class="font-heading font-800 text-2xl text-dark mt-2">{{ alerta.get_tipo_display }}{% if alerta.subtipo %} · {{ alerta.subtipo_etiqueta }}{% endif %}</h1>
+  <p class="text-gray-600 text-sm mt-1">Creada el {{ alerta.creada|date:"d/m/Y H:i" }} · Nivel <strong>{{ alerta.get_nivel_display }}</strong> · Estado <strong>{{ alerta.get_estado_display }}</strong></p>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="lg:col-span-2 space-y-6 min-w-0">
+    <section aria-labelledby="motivo-titulo" class="panel-card p-5">
+      <h2 id="motivo-titulo" class="font-heading font-700 text-dark mb-2">Motivo</h2>
+      <p class="text-sm text-gray-800 break-words">{{ alerta.motivo|default:"—" }}</p>
+      {% if quejas_cliente %}
+      <h3 class="font-600 text-sm text-dark mt-4 mb-1">Mensajes del cliente marcados como queja</h3>
+      <ul class="text-sm space-y-1">
+        {% for m in quejas_cliente %}
+        <li><span class="text-xs text-gray-600">{{ m.timestamp|date:"H:i" }} · {{ m.tipo_queja }} · {{ m.nivel_queja }}</span><br>{{ m.display_content|default:m.content }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+
+    <section aria-labelledby="transcripcion-titulo" class="panel-card p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="transcripcion-titulo" class="font-heading font-700 text-lg text-dark">Conversación completa</h2>
+        <a href="{% url 'admin_panel:conversacion_detalle' conversacion.pk %}" class="text-sm text-primary font-600 hover:underline">Abrir en Conversaciones</a>
+      </div>
+      {% if not autorizo_datos %}
+      <p class="text-xs text-gray-600 mt-1">El cliente no autorizó el tratamiento de sus datos: los celulares y correos aparecen ocultos.</p>
+      {% endif %}
+      <ol class="mt-3 space-y-2">
+        {% for m in mensajes %}
+        <li class="flex flex-col {% if m.role == 'user' %}items-end{% else %}items-start{% endif %}">
+          <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-line break-words {% if m.role == 'user' %}{% if m.es_queja %}bg-red-700 text-white{% else %}bg-dark text-white{% endif %}{% else %}bg-gray-100 text-gray-800{% endif %}"><span class="sr-only">{% if m.role == 'user' %}Cliente: {% else %}Asistente: {% endif %}</span>{{ m.texto|texto_chat }}</div>
+          <span class="text-[11px] text-gray-600 mt-0.5 px-1">{{ m.timestamp|date:"H:i:s" }}{% if m.es_queja %} · queja: {{ m.tipo_queja }} ({{ m.nivel_queja }}){% endif %}{% if m.origen %} · {{ m.origen }}{% endif %}{% if m.duracion_ms is not None %} · {{ m.duracion_ms }} ms{% endif %}</span>
+        </li>
+        {% empty %}
+        <li class="text-sm text-gray-600">Esta conversación no tiene mensajes.</li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+
+  <div class="space-y-6 min-w-0">
+    <section aria-labelledby="gestion-titulo" class="panel-card p-5">
+      <h2 id="gestion-titulo" class="font-heading font-700 text-dark mb-3">Gestión</h2>
+      <form method="post" action="{% url 'admin_panel:alerta_gestion' alerta.pk %}" class="space-y-3">
+        {% csrf_token %}
+        <div>
+          <label for="alerta-estado" class="block text-xs font-600 text-gray-700 mb-1">Estado</label>
+          <select id="alerta-estado" name="estado" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white">
+            {% for valor, etiqueta in opciones_estado %}<option value="{{ valor }}" {% if alerta.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="alerta-nota" class="block text-xs font-600 text-gray-700 mb-1">Nota (opcional)</label>
+          <textarea id="alerta-nota" name="nota" rows="3" maxlength="2000" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="Qué se hizo, a quién se llamó…"></textarea>
+        </div>
+        <button type="submit" class="btn-primary w-full justify-center">Guardar</button>
+      </form>
+      {% if alerta.atendida_por %}
+      <p class="text-xs text-gray-600 mt-3">Atendida por {{ alerta.atendida_por.get_full_name|default:alerta.atendida_por.get_username }} el {{ alerta.atendida_en|date:"d/m/Y H:i" }}.</p>
+      {% endif %}
+    </section>
+
+    {% if alerta.notas %}
+    <section aria-labelledby="notas-titulo" class="panel-card p-5">
+      <h2 id="notas-titulo" class="font-heading font-700 text-dark mb-2">Notas</h2>
+      <p class="text-sm text-gray-800 whitespace-pre-line break-words">{{ alerta.notas }}</p>
+    </section>
+    {% endif %}
+
+    <section aria-labelledby="historial-titulo" class="panel-card p-5">
+      <h2 id="historial-titulo" class="font-heading font-700 text-dark mb-3">Historial</h2>
+      <ol class="space-y-2 text-sm">
+        {% for e in eventos %}
+        <li><span class="font-600 text-dark">{{ e.get_tipo_display }}</span>
+          <span class="block text-xs text-gray-600">{{ e.fecha|date:"d/m/Y H:i" }} · {% if e.usuario %}{{ e.usuario.get_full_name|default:e.usuario.get_username }}{% else %}Chat{% endif %}</span>
+          {% if e.detalle %}<span class="block text-gray-700 break-words">{{ e.detalle }}</span>{% endif %}</li>
+        {% empty %}
+        <li class="text-gray-600">Sin movimientos.</li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section aria-labelledby="conv-titulo" class="panel-card p-5">
+      <h2 id="conv-titulo" class="font-heading font-700 text-dark mb-3">Conversación</h2>
+      <dl class="space-y-2 text-sm">
+        <div><dt class="text-gray-600">Resultado</dt><dd class="text-dark">{% if conversacion.resultado_actual == 'solicitud' %}Terminó en solicitud{% elif conversacion.resultado_actual == 'contacto' %}Terminó en contacto{% elif conversacion.resultado_actual == 'abandonada' %}Abandonada{% else %}En curso{% endif %}</dd></div>
+        <div><dt class="text-gray-600">Último paso</dt><dd class="text-dark">{{ etiqueta_paso }}</dd></div>
+        <div><dt class="text-gray-600">Queja más grave</dt><dd class="text-dark">{% if etiqueta_queja_sesion %}{{ etiqueta_queja_sesion }} ({{ conversacion.queja_nivel }}){% else %}—{% endif %}</dd></div>
+      </dl>
+      {% if otras_alertas %}
+      <h3 class="font-600 text-sm text-dark mt-4 mb-1">Otras alertas de esta conversación</h3>
+      <ul class="text-sm space-y-1">
+        {% for o in otras_alertas %}<li><a href="{% url 'admin_panel:alerta_detalle' o.pk %}" class="text-primary font-600 hover:underline">{{ o.get_tipo_display }}</a> <span class="text-xs text-gray-600">{{ o.get_nivel_display }} · {{ o.get_estado_display }}</span></li>{% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

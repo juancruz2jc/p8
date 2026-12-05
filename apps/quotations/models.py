@@ -50,6 +50,13 @@ class Quotation(models.Model):
     # "queda en aprobada con un mensaje de error visible" (Fase 2d, Paso 4)
     # sin depender solo de un mensaje flash de una sola vez.
     ultimo_error_envio = models.TextField(blank=True, null=True)
+    # "Volver a editar el APU" sobre una pendiente: queda en estado
+    # "rechazada" (para regenerarla con el mismo número), pero NO es un
+    # rechazo del aprobador. Ver estado_panel y QuotationVolverEditarView.
+    retirada = models.BooleanField(
+        default=False, verbose_name='Retirada para corregir el APU',
+        help_text='Se volvió a editar el APU antes de enviarla; no la rechazó el aprobador.',
+    )
 
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     fecha_aprobacion = models.DateTimeField(null=True, blank=True)
@@ -65,6 +72,17 @@ class Quotation(models.Model):
 
     # cliente_nombre/telefono viven en APU — no se duplican acá (restricción
     # explícita del Paso 2), se exponen como atajo de lectura.
+    @property
+    def estado_panel(self) -> str:
+        """El estado como se muestra en el panel: una retirada no se ve
+        como "Rechazada" (ese texto es solo para el rechazo del aprobador)."""
+        if self.estado == self.Estado.RECHAZADA and self.retirada:
+            return 'retirada'
+        return self.estado
+
+    def get_estado_panel_display(self) -> str:
+        return 'Retirada para corregir el APU' if self.estado_panel == 'retirada' else self.get_estado_display()
+
     @property
     def cliente_nombre(self):
         return self.apu.cliente_nombre

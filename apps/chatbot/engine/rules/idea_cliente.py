@@ -5,6 +5,7 @@
 # catálogo, área y plazo (reglas; LLM apagado con IDEA_USAR_LLM=False).
 # - Sinónimos nuevos ("inodoro" -> "sanitario"): diccionario SINONIMOS.
 # - Medidas: usa regex_validators.interpretar_medidas.
+# - Si el LLM responde, el turno se marca "llm_local" (engine/traza_turno.py).
 # Probar: python manage.py test apps.chatbot.test_idea_cliente
 # =============================================================================
 """
@@ -34,13 +35,12 @@ import logging
 import re
 import time
 import unicodedata
-import urllib.request
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
+from .. import llm_cliente, traza_turno
 from . import regex_validators as rv
 from . import servicios_catalogo as catalogo
-from .comprension_turno import MODELO_LLM, NUM_CTX
 
 logger = logging.getLogger(__name__)
 
@@ -69,12 +69,59 @@ _NUMEROS_EN_PALABRAS = {
     "seis": "6", "siete": "7", "ocho": "8", "nueve": "9", "diez": "10", "quince": "15", "veinte": "20",
 }
 _STOPWORDS = {"de", "del", "la", "las", "los", "el", "en", "con", "para", "por", "y", "o", "a", "al",
-              "un", "una", "tipo", "cada", "mas", "sin", "segun"}
+              "un", "una", "tipo", "cada", "mas", "sin", "segun",
+              # Conectores y palabras de la conversación que aparecen en nombres
+              # de servicios ("cerámica SOBRE repello", "técnicas especializadas")
+              # y hacían calzar "un chiste sobre gatos" o "una visita técnica".
+              "sobre", "entre", "desde", "hasta", "como", "solo", "tecnica", "tecnicas", "visita"}
 
 
 def quitar_datos_de_contacto(texto: str) -> str:
     texto = _CORREO_REGEX.sub("[correo omitido]", texto or "")
     return _CELULAR_REGEX.sub("[número omitido]", texto).strip()
+
+
+# ---------------------------------------------------------------------------
+# Frase limpia del trabajo (para la ficha, el resumen y el nombre de un
+# trabajo especial): sin quejas, sin "quiero saber cuánto me sale" y sin la
+# pregunta que el cliente pegó al final.
+# ---------------------------------------------------------------------------
+_INICIO_SUCIO = re.compile(
+    r"^(?:(?:pero|pues|bueno|es que|entonces|osea|o sea|oye|mira|hola|buenas|si|no)[\s,]+)*"
+    r"(?:(?:ya\s+|cu[aá]ntas veces\s+)?(?:te|le|les)\s+(?:dije|digo|pedi|pido|estoy diciendo|estoy pidiendo|"
+    r"lo dije|lo digo|tengo que decir|explique|conte|escribi)"
+    r"(?:\s+(?:que|q|lo que|eso|eso de))?[\s,:]+)?"
+    r"(?:(?:yo\s+)?(?:quiero|quisiera|necesito|me gustaria)\s+)?"
+    r"(?:(?:saber|preguntar|averiguar|consultar)\s+)?"
+    r"(?:(?:si\s+)?(?:me|nos)\s+(?:pueden|podrian|puedes|podrias)\s+(?:cotizar|hacer|ayudar con)\s+)?"
+    r"(?:(?:por\s*cu[aá]nto|cu[aá]nto|que precio tiene|el precio de|el valor de)\s+"
+    r"(?:me\s+|nos\s+)?(?:sale|saldria|cuesta|costaria|vale|valdria|cobran|cobrarian|queda)?\s*)?")
+_COLA_SUCIA = re.compile(
+    r"[\s,;]+(?:y\s+)?(?:por\s*que|porque|para que|pero|y no|y me (?:puedes|pueden|haces|hacen|das|dan))\b.*$")
+_SIN_TRABAJO = re.compile(r"^(?:eso|lo mismo|eso mismo|lo que te dije|algo|nada|esto|lo de antes)?$")
+
+
+def limpiar_trabajo(texto: str) -> str:
+    """"ya te dije que quiero saber por cuánto me sale arreglar el techo" ->
+    "arreglar el techo"; "quiero quitar la humedad, por qué me ofreces otras
+    cosas" -> "quitar la humedad". "" si no queda nada que describa la obra.
+    Conserva las tildes y mayúsculas que escribió el cliente."""
+    original = quitar_datos_de_contacto(texto or "").strip(" .,;:¿?¡!")
+    if not original:
+        return ""
+    # Se trabaja sobre una versión sin tildes de la MISMA longitud para cortar
+    # el texto original en las mismas posiciones.
+    plano = "".join(c for c in unicodedata.normalize("NFKD", original.lower()) if not unicodedata.combining(c))
+    if len(plano) != len(original):
+        plano = original.lower()
+    m = _INICIO_SUCIO.match(plano)
+    inicio = m.end() if m else 0
+    cola = _COLA_SUCIA.search(plano, inicio)
+    fin = cola.start() if cola else len(original)
+    limpio = original[inicio:fin].strip(" .,;:¿?¡!")
+    if _SIN_TRABAJO.match(_norm(limpio)):
+        return ""
+    return limpio[:200]
 
 
 def _norm(texto: str) -> str:
@@ -386,27 +433,29 @@ def _esquema(claves: list) -> dict:
 
 
 class ClienteOllamaIdea:
-    """Mismo modelo y num_ctx que `comprension_turno.ClienteOllamaTurno`;
-    en este paso: timeout 15 s, máx. 120 tokens y solo los candidatos."""
+    """Solo el modelo LOCAL (por llm_cliente, con LLM_LOCAL_MODELO): el
+    prompt lleva la lista de candidatos, que cambia en cada mensaje, y la
+    nube solo recibe prompts fijos (ver llm_cliente). En este paso: plazo
+    15 s, máx. 120 tokens y solo los candidatos."""
 
-    def __init__(self, base_url: str = "http://localhost:11434", timeout: float = TIMEOUT_LLM_IDEA_S):
-        self.base_url = base_url.rstrip("/")
+    def __init__(self, timeout: float = TIMEOUT_LLM_IDEA_S):
         self.timeout = timeout
 
     def __call__(self, texto: str, servicios: dict) -> dict:
+        if llm_cliente.proveedor() == llm_cliente.PROVEEDOR_LOCAL:
+            # Con el modelo local no se usa en el camino crítico: el léxico
+            # (engine/lexico.py) y las reglas resuelven la idea.
+            raise TimeoutError("modelo local fuera del camino crítico")
         lista = "\n".join(f"{clave}: {s['nombre']}" for clave, s in servicios.items())
-        cuerpo = json.dumps({
-            "model": MODELO_LLM, "stream": False, "format": _esquema(list(servicios)),
-            "options": {"temperature": 0, "num_ctx": NUM_CTX, "num_predict": NUM_PREDICT_IDEA},
-            "messages": [
-                {"role": "system", "content": INSTRUCCIONES_LLM_IDEA + "\n\nCandidatos (clave: nombre):\n" + lista},
-                {"role": "user", "content": json.dumps({"texto": texto}, ensure_ascii=False)},
-            ],
-        }).encode("utf-8")
-        peticion = urllib.request.Request(f"{self.base_url}/api/chat", data=cuerpo,
-                                          headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(peticion, timeout=self.timeout) as respuesta:
-            return json.loads(json.loads(respuesta.read().decode("utf-8"))["message"]["content"])
+        respuesta = llm_cliente.completar(
+            INSTRUCCIONES_LLM_IDEA + "\n\nCandidatos (clave: nombre):\n" + lista,
+            json.dumps({"texto": texto}, ensure_ascii=False), tarea="idea_cliente",
+            esquema=_esquema(list(servicios)), max_tokens=NUM_PREDICT_IDEA, plazo_local_s=self.timeout,
+            marcar_traza=False,
+        )
+        if respuesta is None:
+            raise TimeoutError("ningún modelo respondió")
+        return json.loads(respuesta.texto)
 
 
 def _verificar_llm(salida: dict, texto: str, servicios: dict) -> tuple[list, list, Optional[dict], Optional[int]]:
@@ -482,6 +531,7 @@ def extraer(texto: str, cliente_llm: Optional[ClienteLLMIdea] = None) -> Extracc
         resultado.plazo_dias = resultado.plazo_dias or l_plazo
         resultado.origen = "reglas+llm" if resultado.aporte_llm else "reglas"
         resultado.llm = "ok"
+        traza_turno.marcar(traza_turno.LLM_LOCAL)
     except Exception as exc:  # timeout, red, JSON roto: se sigue solo con reglas
         resultado.llm = type(exc).__name__
     # Sin el texto del cliente en el log.

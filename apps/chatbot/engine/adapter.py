@@ -5,7 +5,20 @@
 # nunca lanza error: si Ollama falla devuelve MENSAJE_NO_DISPONIBLE.
 # - Cambiar el texto de "asistente no disponible": MENSAJE_NO_DISPONIBLE.
 # - Cambiar el largo de las respuestas: respuesta_rag.MAX_PALABRAS.
-# - Cambiar modelo/URL de Ollama: chatbot_p8/src/rag_pipeline.py.
+# - Modelo/URL de Ollama: LLM_LOCAL_MODELO / OLLAMA_BASE_URL en .env (los lee
+#   chatbot_p8/src/rag_pipeline.py). El RAG usa SOLO el modelo local, también
+#   con LLM_PROVEEDOR=nube (sus documentos traen precios). Con
+#   LLM_PROVEEDOR=ninguno no se llama al modelo.
+# - Si ya hay LLM_MAX_CONCURRENTES llamadas al modelo, responde MENSAJE_OCUPADO
+#   sin hacer cola (llm_cliente.ranura_modelo).
+# - `contexto=`: qué paso de la cotización ve el cliente (lo arma
+#   conversation_manager._contexto_paso). Rangos "$X - $Y" del modelo se
+#   reescriben "entre $X y $Y" (regex_validators.rangos_en_palabras).
+# - Si el modelo respondió, marca el turno como "llm_local" (traza_turno.py).
+# - get_response(..., segura=True): RUTA SEGURA de dudas abiertas
+#   (engine/duda_segura.py: sin precios en el prompt y con validador). La usa
+#   el router para toda pregunta escrita; el RAG de siempre queda para los
+#   botones "Más información" y "¿Qué materiales necesito?".
 # =============================================================================
 import sys
 import os
@@ -13,7 +26,9 @@ import logging
 import threading
 from django.conf import settings
 
+from . import llm_cliente, traza_turno
 from .respuesta_rag import acortar_respuesta, pide_detalle
+from .rules.regex_validators import rangos_en_palabras
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +43,12 @@ MENSAJE_NO_DISPONIBLE = (
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, 'reconfigure'):
         _stream.reconfigure(encoding='utf-8', errors='replace')
+
+# Hay demasiadas consultas al modelo a la vez: respuesta de reglas, sin cola.
+MENSAJE_OCUPADO = (
+    'En este momento estoy atendiendo muchas consultas a la vez. Intenta de nuevo en un '
+    'minuto o escríbenos por WhatsApp para atención inmediata.'
+)
 
 _chatbot_instance = None
 _chatbot_lock = threading.Lock()
@@ -68,7 +89,8 @@ def _get_chatbot():
         return _chatbot_instance
 
 
-def get_response(message: str, hint_busqueda: str | None = None) -> str:
+def get_response(message: str, hint_busqueda: str | None = None, contexto: str | None = None,
+                 segura: bool = False, tema: set | None = None) -> str:
     """
     Send a message to the RAG chatbot and return the text reply.
     Falls back to a friendly error message if Ollama is unavailable.
@@ -79,12 +101,51 @@ def get_response(message: str, hint_busqueda: str | None = None) -> str:
     usuario venía explorando antes de pasar a modo IA — nunca se le
     presenta al LLM como si fuera parte de la pregunta del usuario, ver
     `ChatbotRAG.consultar` en chatbot_p8/src/rag_pipeline.py.
+
+    `contexto`: en qué punto de la cotización va el cliente y qué se le
+    preguntó (ver router.py). El LLM lo recibe junto al mensaje para
+    responder con sentido a "no es eso" o "solo quiero X"; la búsqueda de
+    documentos sigue usando solo el mensaje del cliente.
+
+    `segura=True`: ruta segura de dudas abiertas (engine/duda_segura.py):
+    pasajes locales sin precios, generación por llm_cliente y validador. Si
+    no hay modelo o la respuesta no pasa: el texto aprobado de la base de
+    conocimiento (coincidencia fuerte) o el respaldo cálido (duda_segura.sin_modelo).
+
+    `tema`: el tema de la conversación (validador_asesor.tema_de_sesion). Si
+    la respuesta trae cifras que no salen del mensaje ni de lo consultado, o
+    habla de otro tema, se usa la respuesta segura fija (validador_asesor.py).
     """
+    if segura:
+        from . import duda_segura
+        return duda_segura.responder_o_respaldo(message, contexto=contexto, pistas=hint_busqueda or "", tema=tema)
+    if llm_cliente.proveedor() == llm_cliente.PROVEEDOR_NINGUNO:
+        return MENSAJE_NO_DISPONIBLE
+    with llm_cliente.ranura_modelo() as hay_ranura:
+        if not hay_ranura:
+            logger.info('llm tarea=rag proveedor=- motivo=ocupado')
+            return MENSAJE_OCUPADO
+        return _consultar_rag(message, hint_busqueda, contexto, tema)
+
+
+def _consultar_rag(message: str, hint_busqueda: str | None, contexto: str | None,
+                   tema: set | None = None) -> str:
     try:
         chatbot = _get_chatbot()
-        result = chatbot.consultar(message, hint_busqueda=hint_busqueda)
+        if contexto:
+            result = chatbot.consultar(message, hint_busqueda=hint_busqueda, contexto=contexto)
+        else:
+            result = chatbot.consultar(message, hint_busqueda=hint_busqueda)
+        traza_turno.marcar(traza_turno.LLM_LOCAL)
         # Límite duro de extensión: el modelo no siempre respeta el del prompt.
-        return acortar_respuesta(result['respuesta'], detallada=pide_detalle(message))
+        texto = acortar_respuesta(result['respuesta'], detallada=pide_detalle(message))
+        from . import duda_segura, validador_asesor
+        motivo = validador_asesor.motivo(texto, message, result.get('textos') or [], tema)
+        if motivo:
+            logger.info('rag respuesta descartada motivo=%s', motivo)
+            return duda_segura.RESPUESTA_SEGURA
+        # "$1.000.000 - $2.000.000" se leía como una resta: "entre ... y ...".
+        return rangos_en_palabras(texto)
     except Exception as exc:
         logger.error('Chatbot error: %s', exc, exc_info=True)
         return MENSAJE_NO_DISPONIBLE

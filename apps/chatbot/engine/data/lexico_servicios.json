@@ -1,0 +1,2235 @@
+{
+  "_meta": {
+    "descripcion": "Léxico de servicios del chat de p8. 'servicios' se regenera desde el catálogo (nombres y descripciones) con scripts/generar_lexico_servicios.py; 'familias', 'ambiguos', 'especiales' y 'espacios' se revisan a mano (dueño de p8). Toda clave 'categoria:id' debe existir en chatbot_p8/data/arbol_servicios.json: el generador falla si no.",
+    "como_editar": "Palabras en minúscula, con o sin tilde, en singular o plural (el buscador ignora tildes, plural y errores pequeños de ortografía). Una frase de varias palabras se busca en ese orden, sin contar artículos ('de', 'el', 'la'...). Una opción apunta a 'servicio' (uno), 'servicios' (varios: el cliente elige), 'familia' (otra pregunta) o 'especial' (trabajo especial).",
+    "generado": "2026-12-03",
+    "fuente": "chatbot_p8/data/arbol_servicios.json"
+  },
+  "familias": {
+    "pisos": {
+      "nombre": "el piso",
+      "palabras": [
+        "piso",
+        "suelo",
+        "pisos nuevos"
+      ],
+      "pregunta": "¿Qué tipo de piso quieres poner?",
+      "opciones": [
+        {
+          "etiqueta": "Cerámica o baldosa",
+          "familia": "ceramica",
+          "verbos": [
+            "ceramica",
+            "baldosa",
+            "azulejo",
+            "tableta",
+            "enchape"
+          ]
+        },
+        {
+          "etiqueta": "Porcelanato",
+          "servicio": "pisos_paredes_pintura:14",
+          "verbos": [
+            "porcelanato"
+          ]
+        },
+        {
+          "etiqueta": "Laminado o vinílico",
+          "servicios": [
+            "pisos_paredes_pintura:15",
+            "pisos_paredes_pintura:16"
+          ],
+          "verbos": [
+            "laminado",
+            "vinilico",
+            "madera"
+          ]
+        },
+        {
+          "etiqueta": "Epóxico, antideslizante o concreto",
+          "servicios": [
+            "pisos_paredes_pintura:17",
+            "pisos_paredes_pintura:18",
+            "pisos_paredes_pintura:19"
+          ],
+          "verbos": [
+            "epoxico",
+            "antideslizante",
+            "concreto",
+            "pulido"
+          ]
+        }
+      ]
+    },
+    "ceramica": {
+      "nombre": "la cerámica",
+      "palabras": [
+        "ceramica",
+        "enchape",
+        "enchapar",
+        "enchapado",
+        "baldosa",
+        "azulejo",
+        "tableta"
+      ],
+      "pregunta": "¿Cómo está la superficie donde va la cerámica?",
+      "opciones": [
+        {
+          "etiqueta": "Buena: solo cambiar la cerámica",
+          "servicio": "pisos_paredes_pintura:2",
+          "verbos": [
+            "repello en buen estado",
+            "buen estado",
+            "solo cambiar"
+          ]
+        },
+        {
+          "etiqueta": "Hay que rehacer el repello",
+          "servicio": "pisos_paredes_pintura:3",
+          "verbos": [
+            "repello",
+            "repellar",
+            "reponer",
+            "reposicion",
+            "rehacer",
+            "pañete"
+          ]
+        },
+        {
+          "etiqueta": "En obra negra: desde cero",
+          "servicio": "pisos_paredes_pintura:4",
+          "verbos": [
+            "obra negra",
+            "desde cero",
+            "primario"
+          ]
+        },
+        {
+          "etiqueta": "Arreglos puntuales",
+          "servicios": [
+            "pisos_paredes_pintura:31",
+            "pisos_paredes_pintura:32",
+            "pisos_paredes_pintura:33"
+          ]
+        }
+      ],
+      "atajos_verbo": [
+        {
+          "verbos": [
+            "quitar",
+            "levantar",
+            "retirar",
+            "demoler",
+            "romper",
+            "levantamiento",
+            "picar",
+            "desmontar",
+            "desmonte"
+          ],
+          "servicio": "pisos_paredes_pintura:1"
+        }
+      ]
+    },
+    "paredes": {
+      "nombre": "las paredes",
+      "palabras": [
+        "pared",
+        "muro",
+        "tapia",
+        "paredes interiores"
+      ],
+      "pregunta": "¿Qué le quieres hacer a las paredes?",
+      "opciones": [
+        {
+          "etiqueta": "Pintarlas",
+          "familia": "pintura_interior",
+          "verbos": [
+            "pintar",
+            "pintura"
+          ]
+        },
+        {
+          "etiqueta": "Estuco o resanes",
+          "familia": "estuco",
+          "verbos": [
+            "estucar",
+            "resanar",
+            "estuco",
+            "resane"
+          ]
+        },
+        {
+          "etiqueta": "Repello o pañete",
+          "familia": "repello",
+          "verbos": [
+            "repellar",
+            "panetar",
+            "repello",
+            "panete"
+          ]
+        },
+        {
+          "etiqueta": "Muros nuevos livianos",
+          "servicios": [
+            "pisos_paredes_pintura:20",
+            "pisos_paredes_pintura:21"
+          ],
+          "verbos": [
+            "dividir",
+            "division",
+            "levantar"
+          ]
+        }
+      ],
+      "atajos_verbo": [
+        {
+          "verbos": [
+            "tumbar",
+            "demoler",
+            "derribar",
+            "quitar"
+          ],
+          "servicio": "pisos_paredes_pintura:5"
+        }
+      ]
+    },
+    "pintura": {
+      "nombre": "la pintura",
+      "palabras": [
+        "pintura",
+        "pintar",
+        "pintada",
+        "pintado",
+        "pintarla",
+        "pintarlas"
+      ],
+      "pregunta": "¿Qué quieres pintar?",
+      "opciones": [
+        {
+          "etiqueta": "Paredes por dentro",
+          "familia": "pintura_interior"
+        },
+        {
+          "etiqueta": "Fachada o exterior",
+          "servicio": "fachada_exteriores:8d"
+        },
+        {
+          "etiqueta": "Techos o cielos",
+          "servicio": "pisos_paredes_pintura:38"
+        }
+      ]
+    },
+    "pintura_interior": {
+      "nombre": "la pintura de las paredes",
+      "palabras": [],
+      "pregunta": "¿Las paredes necesitan empaste antes de pintar, o solo pintura?",
+      "opciones": [
+        {
+          "etiqueta": "Empaste y pintura",
+          "servicio": "pisos_paredes_pintura:37"
+        },
+        {
+          "etiqueta": "Solo pintura, dos manos",
+          "servicio": "pisos_paredes_pintura:8b"
+        },
+        {
+          "etiqueta": "Solo una mano (fondeo)",
+          "servicio": "pisos_paredes_pintura:8a"
+        },
+        {
+          "etiqueta": "Tres manos o más",
+          "servicio": "pisos_paredes_pintura:8c"
+        }
+      ]
+    },
+    "estuco": {
+      "nombre": "el estuco",
+      "palabras": [
+        "estuco",
+        "estucar",
+        "estucado",
+        "resane",
+        "resanar"
+      ],
+      "pregunta": "¿Qué acabado de estuco buscas?",
+      "opciones": [
+        {
+          "etiqueta": "Sencillo (una mano)",
+          "servicio": "pisos_paredes_pintura:7a"
+        },
+        {
+          "etiqueta": "Doble mano",
+          "servicio": "pisos_paredes_pintura:7b"
+        },
+        {
+          "etiqueta": "Acrílico",
+          "servicio": "pisos_paredes_pintura:7c"
+        },
+        {
+          "etiqueta": "Técnica decorativa",
+          "servicio": "pisos_paredes_pintura:7d"
+        }
+      ]
+    },
+    "repello": {
+      "nombre": "el repello",
+      "palabras": [
+        "repello",
+        "repellar",
+        "panete",
+        "panetar",
+        "revoque",
+        "revocar"
+      ],
+      "pregunta": "¿Qué tipo de repello necesitas?",
+      "opciones": [
+        {
+          "etiqueta": "De relleno",
+          "servicio": "pisos_paredes_pintura:6a"
+        },
+        {
+          "etiqueta": "Fino",
+          "servicio": "pisos_paredes_pintura:6b"
+        },
+        {
+          "etiqueta": "Mortero para zonas húmedas",
+          "servicio": "pisos_paredes_pintura:6c"
+        },
+        {
+          "etiqueta": "Lineales de relleno",
+          "servicio": "pisos_paredes_pintura:35"
+        }
+      ]
+    },
+    "cielo_raso": {
+      "nombre": "el cielo raso",
+      "palabras": [
+        "cielo raso",
+        "cielorraso",
+        "cielo razo",
+        "cielo",
+        "falso techo",
+        "techo falso",
+        "plafon"
+      ],
+      "pregunta": "¿En qué material quieres el cielo raso?",
+      "opciones": [
+        {
+          "etiqueta": "PVC",
+          "servicio": "pisos_paredes_pintura:10a"
+        },
+        {
+          "etiqueta": "Drywall o pañete",
+          "servicio": "pisos_paredes_pintura:10b"
+        },
+        {
+          "etiqueta": "Superboard",
+          "servicio": "pisos_paredes_pintura:10c"
+        },
+        {
+          "etiqueta": "Policarbonato",
+          "servicio": "pisos_paredes_pintura:10d"
+        }
+      ],
+      "atajos_verbo": [
+        {
+          "verbos": [
+            "quitar",
+            "desmontar",
+            "retirar"
+          ],
+          "servicio": "pisos_paredes_pintura:9"
+        }
+      ]
+    },
+    "banos": {
+      "nombre": "el baño",
+      "palabras": [
+        "bano",
+        "banio",
+        "banito",
+        "unidad sanitaria"
+      ],
+      "pregunta": "¿Qué quieres hacer en el baño?",
+      "opciones": [
+        {
+          "etiqueta": "Remodelarlo completo",
+          "servicio": "bano_cocina_integral:22",
+          "verbos": [
+            "remodelar",
+            "remodelacion",
+            "renovar",
+            "completo",
+            "todo"
+          ]
+        },
+        {
+          "etiqueta": "Cambiar aparatos",
+          "familia": "aparatos_bano"
+        },
+        {
+          "etiqueta": "Enchape o piso",
+          "familia": "ceramica",
+          "verbos": [
+            "enchapar",
+            "enchape"
+          ]
+        },
+        {
+          "etiqueta": "Cielo raso",
+          "familia": "cielo_raso"
+        }
+      ]
+    },
+    "aparatos_bano": {
+      "nombre": "los aparatos del baño",
+      "palabras": [
+        "aparatos",
+        "aparato sanitario",
+        "sanitario",
+        "inodoro",
+        "taza bano",
+        "lavamanos",
+        "lavabo",
+        "ducha",
+        "griferia",
+        "grifo",
+        "regadera",
+        "calentador",
+        "boiler"
+      ],
+      "pregunta": "¿Qué aparatos quieres cambiar?",
+      "opciones": [
+        {
+          "etiqueta": "Todos los del baño",
+          "servicio": "plomeria_electricidad:40",
+          "verbos": [
+            "todos",
+            "completo"
+          ]
+        },
+        {
+          "etiqueta": "Sanitario",
+          "servicio": "plomeria_electricidad:13a",
+          "verbos": [
+            "sanitario",
+            "inodoro",
+            "taza"
+          ]
+        },
+        {
+          "etiqueta": "Lavamanos",
+          "servicio": "plomeria_electricidad:13b",
+          "verbos": [
+            "lavamanos",
+            "lavabo"
+          ]
+        },
+        {
+          "etiqueta": "Ducha o grifería",
+          "servicio": "plomeria_electricidad:13c",
+          "verbos": [
+            "ducha",
+            "griferia",
+            "grifo",
+            "regadera"
+          ]
+        }
+      ],
+      "atajos_verbo": [
+        {
+          "verbos": [
+            "calentador",
+            "boiler"
+          ],
+          "servicio": "plomeria_electricidad:13d"
+        }
+      ]
+    },
+    "cocina": {
+      "nombre": "la cocina",
+      "palabras": [
+        "cocina"
+      ],
+      "pregunta": "¿Qué quieres hacer en la cocina?",
+      "opciones": [
+        {
+          "etiqueta": "Remodelarla completa",
+          "servicio": "bano_cocina_integral:23",
+          "verbos": [
+            "remodelar",
+            "remodelacion",
+            "renovar",
+            "completa",
+            "toda"
+          ]
+        },
+        {
+          "etiqueta": "Mesón",
+          "familia": "mesones"
+        },
+        {
+          "etiqueta": "Muebles o gabinetes",
+          "servicio": "carpinteria:27"
+        },
+        {
+          "etiqueta": "Enchape o piso",
+          "familia": "ceramica",
+          "verbos": [
+            "enchapar",
+            "enchape"
+          ]
+        }
+      ]
+    },
+    "mesones": {
+      "nombre": "el mesón de la cocina",
+      "palabras": [
+        "meson",
+        "mesada",
+        "encimera",
+        "extension meson",
+        "barra cocina"
+      ],
+      "pregunta": "¿En qué material quieres el mesón?",
+      "opciones": [
+        {
+          "etiqueta": "Granito",
+          "servicio": "bano_cocina_integral:24a"
+        },
+        {
+          "etiqueta": "Cuarzo",
+          "servicio": "bano_cocina_integral:24b"
+        },
+        {
+          "etiqueta": "Mármol o superficie sólida",
+          "servicio": "bano_cocina_integral:24c"
+        }
+      ]
+    },
+    "plomeria": {
+      "nombre": "la tubería",
+      "palabras": [
+        "tuberia",
+        "tubo",
+        "caneria",
+        "fuga",
+        "desague",
+        "plomeria",
+        "escape agua"
+      ],
+      "pregunta": "¿Qué tubería es?",
+      "opciones": [
+        {
+          "etiqueta": "Agua potable",
+          "servicio": "plomeria_electricidad:11"
+        },
+        {
+          "etiqueta": "Aguas negras o desagüe",
+          "servicio": "plomeria_electricidad:12"
+        }
+      ]
+    },
+    "electricidad": {
+      "nombre": "la parte eléctrica",
+      "palabras": [
+        "electrico",
+        "electrica",
+        "electricidad",
+        "cableado",
+        "tomacorriente",
+        "enchufe",
+        "breaker",
+        "instalacion electrica",
+        "switch",
+        "suiche",
+        "interruptor",
+        "electricista",
+        "lampara",
+        "punto electrico"
+      ],
+      "pregunta": "¿Es para una obra nueva o un arreglo en un lugar ya construido?",
+      "opciones": [
+        {
+          "etiqueta": "Obra nueva: acometida",
+          "servicio": "construccion_nueva:15"
+        },
+        {
+          "etiqueta": "Obra nueva: tablero y circuitos",
+          "servicio": "construccion_nueva:16"
+        },
+        {
+          "etiqueta": "Arreglo en un lugar construido",
+          "especial": "electrico"
+        }
+      ]
+    },
+    "puertas": {
+      "nombre": "la puerta",
+      "palabras": [
+        "puerta"
+      ],
+      "pregunta": "¿Qué tipo de puerta?",
+      "opciones": [
+        {
+          "etiqueta": "Interior (madera o PVC)",
+          "servicio": "carpinteria:25a"
+        },
+        {
+          "etiqueta": "Metálica o de seguridad",
+          "servicio": "carpinteria:25b"
+        }
+      ]
+    },
+    "ventanas": {
+      "nombre": "la ventana",
+      "palabras": [
+        "ventana",
+        "ventaneria"
+      ],
+      "pregunta": "¿En qué material quieres la ventana?",
+      "opciones": [
+        {
+          "etiqueta": "Aluminio",
+          "servicio": "carpinteria:26a"
+        },
+        {
+          "etiqueta": "PVC",
+          "servicio": "carpinteria:26b"
+        }
+      ]
+    },
+    "muebles": {
+      "nombre": "los muebles a medida",
+      "palabras": [
+        "closet",
+        "armario",
+        "mueble",
+        "gabinete",
+        "alacena",
+        "repisa",
+        "mueble cocina"
+      ],
+      "pregunta": "",
+      "opciones": [
+        {
+          "etiqueta": "Closets y muebles a medida",
+          "servicio": "carpinteria:27"
+        }
+      ]
+    },
+    "fachada": {
+      "nombre": "la fachada",
+      "palabras": [
+        "fachada",
+        "frente casa",
+        "exterior casa"
+      ],
+      "pregunta": "¿Qué le quieres hacer a la fachada?",
+      "opciones": [
+        {
+          "etiqueta": "Reparar, estucar y pintar",
+          "servicio": "fachada_exteriores:28",
+          "verbos": [
+            "reparar",
+            "arreglar",
+            "remodelar",
+            "estucar"
+          ]
+        },
+        {
+          "etiqueta": "Solo pintarla",
+          "servicio": "fachada_exteriores:8d",
+          "verbos": [
+            "pintar",
+            "pintura"
+          ]
+        },
+        {
+          "etiqueta": "Enchaparla",
+          "servicio": "fachada_exteriores:29",
+          "verbos": [
+            "enchapar",
+            "enchape",
+            "piedra"
+          ]
+        }
+      ]
+    },
+    "rampas": {
+      "nombre": "la rampa",
+      "palabras": [
+        "rampa",
+        "acceso discapacitados"
+      ],
+      "pregunta": "",
+      "opciones": [
+        {
+          "etiqueta": "Rampas y accesos",
+          "servicio": "fachada_exteriores:30"
+        }
+      ]
+    },
+    "demolicion": {
+      "nombre": "la demolición",
+      "palabras": [
+        "demoler",
+        "demolicion",
+        "tumbar",
+        "derribar"
+      ],
+      "pregunta": "¿Qué quieres demoler?",
+      "opciones": [
+        {
+          "etiqueta": "Un piso de cerámica",
+          "servicio": "pisos_paredes_pintura:1"
+        },
+        {
+          "etiqueta": "Paredes",
+          "servicio": "pisos_paredes_pintura:5"
+        }
+      ]
+    },
+    "construccion": {
+      "nombre": "la construcción",
+      "palabras": [
+        "obra nueva",
+        "construccion nueva",
+        "construir casa",
+        "construir vivienda",
+        "construir lote",
+        "levantar casa",
+        "obra gris",
+        "obra negra",
+        "casa desde cero",
+        "construir bodega",
+        "construir local",
+        "construccion casa",
+        "construccion bodega",
+        "construccion local"
+      ],
+      "pregunta": "¿En qué parte de la obra necesitas ayuda?",
+      "opciones": [
+        {
+          "etiqueta": "Preparar el terreno",
+          "servicios": [
+            "construccion_nueva:1",
+            "construccion_nueva:2",
+            "construccion_nueva:3"
+          ]
+        },
+        {
+          "etiqueta": "Cimentación",
+          "servicios": [
+            "construccion_nueva:4",
+            "construccion_nueva:5"
+          ]
+        },
+        {
+          "etiqueta": "Estructura, muros o placas",
+          "servicios": [
+            "construccion_nueva:6",
+            "construccion_nueva:7",
+            "construccion_nueva:8",
+            "construccion_nueva:9",
+            "construccion_nueva:10",
+            "construccion_nueva:11"
+          ]
+        },
+        {
+          "etiqueta": "Cubierta, redes o cierre",
+          "servicios": [
+            "construccion_nueva:12",
+            "construccion_nueva:13",
+            "construccion_nueva:14",
+            "construccion_nueva:15",
+            "construccion_nueva:16",
+            "construccion_nueva:17",
+            "construccion_nueva:18",
+            "construccion_nueva:20"
+          ]
+        }
+      ]
+    }
+  },
+  "ambiguos": {
+    "techo": {
+      "nombre": "el techo",
+      "palabras": [
+        "techo",
+        "techar",
+        "tejado",
+        "teja",
+        "gotera",
+        "cubierta",
+        "goteo techo",
+        "filtracion techo"
+      ],
+      "resuelve_con": [
+        {
+          "palabras": [
+            "pvc",
+            "drywall",
+            "superboard",
+            "panete",
+            "cielo",
+            "raso",
+            "cielorraso",
+            "policarbonato",
+            "falso"
+          ],
+          "familia": "cielo_raso"
+        }
+      ],
+      "pregunta": "¿El trabajo es en el techo por dentro (cielo raso) o en el tejado por fuera (tejas, goteras)?",
+      "opciones": [
+        {
+          "etiqueta": "Cielo raso por dentro",
+          "familia": "cielo_raso"
+        },
+        {
+          "etiqueta": "Tejado o goteras por fuera",
+          "especial": "tejado"
+        },
+        {
+          "etiqueta": "Estructura de cubierta nueva",
+          "servicio": "construccion_nueva:12"
+        }
+      ]
+    },
+    "cocina_integral": {
+      "nombre": "la cocina integral",
+      "palabras": [
+        "cocina integral"
+      ],
+      "resuelve_con": [],
+      "pregunta": "¿Quieres remodelar toda la cocina o solo hacer los muebles de cocina?",
+      "opciones": [
+        {
+          "etiqueta": "Remodelar toda la cocina",
+          "servicio": "bano_cocina_integral:23"
+        },
+        {
+          "etiqueta": "Solo los muebles",
+          "servicio": "carpinteria:27"
+        }
+      ]
+    }
+  },
+  "especiales": {
+    "herreria": {
+      "nombre": "trabajo de herrería",
+      "palabras": [
+        "reja",
+        "porton",
+        "herreria",
+        "baranda",
+        "barandal",
+        "pasamanos",
+        "hierro forjado",
+        "soldar",
+        "soldadura",
+        "estructura metalica",
+        "malla"
+      ],
+      "pregunta_tamano": "¿Más o menos cuántos metros mide?"
+    },
+    "exterior": {
+      "nombre": "trabajo exterior",
+      "palabras": [
+        "antejardin",
+        "jardin",
+        "zona verde",
+        "prado",
+        "grama"
+      ],
+      "pregunta_tamano": "¿Más o menos de qué tamaño es? Por ejemplo, 3 por 5 metros."
+    },
+    "tejado": {
+      "nombre": "arreglo del tejado",
+      "palabras": [],
+      "pregunta_tamano": "¿Más o menos de qué tamaño es el tejado o la zona con goteras?"
+    },
+    "electrico": {
+      "nombre": "arreglo eléctrico",
+      "palabras": [],
+      "pregunta_tamano": "¿Qué necesitas arreglar o cambiar? Por ejemplo, unas tomas o un circuito."
+    }
+  },
+  "espacios": {
+    "cuarto": [
+      "cuarto",
+      "pieza",
+      "alcoba",
+      "habitacion",
+      "dormitorio",
+      "recamara"
+    ],
+    "cocina": [
+      "cocina"
+    ],
+    "bano": [
+      "bano",
+      "banio"
+    ],
+    "sala": [
+      "sala",
+      "comedor",
+      "sala comedor",
+      "estudio"
+    ],
+    "antejardin": [
+      "antejardin",
+      "jardin"
+    ],
+    "patio": [
+      "patio",
+      "terraza",
+      "balcon",
+      "garaje",
+      "parqueadero"
+    ],
+    "zona_de_ropas": [
+      "zona ropa",
+      "patio ropa",
+      "lavadero"
+    ],
+    "casa": [
+      "casa",
+      "vivienda"
+    ],
+    "apartamento": [
+      "apartamento",
+      "apto",
+      "apartaestudio"
+    ],
+    "local": [
+      "local",
+      "negocio",
+      "tienda"
+    ],
+    "oficina": [
+      "oficina",
+      "consultorio"
+    ],
+    "bodega": [
+      "bodega"
+    ],
+    "finca": [
+      "finca",
+      "casa campestre"
+    ],
+    "lote": [
+      "lote",
+      "terreno"
+    ]
+  },
+  "servicios": {
+    "pisos_paredes_pintura:1": {
+      "nombre": "Levantamiento de cerámica (demolición de piso existente)",
+      "palabras": [
+        "ceramica",
+        "demolicion",
+        "piso"
+      ],
+      "sinonimos": [
+        "azulejo*",
+        "baldosa*",
+        "ceramic*",
+        "demol*",
+        "derrib*",
+        "enchap*",
+        "suelo*",
+        "tumbar*"
+      ],
+      "palabras_descripcion": [
+        "controlada",
+        "cualquier",
+        "manera",
+        "obligatorio",
+        "primer",
+        "retira"
+      ]
+    },
+    "pisos_paredes_pintura:2": {
+      "nombre": "Cambio de cerámica sobre repello en buen estado (la opción más económica)",
+      "palabras": [
+        "ceramica",
+        "repello"
+      ],
+      "sinonimos": [
+        "azulejo*",
+        "baldosa*",
+        "ceramic*",
+        "enchap*",
+        "panete*",
+        "repell*",
+        "revoque*"
+      ],
+      "palabras_descripcion": [
+        "buenas",
+        "condiciones",
+        "defectuosos",
+        "desprendimientos",
+        "directamente",
+        "encuentra",
+        "instala",
+        "necesidad",
+        "reponerlo"
+      ]
+    },
+    "pisos_paredes_pintura:3": {
+      "nombre": "Reposición de repello + instalación de cerámica",
+      "palabras": [
+        "repello",
+        "ceramica"
+      ],
+      "sinonimos": [
+        "azulejo*",
+        "baldosa*",
+        "ceramic*",
+        "enchap*",
+        "panete*",
+        "repell*",
+        "revoque*"
+      ],
+      "palabras_descripcion": [
+        "afectado",
+        "completo",
+        "deteriorado",
+        "ejecutado",
+        "originalmente",
+        "reponerse",
+        "retirarse"
+      ]
+    },
+    "pisos_paredes_pintura:4": {
+      "nombre": "Construcción desde cero: primario + repello + cerámica",
+      "palabras": [
+        "primario",
+        "repello",
+        "ceramica"
+      ],
+      "sinonimos": [
+        "azulejo*",
+        "baldosa*",
+        "ceramic*",
+        "enchap*",
+        "panete*",
+        "repell*",
+        "revoque*"
+      ],
+      "palabras_descripcion": [
+        "compuesta",
+        "construye",
+        "deteriorado",
+        "solidez",
+        "totalmente",
+        "triturado"
+      ]
+    },
+    "pisos_paredes_pintura:31": {
+      "nombre": "Enchape faltante",
+      "palabras": [
+        "enchape",
+        "faltante"
+      ],
+      "sinonimos": [
+        "enchap*"
+      ],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:32": {
+      "nombre": "Enchape de lineales y guardaescoba",
+      "palabras": [
+        "enchape",
+        "lineales",
+        "guardaescoba"
+      ],
+      "sinonimos": [
+        "enchap*"
+      ],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:33": {
+      "nombre": "Cambio de carteras de enchape",
+      "palabras": [
+        "carteras",
+        "enchape"
+      ],
+      "sinonimos": [
+        "enchap*"
+      ],
+      "palabras_descripcion": [
+        "costos",
+        "deseada",
+        "diferentes",
+        "opciones"
+      ]
+    },
+    "pisos_paredes_pintura:5": {
+      "nombre": "Demolición de paredes",
+      "palabras": [
+        "demolicion",
+        "paredes"
+      ],
+      "sinonimos": [
+        "demol*",
+        "derrib*",
+        "pared*",
+        "tumbar*"
+      ],
+      "palabras_descripcion": [
+        "distribucion",
+        "modificar",
+        "retiran"
+      ]
+    },
+    "pisos_paredes_pintura:6a": {
+      "nombre": "Repello de relleno",
+      "palabras": [
+        "repello",
+        "relleno"
+      ],
+      "sinonimos": [
+        "panete*",
+        "repell*",
+        "revoque*"
+      ],
+      "palabras_descripcion": [
+        "grandes",
+        "huecos",
+        "irregularidades",
+        "nivela",
+        "pronunciados"
+      ]
+    },
+    "pisos_paredes_pintura:6b": {
+      "nombre": "Repello fino (enrepello)",
+      "palabras": [
+        "repello",
+        "fino",
+        "enrepello"
+      ],
+      "sinonimos": [
+        "panete*",
+        "repell*",
+        "revoque*"
+      ],
+      "palabras_descripcion": [
+        "estandar",
+        "nivela",
+        "prepara",
+        "recibir"
+      ]
+    },
+    "pisos_paredes_pintura:6c": {
+      "nombre": "Mortero (alta resistencia / zonas húmedas)",
+      "palabras": [
+        "mortero"
+      ],
+      "sinonimos": [],
+      "palabras_descripcion": [
+        "impermeabilizacion",
+        "mezcla"
+      ]
+    },
+    "pisos_paredes_pintura:7a": {
+      "nombre": "Estuco sencillo (una sola mano)",
+      "palabras": [
+        "estuco",
+        "sencillo"
+      ],
+      "sinonimos": [
+        "estuc*"
+      ],
+      "palabras_descripcion": [
+        "aplicacion",
+        "minimo",
+        "necesario",
+        "pintar"
+      ]
+    },
+    "pisos_paredes_pintura:7b": {
+      "nombre": "Estuco doble mano (acabado premium)",
+      "palabras": [
+        "estuco"
+      ],
+      "sinonimos": [
+        "estuc*"
+      ],
+      "palabras_descripcion": [
+        "aplican",
+        "lijado",
+        "obtener",
+        "uniforme"
+      ]
+    },
+    "pisos_paredes_pintura:7c": {
+      "nombre": "Estuco acrílico (en vez de polvo)",
+      "palabras": [
+        "estuco",
+        "acrilico"
+      ],
+      "sinonimos": [
+        "estuc*"
+      ],
+      "palabras_descripcion": [
+        "adherencia",
+        "aplicar",
+        "flexibilidad",
+        "ofrece",
+        "preparado"
+      ]
+    },
+    "pisos_paredes_pintura:7d": {
+      "nombre": "Técnicas especializadas: Codal / Periciano / Codaliado / Bocallana",
+      "palabras": [
+        "codal",
+        "periciano",
+        "codaliado",
+        "bocallana"
+      ],
+      "sinonimos": [],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:34": {
+      "nombre": "Lineales: estuco",
+      "palabras": [
+        "lineales",
+        "estuco"
+      ],
+      "sinonimos": [
+        "estuc*"
+      ],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:35": {
+      "nombre": "Lineales: relleno",
+      "palabras": [
+        "lineales",
+        "relleno"
+      ],
+      "sinonimos": [],
+      "palabras_descripcion": [
+        "adicional",
+        "aplica",
+        "aplicacion",
+        "cobertura",
+        "deseado",
+        "durabilidad",
+        "estucadas",
+        "listas",
+        "llamadas",
+        "numero",
+        "paredes",
+        "presupuesto"
+      ]
+    },
+    "pisos_paredes_pintura:8a": {
+      "nombre": "Pintura — 1ª mano (fondeo)",
+      "palabras": [
+        "pintura",
+        "fondeo"
+      ],
+      "sinonimos": [
+        "pint*"
+      ],
+      "palabras_descripcion": [
+        "adherencia",
+        "llamada",
+        "prepara",
+        "primera",
+        "sellador",
+        "siguientes",
+        "tambien"
+      ]
+    },
+    "pisos_paredes_pintura:8b": {
+      "nombre": "Pintura — 2ª mano (acumulado)",
+      "palabras": [
+        "pintura"
+      ],
+      "sinonimos": [
+        "pint*"
+      ],
+      "palabras_descripcion": [
+        "cobertura",
+        "estetico",
+        "minima",
+        "obtener",
+        "recomendacion",
+        "resultado",
+        "siendo",
+        "uniformidad"
+      ]
+    },
+    "pisos_paredes_pintura:8c": {
+      "nombre": "Pintura — 3ª mano o más (acumulado)",
+      "palabras": [
+        "pintura"
+      ],
+      "sinonimos": [
+        "pint*"
+      ],
+      "palabras_descripcion": [
+        "durabilidad",
+        "profundidad",
+        "uniformidad"
+      ]
+    },
+    "pisos_paredes_pintura:36": {
+      "nombre": "Lineales: pintura",
+      "palabras": [
+        "lineales",
+        "pintura"
+      ],
+      "sinonimos": [
+        "pint*"
+      ],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:37": {
+      "nombre": "Empaste y pintura de muros",
+      "palabras": [
+        "empaste",
+        "pintura",
+        "muros"
+      ],
+      "sinonimos": [
+        "empast*",
+        "muro*",
+        "pared*",
+        "pint*",
+        "tabique*"
+      ],
+      "palabras_descripcion": [
+        "completamente",
+        "desmontar",
+        "materiales",
+        "multiples"
+      ]
+    },
+    "pisos_paredes_pintura:9": {
+      "nombre": "Desmonte de cielo raso existente",
+      "palabras": [
+        "desmonte",
+        "cielo",
+        "raso"
+      ],
+      "sinonimos": [
+        "cielorraso*",
+        "techo*"
+      ],
+      "palabras_descripcion": [
+        "preparar",
+        "retiro"
+      ]
+    },
+    "pisos_paredes_pintura:10a": {
+      "nombre": "Cielo raso en PVC",
+      "palabras": [
+        "cielo",
+        "raso",
+        "pvc"
+      ],
+      "sinonimos": [
+        "cielorraso*",
+        "techo*"
+      ],
+      "palabras_descripcion": [
+        "mancha",
+        "mantenimiento",
+        "plastico",
+        "resistente",
+        "tiempo"
+      ]
+    },
+    "pisos_paredes_pintura:10b": {
+      "nombre": "Cielo raso en Drywall/Pañete",
+      "palabras": [
+        "cielo",
+        "raso",
+        "drywall",
+        "panete"
+      ],
+      "sinonimos": [
+        "cielorraso*",
+        "tabique*",
+        "techo*"
+      ],
+      "palabras_descripcion": [
+        "elegante",
+        "estucar",
+        "normal",
+        "pintar"
+      ]
+    },
+    "pisos_paredes_pintura:10c": {
+      "nombre": "Cielo raso en Superboard (fibrocemento)",
+      "palabras": [
+        "cielo",
+        "raso",
+        "superboard",
+        "fibrocemento"
+      ],
+      "sinonimos": [
+        "cielorraso*",
+        "techo*"
+      ],
+      "palabras_descripcion": [
+        "resistente"
+      ]
+    },
+    "pisos_paredes_pintura:10d": {
+      "nombre": "Cielo raso en Policarbonato",
+      "palabras": [
+        "cielo",
+        "raso",
+        "policarbonato"
+      ],
+      "sinonimos": [
+        "cielorraso*",
+        "techo*"
+      ],
+      "palabras_descripcion": [
+        "natural",
+        "permite",
+        "transparente",
+        "traslucido"
+      ]
+    },
+    "pisos_paredes_pintura:10e": {
+      "nombre": "Instalación con material aportado por el cliente",
+      "palabras": [],
+      "sinonimos": [],
+      "palabras_descripcion": [
+        "aporta",
+        "realiza",
+        "unicamente"
+      ]
+    },
+    "pisos_paredes_pintura:38": {
+      "nombre": "Pintura y masilla de cielos",
+      "palabras": [
+        "pintura",
+        "masilla",
+        "cielos"
+      ],
+      "sinonimos": [
+        "pint*"
+      ],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:39": {
+      "nombre": "Panel de cielos faltantes",
+      "palabras": [
+        "cielos",
+        "faltantes"
+      ],
+      "sinonimos": [],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:14": {
+      "nombre": "Piso en porcelanato",
+      "palabras": [
+        "piso",
+        "porcelanato"
+      ],
+      "sinonimos": [
+        "porcelanat*",
+        "suelo*"
+      ],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:15": {
+      "nombre": "Piso laminado (madera sintética)",
+      "palabras": [
+        "piso",
+        "laminado",
+        "madera"
+      ],
+      "sinonimos": [
+        "laminad*",
+        "suelo*"
+      ],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:16": {
+      "nombre": "Piso vinílico (PVC)",
+      "palabras": [
+        "piso",
+        "vinilico",
+        "pvc"
+      ],
+      "sinonimos": [
+        "suelo*",
+        "vinil*"
+      ],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:17": {
+      "nombre": "Piso epóxico",
+      "palabras": [
+        "piso",
+        "epoxico"
+      ],
+      "sinonimos": [
+        "epoxi*",
+        "suelo*"
+      ],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:18": {
+      "nombre": "Piso antideslizante (cerámica/porcelanato tratado)",
+      "palabras": [
+        "piso",
+        "antideslizante",
+        "ceramica",
+        "porcelanato"
+      ],
+      "sinonimos": [
+        "antidesliz*",
+        "azulejo*",
+        "baldosa*",
+        "ceramic*",
+        "enchap*",
+        "porcelanat*",
+        "suelo*"
+      ],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:19": {
+      "nombre": "Piso en concreto pulido / endurecido",
+      "palabras": [
+        "piso",
+        "concreto",
+        "pulido",
+        "endurecido"
+      ],
+      "sinonimos": [
+        "suelo*"
+      ],
+      "palabras_descripcion": []
+    },
+    "pisos_paredes_pintura:20": {
+      "nombre": "Muros en drywall (2 caras)",
+      "palabras": [
+        "muros",
+        "drywall"
+      ],
+      "sinonimos": [
+        "muro*",
+        "pared*",
+        "tabique*"
+      ],
+      "palabras_descripcion": [
+        "cerramiento",
+        "constructivo",
+        "estructura",
+        "galvanizado",
+        "perfiles"
+      ]
+    },
+    "pisos_paredes_pintura:21": {
+      "nombre": "Muros en Superboard (fibrocemento)",
+      "palabras": [
+        "muros",
+        "superboard",
+        "fibrocemento"
+      ],
+      "sinonimos": [
+        "muro*",
+        "pared*",
+        "tabique*"
+      ],
+      "palabras_descripcion": [
+        "ideales",
+        "resistentes"
+      ]
+    },
+    "bano_cocina_integral:22": {
+      "nombre": "Remodelación integral de baño (paquete)",
+      "palabras": [
+        "bano"
+      ],
+      "sinonimos": [],
+      "palabras_descripcion": [
+        "aparatos",
+        "demolicion",
+        "enchapes",
+        "sanitarios"
+      ]
+    },
+    "bano_cocina_integral:23": {
+      "nombre": "Remodelación integral de cocina (paquete)",
+      "palabras": [
+        "cocina"
+      ],
+      "sinonimos": [],
+      "palabras_descripcion": [
+        "aparatos",
+        "demolicion",
+        "mesones",
+        "muebles"
+      ]
+    },
+    "bano_cocina_integral:24a": {
+      "nombre": "Instalación de mesón en granito",
+      "palabras": [
+        "meson",
+        "granito"
+      ],
+      "sinonimos": [
+        "encimera*",
+        "granit*",
+        "mesada*"
+      ],
+      "palabras_descripcion": []
+    },
+    "bano_cocina_integral:24b": {
+      "nombre": "Instalación de mesón en cuarzo",
+      "palabras": [
+        "meson",
+        "cuarzo"
+      ],
+      "sinonimos": [
+        "encimera*",
+        "mesada*"
+      ],
+      "palabras_descripcion": []
+    },
+    "bano_cocina_integral:24c": {
+      "nombre": "Instalación de mesón en mármol / superficie sólida",
+      "palabras": [
+        "meson",
+        "marmol"
+      ],
+      "sinonimos": [
+        "encimera*",
+        "mesada*"
+      ],
+      "palabras_descripcion": []
+    },
+    "plomeria_electricidad:11": {
+      "nombre": "Cambio de tubería de agua potable",
+      "palabras": [
+        "tuberia",
+        "potable"
+      ],
+      "sinonimos": [
+        "caneria*",
+        "fuga*",
+        "tubo*"
+      ],
+      "palabras_descripcion": [
+        "caliente",
+        "instalaciones",
+        "reemplazo",
+        "tuberias"
+      ]
+    },
+    "plomeria_electricidad:12": {
+      "nombre": "Cambio de tubería de aguas negras/residuales",
+      "palabras": [
+        "tuberia",
+        "negras",
+        "residuales"
+      ],
+      "sinonimos": [
+        "caneria*",
+        "fuga*",
+        "tubo*"
+      ],
+      "palabras_descripcion": [
+        "drenaje",
+        "reemplazo"
+      ]
+    },
+    "plomeria_electricidad:13a": {
+      "nombre": "Instalación de sanitario (inodoro)",
+      "palabras": [
+        "sanitario",
+        "inodoro"
+      ],
+      "sinonimos": [
+        "sanitari*",
+        "taza*"
+      ],
+      "palabras_descripcion": []
+    },
+    "plomeria_electricidad:13b": {
+      "nombre": "Instalación de lavamanos",
+      "palabras": [
+        "lavamanos"
+      ],
+      "sinonimos": [
+        "lavabo*",
+        "lavamano*"
+      ],
+      "palabras_descripcion": []
+    },
+    "plomeria_electricidad:13c": {
+      "nombre": "Instalación de ducha / grifería",
+      "palabras": [
+        "ducha",
+        "griferia"
+      ],
+      "sinonimos": [
+        "grifo*",
+        "llave*",
+        "regadera*"
+      ],
+      "palabras_descripcion": []
+    },
+    "plomeria_electricidad:13d": {
+      "nombre": "Instalación de calentador de agua",
+      "palabras": [
+        "calentador"
+      ],
+      "sinonimos": [
+        "boiler*"
+      ],
+      "palabras_descripcion": []
+    },
+    "plomeria_electricidad:40": {
+      "nombre": "Instalación de aparatos de baño",
+      "palabras": [
+        "aparatos",
+        "bano"
+      ],
+      "sinonimos": [],
+      "palabras_descripcion": []
+    },
+    "carpinteria:25a": {
+      "nombre": "Instalación/cambio de puerta interior (madera/PVC)",
+      "palabras": [
+        "puerta",
+        "madera",
+        "pvc"
+      ],
+      "sinonimos": [
+        "chapa*",
+        "porton*"
+      ],
+      "palabras_descripcion": []
+    },
+    "carpinteria:25b": {
+      "nombre": "Instalación/cambio de puerta metálica/seguridad",
+      "palabras": [
+        "puerta",
+        "metalica"
+      ],
+      "sinonimos": [
+        "chapa*",
+        "porton*"
+      ],
+      "palabras_descripcion": []
+    },
+    "carpinteria:26a": {
+      "nombre": "Instalación/cambio de ventana en aluminio",
+      "palabras": [
+        "ventana",
+        "aluminio"
+      ],
+      "sinonimos": [
+        "ventan*",
+        "vidrio*"
+      ],
+      "palabras_descripcion": []
+    },
+    "carpinteria:26b": {
+      "nombre": "Instalación/cambio de ventana en PVC",
+      "palabras": [
+        "ventana",
+        "pvc"
+      ],
+      "sinonimos": [
+        "ventan*",
+        "vidrio*"
+      ],
+      "palabras_descripcion": []
+    },
+    "carpinteria:27": {
+      "nombre": "Closets y muebles a medida",
+      "palabras": [
+        "closets",
+        "muebles"
+      ],
+      "sinonimos": [
+        "armario*",
+        "closet*",
+        "gabinete*",
+        "mueble*"
+      ],
+      "palabras_descripcion": []
+    },
+    "fachada_exteriores:8d": {
+      "nombre": "Pintura exterior (fachada, tipo caucho/elastomérica)",
+      "palabras": [
+        "pintura",
+        "fachada",
+        "caucho",
+        "elastomerica"
+      ],
+      "sinonimos": [
+        "frente*",
+        "pint*"
+      ],
+      "palabras_descripcion": [
+        "cambios",
+        "climaticos",
+        "intemperie",
+        "radiacion"
+      ]
+    },
+    "fachada_exteriores:28": {
+      "nombre": "Remodelación de fachadas (reparación + estuco + pintura)",
+      "palabras": [
+        "fachadas",
+        "estuco",
+        "pintura"
+      ],
+      "sinonimos": [
+        "estuc*",
+        "pint*"
+      ],
+      "palabras_descripcion": []
+    },
+    "fachada_exteriores:29": {
+      "nombre": "Enchape de fachada (piedra, gres o cerámica exterior)",
+      "palabras": [
+        "enchape",
+        "fachada",
+        "piedra",
+        "gres",
+        "ceramica"
+      ],
+      "sinonimos": [
+        "azulejo*",
+        "baldosa*",
+        "ceramic*",
+        "enchap*",
+        "frente*"
+      ],
+      "palabras_descripcion": []
+    },
+    "fachada_exteriores:30": {
+      "nombre": "Construcción de rampas y accesos",
+      "palabras": [
+        "rampas",
+        "accesos"
+      ],
+      "sinonimos": [
+        "acceso*",
+        "rampa*"
+      ],
+      "palabras_descripcion": []
+    },
+    "construccion_nueva:1": {
+      "nombre": "Nivelación de terreno",
+      "palabras": [
+        "nivelacion",
+        "terreno"
+      ],
+      "sinonimos": [
+        "lote*",
+        "nivelar*"
+      ],
+      "palabras_descripcion": [
+        "agregar",
+        "ajuste",
+        "completamente",
+        "construir",
+        "dependiendo",
+        "natural",
+        "proceso",
+        "relleno",
+        "requerir",
+        "retirar",
+        "tierra",
+        "topografia"
+      ]
+    },
+    "construccion_nueva:2": {
+      "nombre": "Descapote y limpieza del terreno",
+      "palabras": [
+        "descapote",
+        "terreno"
+      ],
+      "sinonimos": [
+        "descapot*",
+        "lote*"
+      ],
+      "palabras_descripcion": [
+        "comenzar",
+        "escombros",
+        "estructurales",
+        "organica",
+        "raices",
+        "retiro",
+        "soportar",
+        "superficial",
+        "tierra",
+        "vegetal"
+      ]
+    },
+    "construccion_nueva:3": {
+      "nombre": "Instalación de redes de aguas negras (tubería sanitaria preliminar)",
+      "palabras": [
+        "negras",
+        "tuberia",
+        "sanitaria"
+      ],
+      "sinonimos": [
+        "caneria*",
+        "fuga*",
+        "tubo*"
+      ],
+      "palabras_descripcion": [
+        "cimentacion",
+        "correctas",
+        "corriendo",
+        "enterrado",
+        "manejo",
+        "profundidades",
+        "quedar",
+        "subterraneas",
+        "tuberias",
+        "vaciar"
+      ]
+    },
+    "construccion_nueva:4": {
+      "nombre": "Cimentación tradicional: zapatas, columnas y vigas de amarre",
+      "palabras": [
+        "cimentacion",
+        "zapatas",
+        "columnas",
+        "vigas",
+        "amarre"
+      ],
+      "sinonimos": [
+        "cimient*",
+        "column*",
+        "viga*",
+        "zapata*"
+      ],
+      "palabras_descripcion": [
+        "compuesto",
+        "conectadas",
+        "inferior",
+        "puntual",
+        "reciben",
+        "vivienda"
+      ]
+    },
+    "construccion_nueva:5": {
+      "nombre": "Cimentación en losa (placa de cimentación)",
+      "palabras": [
+        "cimentacion",
+        "losa",
+        "placa"
+      ],
+      "sinonimos": [
+        "cimient*",
+        "plancha*"
+      ],
+      "palabras_descripcion": [
+        "capacidad",
+        "heterogenea",
+        "manera",
+        "portante",
+        "primer",
+        "quiere",
+        "repartiendo",
+        "terrenos",
+        "uniforme"
+      ]
+    },
+    "construccion_nueva:6": {
+      "nombre": "Levantamiento de muros en mampostería (bloque o ladrillo)",
+      "palabras": [
+        "muros",
+        "mamposteria",
+        "bloque",
+        "ladrillo"
+      ],
+      "sinonimos": [
+        "mamposter*",
+        "muro*",
+        "pared*",
+        "tabique*"
+      ],
+      "palabras_descripcion": [
+        "arcilla",
+        "conformando",
+        "unidades"
+      ]
+    },
+    "construccion_nueva:7": {
+      "nombre": "Columnas y vigas en concreto reforzado (estructura en pórticos)",
+      "palabras": [
+        "columnas",
+        "vigas",
+        "concreto",
+        "reforzado",
+        "estructura",
+        "porticos"
+      ],
+      "sinonimos": [
+        "column*",
+        "viga*"
+      ],
+      "palabras_descripcion": [
+        "conjunto",
+        "rigidez",
+        "sismica",
+        "trabajan"
+      ]
+    },
+    "construccion_nueva:8": {
+      "nombre": "Construcción liviana con panel yeso",
+      "palabras": [
+        "yeso"
+      ],
+      "sinonimos": [],
+      "palabras_descripcion": [
+        "ampliaciones",
+        "cerramiento",
+        "comerciales",
+        "constructivo",
+        "divisiones",
+        "drywall",
+        "estructura",
+        "galvanizado",
+        "livianos",
+        "locales",
+        "parante",
+        "perfiles"
+      ]
+    },
+    "construccion_nueva:9": {
+      "nombre": "Construcción mixta (tradicional + liviana)",
+      "palabras": [
+        "mixta"
+      ],
+      "sinonimos": [],
+      "palabras_descripcion": [
+        "algunas",
+        "ampliaciones",
+        "combinacion",
+        "comerciales",
+        "estructuras",
+        "locales",
+        "proyectos",
+        "rapidez",
+        "solidez",
+        "utilizada"
+      ]
+    },
+    "construccion_nueva:10": {
+      "nombre": "Placa de entrepiso (losa maciza)",
+      "palabras": [
+        "placa",
+        "entrepiso",
+        "losa",
+        "maciza"
+      ],
+      "sinonimos": [
+        "plancha*"
+      ],
+      "palabras_descripcion": [
+        "separa",
+        "transmitiendo"
+      ]
+    },
+    "construccion_nueva:11": {
+      "nombre": "Placa aligerada (vigueta y bovedilla / casetón)",
+      "palabras": [
+        "placa",
+        "aligerada",
+        "vigueta",
+        "bovedilla",
+        "caseton"
+      ],
+      "sinonimos": [
+        "plancha*"
+      ],
+      "palabras_descripcion": [
+        "alternativa",
+        "cantidad",
+        "comparacion",
+        "maciza",
+        "medianas",
+        "necesarios",
+        "reduce"
+      ]
+    },
+    "construccion_nueva:12": {
+      "nombre": "Estructura de cubierta (cerchas y correas)",
+      "palabras": [
+        "estructura",
+        "cubierta",
+        "cerchas",
+        "correas"
+      ],
+      "sinonimos": [
+        "cercha*",
+        "techo*",
+        "teja*",
+        "tejado*"
+      ],
+      "palabras_descripcion": [
+        "armado",
+        "esqueleto",
+        "previo",
+        "sostiene"
+      ]
+    },
+    "construccion_nueva:13": {
+      "nombre": "Red hidráulica (agua potable)",
+      "palabras": [
+        "hidraulica",
+        "potable"
+      ],
+      "sinonimos": [],
+      "palabras_descripcion": [
+        "abastece",
+        "caliente",
+        "consumo",
+        "duchas",
+        "inodoros",
+        "lavadero",
+        "lavamanos",
+        "lavaplatos",
+        "llaves",
+        "tuberia"
+      ]
+    },
+    "construccion_nueva:14": {
+      "nombre": "Red sanitaria y ventilación (aguas negras y grises)",
+      "palabras": [
+        "sanitaria",
+        "ventilacion",
+        "negras",
+        "grises"
+      ],
+      "sinonimos": [],
+      "palabras_descripcion": [
+        "alcantarillado",
+        "descarga",
+        "drenaje",
+        "duchas",
+        "evitar",
+        "inodoros",
+        "lavamanos",
+        "lavaplatos",
+        "olores",
+        "septico"
+      ]
+    },
+    "construccion_nueva:15": {
+      "nombre": "Acometida eléctrica y ductería de obra",
+      "palabras": [
+        "acometida",
+        "electrica",
+        "ducteria"
+      ],
+      "sinonimos": [
+        "electric*"
+      ],
+      "palabras_descripcion": [
+        "cableado",
+        "conexion",
+        "distribuye",
+        "energia",
+        "inmueble",
+        "publica"
+      ]
+    },
+    "construccion_nueva:16": {
+      "nombre": "Instalación de tablero general y circuitos principales",
+      "palabras": [
+        "tablero",
+        "circuitos"
+      ],
+      "sinonimos": [
+        "cableado*",
+        "tomacorriente*"
+      ],
+      "palabras_descripcion": [
+        "alimentan",
+        "cableado",
+        "distribucion",
+        "finales",
+        "iluminacion",
+        "principal"
+      ]
+    },
+    "construccion_nueva:17": {
+      "nombre": "Contrapiso o placa de piso interior",
+      "palabras": [
+        "contrapiso",
+        "placa",
+        "piso"
+      ],
+      "sinonimos": [
+        "plancha*",
+        "suelo*"
+      ],
+      "palabras_descripcion": [
+        "compactado",
+        "instala",
+        "laminado",
+        "nivelada",
+        "porcelanato",
+        "posterior",
+        "sirviendo"
+      ]
+    },
+    "construccion_nueva:18": {
+      "nombre": "Muros de contención",
+      "palabras": [
+        "muros",
+        "contencion"
+      ],
+      "sinonimos": [
+        "muro*",
+        "pared*",
+        "tabique*"
+      ],
+      "palabras_descripcion": [
+        "aprovechar",
+        "deslizamientos",
+        "desnivel",
+        "estructuras",
+        "evitando",
+        "permitiendo",
+        "retienen"
+      ]
+    },
+    "construccion_nueva:19": {
+      "nombre": "Cerramiento y obras exteriores en obra nueva",
+      "palabras": [
+        "cerramiento"
+      ],
+      "sinonimos": [],
+      "palabras_descripcion": [
+        "perimetrales",
+        "portones",
+        "propiedad",
+        "proyecto"
+      ]
+    },
+    "construccion_nueva:20": {
+      "nombre": "Control de calidad y entrega de obra gris",
+      "palabras": [],
+      "sinonimos": [],
+      "palabras_descripcion": [
+        "embebidas",
+        "estructurales",
+        "revision"
+      ]
+    }
+  }
+}

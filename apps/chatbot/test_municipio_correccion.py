@@ -70,6 +70,13 @@ class _BaseFase3(unittest.TestCase):
     def campo(self) -> str:
         return _campo_actual(self.cm, self.sesion)
 
+    def hasta_resumen(self, municipio: str = "Cali", zona: str = "urbana") -> dict:
+        """Todos los datos dados: los datos se corrigen aquí, al final."""
+        r = self.varios(municipio, zona, DIRECCION, "no", "80 m2", "2 meses", "no",
+                        "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda")
+        assert self.sesion.en_resumen
+        return r
+
 
 class TestMunicipioDivipola(_BaseFase3):
 
@@ -176,22 +183,39 @@ class TestCorreccionDirigida(_BaseFase3):
         # escribir de nuevo el dato del paso, con sus controles de siempre.
         self.assertEqual(_valores(r), ["__volver__"])
 
-    def test_me_equivoque_en_zona(self):
+    def test_me_equivoque_en_zona_se_deja_para_el_resumen(self):
         self.di("Cali")
         r = self.di(ME_EQUIVOQUE)
         self.assertEqual(self.campo, "ubicacion_zona")
         self.assertNotIn("ubicacion_zona", self.sesion.datos)
         self.assertEqual(self.sesion.reintentos_campo_actual, 0)
-        self.assertEqual(_valores(r), ["__corregir__ubicacion_municipio", SENTINEL_CORREGIR_CANCELAR])
-        self.assertEqual(r["options"][0]["label"], "Municipio: Cali (Valle del Cauca)")
+        self.assertIsNone(self.sesion.correccion)
+        self.assertIn("ahí podrás corregir lo que necesites. Por ahora sigamos:", r["respuesta"])
+        self.assertEqual(_valores(r), ["urbana", "rural", "__volver__"])
 
-    def test_me_equivoque_en_direccion_ofrece_el_ultimo_dato_primero(self):
-        self.varios("Cali", "urbana")
+    def test_cambiar_un_dato_nombrado_se_recuerda_en_el_resumen(self):
+        self.varios("Cali", "urbana", DIRECCION, "no")
+        r = self.di("quiero cambiar la dirección")
+        self.assertIn("ahí podrás cambiar la dirección", r["respuesta"])
+        self.assertEqual(self.campo, "area_m2")
+        self.assertEqual(self.sesion.datos["direccion"], DIRECCION, "no se borra")
+        r = self.varios("80 m2", "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda")
+        self.assertTrue(self.sesion.en_resumen)
+        self.assertIn("Me dijiste que querías cambiar la dirección", r["respuesta"])
+        self.di("__corregir_dato__")
+        self.di("__corregir__direccion")
+        self.di("__sin_mapa__")  # corregir la dirección pasa por el mapa
+        r = self.di("Calle 5 # 10-20, barrio Centro")
+        self.assertEqual(self.sesion.datos["direccion"], "Calle 5 # 10-20, barrio Centro")
+        self.assertNotIn("Me dijiste", r["respuesta"], "ya la corrigió")
+
+    def test_me_equivoque_en_el_resumen_ofrece_el_ultimo_dato_primero(self):
+        self.hasta_resumen()
         r = self.di(ME_EQUIVOQUE)
-        self.assertEqual(self.campo, "direccion")
-        self.assertNotIn("direccion", self.sesion.datos)
-        self.assertEqual(_valores(r), ["__corregir__ubicacion_zona", "__corregir__ubicacion_municipio",
-                                       SENTINEL_CORREGIR_CANCELAR])
+        valores = _valores(r)
+        self.assertEqual(valores[0], "__corregir__email")
+        self.assertIn("__corregir__area_m2", valores, "las medidas también se corrigen")
+        self.assertEqual(valores[-2:], ["__corregir__ubicacion_municipio", SENTINEL_CORREGIR_CANCELAR])
         self.assertEqual(r["options"][-1]["label"], ETIQUETA_SEGUIR_SIN_CAMBIOS)
 
     def test_me_equivoque_en_observaciones_no_se_guarda_como_observacion(self):
@@ -200,14 +224,12 @@ class TestCorreccionDirigida(_BaseFase3):
         r = self.di(ME_EQUIVOQUE)
         self.assertEqual(self.campo, "observaciones")
         self.assertNotIn("observaciones", self.sesion.datos)
-        self.assertEqual(_valores(r)[0], "__corregir__plazo_dias")
-        # "Seguir sin cambios" vuelve a la pregunta pendiente.
-        r = self.di(SENTINEL_CORREGIR_CANCELAR)
         self.assertIsNone(self.sesion.correccion)
         self.assertIn(dict(CAMPOS_CONTACTO)["observaciones"], r["respuesta"])
+        self.assertEqual(_valores(r)[0], "__guardar_observacion__", "o guardarlo tal cual")
 
-    def test_corregir_municipio_estando_en_direccion(self):
-        self.varios("Cali", "urbana")
+    def test_corregir_municipio_en_el_resumen(self):
+        self.hasta_resumen("Cali")
         self.assertTrue(self.sesion.datos["aplica_viaticos"])
 
         r = self.di("quiero corregir el municipio")
@@ -215,38 +237,46 @@ class TestCorreccionDirigida(_BaseFase3):
         self.assertEqual(self.sesion.correccion["campo"], "ubicacion")
         self.assertEqual(r["selector"]["tipo"], "mapa")
         self.assertIn("__sin_mapa__", _valores(r))
-        self.assertEqual(self.sesion.reintentos_campo_actual, 0)
         self.di("__sin_mapa__")
         self.assertEqual(self.sesion.correccion["campo"], "ubicacion_municipio")
 
         r = self.di("Popayán")
         self.assertIsNone(self.sesion.correccion)
-        self.assertEqual(self.campo, "direccion", "vuelve al paso pendiente")
+        self.assertTrue(self.sesion.en_resumen, "vuelve al resumen")
         self.assertEqual(self.sesion.datos["municipio_codigo"], "19001")
         self.assertEqual(self.sesion.datos["ubicacion_zona"], "urbana", "no borra lo demás")
+        self.assertEqual(self.sesion.datos["direccion"], DIRECCION)
         self.assertFalse(self.sesion.datos["aplica_viaticos"], "recalcula viáticos")
         self.assertIn(AVISO_SIN_VIATICOS, r["respuesta"])
-        self.assertIn(dict(CAMPOS_CONTACTO)["direccion"], r["respuesta"])
-
-        self.di(DIRECCION)
-        self.assertEqual(self.campo, "referencia")
-        self.assertEqual(self.sesion.datos["direccion"], DIRECCION)
+        self.assertIn("• Municipio: Popayán (Cauca)", r["respuesta"])
 
     def test_corregir_por_botones_recalcula_viaticos_al_salir_de_popayan(self):
-        self.varios("Popayán", "urbana", DIRECCION)
+        self.hasta_resumen("Popayán")
         self.assertFalse(self.sesion.datos["aplica_viaticos"])
-        r = self.di("me equivoqué")
-        self.assertEqual(_valores(r)[0], "__corregir__direccion")
+        self.di("__corregir_dato__")
         self.di("__corregir__ubicacion_municipio")
         self.di("__sin_mapa__")
         r = self.di("Timbío")
         self.assertTrue(self.sesion.datos["aplica_viaticos"])
         self.assertIn(AVISO_POLITICA_VIATICOS, r["respuesta"])
         self.assertEqual(self.sesion.datos["direccion"], DIRECCION)
-        self.assertEqual(self.campo, "referencia")
+        self.assertTrue(self.sesion.en_resumen)
+
+    def test_corregir_las_medidas_en_el_resumen(self):
+        self.hasta_resumen()
+        self.di("__corregir__area_m2")
+        r = self.di("6 por 10")
+        self.assertEqual(self.sesion.datos["area_m2"], 60)
+        self.assertIn("• Área: 60 m²", r["respuesta"])
+        # "no sé": quedan pendientes para la visita técnica.
+        self.di("__corregir__area_m2")
+        r = self.di("no sé")
+        self.assertIsNone(self.sesion.datos["area_m2"])
+        self.assertIn("area_m2", self.sesion.datos["pendientes_visita"])
+        self.assertIn("• Área: pendiente para la visita técnica", r["respuesta"])
 
     def test_correccion_de_municipio_inexistente_no_se_salta(self):
-        self.varios("Cali", "urbana")
+        self.hasta_resumen("Cali")
         self.di("cambiar el municipio")
         self.di("__sin_mapa__")
         self.di("Popatrust")
@@ -266,7 +296,7 @@ class TestCorreccionDirigida(_BaseFase3):
         self.assertIsNone(self.sesion.correccion)
 
     def test_estado_reconstruido_muestra_los_botones_de_correccion(self):
-        self.varios("Cali", "urbana")
+        self.hasta_resumen()
         r = self.di("me equivoqué")
         self.assertEqual(self.cm.opciones_estado_actual(self.sesion), r["options"])
 
@@ -320,7 +350,7 @@ class TestFichaLlegaAlModelo(TestCase):
         session_id = ''
         pasos = ['quiero cotizar', 'plomeria_electricidad', '13a', '__seguimos__', '__ir_cotizacion__',
                  '__acepto_datos__', '__sin_mapa__', 'La Unión', mun.valor_boton('76400'), 'urbana', DIRECCION, 'no', '80 m2',
-                 '2 meses', 'no', 'Ana Torres', '3109876543', 'ana.divipola@correo.com', '__confirmar_resumen__']
+                 '2 meses', 'no', 'Ana Torres', '3109876543', 'ana.divipola@correo.com', '__perfil__propietario_vivienda', '__confirmar_resumen__']
         data = {}
         for paso in pasos:
             data = self._enviar(session_id, paso)

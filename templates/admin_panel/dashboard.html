@@ -2,47 +2,82 @@
 {% comment "GUÍA DE MANTENIMIENTO" %}
 GUÍA DE MANTENIMIENTO — templates/admin_panel/dashboard.html
 -----------------------------------------------------------------------------
-INICIO del panel: tarjetas por paso, pendientes y listas recientes. Dato
-nuevo: calcúlalo en apps/admin_panel/views.py (DashboardView) y píntalo aquí.
+INICIO del panel = "resumen del día": saludo con nombre y rol, tarjetas
+según el rol (tarjetas_rol: cifra + mini-gráfico de 14 días, solo lo que el
+rol puede abrir), pasos del flujo, solicitudes nuevas, agenda de hoy y
+mañana, conversaciones por nivel, perfil de las solicitudes, cotizaciones
+recientes y accesos rápidos. Dato nuevo: calcúlalo en
+apps/admin_panel/views.py (DashboardView / tarjetas_del_rol) y píntalo aquí;
+todo bloque con datos de una sección va dentro de {% if request.user|puede:'...' %}.
+Estilos: static/css/panel_design.css (docs/panel_diseno.md).
 {% endcomment %}
-{% load solicitudes %}
+{% load solicitudes roles_panel graficos %}
 
 {% block title %}Inicio — Panel p8{% endblock %}
 
 {% block panel_content %}
 
-<!-- ═══ Encabezado — saludo humano + fecha (reemplaza "Hola, prueba_administrador") ═══ -->
-<div class="mb-8">
-  <h1 class="font-heading font-800 text-2xl text-dark break-words">
-    {{ saludo }}, {{ request.user.get_full_name|default:request.user.username }}
-  </h1>
-  <p class="text-gray-600 mt-1">
-    {% now "l" %}, {% now "j" %} de {% now "F" %} de {% now "Y" %} · Esto es lo que requiere tu atención hoy.
-  </p>
-</div>
+<!-- ═══ Encabezado: saludo, rol y fecha ═══ -->
+<header class="pd-cabecera">
+  <div class="pd-cabecera-textos">
+    <span class="pd-etiqueta"><i data-lucide="sun" class="w-3.5 h-3.5" aria-hidden="true"></i> Resumen del día</span>
+    <h1 class="pd-titulo break-words">{{ saludo }}, {{ request.user.get_full_name|default:request.user.username }}</h1>
+    <p class="pd-subtitulo">
+      {% now "l" %}, {% now "j" %} de {% now "F" %} de {% now "Y" %} · Esto es lo que requiere tu atención hoy.
+      {% if user_role %}<span class="pd-chip pd-chip--oscuro ml-1 align-middle">{{ user_role }}</span>{% endif %}
+    </p>
+  </div>
+</header>
+
+<!-- ═══ Tarjetas según el rol ═══ -->
+{% if tarjetas_rol %}
+<section aria-labelledby="resumen-rol" class="pd-seccion">
+  <h2 id="resumen-rol" class="sr-only">Pendientes de hoy</h2>
+  <ul class="grid gap-4 sm:grid-cols-2 {% if tarjetas_rol|length == 5 %}lg:grid-cols-3 xl:grid-cols-5{% elif tarjetas_rol|length == 3 %}xl:grid-cols-3{% else %}xl:grid-cols-4{% endif %}">
+    {% for c in tarjetas_rol %}
+    <li class="pd-tarjeta pd-kpi {% if forloop.first %}pd-destacada{% endif %}" data-tarjeta="{{ c.clave }}">
+      <div class="pd-kpi-cabeza">
+        <span class="pd-kpi-icono"><i data-lucide="{{ c.icono }}" aria-hidden="true"></i></span>
+        <h3 class="pd-kpi-etiqueta">{{ c.titulo }}</h3>
+      </div>
+      <div class="pd-kpi-fila">
+        <span class="pd-cifra {% if forloop.first %}pd-cifra--xl{% endif %}">{{ c.valor }}</span>
+        {% if c.grafico %}<div class="pd-kpi-spark">{{ c.grafico }}</div>{% endif %}
+      </div>
+      <p class="pd-kpi-nota">{{ c.nota }}{% if c.grafico %} · {{ c.semana }} en los últimos 7 días{% endif %}</p>
+      <a href="{{ c.url }}" class="text-sm font-700 inline-flex items-center gap-1 {% if not forloop.first %}text-primary{% endif %} hover:underline mt-auto">Abrir<span class="sr-only"> {{ c.titulo|lower }}</span> <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i></a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 
 <!-- ═══ Flujo de trabajo: los mismos pasos de la ficha de cada solicitud ═══ -->
-<section aria-labelledby="flujo-dashboard" class="mb-8">
-  <h2 id="flujo-dashboard" class="font-heading font-700 text-lg text-dark">¿Qué hay que hacer?</h2>
-  <p class="text-sm text-gray-600 mb-4">Cada solicitud del chatbot pasa por estos {{ pasos_flujo|length }} pasos hasta que la cotización le llega al cliente. El número es cuántas están esperando en ese paso: toca uno para verlas y atenderlas.</p>
-  {% if pendiente_envios_fallidos %}
-  <a href="{% url 'admin_panel:cotizaciones' %}" class="mb-4 flex items-center gap-3 rounded-xl px-4 py-3 text-sm hover:underline" style="background: rgba(220,38,38,0.08); color: var(--color-error); border: 1px solid rgba(220,38,38,0.2);">
+<section aria-labelledby="flujo-dashboard" class="pd-tarjeta pd-seccion">
+  <div class="pd-tarjeta-cabecera">
+    <div>
+      <h2 id="flujo-dashboard" class="pd-tarjeta-titulo">¿Qué hay que hacer?</h2>
+      <p class="pd-tarjeta-sub">Cada solicitud del chatbot pasa por estos {{ pasos_flujo|length }} pasos hasta que la cotización le llega al cliente. El número es cuántas están esperando en ese paso: toca uno para verlas y atenderlas.</p>
+    </div>
+  </div>
+  {% if pendiente_envios_fallidos and request.user|puede:'cotizacion_reenviar' %}
+  <a href="{% url 'admin_panel:cotizaciones' %}" class="mb-4 flex items-center gap-3 rounded-xl px-4 py-3 text-sm hover:underline" style="background: var(--pd-peligro-fondo); color: var(--pd-peligro); border: 1px solid rgba(185,28,28,0.2);">
     <i data-lucide="mail-warning" class="w-5 h-5 flex-shrink-0" aria-hidden="true"></i>
     <span><strong>{{ pendiente_envios_fallidos }} cotización{{ pendiente_envios_fallidos|pluralize:"es" }} no se pudo enviar por correo.</strong> Ábrela{{ pendiente_envios_fallidos|pluralize:"s" }} y pulsa «Reenviar por correo».</span>
   </a>
   {% endif %}
   <ol class="grid grid-cols-1 sm:grid-cols-3 gap-3">
     {% for paso in pasos_flujo %}
-    <li class="panel-card h-full flex flex-col {% if paso.conteo %}border-primary/30{% endif %}">
-      <a href="{{ paso.url }}" class="p-4 flex-1 block rounded-t-[inherit] hover:bg-gray-50 transition">
+    <li class="h-full flex flex-col rounded-xl border {% if paso.conteo %}border-primary/30 bg-[var(--pd-tinte)]{% else %}border-gray-100{% endif %}">
+      <a href="{{ paso.url }}" class="p-4 flex-1 block rounded-t-[inherit] hover:bg-white/60 transition">
         <span class="flex items-center gap-2">
-          <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-800 flex-shrink-0 {% if paso.conteo %}bg-primary text-white{% else %}bg-gray-100 text-gray-600{% endif %}">{{ paso.numero }}</span>
+          <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-800 flex-shrink-0 {% if paso.conteo %}text-white{% else %}bg-gray-100 text-gray-600{% endif %}" {% if paso.conteo %}style="background: var(--pd-degradado);"{% endif %}>{{ paso.numero }}</span>
           <span class="text-sm font-700 text-dark leading-tight">{{ paso.titulo }}</span>
         </span>
-        <span class="block font-heading font-800 text-3xl mt-2 {% if paso.conteo %}text-dark{% else %}text-gray-300{% endif %}">{{ paso.conteo }}</span>
+        <span class="block pd-cifra mt-2 {% if not paso.conteo %}!text-gray-300{% endif %}">{{ paso.conteo }}</span>
         <span class="block text-xs text-gray-600">solicitud{{ paso.conteo|pluralize:"es" }} en este paso</span>
       </a>
-      {% if paso.sin_solicitud %}
+      {% if paso.sin_solicitud and request.user|puede_ir:paso.url_sin_solicitud %}
       <a href="{{ paso.url_sin_solicitud }}" class="px-4 py-2 border-t border-gray-100 text-xs text-gray-700 hover:text-primary hover:underline">
         + {{ paso.sin_solicitud }} creado{{ paso.sin_solicitud|pluralize }} a mano
       </a>
@@ -52,136 +87,175 @@ nuevo: calcúlalo en apps/admin_panel/views.py (DashboardView) y píntalo aquí.
   </ol>
 </section>
 
-<!-- ═══ Solicitudes nuevas del chatbot ═══ -->
-<section aria-labelledby="solicitudes-dashboard" class="panel-card p-5 sm:p-6 mb-8">
-  <div class="flex items-center justify-between mb-4">
-    <h2 id="solicitudes-dashboard" class="font-heading font-700 text-lg text-dark">Solicitudes nuevas del chatbot</h2>
-    <a href="{% url 'admin_panel:solicitudes' %}" class="text-primary text-sm font-700 flex items-center gap-1">Ver todas <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i></a>
-  </div>
-  <ul class="divide-y divide-gray-100">
-    {% for s in solicitudes_recientes %}
-    <li class="py-3 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4">
-      <a href="{% url 'admin_panel:solicitud_detalle' s.pk %}" class="font-600 text-dark hover:text-primary hover:underline sm:w-48 truncate">{{ s.cliente_nombre|default:"Sin nombre" }}</a>
-      <span class="text-sm text-gray-700 flex-1 truncate">{{ s.descripcion|default:s.get_tipo_proyecto_display }}</span>
-      <span class="text-xs text-gray-600 whitespace-nowrap">{{ s.ubicacion_municipio|default:"—" }}{% if s.departamento %}, {{ s.departamento }}{% endif %} · {{ s.fecha_creacion|date:"d/m H:i" }}</span>
-      {% if s.urgencia_detectada == 'CRÍTICA' %}<span class="text-xs font-700 text-red-700 bg-red-50 px-2 py-0.5 rounded-full self-start sm:self-auto">Urgente</span>{% endif %}
-    </li>
-    {% empty %}
-    <li class="py-6 text-center text-gray-600 text-sm">No hay solicitudes por revisar. Las nuevas aparecen aquí apenas un cliente termina el chatbot.</li>
-    {% endfor %}
-  </ul>
-</section>
-
-<!-- ═══ Sesiones del chatbot por nivel (solo conteos, sin datos personales) ═══ -->
-<section aria-labelledby="niveles-dashboard" class="panel-card p-5 sm:p-6 mb-8">
-  <h2 id="niveles-dashboard" class="font-heading font-700 text-lg text-dark">Conversaciones del chatbot por nivel</h2>
-  <p class="text-sm text-gray-600 mt-1">Cuántas sesiones hay en cada nivel de interés, hayan dejado o no una solicitud.</p>
-  <ul class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
-    {% for item in sesiones_por_nivel %}
-    <li class="rounded-lg border border-gray-100 p-3">
-      <span class="inline-block text-xs font-700 px-2 py-0.5 rounded-full {{ item.nivel|clase_nivel }}">{{ item.nivel }}</span>
-      <span class="block font-heading font-700 text-2xl text-dark mt-1">{{ item.conteo }}</span>
-    </li>
-    {% endfor %}
-  </ul>
-</section>
-
-<!-- ═══ Cotizaciones recientes + Próximas visitas ═══ -->
-<div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-8">
-
-  <!-- Cotizaciones recientes -->
-  <div class="panel-card xl:col-span-2 p-5 sm:p-6 min-w-0">
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="font-heading font-700 text-lg text-dark">Cotizaciones recientes</h2>
-      <a href="{% url 'admin_panel:cotizaciones' %}" class="text-primary text-sm font-700 flex items-center gap-1 hover:gap-1.5 transition-all">
-        Ver todas <i data-lucide="arrow-right" class="w-4 h-4"></i>
-      </a>
+<div class="grid gap-4 lg:gap-5 xl:grid-cols-3 pd-seccion">
+  <!-- ═══ Solicitudes nuevas del chatbot ═══ -->
+  <section aria-labelledby="solicitudes-dashboard" class="pd-tarjeta xl:col-span-2">
+    <div class="pd-tarjeta-cabecera">
+      <div><h2 id="solicitudes-dashboard" class="pd-tarjeta-titulo">Solicitudes nuevas del chatbot</h2><p class="pd-tarjeta-sub">Las 5 más recientes por revisar.</p></div>
+      <a href="{% url 'admin_panel:solicitudes' %}" class="pd-btn pd-btn--sm">Ver todas <i data-lucide="arrow-right" aria-hidden="true"></i></a>
     </div>
+    <ul class="pd-lista">
+      {% for s in solicitudes_recientes %}
+      <li class="pd-item items-center">
+        <span class="pd-avatar" aria-hidden="true">{{ s.cliente_nombre|default:"?"|iniciales }}</span>
+        <div class="pd-item-cuerpo">
+          <a href="{% url 'admin_panel:solicitud_detalle' s.pk %}" class="font-700 text-dark hover:text-primary hover:underline block truncate">{{ s.cliente_nombre|default:"Sin nombre" }}</a>
+          <p class="text-sm text-gray-700 truncate">{{ s.descripcion|default:s.get_tipo_proyecto_display }}</p>
+          <p class="pd-item-meta mt-0.5">{{ s.ubicacion_municipio|default:"—" }}{% if s.departamento %}, {{ s.departamento }}{% endif %} · {{ s.fecha_creacion|date:"d/m H:i" }}</p>
+        </div>
+        {% if s.urgencia_detectada == 'CRÍTICA' %}<span class="pd-chip pd-chip--peligro"><span class="pd-chip-punto" aria-hidden="true"></span>Urgente</span>{% endif %}
+      </li>
+      {% empty %}
+      <li>{% estado_vacio "No hay solicitudes por revisar. Las nuevas aparecen aquí apenas un cliente termina el chatbot." %}</li>
+      {% endfor %}
+    </ul>
+  </section>
 
-    <div class="overflow-x-auto -mx-1">
-      <table class="w-full text-sm min-w-[480px]">
+  {# Agenda (hoy y mañana) y próximas visitas: solo roles con Agenda #}
+  {% if request.user|puede:'agenda' %}
+  <section aria-labelledby="agenda-dashboard" class="pd-tarjeta">
+    <div class="pd-tarjeta-cabecera">
+      <div><h2 id="agenda-dashboard" class="pd-tarjeta-titulo">Agenda de hoy y mañana</h2><p class="pd-tarjeta-sub">Visitas propuestas y confirmadas.</p></div>
+      <a href="{% url 'admin_panel:agenda' %}" class="pd-btn pd-btn--sm">Agenda <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <ul class="pd-lista">
+      {% for cita in agenda_hoy_manana %}
+      <li class="flex gap-3 items-start">
+        <span class="pd-fecha" aria-hidden="true"><strong>{{ cita.fecha_hora|date:"d" }}</strong><span>{{ cita.fecha_hora|date:"M" }}</span></span>
+        <div class="min-w-0">
+          <p class="text-dark font-700 text-sm truncate">{{ cita.titulo }}</p>
+          <p class="pd-item-meta">{{ cita.fecha_hora|date:"H:i" }} h{% if cita.ubicacion %} · {{ cita.ubicacion|truncatechars:28 }}{% endif %}</p>
+          <span class="pd-chip mt-1 {% if cita.estado == 'confirmada' %}pd-chip--exito{% else %}pd-chip--aviso{% endif %}"><span class="pd-chip-punto" aria-hidden="true"></span>{{ cita.get_estado_display }}</span>
+        </div>
+      </li>
+      {% empty %}
+      <li>{% estado_vacio "No hay visitas para hoy ni para mañana." %}</li>
+      {% endfor %}
+    </ul>
+    {% if proximas_visitas %}
+    <div class="pd-tarjeta-pie">
+      <p class="font-700 text-dark mb-2">Próximas visitas confirmadas</p>
+      <ul class="space-y-1">{% for cita in proximas_visitas %}<li class="flex justify-between gap-2"><span class="truncate">{{ cita.titulo }}</span><span class="whitespace-nowrap">{{ cita.fecha_hora|date:"d/m H:i" }}</span></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </section>
+  {% else %}
+  <section aria-labelledby="niveles-dashboard" class="pd-tarjeta">
+    <div class="pd-tarjeta-cabecera"><div><h2 id="niveles-dashboard" class="pd-tarjeta-titulo">Conversaciones del chatbot por nivel</h2><p class="pd-tarjeta-sub">Cuántas sesiones hay en cada nivel de interés, hayan dejado o no una solicitud.</p></div></div>
+    {{ grafico_niveles }}
+  </section>
+  {% endif %}
+</div>
+
+<div class="grid gap-4 lg:gap-5 xl:grid-cols-3 pd-seccion">
+  {% if request.user|puede:'agenda' %}
+  <!-- ═══ Sesiones del chatbot por nivel (solo conteos, sin datos personales) ═══ -->
+  <section aria-labelledby="niveles-dashboard" class="pd-tarjeta">
+    <div class="pd-tarjeta-cabecera"><div><h2 id="niveles-dashboard" class="pd-tarjeta-titulo">Conversaciones del chatbot por nivel</h2><p class="pd-tarjeta-sub">Cuántas sesiones hay en cada nivel de interés, hayan dejado o no una solicitud.</p></div></div>
+    {{ grafico_niveles }}
+  </section>
+  {% endif %}
+
+  <!-- ═══ Solicitudes por perfil del cliente y prioridad estratégica ═══ -->
+  <section aria-labelledby="perfiles-dashboard" class="pd-tarjeta {% if request.user|puede:'agenda' %}xl:col-span-2{% else %}xl:col-span-3{% endif %}">
+    <div class="pd-tarjeta-cabecera"><div><h2 id="perfiles-dashboard" class="pd-tarjeta-titulo">Solicitudes por perfil del cliente</h2><p class="pd-tarjeta-sub">Todas las solicitudes, por perfil y prioridad estratégica. Toca un número para ver esas solicitudes.</p></div></div>
+    <div class="pd-tabla-caja">
+      <table class="pd-tabla pd-tabla--compacta min-w-[420px]">
+        <caption class="sr-only">Solicitudes por perfil del cliente y prioridad estratégica</caption>
         <thead>
-          <tr class="text-left text-gray-600 text-xs uppercase tracking-wide border-b border-gray-100">
-            <th class="px-1 py-2 font-600">Cliente</th>
-            <th class="px-1 py-2 font-600">Proyecto</th>
-            <th class="px-1 py-2 font-600">Estado</th>
-            <th class="px-1 py-2 font-600">Fecha</th>
+          <tr>
+            <th scope="col">Perfil</th>
+            {% for col in solicitudes_por_perfil.columnas %}<th scope="col" class="pd-num">Prioridad {{ col|lower }}</th>{% endfor %}
+            <th scope="col" class="pd-num">Total</th>
           </tr>
         </thead>
         <tbody>
-          {% for cotizacion in cotizaciones_recientes %}
-          <tr class="border-b border-gray-50 last:border-0 hover:bg-gray-50"
-              >
-            <td class="px-1 py-3 text-dark font-600"><a href="{% url 'admin_panel:cotizacion_detalle' cotizacion.pk %}" class="hover:text-primary hover:underline">{{ cotizacion.cliente_nombre }}</a></td>
-            <td class="px-1 py-3 text-gray-600">{{ cotizacion.apu.nombre_proyecto|truncatechars:32 }}</td>
-            <td class="px-1 py-3">{% include "quotations/_estado_badge.html" with estado=cotizacion.estado %}</td>
-            <td class="px-1 py-3 text-gray-600 whitespace-nowrap">{{ cotizacion.fecha_creacion|date:"d/m/Y" }}</td>
+          {% for fila in solicitudes_por_perfil.filas %}
+          <tr>
+            <th scope="row" class="text-left font-600 text-dark px-[0.7rem] py-[0.45rem]">{{ fila.etiqueta }}</th>
+            {% for celda in fila.celdas %}
+            <td class="pd-num">{% if celda.conteo and request.user|puede:'solicitudes' %}<a href="{{ celda.url }}" class="text-primary font-700 hover:underline">{{ celda.conteo }}</a>{% else %}<span class="text-gray-600">{{ celda.conteo }}</span>{% endif %}</td>
+            {% endfor %}
+            <td class="pd-num font-700 text-dark">{{ fila.total }}</td>
           </tr>
-          {% empty %}
-          <tr><td colspan="4" class="px-1 py-6 text-center text-gray-600">Todavía no hay cotizaciones.</td></tr>
           {% endfor %}
         </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" class="text-left font-800 text-dark px-[0.7rem] py-[0.45rem]">Total</th>
+            {% for n in solicitudes_por_perfil.totales %}<td class="pd-num font-800 text-dark px-[0.7rem]">{{ n }}</td>{% endfor %}
+            <td class="pd-num font-800 text-dark px-[0.7rem]">{{ solicitudes_por_perfil.total }}</td>
+          </tr>
+        </tfoot>
       </table>
     </div>
-  </div>
-
-  <!-- Próximas visitas -->
-  <div class="panel-card p-5 sm:p-6">
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="font-heading font-700 text-lg text-dark">Próximas visitas</h2>
-      <a href="{% url 'admin_panel:agenda' %}" class="text-primary text-sm font-700 flex items-center gap-1 hover:gap-1.5 transition-all">
-        Ver agenda <i data-lucide="arrow-right" class="w-4 h-4"></i>
-      </a>
-    </div>
-
-    <div class="space-y-4">
-      {% for cita in proximas_visitas %}
-      <div class="flex gap-3 pb-4 border-b border-gray-50 last:border-0 last:pb-0">
-        <div class="w-10 h-10 rounded-lg flex flex-col items-center justify-center flex-shrink-0" style="background: rgba(22,163,74,0.08);">
-          <span class="text-xs font-800 leading-none" style="color:#16A34A;">{{ cita.fecha_hora|date:"d" }}</span>
-          <span class="text-[10px] font-600 uppercase leading-none mt-0.5" style="color:#16A34A;">{{ cita.fecha_hora|date:"M" }}</span>
-        </div>
-        <div class="min-w-0">
-          <p class="text-dark font-600 text-sm truncate">{{ cita.titulo }}</p>
-          <p class="text-gray-600 text-xs mt-0.5">{{ cita.fecha_hora|date:"H:i" }} h{% if cita.ubicacion %} · {{ cita.ubicacion|truncatechars:28 }}{% endif %}</p>
-          <p class="text-gray-600 text-xs">{{ cita.cliente_nombre }}</p>
-        </div>
-      </div>
-      {% empty %}
-      <p class="text-gray-600 text-sm text-center py-6">No hay visitas confirmadas próximamente.</p>
-      {% endfor %}
-    </div>
-  </div>
-
+  </section>
 </div>
 
-<!-- ═══ Catálogo / Parámetros / APU — tarjetas secundarias con dato real ═══ -->
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+{% if request.user|puede:'cotizaciones' %}
+{# Cotizaciones recientes: solo roles que ven Cotizaciones #}
+<section aria-labelledby="cotizaciones-dashboard" class="pd-tarjeta pd-seccion">
+  <div class="pd-tarjeta-cabecera">
+    <div><h2 id="cotizaciones-dashboard" class="pd-tarjeta-titulo">Cotizaciones recientes</h2><p class="pd-tarjeta-sub">Las 8 más recientes y su estado.</p></div>
+    <a href="{% url 'admin_panel:cotizaciones' %}" class="pd-btn pd-btn--sm">Ver todas <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+  </div>
+  <div class="pd-tabla-caja">
+    <table class="pd-tabla min-w-[480px]">
+      <caption class="sr-only">Cotizaciones recientes</caption>
+      <thead><tr><th scope="col">Cliente</th><th scope="col">Proyecto</th><th scope="col">Estado</th><th scope="col">Fecha</th></tr></thead>
+      <tbody>
+        {% for cotizacion in cotizaciones_recientes %}
+        <tr>
+          <td class="text-dark font-600">{% if request.user|puede:'cotizacion_detalle' %}<a href="{% url 'admin_panel:cotizacion_detalle' cotizacion.pk %}" class="hover:text-primary hover:underline">{{ cotizacion.cliente_nombre }}</a>{% else %}{{ cotizacion.cliente_nombre }}{% endif %}</td>
+          <td class="text-gray-600">{{ cotizacion.apu.nombre_proyecto|truncatechars:32 }}</td>
+          <td>{% include "quotations/_estado_badge.html" with estado=cotizacion.estado_panel %}</td>
+          <td class="text-gray-600 whitespace-nowrap">{{ cotizacion.fecha_creacion|date:"d/m/Y" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">{% estado_vacio "Todavía no hay cotizaciones." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
 
-  <a href="{% url 'admin_panel:catalogo' %}" class="panel-card p-5 block hover:border-primary/30 transition">
-    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style="background: rgba(0,0,0,0.05);">
-      <i data-lucide="package" class="w-5 h-5 text-gray-600"></i>
-    </div>
-    <h3 class="font-heading font-700 text-dark mb-1">Catálogo</h3>
+<!-- ═══ Accesos rápidos (las secciones que el rol puede abrir) ═══ -->
+<section aria-labelledby="accesos-dashboard" class="pd-seccion">
+  <h2 id="accesos-dashboard" class="pd-seccion-titulo">Accesos rápidos</h2>
+  <ul class="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+    {% for item in accesos_rapidos %}
+    <li>
+      <a href="{{ item.url }}" class="pd-acceso">
+        <span class="pd-kpi-icono"><i data-lucide="{{ item.icon }}" aria-hidden="true"></i></span>
+        <span class="flex-1">{{ item.label }}</span>
+        {% if item.badge_count %}<span class="pd-insignia">{{ item.badge_count }}<span class="sr-only"> por revisar</span></span>{% endif %}
+        <i data-lucide="chevron-right" class="w-4 h-4 text-gray-400" aria-hidden="true"></i>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% if request.user|puede:'apu' %}
+{# Catálogo / Parámetros / APU: solo para los roles que usan esas pantallas #}
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+  <a href="{% url 'admin_panel:catalogo' %}" class="pd-tarjeta block hover:border-primary/30 transition">
+    <span class="pd-kpi-icono mb-3"><i data-lucide="package" aria-hidden="true"></i></span>
+    <h3 class="font-800 text-dark mb-1">Catálogo</h3>
     <p class="text-gray-600 text-sm">{{ total_catalogo }} servicio{{ total_catalogo|pluralize }} activo{{ total_catalogo|pluralize }}</p>
   </a>
-
-  <a href="{% url 'admin_panel:parametros_costo' %}" class="panel-card p-5 block hover:border-primary/30 transition">
-    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style="background: rgba(0,0,0,0.05);">
-      <i data-lucide="sliders-horizontal" class="w-5 h-5 text-gray-600"></i>
-    </div>
-    <h3 class="font-heading font-700 text-dark mb-1">Parámetros de costo</h3>
+  <a href="{% url 'admin_panel:parametros_costo' %}" class="pd-tarjeta block hover:border-primary/30 transition">
+    <span class="pd-kpi-icono mb-3"><i data-lucide="sliders-horizontal" aria-hidden="true"></i></span>
+    <h3 class="font-800 text-dark mb-1">Parámetros de costo</h3>
     <p class="text-gray-600 text-sm">{{ total_parametros }} parámetro{{ total_parametros|pluralize }} activo{{ total_parametros|pluralize }}</p>
   </a>
-
-  <a href="{% url 'admin_panel:apu' %}" class="panel-card p-5 block hover:border-primary/30 transition">
-    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style="background: rgba(0,0,0,0.05);">
-      <i data-lucide="calculator" class="w-5 h-5 text-gray-600"></i>
-    </div>
-    <h3 class="font-heading font-700 text-dark mb-1">APU</h3>
+  <a href="{% url 'admin_panel:apu' %}" class="pd-tarjeta block hover:border-primary/30 transition">
+    <span class="pd-kpi-icono mb-3"><i data-lucide="calculator" aria-hidden="true"></i></span>
+    <h3 class="font-800 text-dark mb-1">APU</h3>
     <p class="text-gray-600 text-sm">{{ total_apu }} en total · {{ total_apu_completos }} completo{{ total_apu_completos|pluralize }}</p>
   </a>
-
 </div>
+{% endif %}
 
 {% endblock %}

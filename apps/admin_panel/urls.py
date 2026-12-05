@@ -11,6 +11,9 @@ from apps.admin_panel import views
 from apps.apu import views as apu_views
 from apps.agenda import views as agenda_views
 from apps.catalog import views as catalog_views
+from apps.chatbot import views_alertas as alerta_views
+from apps.chatbot import views_panel as conversacion_views
+from apps.chatbot import views_tablero as tablero_views
 from apps.quotations import views as quotation_views
 from apps.requests_mgmt import views as solicitud_views
 
@@ -26,6 +29,19 @@ urlpatterns = [
     path('solicitudes/<int:pk>/', solicitud_views.SolicitudDetailView.as_view(), name='solicitud_detalle'),
     path('solicitudes/<int:pk>/gestion/', solicitud_views.SolicitudGestionView.as_view(), name='solicitud_gestion'),
     path('solicitudes/<int:pk>/agendar/', solicitud_views.SolicitudAgendarView.as_view(), name='solicitud_agendar'),
+    path('solicitudes/<int:pk>/perfil/', solicitud_views.SolicitudPerfilView.as_view(), name='solicitud_perfil'),
+
+    # ── Conversaciones del chatbot (todas, con o sin solicitud) ─────────
+    path('conversaciones/', conversacion_views.ConversacionListView.as_view(), name='conversaciones'),
+    path('conversaciones/<int:pk>/', conversacion_views.ConversacionDetailView.as_view(), name='conversacion_detalle'),
+    path('alertas/', alerta_views.AlertaListView.as_view(), name='alertas'),
+    path('tablero/', tablero_views.TableroView.as_view(), name='tablero'),
+    path('tablero/informe/', tablero_views.InformeSemanalView.as_view(), name='tablero_informe'),
+    path('tablero/quejas.csv', tablero_views.QuejasCSVView.as_view(), name='tablero_quejas_csv'),
+    path('tablero/sugerencias/<int:pk>/', tablero_views.SugerenciaGestionView.as_view(), name='tablero_sugerencia'),
+    path('tablero/resumen-ia/', tablero_views.ResumenIAView.as_view(), name='tablero_resumen_ia'),
+    path('alertas/<int:pk>/', alerta_views.AlertaDetailView.as_view(), name='alerta_detalle'),
+    path('alertas/<int:pk>/gestion/', alerta_views.AlertaGestionView.as_view(), name='alerta_gestion'),
 
     # ── Catálogo (Fase 2b) ──────────────────────────────────────────────
     path('catalogo/', catalog_views.CatalogPageView.as_view(), name='catalogo'),

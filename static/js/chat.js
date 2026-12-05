@@ -9,7 +9,11 @@
  * - El backend manda Markdown: se pinta con marked + DOMPurify (no lo quites).
  * - Un botón nuevo del chatbot NO requiere tocar este archivo: los botones se
  *   pintan genéricos desde "options" (label/value).
+ * - 429 (muchos mensajes seguidos o conversación muy larga) y 400 por mensaje
+ *   muy largo: el servidor manda el texto para el cliente en `reply`; se
+ *   muestra como respuesta y el chat sigue usable (textoDeError).
  * Probar: abrir el sitio, conversar, recargar la página y ver que se conserva.
+ *   Prueba automática del 429: python manage.py test apps.chatbot.test_limites
  */
 /* p8 Construcción — Chat Widget JS */
 
@@ -17,7 +21,6 @@ const CHAT_API_URL = '/chatbot/api/mensaje/';
 const CHAT_STATE_URL = '/chatbot/api/estado/';
 const NEW_SESSION_URL = '/chatbot/api/sesion/nueva/';
 const STILL_PROCESSING_MESSAGE = 'Tu último mensaje puede seguir en proceso — si no ves la respuesta, dale unos segundos y vuelve a abrir el chat.';
-const AI_HANDOFF_MESSAGE = 'Te voy a conectar con nuestro asistente de IA para ayudarte mejor con eso 🤖';
 // Solo se usa si, por algún motivo, el backend no pudo inyectar el
 // data-welcome-message en el DOM (ver conversation_manager.MENSAJE_BIENVENIDA,
 // la única fuente de verdad real del copy de bienvenida).
@@ -40,7 +43,10 @@ function restoreSession() {
       const parsed = JSON.parse(saved);
       chatState.sessionId = parsed.sessionId || null;
       chatState.mode      = parsed.mode      || 'intake';
-      chatState.messages  = parsed.messages  || [];
+      // Conversaciones guardadas antes del cambio: se quita la burbuja gris
+      // de "cambio de motor" que ya no se muestra.
+      chatState.messages  = (parsed.messages || []).filter(
+        (m) => !(m && m.role === 'system' && /^Te voy a conectar con nuestro asistente/.test(m.content || '')));
     }
   } catch (_) { /* ignore */ }
 }
@@ -847,6 +853,9 @@ async function sendChatMessage(message, displayText) {
 
   try {
     const controller = new AbortController();
+    // A3: si el cliente cierra o deja la página con la respuesta en curso,
+    // la petición se cancela en silencio (ver cancelarAlCerrar).
+    peticionEnCurso = { controller, porCierre: false };
     // 3-minute timeout — the first request may need to warm up the model
     const timeoutId = setTimeout(() => controller.abort(), 180000);
 
@@ -869,16 +878,23 @@ async function sendChatMessage(message, displayText) {
 
     removeTyping();
 
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    if (!resp.ok) {
+      // Límite de mensajes (429) o mensaje muy largo (400): el servidor manda
+      // un texto amable; se muestra y el `finally` deja el chat usable.
+      const texto = await textoDeError(resp);
+      if (texto) {
+        addBubble('bot', texto);
+        return;
+      }
+      throw new Error(`HTTP ${resp.status}`);
+    }
     const data = await resp.json();
 
     chatState.sessionId = data.session_id;
 
-    const justEscalated = data.mode === 'ai' && chatState.mode !== 'ai';
-    if (justEscalated) {
-      addBubble('system', AI_HANDOFF_MESSAGE);
-      chatState.messages.push({ role: 'system', content: AI_HANDOFF_MESSAGE });
-    }
+    // Sin transiciones visibles: el cliente nunca ve un "cambio de motor"
+    // (antes salía una burbuja gris al pasar al modo "ai"). La transparencia
+    // la da el aviso superior de inteligencia artificial.
     chatState.mode = data.mode || chatState.mode;
 
     addBubble('bot', data.reply);
@@ -893,17 +909,48 @@ async function sendChatMessage(message, displayText) {
 
   } catch (err) {
     removeTyping();
+    if (peticionEnCurso && peticionEnCurso.porCierre) {
+      // Cerró la ventana: sin burbuja de error. El servidor termina el
+      // turno; al volver, el historial se reconstruye desde el backend.
+      return;
+    }
     const msg = err.name === 'AbortError'
       ? 'La respuesta tardó demasiado. El asistente está iniciando, intenta de nuevo en unos segundos.'
       : 'Lo siento, el asistente no está disponible en este momento. Contáctanos por WhatsApp.';
     addBubble('bot', msg);
   } finally {
+    peticionEnCurso = null;
     clearTimeout(slowTimer);
     input.readOnly = false;
     input.removeAttribute('aria-busy');
     sendBtn.disabled = false;
     chatState.enviando = false;
     if (devolverFoco) input.focus({ preventScroll: true });
+  }
+}
+
+// A3: petición del turno en curso ({controller, porCierre}) o null.
+let peticionEnCurso = null;
+
+// Al cerrar la ventana o salir de la página con un turno en curso, se
+// cancela la petición sin mostrar error. El turno queda bien registrado en
+// el servidor (termina igual) y, si el cliente no vuelve, la conversación
+// pasa a "abandonada" a los 30 minutos al consultarla en el panel.
+function cancelarAlCerrar() {
+  if (!peticionEnCurso) return;
+  peticionEnCurso.porCierre = true;
+  try { peticionEnCurso.controller.abort(); } catch (_) { /* ya terminó */ }
+}
+window.addEventListener('pagehide', cancelarAlCerrar);
+
+// Texto para el cliente en una respuesta 429/400 del chat ('' si no hay).
+async function textoDeError(resp) {
+  if (resp.status !== 429 && resp.status !== 400) return '';
+  try {
+    const data = await resp.json();
+    return (data && typeof data.reply === 'string') ? data.reply : '';
+  } catch (_) {
+    return '';
   }
 }
 
@@ -947,4 +994,64 @@ document.addEventListener('DOMContentLoaded', () => {
     if (picker && picker.cerrarMenu && picker.cerrarMenu()) return;
     closeChatWidget();
   });
+
+  iniciarAvisoNube();
+  iniciarEnlacePersona();
 });
+
+// ─── Aviso de la nube (máximo 2 líneas, se puede cerrar) ──────────────
+// El cierre se recuerda en esta sesión del navegador (sessionStorage, que
+// puede no estar disponible: modo privado o almacenamiento bloqueado). El
+// enlace «Aviso de privacidad» del pie lo vuelve a mostrar.
+const CLAVE_AVISO_CERRADO = 'p8_aviso_nube_cerrado';
+
+function avisoCerrado() {
+  try { return window.sessionStorage.getItem(CLAVE_AVISO_CERRADO) === '1'; } catch (e) { return false; }
+}
+
+function recordarAviso(cerrado) {
+  try {
+    if (cerrado) window.sessionStorage.setItem(CLAVE_AVISO_CERRADO, '1');
+    else window.sessionStorage.removeItem(CLAVE_AVISO_CERRADO);
+  } catch (e) { /* sin almacenamiento: solo dura mientras la página esté abierta */ }
+}
+
+function mostrarAviso(visible) {
+  const aviso = document.getElementById('chat-aviso-nube');
+  const enlace = document.getElementById('chat-ver-aviso');
+  if (!aviso) return;
+  aviso.hidden = !visible;
+  if (enlace) enlace.hidden = visible;
+}
+
+function iniciarAvisoNube() {
+  const aviso = document.getElementById('chat-aviso-nube');
+  if (!aviso) return;  // con proveedor local o ninguno no hay aviso
+  mostrarAviso(!avisoCerrado());
+  document.getElementById('chat-aviso-cerrar')?.addEventListener('click', () => {
+    recordarAviso(true);
+    mostrarAviso(false);
+    document.getElementById('chat-input')?.focus();
+  });
+  document.getElementById('chat-ver-aviso')?.addEventListener('click', () => {
+    recordarAviso(false);
+    mostrarAviso(true);
+  });
+}
+
+// ─── «Hablar con una persona» (pie del chat) ──────────────────────────
+// Misma acción que el botón «Que una persona me contacte» del chat: envía
+// el valor interno y en la burbuja se ve el texto del enlace.
+function iniciarEnlacePersona() {
+  const enlace = document.getElementById('chat-hablar-persona');
+  if (!enlace) return;
+  enlace.addEventListener('click', () => {
+    const valor = enlace.dataset.valor;
+    if (!valor) return;
+    try {
+      sendChatMessage(valor, enlace.textContent.trim());
+    } catch (e) {
+      console.warn('No se pudo pedir una persona', e);
+    }
+  });
+}

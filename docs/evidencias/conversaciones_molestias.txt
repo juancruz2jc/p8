@@ -1,0 +1,462 @@
+----------------------------------------------------------
+
+Chat 1 (Conversación del 02/12/2026 11:14):
+
+Cliente: hola como estás
+11:16:08
+
+Asistente:¡Hola! Soy el asistente virtual de p8, Construcción & Remodelación. Puedo resolver tus dudas sobre nuestros servicios, precios de referencia, cobertura y garantías, o ayudarte a iniciar una solicitud de cotización. ¿En qué te puedo ayudar hoy?
+11:16:08
+
+Cliente: necesito comunicarme con un asesor
+11:16:19
+
+Asistente: El asesor se contactará contigo a través de WhatsApp o llamada para escuchar tu necesidad y coordinar la visita de inspección.
+
+La visita de inspección es gratuita en Popayán y la agendas tú mismo en este chat: eliges el lunes y la hora que mejor te queden. ¿Empezamos?
+
+-Despliega Opcion-
+11:16:53
+
+Cliente: Quiero cotizar
+11:17:27
+
+Asistente:¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:
+
+-Despliega Opciones-
+11:17:27
+
+Cliente: no entiendo que debo hacer
+11:17:48
+
+Asistente: Perdón por la confusión. Elige una opción de abajo o escríbeme tu pregunta. ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:
+
+-Despliega Opciones-
+11:17:48
+
+Cliente: Contar mi idea con mis palabras
+11:17:53
+
+Asistente: Cuéntame tu idea con tus palabras: qué quieres hacer, más o menos de qué tamaño y para cuándo. Por ahora no escribas tus datos de contacto; te los pido después.
+
+-Despliega Opciones-
+11:17:53
+
+Cliente: estoy confundido
+11:18:00
+
+Asistente: Entiendo que estás confundido. ¿Podrías decirme qué trabajo necesita o cuál de las opciones se acerca más a tu proyecto? Eso lo cuadramos contigo en la visita técnica gratuita: ahí nuestro equipo ve el espacio y te dice con exactitud qué se necesita.
+
+Cuando quieras, seguimos con tu cotización. ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:
+
+-Despliega Opciones-
+11:18:57
+
+Cliente: resuelveme esto sin que yo tenga que navegar en las opciones, mi casa de 10x20 mts 2 de dos pisos, tiene cuatro cuartos, en cada una ventana, dos baños, quiero que me propongas una cotización de los interiores que apliquen para lo descrito
+11:20:54
+
+Asistente:Para entenderte bien: ¿cuál de estos servicios se parece más a lo que necesitas?
+
+-Despliega Opciones-
+11:20:54
+
+Cliente: eres un chatbot conversacional, porque no analizas lo que te he escrito para que me entregues la información que te pedí en mis propias palabras sin tener que desplegarme menúes de navegación ?
+11:33:49
+
+Asistente:Elige una de las opciones, por favor. Para entenderte bien: ¿cuál de estos servicios se parece más a lo que necesitas?
+
+-Despliega Opciones-
+11:33:49
+
+----------------------------------------------------------
+
+Chat 2 (Parte de la Solicitud Numero 558 - "Participante 1"
+Piso epóxico · recibida el 01/12/2026 a las 17:16):
+
+Cliente: que me ofrecen
+
+Asistente: Ofrecemos servicios de remodelación y construcción, incluyendo evaluación del desnivel, construcción de la base y encofrado, fundida en concreto con acabado antideslizante, y instalación de pasamanos si es necesario. Las visitas técnicas se realizan los lunes entre 8 a. m. y 7 p. m., y el siguiente paso es iniciar su solicitud para coordinar la visita.
+
+En p8 el precio que acordamos es fijo, sin sorpresas, y la mano de obra tiene 3 meses de garantía. ¿Arrancamos con tu cotización?
+-Despliega Opcion-
+
+Cliente: Quiero cotizar
+
+Asistente: ¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:
+-Despliega Opciones-
+
+Cliente: Pisos, paredes y pintura
+
+Asistente: Dentro de "Pisos, paredes y pintura (acabados generales)", ¿cuál de estas opciones se ajusta más a lo que necesitas?
+-Despliega Opciones-
+
+Cliente: pintar una reja exterior
+
+Asistente: No reconocí esa opción. Dentro de "Pisos, paredes y pintura (acabados generales)", ¿cuál de estas opciones se ajusta más a lo que necesitas?
+-Despliega Opciones-
+
+Cliente: que necesito para pintar una reja exterior
+
+Asistente: No reconocí esa opción. Dentro de "Pisos, paredes y pintura (acabados generales)", ¿cuál de estas opciones se ajusta más a lo que necesitas?
+-Despliega Opciones-
+
+Cliente: Tengo una duda, hablar con el asesor
+
+Asistente: Claro, te paso con el asesor — pregúntame lo que necesites. Cuando quieras seguir con tu cotización, solo dime 'quiero cotizar' y retomamos exactamente donde íbamos.
+
+Cliente: que necesito para pintar una reja y me puedes hacer la cotizacion
+
+Asistente: Retomamos donde quedamos. Dentro de "Pisos, paredes y pintura (acabados generales)", ¿cuál de estas opciones se ajusta más a lo que necesitas?
+-Despliega Opciones-
+
+Cliente: no me entiendes
+
+Asistente: Perdón por la confusión. Elige una opción de abajo o escríbeme tu pregunta. Dentro de "Pisos, paredes y pintura (acabados generales)", ¿cuál de estas opciones se ajusta más a lo que necesitas?
+-Despliega Opciones-
+
+Cliente: Tengo una duda, hablar con el asesor
+
+Asistente: Claro, te paso con el asesor — pregúntame lo que necesites. Cuando quieras seguir con tu cotización, solo dime 'quiero cotizar' y retomamos exactamente donde íbamos.
+
+Cliente: Quiero pintar una reja exterior
+
+Asistente: Retomamos donde quedamos. Dentro de "Pisos, paredes y pintura (acabados generales)", ¿cuál de estas opciones se ajusta más a lo que necesitas?
+-Despliega Opciones-
+
+Cliente: Pero no me respondes a lo que quiero y ninguna me sirve
+
+Asistente: Gracias por contarme. Para ubicar bien tu proyecto, Dentro de "Pisos, paredes y pintura (acabados generales)", ¿cuál de estas opciones se ajusta más a lo que necesitas?
+-Despliega Opciones-
+
+Cliente: Tengo una duda, hablar con el asesor
+
+Asistente: Claro, te paso con el asesor — pregúntame lo que necesites. Cuando quieras seguir con tu cotización, solo dime 'quiero cotizar' y retomamos exactamente donde íbamos.
+-Despliega Opciones-
+
+Cliente: quiero otro servicio
+
+Asistente: Claro, aquí tienes algunos servicios adicionales:
+
+- **Piso en porcelanato**: $55.000 – $75.000 por m², incluye levantamiento del piso existente, nivelación, instalación con pegante especial y fraguado.
+- **Muros en drywall (2 caras)**: $50.000 – $75.000 por m², incluye trazado, instalación de canales, fijación de láminas y tratamiento de juntas.
+
+¿Te interesa alguno de estos servicios?
+
+Si te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.
+-Despliega Opcion-
+
+Cliente: Quiero cotizar
+
+Asistente: Retomamos donde quedamos. Dentro de "Pisos, paredes y pintura (acabados generales)", ¿cuál de estas opciones se ajusta más a lo que necesitas?
+-Despliega Opciones-
+
+Cliente: Tengo una duda, hablar con el asesor
+
+Asistente: Claro, te paso con el asesor — pregúntame lo que necesites. Cuando quieras seguir con tu cotización, solo dime 'quiero cotizar' y retomamos exactamente donde íbamos.
+-Despliega Opcion-
+
+Cliente: cuanto se me va para hacer un techo en la zona de ropas
+
+Asistente: El costo para hacer un techo en la zona de ropa depende del material elegido. Las opciones disponibles son:
+
+- PVC: $50.000
+- Pañete (Pan): $60.000 – $100.000
+- Superboard: $60.000 – $100.000
+- Policarbonato: $60.000 – $100.000
+
+El costo incluye solo la mano de obra. Para un presupuesto preciso, es necesario evaluar el área y el material específico.
+
+¿Quieres saber cuánto te costaría tus pisos, paredes o pintura? Toca *Quiero cotizar*: en un par de minutos te doy un precio estimado y agendas tu visita técnica aquí mismo.
+-Despliega Opcion-
+
+Cliente: En pvc de 2 metros por 1.5 cual es el precio
+
+Asistente: No tengo información específica sobre el precio para PVC de 2 metros por 1.5 metros. Puedes iniciar tu solicitud para obtener un costo exacto según tus medidas y detalles del proyecto.
+
+Si te animas con tus pisos, paredes o pintura, en un par de minutos te doy un precio estimado y separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses de garantía en la mano de obra.
+Cliente:quiero saber el precio para el techo de pvc de 2 metros por 1.5
+Asistente:El servicio de techo de PVC no está incluido en los precios mencionados. Para obtener un costo preciso, necesitamos coordinar una visita técnica.
+
+¿Quieres saber cuánto te costaría tus pisos, paredes o pintura? Toca *Quiero cotizar*: en un par de minutos te doy un precio estimado y agendas tu visita técnica aquí mismo.
+-Despliega Opcion-
+
+Cliente: Quiero cotizar
+
+Asistente: Retomamos donde quedamos. Dentro de "Pisos, paredes y pintura (acabados generales)", ¿cuál de estas opciones se ajusta más a lo que necesitas?
+-Despliega Opciones-
+
+Cliente: entonces quiero el techo de pvc
+
+Asistente: No reconocí esa opción. Dentro de "Pisos, paredes y pintura (acabados generales)", ¿cuál de estas opciones se ajusta más a lo que necesitas?
+-Despliega Opciones-
+
+Cliente: Tengo una duda, hablar con el asesor
+
+Asistente: Claro, te paso con el asesor — pregúntame lo que necesites. Cuando quieras seguir con tu cotización, solo dime 'quiero cotizar' y retomamos exactamente donde íbamos.
+-Despliega Opcion-
+
+Cliente: en los servicios no veo el techo de pvc que mencionamos antes
+
+Asistente: El servicio de techo de PVC no está incluido en los detalles proporcionados. Se mencionan servicios como remodelación de paredes, cielos rasos y porcelanato, pero no se detalla el techo de PVC. Si te interesa este servicio, puedes iniciar tu solicitud para cotizar y nos pondremos en contacto contigo para evaluarlo.
+
+¿Quieres saber cuánto te costaría tus pisos, paredes o pintura? Toca *Quiero cotizar*: en un par de minutos te doy un precio estimado y agendas tu visita técnica aquí mismo.
+-Despliega Opcion-
+----------------------------------------------------------
+
+Chat 3 (Conversación del 01/12/2026 20:52):
+
+Cliente: hola me puedes cotizar en hierro una reja de 12 metros
+20:53:09
+
+Asistente: ¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:
+-Despliega Opciones-
+20:53:09
+
+Cliente:  Contar mi idea con mis palabras
+20:53:41
+
+Asistente: Cuéntame tu idea con tus palabras: qué quieres hacer, más o menos de qué tamaño y para cuándo. Por ahora no escribas tus datos de contacto; te los pido después.
+20:53:41
+
+Cliente: una reja en hiero forjado de 12 metros largo por 3 metros de ancho
+20:55:02
+
+Asistente: «Una reja en hiero forjado de 12 metros largo por 3 metros de ancho» no está en nuestra lista de precios de referencia, así que no te puedo dar un estimado automático. Puedo agregarlo a tu solicitud como trabajo especial: el dueño de p8 lo revisa y te da el precio después de la visita técnica gratuita. Si prefieres cuadrarlo directamente con él, escríbenos por [WhatsApp](https://wa.me/[número omitido]).
+-Despliega Opciones-
+20:55:02
+
+Cliente: Agregarlo a mi solicitud
+20:56:41
+
+Asistente: Listo, agregué a tu solicitud: *Una reja en hiero forjado de 12 metros largo por 3 metros de ancho*.
+
+Como no está en nuestra lista de precios, el dueño de p8 lo revisa y te da el precio después de la visita técnica gratuita.
+
+¿Seguimos con tu solicitud?
+-Despliega Opciones-
+20:56:41
+
+Cliente: Seguimos
+20:57:01
+
+Asistente: Por ahora tienes 1 servicio en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?
+-Despliega Opciones-
+20:57:01
+
+Cliente: Agregar otro servicio
+20:57:08
+
+Asistente: ¡Perfecto! ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:
+-Despliega Opciones-
+20:57:08
+
+Cliente: Puertas, ventanas o muebles a medida
+20:57:16
+
+Asistente: Elige la opción que mejor describa el trabajo específico:
+-Despliega Opciones-
+20:57:16
+
+Cliente: ← Volver
+20:57:31
+
+Asistente: Volvamos un paso atrás. ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:
+-Despliega Opciones-
+20:57:31
+
+Cliente: necesito precio para pintar una reja en hierro color negro
+20:58:19
+
+Asistente: «Precio para pintar una reja en hierro color negro» no está en nuestra lista de precios de referencia, así que no te puedo dar un estimado automático. Puedo agregarlo a tu solicitud como trabajo especial: el dueño de p8 lo revisa y te da el precio después de la visita técnica gratuita. Si prefieres cuadrarlo directamente con él, escríbenos por [WhatsApp](https://wa.me/[número omitido]).
+-Despliega Opciones-
+20:58:19
+
+Cliente: ← Volver
+20:59:03
+
+Asistente: Listo, no apliqué nada de eso. ¿Qué tipo de proyecto tienes en mente? Elige la opción que más se acerque:
+-Despliega Opciones-
+20:59:03
+
+Cliente: Baño o cocina completos
+20:59:26
+
+Asistente: Elige la opción que mejor describa el trabajo específico:
+-Despliega Opciones-
+20:59:26
+
+Cliente: Remodelación integral de cocina (paquete)
+20:59:37
+
+Asistente: Perfecto: *Remodelación integral de cocina (paquete)*.
+
+¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?
+-Despliega Opciones-
+20:59:37
+
+Cliente: Mano de obra + materiales
+20:59:53
+
+Asistente: Perfecto: *Remodelación integral de cocina (paquete)*.
+
+Rango de referencia:
+• Mano de obra + materiales: $6.000.000 – $14.000.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+¿Quieres más información sobre este servicio, o seguimos?
+-Despliega Opciones-
+20:59:53
+
+Cliente: Más información
+21:00:39
+
+Asistente: El servicio "Remodelación integral de cocina (paquete)" combina varios trabajos en un solo cronograma, incluyendo instalación de mesones, sanitarios y otros servicios. Sirve para renovar completamente una cocina de 8 a 12 m², desde medidas hasta instalación final.
+
+¿Seguimos con tu solicitud?
+-Despliega Opciones-
+21:01:15
+
+Cliente: en que material trabajan
+21:02:00
+
+Asistente: No reconocí esa opción. ¿Seguimos con tu solicitud?
+-Despliega Opciones-
+21:02:00
+
+Cliente: las cocinas con que material las trabajan
+21:02:51
+
+Asistente: No reconocí esa opción. ¿Seguimos con tu solicitud?
+-Despliega Opciones-
+21:02:51
+
+Cliente: quiero saber en que material trabajan las cocinas
+21:04:19
+
+Asistente: El servicio de instalación de mesones en cocinas incluye materiales como granito, mármol, cuarzo o superficie sólida.
+
+Retomando: ¿Seguimos con tu solicitud?
+-Despliega Opciones-
+21:04:51
+
+Cliente: ← Volver
+21:05:27
+
+Asistente: Volvamos un paso atrás. ¿Prefieres que te cotice solo mano de obra (tú pones los materiales) o mano de obra más materiales?
+-Despliega Opciones-
+21:05:27
+
+Cliente: Solo mano de obra
+21:05:59
+
+Asistente: Perfecto: *Remodelación integral de cocina (paquete)*.
+
+Rango de referencia:
+• Solo mano de obra: $2.500.000 – $5.500.000
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+Como elegiste solo mano de obra, los materiales los consigues tú. Si quieres, toca «¿Qué materiales necesito?» y te digo cuáles podrías necesitar.
+
+¿Seguimos con tu solicitud?
+-Despliega Opciones-
+21:05:59
+
+Cliente: ¿Qué materiales necesito?
+21:06:32
+
+Asistente: - Cielo raso (PVC, pañete, superboard)
+- Mesones de granito, mármol, cuarzo o superficie sólida
+- Silicona para sellado
+
+Estos son los materiales típicos incluidos en una remodelación integral de cocina.
+
+¿Seguimos con tu solicitud?
+-Despliega Opciones-
+21:07:09
+
+Cliente: solo necesito la cocina integral
+21:08:09
+
+Asistente: No reconocí esa opción. ¿Seguimos con tu solicitud?
+-Despliega Opciones-
+21:08:09
+
+Cliente: Seguimos
+21:08:42
+
+Asistente: Por ahora tienes 2 servicios en tu solicitud. ¿Quieres agregar otro servicio, o vamos a la cotización?
+-Despliega Opciones-
+21:08:42
+
+Cliente: Ir a la cotización
+21:08:58
+
+Asistente: Resumen de tu solicitud:
+
+• Una reja en hiero forjado de 12 metros largo por 3 metros de ancho: se cotiza en la visita técnica
+• Remodelación integral de cocina (paquete): $2.500.000 – $5.500.000
+
+Total estimado: $2.500.000 – $5.500.000
+
+_Uno o más servicios de tu solicitud se cotizan directamente en la visita técnica gratuita — no están incluidos en el total de arriba._
+
+_Precio de referencia; se confirma tras la visita de inspección gratuita._
+
+Antes de pedirte tus datos: para registrar tu solicitud necesitamos la ubicación de la obra (un punto en el mapa o la dirección que escribas, y una referencia para llegar), los detalles de tu proyecto, tu nombre, celular y correo. Los usaremos para contactarte, ubicar y agendar tu visita técnica, preparar tu cotización y, con lo que nos cuentes en esta conversación, clasificar tu solicitud para priorizar su atención, según nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). El mapa usa OpenStreetMap, un servicio externo ubicado fuera de Colombia: al ver el mapa recibe tu dirección IP y la zona que consultas, y para obtener una dirección aproximada le enviamos solo las coordenadas del punto, nunca tu nombre ni tus datos de contacto. ¿Autorizas el tratamiento de tus datos personales para estos fines?
+21:08:58
+----------------------------------------------------------
+
+Chat 4 (Conversación del 02/12/2026 21:58):
+
+Cliente: hola necesito informacion de los que ofercen
+21:59:04
+
+Asistente: Ofrecemos servicios de construcción y remodelación en Popayán, Cauca. Hemos trabajado en proyectos educativos y empresariales en la misma ciudad. Para más información, ingresa a "Quiero cotizar" y selecciona el servicio que necesitas.
+
+En p8 el precio que acordamos es fijo, sin sorpresas, y la mano de obra tiene 3 meses de garantía. ¿Arrancamos con tu cotización?
+-Despliega Opciones-
+21:59:54 · Modelo local · 49671 ms
+
+Cliente: Si mi casa de 10x20 mts 2 de dos pisos, tiene cuatro cuartos, en cada una ventana, dos baños, quiero que me propongas una cotización de los interiores que apliquen para lo descrito
+22:00:39
+
+Asistente: Para entenderte bien: ¿cuál de estos servicios se parece más a lo que necesitas?
+-Despliega Opciones-
+22:00:39 · Motor de reglas · 109 ms
+
+Cliente: No me estas respondiendo a lo que te pedi
+22:01:02
+
+Asistente: Elige una de las opciones, por favor. Para entenderte bien: ¿cuál de estos servicios se parece más a lo que necesitas?
+-Despliega Opciones-
+22:01:02 · Motor de reglas · 0 ms
+
+Cliente: no entinedo
+22:01:22
+
+Asistente: Elige una de las opciones, por favor. Para entenderte bien: ¿cuál de estos servicios se parece más a lo que necesitas?
+-Despliega Opciones-
+22:01:22 · Motor de reglas · 0 ms
+
+Cliente: no me respondes a lo que te pido, por que me dices esas obciones
+22:01:42
+
+Asistente: Elige una de las opciones, por favor. Para entenderte bien: ¿cuál de estos servicios se parece más a lo que necesitas?
+-Despliega Opciones-
+22:01:42 · Motor de reglas · 0 ms
+
+Cliente: no quiero eso
+22:02:14
+
+Asistente: Elige una de las opciones, por favor. Para entenderte bien: ¿cuál de estos servicios se parece más a lo que necesitas?
+-Despliega Opciones-
+22:02:14 · Motor de reglas · 0 ms
+
+Cliente: me sigues dando opciones pero no lo que te pregunte
+22:02:37
+
+Asistente: Elige una de las opciones, por favor. Para entenderte bien: ¿cuál de estos servicios se parece más a lo que necesitas?
+-Despliega Opciones-
+22:02:37 · Motor de reglas · 0 ms

@@ -42,6 +42,9 @@ PREGUNTA = dict(CAMPOS_CONTACTO)
 CENTRO_POPAYAN = "ubicacion:2.441900,-76.606300"
 CAJETE = "ubicacion:2.477784,-76.670680"     # centro poblado de Popayán (DIVIPOLA)
 CENTRO_CALI = "ubicacion:3.451600,-76.532000"
+# Punto en Popayán y el resto de datos: termina en el resumen (donde se corrige).
+HASTA_RESUMEN_CON_MAPA = (CENTRO_POPAYAN, mun.valor_boton("19001"), "urbana", "no", "80 m2", "2 meses", "no",
+                          "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda")
 
 GEO_POPAYAN = {"direccion": "Calle 5, Centro, Popayán, Cauca, Colombia",
                "nombres_municipio": ["Popayán"], "departamento": "Cauca"}
@@ -129,7 +132,7 @@ class TestPasoUbicacion(_Base):
         self.assertEqual(self.campo, "referencia", "con mapa no se pregunta la dirección")
         self.assertIn(PREGUNTA["referencia"], r["respuesta"])
         r = self.varios("casa esquinera de rejas verdes", "80 m2", "2 meses", "no",
-                        "Ana Torres", "3109876543", "ana@correo.com")
+                        "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda")
         self.assertIn("• Ubicación: punto marcado en el mapa (Calle 5, Centro, Popayán, Cauca, Colombia)",
                       r["respuesta"])
         self.assertIn("• Referencia: casa esquinera de rejas verdes", r["respuesta"])
@@ -197,7 +200,7 @@ class TestCaminoEscrito(_Base):
         self.assertIn(PREGUNTA["direccion"], r["respuesta"], "en el camino escrito sí se pide la dirección")
         r = self.di("Carrera 9 # 4-35, barrio Valencia")
         self.assertIn(PREGUNTA["referencia"], r["respuesta"])
-        r = self.varios("no", "80 m2", "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com")
+        r = self.varios("no", "80 m2", "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda")
         self.assertNotIn("Ubicación:", r["respuesta"])
         self.assertIn("• Dirección: Carrera 9 # 4-35, barrio Valencia", r["respuesta"])
         ficha = self.di(SENTINEL_CONFIRMAR_RESUMEN)["ficha_proyecto"]
@@ -229,7 +232,7 @@ class TestCorreccionDeUbicacion(_Base):
 
     def test_desde_el_resumen_corregir_la_ubicacion_vuelve_al_mapa(self):
         self.varios(CENTRO_POPAYAN, mun.valor_boton("19001"), "urbana", "no", "80 m2", "2 meses", "no",
-                    "Ana Torres", "3109876543", "ana@correo.com")
+                    "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda")
         r = self.di(SENTINEL_CORREGIR_DATO)
         self.assertIn("__corregir__ubicacion", self.valores(r))
         r = self.di("__corregir__ubicacion")
@@ -246,15 +249,23 @@ class TestCorreccionDeUbicacion(_Base):
         self.assertIn(AVISO_POLITICA_VIATICOS, r["respuesta"])
         self.assertEqual(self.sesion.datos["nombre"], "Ana Torres", "no borra lo demás")
 
-    def test_corregir_municipio_ofrece_el_camino_escrito(self):
+    def test_a_mitad_de_los_datos_se_deja_para_el_resumen(self):
         self.varios(CENTRO_POPAYAN, mun.valor_boton("19001"), "urbana")
+        r = self.di("quiero cambiar el municipio")
+        self.assertIsNone(self.sesion.correccion)
+        self.assertIn("ahí podrás cambiar el municipio", r["respuesta"])
+        self.assertEqual(self.campo, "referencia")
+        self.assertEqual(self.sesion.datos["latitud"], 2.4419, "no se borra nada")
+
+    def test_corregir_municipio_ofrece_el_camino_escrito(self):
+        self.varios(*HASTA_RESUMEN_CON_MAPA)
         r = self.di("quiero cambiar el municipio")
         self.assertEqual(self.sesion.correccion["campo"], "ubicacion")
         self.assertIn(SENTINEL_SIN_MAPA, self.valores(r))
         self.di(SENTINEL_SIN_MAPA)
         self.di("Timbío")
         self.assertEqual(mun.nombre(self.sesion.datos["municipio_codigo"]), "Timbío")
-        self.assertEqual(self.campo, "referencia")
+        self.assertEqual(self.sesion.correccion["campo"], "direccion", "sin el punto, pide la dirección")
 
 
 class TestValidacionYEstimacion(unittest.TestCase):
@@ -342,7 +353,7 @@ class TestViaHTTPYReconstruccion(TestCase):
             self.assertEqual(estado['selector']['tipo'], 'mapa', 'el mapa se reconstruye al reabrir')
 
             for paso in [CENTRO_POPAYAN, mun.valor_boton('19001'), 'urbana', 'frente a la cancha', '80 m2',
-                         '2 meses', 'no', 'Ana Torres', '3109876543', 'ana.mapa@correo.com', '__confirmar_resumen__']:
+                         '2 meses', 'no', 'Ana Torres', '3109876543', 'ana.mapa@correo.com', '__perfil__propietario_vivienda', '__confirmar_resumen__']:
                 data = self._enviar(session_id, paso)
             if data.get('selector'):
                 self._enviar(session_id, data['selector']['groups'][0]['options'][0]['value'])
@@ -375,12 +386,15 @@ CLAVES_PUNTO = ("latitud", "longitud", "distancia_km")
 
 class TestCorreccionPorCaminoEscrito(_Base):
 
-    def _hasta_referencia_con_mapa(self):
-        self.varios(CENTRO_POPAYAN, mun.valor_boton("19001"), "urbana")
-        self.assertEqual(self.campo, "referencia")
+    """Corrección de la ubicación desde el resumen final (los datos ya dados
+    se corrigen ahí, no a mitad de la toma de datos)."""
+
+    def _hasta_resumen_con_mapa(self):
+        self.varios(*HASTA_RESUMEN_CON_MAPA)
+        self.assertTrue(self.sesion.en_resumen)
 
     def test_municipio_escrito_borra_el_punto_y_pide_la_direccion(self):
-        self._hasta_referencia_con_mapa()
+        self._hasta_resumen_con_mapa()
         self.di("quiero corregir el municipio")
         self.di(SENTINEL_SIN_MAPA)
         r = self.di("Cali")
@@ -393,17 +407,16 @@ class TestCorreccionPorCaminoEscrito(_Base):
         self.assertEqual(self.sesion.correccion["campo"], "direccion")
         r = self.di("Carrera 1 # 2-3, barrio San Antonio")
         self.assertIsNone(self.sesion.correccion)
-        self.assertEqual(self.campo, "referencia", "vuelve al MISMO paso pendiente")
-        self.assertIn(PREGUNTA["referencia"], r["respuesta"])
-        ficha = self.varios("no", "80 m2", "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com",
-                            SENTINEL_CONFIRMAR_RESUMEN)["ficha_proyecto"]
+        self.assertTrue(self.sesion.en_resumen, "vuelve al resumen")
+        self.assertIn("• Dirección: Carrera 1 # 2-3, barrio San Antonio", r["respuesta"])
+        ficha = self.di(SENTINEL_CONFIRMAR_RESUMEN)["ficha_proyecto"]
         self.assertIsNone(ficha["latitud"])
         self.assertIsNone(ficha["distancia_km"])
         self.assertEqual(ficha["fuente_ubicacion"], "escrito")
         self.assertEqual(ficha["direccion"], "Carrera 1 # 2-3, barrio San Antonio")
 
     def test_direccion_escrita_borra_el_punto_y_conserva_el_municipio(self):
-        self._hasta_referencia_con_mapa()
+        self._hasta_resumen_con_mapa()
         self.di("cambiar la dirección")
         self.assertEqual(self.sesion.correccion["objetivo"], "direccion")
         self.di(SENTINEL_SIN_MAPA)
@@ -413,25 +426,29 @@ class TestCorreccionPorCaminoEscrito(_Base):
         self.assertEqual(self.sesion.datos["direccion"], "Carrera 9 # 4-35, barrio Valencia")
         self.assertEqual(self.sesion.datos["municipio_codigo"], "19001")
         self.assertFalse(self.sesion.datos["aplica_viaticos"])
-        self.assertEqual(self.campo, "referencia")
+        self.assertTrue(self.sesion.en_resumen)
 
     def test_cancelar_la_correccion_conserva_el_punto(self):
-        self._hasta_referencia_con_mapa()
+        self._hasta_resumen_con_mapa()
         self.di("quiero corregir el municipio")
         self.di(SENTINEL_SIN_MAPA)
         self.di(SENTINEL_CORREGIR_CANCELAR)  # "No era una corrección"
         self.assertEqual(self.sesion.datos["latitud"], 2.4419)
         self.assertEqual(self.sesion.datos["fuente_ubicacion"], "mapa")
-        self.assertEqual(self.campo, "referencia")
+        self.assertTrue(self.sesion.en_resumen)
 
-    def test_del_escrito_al_mapa_no_se_salta_el_paso_pendiente(self):
-        self.varios(SENTINEL_SIN_MAPA, "Popayán", "urbana", "Carrera 9 # 4-35, barrio Valencia")
-        self.assertEqual(self.campo, "referencia")
+    def test_del_escrito_al_mapa_no_se_salta_ni_repite_pasos(self):
+        self.varios(SENTINEL_SIN_MAPA, "Popayán", "urbana", "Carrera 9 # 4-35, barrio Valencia",
+                    "no", "80 m2", "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda")
+        self.assertTrue(self.sesion.en_resumen)
         self.di("quiero corregir el municipio")
         self.di(CENTRO_POPAYAN)
-        self.di(mun.valor_boton("19001"))
+        r = self.di(mun.valor_boton("19001"))
         self.assertEqual(self.sesion.datos["fuente_ubicacion"], "mapa")
-        self.assertEqual(self.campo, "referencia", "antes se saltaba a 'area_m2'")
+        self.assertTrue(self.sesion.en_resumen, "vuelve al resumen")
+        self.assertIsNone(self.cm._campo_pendiente(self.sesion))
+        r = self.di(SENTINEL_CONFIRMAR_RESUMEN)
+        self.assertTrue(self.sesion.finalizada, "no vuelve a pedir datos ya dados")
 
 
 GEO_ECUADOR = {"fuera_de_colombia": True}
@@ -504,6 +521,9 @@ class TestCelularObligatorio(_Base):
         self.di("3109876543")
         self.assertEqual(self.campo, "email")
         self.varios("x", "y")  # el correo sí se puede saltar
+        # Luego, la pregunta única del perfil del cliente (no se detectó antes).
+        self.assertEqual(self.campo, "perfil_cliente")
+        self.di("__perfil__no_decir")
         self.assertTrue(self.sesion.en_resumen)
 
 

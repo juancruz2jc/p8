@@ -5,6 +5,7 @@ FRAGMENTO HTMX: una vista del panel lo devuelve para reemplazar solo
 este trozo de la página (hx-target/hx-swap). Si cambias el id del elemento
 raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
 {% endcomment %}
+{% load roles_panel %}
 <!-- COMPONENTE: enviar cotización desde el APU (debajo de los totales).
      Un solo paso: marca el APU completo, genera el PDF y lo deja para revisar
      o lo aprueba y se lo envía al cliente — ver
@@ -24,10 +25,11 @@ raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
 {% else %}
 <form method="post" action="{% url 'admin_panel:apu_enviar_cotizacion' apu.pk %}" class="mt-4 bg-white rounded-2xl border border-primary/30 shadow-sm p-5 space-y-3">
   {% csrf_token %}
+  {% with aprueba=request.user|puede:'cotizacion_aprobar' %}
   <div>
-    <h2 class="font-heading font-700 text-dark">Enviar cotización</h2>
+    <h2 class="font-heading font-700 text-dark">{% if aprueba %}Enviar cotización{% else %}Enviar a aprobación{% endif %}</h2>
     <p class="text-xs text-gray-600 mt-1">
-      Genera el PDF con este total y te lo muestra para revisarlo antes de que le llegue al cliente por correo.
+      {% if aprueba %}Genera el PDF con este total y te lo muestra para revisarlo antes de que le llegue al cliente por correo.{% else %}Genera el PDF con este total y lo deja pendiente de aprobación: el Administrador lo revisa y se lo envía al cliente. No se envía ningún correo.{% endif %}
       {% if cotizacion.estado == 'rechazada' %} Reemplaza la cotización {{ cotizacion.numero_cotizacion }}, que no se llegó a enviar (conserva el mismo número).{% endif %}
     </p>
   </div>
@@ -36,6 +38,7 @@ raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
        vista previa del PDF, con «Aprobar y enviar» y «Volver a editar el APU»
        al lado. Antes era un enlace pequeño que llevaba a otra pantalla donde
        había que pulsar «Ver PDF» otra vez. -->
+  {% if aprueba %}
   <button type="submit" name="accion" value="revisar" class="btn-primary w-full justify-center text-sm">
     <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i> Revisar el PDF y enviar
   </button>
@@ -43,5 +46,11 @@ raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
           onclick="return confirm('¿Enviar la cotización a ' + this.form.cliente_email.value + ' sin revisar el PDF? El APU queda cerrado para edición.');">
     <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i> Enviar sin revisar
   </button>
+  {% else %}
+  <button type="submit" name="accion" value="revisar" class="btn-primary w-full justify-center text-sm">
+    <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i> Enviar a aprobación
+  </button>
+  {% endif %}
+  {% endwith %}
 </form>
 {% endif %}

@@ -3,6 +3,7 @@ GUÍA DE MANTENIMIENTO — templates/requests_mgmt/_flujo.html
 -----------------------------------------------------------------------------
 Barra de los 3 pasos (visita, APU, cotización). Lógica en flujo.py.
 {% endcomment %}
+{% load roles_panel %}
 <!-- COMPONENTE: flujo de la solicitud ("qué sigue")
      Recibe `flujo` = apps.requests_mgmt.flujo.contexto_flujo(...). Se muestra
      en la solicitud, la cita, el APU y la cotización, en dos partes:
@@ -30,14 +31,15 @@ Barra de los 3 pasos (visita, APU, cotización). Lógica en flujo.py.
     <ol class="grid grid-cols-3 gap-1.5 sm:gap-2 flex-1 min-w-0">
       {% for paso in flujo.pasos %}
       <li class="min-w-0">
+        {% with ir=request.user|puede_ir:paso.url %}
         {% if paso.clave == flujo.paso_de_pagina %}
         <span class="flujo-paso border-dark bg-dark text-white" aria-current="step">
-        {% elif paso.url and paso.por_post %}
+        {% elif paso.url and ir and paso.por_post %}
         <form method="post" action="{{ paso.url }}" class="h-full">
           {% csrf_token %}
           <button type="submit" class="flujo-paso w-full text-left {% if paso.actual %}border-primary bg-primary/5 hover:bg-primary/10{% else %}border-gray-200 bg-white hover:border-primary{% endif %}"
                   title="Te lleva a {{ paso.destino }}">
-        {% elif paso.url %}
+        {% elif paso.url and ir %}
         <a href="{{ paso.url }}" class="flujo-paso {% if paso.actual %}border-primary bg-primary/5 hover:bg-primary/10{% elif paso.estado == 'hecho' %}border-green-200 bg-green-50/60 hover:border-green-400{% else %}border-gray-200 bg-white hover:border-primary{% endif %}"
            title="Te lleva a {{ paso.destino }}">
         {% else %}
@@ -55,14 +57,15 @@ Barra de los 3 pasos (visita, APU, cotización). Lógica en flujo.py.
               {% if paso.clave == flujo.paso_de_pagina %}Estás aquí{% elif paso.estado == 'hecho' %}Hecho{% elif paso.clave == 'visita' and paso.estado == 'en_curso' %}Por confirmar{% elif paso.estado == 'en_curso' %}En curso{% elif paso.actual %}Siguiente{% else %}Pendiente{% endif %}
             </span>
             {% if paso.clave != flujo.paso_de_pagina %}
-            <span class="hidden md:block text-[11px] leading-tight truncate text-gray-500">{% if paso.url %}→ {{ paso.destino|capfirst }}{% else %}{{ paso.destino|capfirst }}{% endif %}</span>
+            <span class="hidden md:block text-[11px] leading-tight truncate text-gray-500">{% if paso.url and ir %}→ {{ paso.destino|capfirst }}{% else %}{{ paso.destino|capfirst }}{% endif %}</span>
             {% endif %}
           </span>
         {% if paso.clave == flujo.paso_de_pagina %}</span>
-        {% elif paso.url and paso.por_post %}</button></form>
-        {% elif paso.url %}</a>
+        {% elif paso.url and ir and paso.por_post %}</button></form>
+        {% elif paso.url and ir %}</a>
         {% else %}</span>
         {% endif %}
+        {% endwith %}
       </li>
       {% endfor %}
     </ol>
@@ -80,7 +83,7 @@ Barra de los 3 pasos (visita, APU, cotización). Lógica en flujo.py.
       <p class="font-700 text-dark">{{ actual.titulo }}</p>
       <p class="text-sm text-gray-700">{% if flujo.instruccion_en_pagina %}{{ flujo.instruccion_en_pagina }}{% else %}{{ actual.detalle }}{% endif %}</p>
     </div>
-    {% if not flujo.instruccion_en_pagina %}
+    {% if not flujo.instruccion_en_pagina and request.user|puede_ir:actual.url %}
     <div class="flex flex-col items-start sm:items-end gap-1.5">
       {% if actual.clave == 'visita' %}
         {% if flujo.cita %}
@@ -99,7 +102,7 @@ Barra de los 3 pasos (visita, APU, cotización). Lógica en flujo.py.
         {% endif %}
       {% elif actual.clave == 'enviar' %}
         {% if flujo.cotizacion_por_enviar %}
-        <a href="{% url 'admin_panel:cotizacion_detalle' flujo.cotizacion_por_enviar.pk %}" class="btn-primary text-sm"><i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i> {% if flujo.cotizacion_por_enviar.estado == 'aprobada' %}Reenviar cotización{% else %}Revisar PDF y enviar cotización{% endif %}</a>
+        <a href="{% url 'admin_panel:cotizacion_detalle' flujo.cotizacion_por_enviar.pk %}" class="btn-primary text-sm"><i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i> {% if not request.user|puede:'cotizacion_aprobar' %}Ver cotización{% elif flujo.cotizacion_por_enviar.estado == 'aprobada' %}Reenviar cotización{% else %}Revisar PDF y enviar cotización{% endif %}</a>
         {% elif flujo.apu_para_cotizar %}
         <a href="{% url 'admin_panel:apu_detalle' flujo.apu_para_cotizar.pk %}" class="btn-primary text-sm"><i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i> Ir al APU para enviarla</a>
         {% endif %}

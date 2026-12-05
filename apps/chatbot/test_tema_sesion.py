@@ -32,6 +32,10 @@ from apps.chatbot.engine.rules.nlp_engine import clasificar_intencion
 
 SI = "__tema_si__"
 NO = "__tema_no__"
+# Ajuste (mejoras 6A, E2/E3): sin tema previo, "quiero cotizar" abre la
+# pregunta abierta (la lista, con "Ver lista de servicios"); el menú de
+# categorías va en pantallas de máximo 6: 4 + "Ver más" + "Otra cosa".
+MENU_CATEGORIAS = 6
 HINT_PISOS = catalogo.HINT_BUSQUEDA_RAG["pisos_paredes_pintura"]
 HINT_CARPINTERIA = catalogo.HINT_BUSQUEDA_RAG["carpinteria"]
 
@@ -157,7 +161,7 @@ class TestConfirmacionDeTema:
             "*Pisos, paredes y pintura*?"
         )
         assert [(o["label"], o["value"]) for o in r["options"]] == [
-            ("Sí, continuar", SI), ("No, elegir otra", NO),
+            ("Sí, es eso", SI), ("No, quiero otro servicio", NO),
         ]
         assert chat.st["en_arbol"] is False     # no entró al árbol en silencio
         assert chat.mock_ia.call_count == 1     # ni volvió a llamar a la IA
@@ -182,14 +186,14 @@ class TestConfirmacionDeTema:
         assert "__volver__" in chat.valores()
         # "← Volver" desde ahí regresa al menú de las 7 categorías.
         chat.di("__volver__")
-        assert chat.st["arbol_paso"] == "categoria" and len(chat.valores()) == 8  # 7 + "Contar mi idea"
+        assert chat.st["arbol_paso"] == "categoria" and len(chat.valores()) == MENU_CATEGORIAS
 
     def test_no_elegir_otra_muestra_el_menu_normal_de_7_categorias(self, chat):
         chat.di("qué tipo de cerámica recomiendan para un baño")
         chat.di("quiero cotizarlo")
         chat.di(NO)
         assert chat.st["en_arbol"] is True and chat.st["arbol_paso"] == "categoria"
-        assert len(chat.valores()) == 8  # 7 + "Contar mi idea"
+        assert len(chat.valores()) == MENU_CATEGORIAS and "__ip_ver_mas__" in chat.valores()
 
     def test_la_confirmacion_persiste_al_reabrir_el_widget(self, chat):
         chat.di("qué tipo de cerámica recomiendan para un baño")
@@ -214,14 +218,17 @@ class TestConfirmacionDeTema:
             chat.di(paso)
         chat.di("cuánto cuesta un cielo raso en pvc")
         r = chat.di("quiero cotizarlo")
-        assert "«un cielo raso en pvc»" in r["reply"]
+        # Parte 1 (dic-2026): sin eco de la frase del cliente.
+        assert "el trabajo que me contaste" in r["reply"] and "«" not in r["reply"]
         assert chat.valores() == [SI, NO]
 
     def test_mensaje_con_categoria_propia_no_pide_confirmacion(self, chat):
         chat.di("qué tipo de cerámica recomiendan para un baño")
         r = chat.di("quiero cotizar unas ventanas")     # trae su propia categoría
         assert chat.valores() != [SI, NO]
-        assert chat.st["en_arbol"] is True
+        # Ajuste (6A, I1): el trabajo nombrado se resuelve con el léxico (una
+        # pregunta sobre la ventana) en lugar de abrir el menú de la categoría.
+        assert "ventana" in r["reply"].lower()
 
 
 # ---------------------------------------------------------------------------
@@ -231,17 +238,20 @@ class TestConfirmacionDeTema:
 class TestSinTemaPrevio:
 
     @pytest.mark.parametrize("frase", ["quiero cotizar", "quiero cotizarlo", "ayúdenme a avanzar con eso"])
-    def test_cae_al_menu_normal_de_7_categorias(self, chat, frase):
+    def test_cae_a_la_pregunta_abierta(self, chat, frase):
         r = chat.di(frase)
         assert chat.tema is None
         assert r["mode"] == "intake"
-        assert chat.st["en_arbol"] is True and chat.st["arbol_paso"] == "categoria"
-        assert len(chat.valores()) == 8 and SI not in chat.valores()  # 7 + "Contar mi idea"
+        assert not chat.st["en_arbol"]
+        assert chat.valores() == ["__ip_lista__"] and SI not in chat.valores()
         assert chat.mock_ia.call_count == 0
+        chat.di("__ip_lista__")
+        assert chat.st["en_arbol"] is True and chat.st["arbol_paso"] == "categoria"
+        assert len(chat.valores()) == MENU_CATEGORIAS
 
     def test_clic_viejo_de_confirmacion_sin_tema_no_falla_y_da_el_menu(self, chat):
         chat.di(SI)
-        assert chat.st["arbol_paso"] == "categoria" and len(chat.valores()) == 8  # 7 + "Contar mi idea"
+        assert chat.st["arbol_paso"] == "categoria" and len(chat.valores()) == MENU_CATEGORIAS
 
     def test_nueva_consulta_tras_finalizar_olvida_el_tema(self, chat):
         chat.di("qué tipo de cerámica recomiendan para un baño")
@@ -304,10 +314,12 @@ class TestSingularPlural:
         chat.di("qué tipo de cerámica recomiendan para un baño")
         chat.di("¿y cuánto cuestan dos manos, solo mano de obra?")
         assert chat.tema == "pisos_paredes_pintura"          # NO se volvió construccion_nueva
-        assert chat.ultimo_hint() == HINT_PISOS               # y el hint salió del tema recordado
-        # El cierre comercial habla del tema recordado (pisos), no de obra nueva.
-        assert "tus pisos, paredes o pintura" in chat.ultimo["reply"]
-        assert "tu construcción" not in chat.ultimo["reply"]
+        # Ajuste (N1): una pregunta de precio ya no va al asesor (no hay hint
+        # de búsqueda); la responde la política de precios sobre el tema que
+        # se venía hablando, no sobre obra nueva.
+        assert chat.ultimo_hint() is None
+        assert "visita técnica" in chat.ultimo["reply"]
+        assert "construcción" not in chat.ultimo["reply"].lower()
 
     def test_quiero_una_puerta_ahora_arranca_la_entrevista(self):
         assert clasificar_intencion("quiero una puerta nueva").nombre == "iniciar_entrevista"

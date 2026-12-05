@@ -9,6 +9,17 @@
 # - Campo nuevo en la búsqueda: agrega Q(<campo>__icontains=q) en get_queryset.
 # - Filtro nuevo (checkbox): léelo con self.request.GET.get(...) en
 #   get_queryset, pásalo al contexto y agrega el input en solicitud_list.html.
+# - Historial (bloque "Historial" de la ficha): abrir la ficha por primera vez
+#   registra "revisada"; cambiar el estado a mano, "contactada"/"descartada"
+#   (apps/requests_mgmt/eventos.py). "Revisada" solo cuenta si la abre un
+#   Administrador o un Asesor.
+# - Roles (apps/admin_panel/roles.py): el Trabajador experto solo lee la
+#   ficha; el Asesor gestiona pero no descarta (solo el Administrador).
+# - Perfil del cliente y prioridad estratégica: filtros ?perfil= y
+#   ?prioridad= del listado; la prioridad "alta" va primero en el orden.
+#   Corrección a mano: SolicitudPerfilView (Administrador y Asesor), que
+#   deja el origen en "manual", recalcula la prioridad
+#   (requests_mgmt/prioridad.py) y registra "perfil_modificado".
 # Probar: python manage.py test apps.requests_mgmt
 # =============================================================================
 from urllib.parse import quote
@@ -21,7 +32,8 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import DetailView, ListView
 
-from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
+from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin, exigir
+from apps.admin_panel.roles import puede
 from apps.agenda.services import crear_cita_desde_solicitud
 from apps.portal.models import ProjectInquiry
 from apps.quotations.telefono import formatear_telefono_whatsapp
@@ -32,7 +44,10 @@ from apps.requests_mgmt.flujo import (
 from apps.requests_mgmt.avisos import (
     AVISO_CORREO, AVISO_WHATSAPP, enviar_descarte_correo, mensaje_descarte, url_whatsapp_descarte,
 )
-from apps.requests_mgmt.forms import SolicitudGestionForm
+from apps.requests_mgmt.eventos import registrar_evento, registrar_evento_unico
+from apps.requests_mgmt.forms import SolicitudGestionForm, SolicitudPerfilForm
+from apps.requests_mgmt.prioridad import prioridad_de_solicitud
+from apps.requests_mgmt.models import EventoSolicitud
 
 FILTROS_ESTADO = [
     ('pendiente', 'Por revisar'),
@@ -78,6 +93,12 @@ class SolicitudListView(PanelViewMixin, ListView):
             qs = _solicitudes_con_relaciones().filter(pk__in=pks)
         if self.request.GET.get('urgencia') == 'critica':
             qs = qs.filter(urgencia_detectada=ProjectInquiry.Urgencia.CRITICA)
+        perfil = self.get_perfil_filtro()
+        if perfil:
+            qs = qs.filter(perfil_cliente=perfil)
+        prioridad = self.get_prioridad_filtro()
+        if prioridad:
+            qs = qs.filter(prioridad_estrategica=prioridad)
         q = self.request.GET.get('q', '').strip()
         if q:
             qs = qs.filter(
@@ -86,18 +107,33 @@ class SolicitudListView(PanelViewMixin, ListView):
                 | Q(direccion__icontains=q) | Q(descripcion__icontains=q)
                 | Q(referencia__icontains=q) | Q(departamento__icontains=q)
             )
-        # Lo urgente sigue primero; entre las pendientes, mayor puntaje primero
-        # (las antiguas, "Sin calificar", al final de las pendientes).
+        # Orden: 1) urgencia crítica; 2) prioridad estratégica alta (empresa,
+        # entidad pública u oportunidad grande); 3) entre las pendientes,
+        # mayor puntaje (las antiguas, "Sin calificar", al final de las
+        # pendientes); 4) la más reciente. La prioridad estratégica entra
+        # DESPUÉS de lo urgente: una gotera urgente sigue arriba.
         return qs.annotate(
             prioridad=Case(
                 When(urgencia_detectada=ProjectInquiry.Urgencia.CRITICA, then=Value(0)),
+                default=Value(1), output_field=IntegerField(),
+            ),
+            estrategica_orden=Case(
+                When(prioridad_estrategica=ProjectInquiry.PrioridadEstrategica.ALTA, then=Value(0)),
                 default=Value(1), output_field=IntegerField(),
             ),
             puntaje_orden=Case(
                 When(estado=ProjectInquiry.EstadoSolicitud.PENDIENTE, then=Coalesce('puntaje', Value(0))),
                 default=Value(-1), output_field=IntegerField(),
             ),
-        ).order_by('prioridad', '-puntaje_orden', '-fecha_creacion')
+        ).order_by('prioridad', 'estrategica_orden', '-puntaje_orden', '-fecha_creacion')
+
+    def get_perfil_filtro(self) -> str:
+        perfil = self.request.GET.get('perfil', '')
+        return perfil if perfil in ProjectInquiry.PerfilCliente.values else ''
+
+    def get_prioridad_filtro(self) -> str:
+        prioridad = self.request.GET.get('prioridad', '')
+        return prioridad if prioridad in ProjectInquiry.PrioridadEstrategica.values else ''
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -123,6 +159,10 @@ class SolicitudListView(PanelViewMixin, ListView):
             }
         ctx['search_query'] = self.request.GET.get('q', '').strip()
         ctx['solo_criticas'] = self.request.GET.get('urgencia') == 'critica'
+        ctx['perfil_filtro'] = self.get_perfil_filtro()
+        ctx['prioridad_filtro'] = self.get_prioridad_filtro()
+        ctx['perfiles_cliente'] = ProjectInquiry.PerfilCliente.choices
+        ctx['prioridades'] = ProjectInquiry.PrioridadEstrategica.choices
         return ctx
 
 
@@ -140,6 +180,11 @@ class SolicitudDetailView(PanelViewMixin, DetailView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         solicitud = self.object
+        # La primera vez que la abre alguien que la atiende (Administrador o
+        # Asesor; el experto solo la consulta) cuenta como la revisión.
+        if puede(self.request.user, 'solicitud_marcar_revisada'):
+            registrar_evento_unico(solicitud, EventoSolicitud.Tipo.REVISADA, usuario=self.request.user)
+        ctx['eventos'] = list(solicitud.eventos.select_related('usuario'))
         ctx['flujo'] = contexto_flujo(solicitud, pagina='solicitud')
         ctx['cita'] = ctx['flujo']['cita']
         ctx['apus'] = list(solicitud.apus.all())
@@ -149,7 +194,13 @@ class SolicitudDetailView(PanelViewMixin, DetailView):
         ctx['conversacion'] = (
             solicitud.session.get_history() if solicitud.session_id else solicitud.conversacion_chatbot
         )
-        ctx['gestion_form'] = kwargs.get('gestion_form') or SolicitudGestionForm(instance=solicitud)
+        # Lo que el cliente preguntó y el chat no supo responder (respaldo).
+        from apps.chatbot.conversaciones import preguntas_sin_responder
+        ctx['preguntas_sin_responder'] = preguntas_sin_responder(solicitud.session if solicitud.session_id else None)
+        ctx['gestion_form'] = kwargs.get('gestion_form') or SolicitudGestionForm(
+            instance=solicitud, permitir_descarte=puede(self.request.user, 'solicitud_descartar'))
+        if puede(self.request.user, 'solicitud_perfil'):
+            ctx['perfil_form'] = SolicitudPerfilForm(initial={'perfil_cliente': solicitud.perfil_cliente})
 
         telefono = formatear_telefono_whatsapp(solicitud.cliente_telefono)
         if telefono:
@@ -184,7 +235,11 @@ class SolicitudGestionView(RoleRequiredMixin, View):
             # o hecho a mano. Descartar es definitivo.
             messages.error(request, 'La solicitud está descartada: ya no se puede cambiar.')
             return redirect(detalle_url)
-        form = SolicitudGestionForm(request.POST, instance=solicitud)
+        # Descartar es definitivo: solo el Administrador (el Asesor ni ve la opción).
+        if request.POST.get('estado') == ProjectInquiry.EstadoSolicitud.DESCARTADO:
+            exigir(request, 'solicitud_descartar')
+        form = SolicitudGestionForm(request.POST, instance=solicitud,
+                                    permitir_descarte=puede(request.user, 'solicitud_descartar'))
         if not form.is_valid():
             # Se vuelve a pintar el detalle con el formulario y sus errores
             # (antes se redirigía y se perdía lo escrito y el aviso del campo).
@@ -194,8 +249,17 @@ class SolicitudGestionView(RoleRequiredMixin, View):
             detalle.object = detalle.get_object()
             return detalle.render_to_response(detalle.get_context_data(gestion_form=form))
 
+        estado_anterior = ProjectInquiry.objects.filter(pk=solicitud.pk).values_list('estado', flat=True).first()
         form.save()
         aviso = form.cleaned_data.get('avisar_por')
+        if solicitud.estado != estado_anterior:
+            if solicitud.estado == ProjectInquiry.EstadoSolicitud.CONTACTADO:
+                registrar_evento(solicitud, EventoSolicitud.Tipo.CONTACTADA, usuario=request.user,
+                                 detalle='Marcada a mano en la ficha')
+            elif solicitud.estado == ProjectInquiry.EstadoSolicitud.DESCARTADO:
+                registrar_evento(solicitud, EventoSolicitud.Tipo.DESCARTADA, usuario=request.user,
+                                 detalle={AVISO_CORREO: 'Se le avisó por correo',
+                                          AVISO_WHATSAPP: 'Se le avisó por WhatsApp'}.get(aviso, 'Sin aviso al cliente'))
         if aviso == AVISO_CORREO:
             try:
                 enviar_descarte_correo(solicitud)
@@ -208,6 +272,37 @@ class SolicitudGestionView(RoleRequiredMixin, View):
             return redirect(f'{detalle_url}?aviso_descarte={AVISO_WHATSAPP}')
         else:
             messages.success(request, 'Solicitud actualizada.')
+        return redirect(detalle_url)
+
+
+class SolicitudPerfilView(RoleRequiredMixin, View):
+    """POST — el Administrador o el Asesor corrige el perfil del cliente.
+    Queda con origen "manual", se recalcula la prioridad estratégica y se
+    registra "perfil_modificado" en el Historial. No cambia el puntaje ni
+    ningún precio."""
+
+    def post(self, request, pk):
+        solicitud = get_object_or_404(ProjectInquiry, pk=pk)
+        detalle_url = reverse('admin_panel:solicitud_detalle', args=[solicitud.pk])
+        form = SolicitudPerfilForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, 'Elige un perfil de la lista.')
+            return redirect(detalle_url)
+        nuevo = form.cleaned_data['perfil_cliente']
+        if nuevo == solicitud.perfil_cliente:
+            messages.info(request, 'El perfil ya era ese: no se cambió nada.')
+            return redirect(detalle_url)
+        anterior = solicitud.get_perfil_cliente_display()
+        prioridad_anterior = solicitud.prioridad_estrategica
+        solicitud.perfil_cliente = nuevo
+        solicitud.perfil_origen = ProjectInquiry.PerfilOrigen.MANUAL
+        solicitud.prioridad_estrategica = prioridad_de_solicitud(solicitud)
+        solicitud.save(update_fields=['perfil_cliente', 'perfil_origen', 'prioridad_estrategica'])
+        detalle = f'De «{anterior}» a «{solicitud.get_perfil_cliente_display()}»'
+        if solicitud.prioridad_estrategica != prioridad_anterior:
+            detalle += f'; prioridad estratégica: {solicitud.get_prioridad_estrategica_display().lower()}'
+        registrar_evento(solicitud, EventoSolicitud.Tipo.PERFIL_MODIFICADO, usuario=request.user, detalle=detalle)
+        messages.success(request, 'Perfil del cliente actualizado.')
         return redirect(detalle_url)
 
 

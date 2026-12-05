@@ -5,6 +5,9 @@ FRAGMENTO HTMX: una vista del panel lo devuelve para reemplazar solo
 este trozo de la página (hx-target/hx-swap). Si cambias el id del elemento
 raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
 {% endcomment %}
+{% load roles_panel %}
+{% if request.user|puede:'categoria_nueva' %}
 <button type="button" hx-get="{% url 'admin_panel:categoria_nueva' %}" hx-target="#categoria-new-slot" hx-swap="innerHTML" class="btn-primary text-sm">
   <i data-lucide="plus" class="w-4 h-4"></i> Agregar categoría
 </button>
+{% endif %}

@@ -59,7 +59,7 @@ class ChatbotAppointmentIntegrationTests(TestCase):
 
     def _hasta_horario(self, email: str) -> tuple[str, dict]:
         session_id = ''
-        for paso in PASOS_HASTA_HORARIO + [email, '__confirmar_resumen__']:
+        for paso in PASOS_HASTA_HORARIO + [email, '__perfil__propietario_vivienda', '__confirmar_resumen__']:
             data = self._enviar(session_id, paso)
             session_id = data['session_id']
         return session_id, data

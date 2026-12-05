@@ -4,6 +4,12 @@
 # Pantallas del APU en el panel (lista con buscador, crear, armar con HTMX,
 # medidas, enviar a cotización). Las vistas que devuelven un FRAGMENTO HTMX
 # renderizan plantillas templates/apu/_*.html. Probar: python manage.py test apps.apu
+# Historial de la solicitud de origen: crear el APU registra "apu_creado",
+# marcarlo completo "apu_completo" y generar la cotización "cotizacion_creada"
+# (apps/requests_mgmt/eventos.py).
+# Roles: el Trabajador experto arma el APU y usa «Enviar a aprobación» (la
+# cotización queda pendiente, sin correo); aprobar o enviar es del
+# Administrador (matriz en apps/admin_panel/roles.py).
 # =============================================================================
 from decimal import Decimal
 
@@ -18,7 +24,8 @@ from django.views import View
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
 
 from apps.admin_panel.listados import BuscarOrdenarMixin
-from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
+from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin, exigir
+from apps.admin_panel.roles import puede
 from apps.apu.calculo import calcular_totales
 from apps.apu.forms import APUForm, APUItemCantidadForm, APUItemCatalogoForm, APUItemLibreForm
 from apps.apu.mediciones import TIPOS, UNIDADES, UNIDADES_LIBRE, calcular, describir, tipo_sugerido
@@ -31,7 +38,9 @@ from apps.quotations.forms import QuotationEmailForm
 from apps.quotations.models import Quotation
 from apps.quotations.services import crear_o_regenerar_cotizacion
 from apps.quotations.views import aprobar_y_enviar
+from apps.requests_mgmt.eventos import registrar_evento
 from apps.requests_mgmt.flujo import flujo_de_solicitud
+from apps.requests_mgmt.models import EventoSolicitud
 
 BLOQUEADO_MSG = 'Este APU está marcado como completo — vuelve a borrador para editarlo.'
 
@@ -221,10 +230,10 @@ def _render_totales(apu, request) -> str:
 
 
 class APUAccessMixin(RoleRequiredMixin):
-    """Ambos roles tienen acceso completo a APU (Anexo 1 Fase 2c) — a
-    diferencia de Catálogo, acá no hay distinción de solo lectura, así que
-    no hace falta fijar `allowed_groups`: se queda con el default de
-    RoleRequiredMixin (ambos grupos)."""
+    """Acceso a las acciones del APU. No fija `allowed_groups`: lo toma de la
+    matriz de apps/admin_panel/roles.py por el nombre de la URL (hoy el
+    Administrador y el Trabajador experto; el Asesor no). Aprobar o enviar
+    la cotización desde el APU es aparte: exige 'cotizacion_aprobar'."""
     pass
 
 
@@ -287,7 +296,10 @@ class APUCreateView(PanelViewMixin, CreateView):
             form.instance.proyecto_inquiry = self.inquiry
         # Nace vacío: la referencia del chatbot se muestra aparte y se agrega
         # con un clic (ver apps/apu/sugerencias.py).
-        return super().form_valid(form)
+        respuesta = super().form_valid(form)
+        registrar_evento(self.inquiry, EventoSolicitud.Tipo.APU_CREADO, usuario=self.request.user,
+                         detalle=f'APU #{self.object.pk}')
+        return respuesta
 
     def get_success_url(self):
         return reverse('admin_panel:apu_detalle', args=[self.object.pk])
@@ -331,20 +343,29 @@ class APUBuildView(PanelViewMixin, TemplateView):
 class APUMarcarCompletoView(APUAccessMixin, View):
     def post(self, request, pk):
         apu = get_object_or_404(APU, pk=pk)
+        estaba_completo = apu.estado == APU.Estado.COMPLETO
         apu.estado = APU.Estado.COMPLETO
         apu.save(update_fields=['estado', 'fecha_actualizacion'])
+        if not estaba_completo:
+            registrar_evento(apu.proyecto_inquiry, EventoSolicitud.Tipo.APU_COMPLETO, usuario=request.user,
+                             detalle=f'APU #{apu.pk}')
         return redirect('admin_panel:apu_detalle', pk=apu.pk)
 
 
 class APUEnviarCotizacionView(APUAccessMixin, View):
     """POST — "Enviar cotización", desde el propio APU: lo marca completo,
     genera (o regenera, si la anterior fue rechazada) el PDF y:
-      - "Enviar sin revisar": la aprueba y la envía en el mismo paso.
-      - "Revisar el PDF y enviar": queda pendiente de aprobación (revisión
-        del PDF antes de enviar) y se abre la vista previa.
+      - "Enviar sin revisar": la aprueba y la envía en el mismo paso. Solo
+        el Administrador ('cotizacion_aprobar'); otro rol recibe 403 antes
+        de que se cree nada, aunque mande el POST a mano.
+      - "Revisar el PDF y enviar" (Administrador) o "Enviar a aprobación"
+        (Trabajador experto): queda pendiente de aprobación, sin correo, y
+        se abre la vista previa.
     """
 
     def post(self, request, pk):
+        if request.POST.get('accion') == 'enviar':
+            exigir(request, 'cotizacion_aprobar')
         apu = get_object_or_404(APU, pk=pk)
         existente = Quotation.objects.filter(apu=apu).first()
         if existente and existente.estado != Quotation.Estado.RECHAZADA:
@@ -357,15 +378,25 @@ class APUEnviarCotizacionView(APUAccessMixin, View):
             messages.error(request, 'Escribe un correo válido del cliente para enviarle la cotización.')
             return redirect('admin_panel:apu_detalle', pk=apu.pk)
 
+        estaba_completo = apu.estado == APU.Estado.COMPLETO
         apu.estado = APU.Estado.COMPLETO
         apu.save(update_fields=['estado', 'fecha_actualizacion'])
+        if not estaba_completo:
+            registrar_evento(apu.proyecto_inquiry, EventoSolicitud.Tipo.APU_COMPLETO, usuario=request.user,
+                             detalle=f'APU #{apu.pk}')
         quotation = crear_o_regenerar_cotizacion(apu, form.cleaned_data['cliente_email'])
+        registrar_evento(apu.proyecto_inquiry, EventoSolicitud.Tipo.COTIZACION_CREADA, usuario=request.user,
+                         detalle=f'{quotation.numero_cotizacion}{" (regenerada)" if existente else ""}')
 
         if request.POST.get('accion') == 'enviar':
             aprobar_y_enviar(request, quotation)
             return redirect('admin_panel:cotizacion_detalle', pk=quotation.pk)
-        messages.success(request, f'Cotización {quotation.numero_cotizacion} lista. Revisa el PDF y pulsa '
-                                  '«Aprobar y enviar».')
+        if puede(request.user, 'cotizacion_aprobar'):
+            messages.success(request, f'Cotización {quotation.numero_cotizacion} lista. Revisa el PDF y pulsa '
+                                      '«Aprobar y enviar».')
+        else:
+            messages.success(request, f'Cotización {quotation.numero_cotizacion} enviada a aprobación. El '
+                                      'Administrador la revisa y se la envía al cliente.')
         # Directo a la vista previa del PDF, con las acciones al lado.
         return redirect(reverse('admin_panel:cotizacion_detalle', args=[quotation.pk]) + '#vista-previa')
 

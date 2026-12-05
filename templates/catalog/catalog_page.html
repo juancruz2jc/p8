@@ -1,4 +1,5 @@
 {% extends "admin_panel/_panel_base.html" %}
+{% load roles_panel %}
 {% comment "GUÍA DE MANTENIMIENTO" %}
 GUÍA DE MANTENIMIENTO — templates/catalog/catalog_page.html
 -----------------------------------------------------------------------------
@@ -50,7 +51,7 @@ Página del CATÁLOGO (categorías e ítems con edición en línea HTMX).
   <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
     <h2 class="font-heading font-700 text-lg text-dark">Ítems del catálogo</h2>
     <div class="flex flex-wrap items-center gap-2 has-[form]:basis-full">
-      <a href="{% url 'admin_panel:catalogo_importar' %}" class="btn-secondary text-sm"><i data-lucide="file-up" class="w-4 h-4" aria-hidden="true"></i> Importar CSV</a>
+      {% if request.user|puede:'catalogo_importar' %}<a href="{% url 'admin_panel:catalogo_importar' %}" class="btn-secondary text-sm"><i data-lucide="file-up" class="w-4 h-4" aria-hidden="true"></i> Importar CSV</a>{% endif %}
       <div id="item-new-slot" class="has-[form]:basis-full">
         {% include "catalog/_item_new_trigger.html" %}
       </div>

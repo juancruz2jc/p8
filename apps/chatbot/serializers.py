@@ -13,6 +13,7 @@ el mismo dict de siempre y no la pasan por estos serializers: así ningún
 campo extra del motor (ej. `display` de una franja) se pierde por el camino.
 """
 
+from django.conf import settings
 from rest_framework import serializers
 
 from .models import ChatMessage, ChatSession
@@ -50,9 +51,18 @@ class MensajeEntradaSerializer(serializers.Serializer):
         data = dict(data)
         if not isinstance(data.get('display', ''), str):
             data['display'] = ''
+        # El display es solo para mostrar: se recorta, no se rechaza.
+        data['display'] = data.get('display', '')[:settings.CHATBOT_MENSAJE_MAX]
         if not isinstance(data.get('session_id'), (str, type(None))):
             data['session_id'] = None
         return super().to_internal_value(data)
+
+    def validate_message(self, valor: str) -> str:
+        """Largo máximo: CHATBOT_MENSAJE_MAX (la vista responde 400 con un
+        texto para el cliente si el error tiene el código "muy_largo")."""
+        if len(valor) > settings.CHATBOT_MENSAJE_MAX:
+            raise serializers.ValidationError('Mensaje muy largo', code='muy_largo')
+        return valor
 
 
 class OpcionChatSerializer(serializers.Serializer):

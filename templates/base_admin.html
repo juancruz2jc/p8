@@ -7,6 +7,9 @@ PLANTILLA BASE del PANEL (/admin-p8/): Tailwind por CDN con su propia
 configuración (colores aquí), Lucide, HTMX y el token CSRF para HTMX. Las
 pantallas del panel NO la heredan directo: heredan admin_panel/_panel_base.html.
 Si cambias un color de marca, cámbialo también en tailwind.config.js.
+Sistema de diseño del panel: static/css/panel_design.css (tokens y
+componentes pd-*) y static/js/panel_graficos.js (tooltips de los gráficos,
+menú colapsable y menú de usuario). Catálogo: docs/panel_diseno.md.
 {% endcomment %}
 <html lang="es-CO">
 <head>
@@ -54,6 +57,11 @@ Si cambias un color de marca, cámbialo también en tailwind.config.js.
 
   <!-- Sin ?v=: el manifiesto de WhiteNoise pone un hash en el nombre -->
   <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+  <!-- Sistema de diseño del panel (tokens y componentes pd-*). Va después
+       de custom.css: reutiliza sus colores de marca y la fuente. -->
+  <link rel="stylesheet" href="{% static 'css/panel_design.css' %}">
+  <!-- Sin defer: aplica el estado recordado del menú antes de pintar. -->
+  <script src="{% static 'js/panel_graficos.js' %}"></script>
   <!-- Versión fija (antes @latest): unpkg resolvía "latest" con una
        redirección en cada carga y podía cambiar de versión sin aviso. -->
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>

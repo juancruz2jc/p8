@@ -4,6 +4,8 @@
 # Pantallas de AGENDA del panel: listado (filtros), crear/editar, confirmar,
 # cancelar y avisar al cliente. Filtro nuevo del listado: en
 # AppointmentListView.get_queryset + botón en templates/agenda/appointment_list.html.
+# - Historial de la solicitud: confirmar la visita registra "cita_confirmada"
+#   y pasar a contactada registra "contactada" (requests_mgmt/eventos.py).
 # =============================================================================
 from itertools import groupby
 from urllib.parse import urlencode
@@ -23,7 +25,9 @@ from apps.agenda.email import enviar_notificaciones_cita_confirmada
 from apps.agenda.forms import AppointmentForm
 from apps.agenda.models import Appointment
 from apps.portal.models import ProjectInquiry
+from apps.requests_mgmt.eventos import registrar_evento
 from apps.requests_mgmt.flujo import flujo_de_solicitud
+from apps.requests_mgmt.models import EventoSolicitud
 
 # Orden del listado: clave del ?orden= -> campos de order_by.
 ORDENES = {
@@ -40,7 +44,7 @@ FILTROS_ESTADO = {
 }
 
 
-def marcar_solicitud_contactada(cita) -> None:
+def marcar_solicitud_contactada(cita, usuario=None, detalle: str = '') -> None:
     """Confirmar la visita o avisarle al cliente de su horario ES el contacto
     con el cliente: la solicitud de origen pasa a "contactada" sin un clic
     aparte (ver apps/requests_mgmt/flujo.py). No toca una descartada."""
@@ -48,6 +52,7 @@ def marcar_solicitud_contactada(cita) -> None:
     if inquiry and inquiry.estado == ProjectInquiry.EstadoSolicitud.PENDIENTE:
         inquiry.estado = ProjectInquiry.EstadoSolicitud.CONTACTADO
         inquiry.save(update_fields=['estado', 'fecha_actualizacion'])
+        registrar_evento(inquiry, EventoSolicitud.Tipo.CONTACTADA, usuario=usuario, detalle=detalle)
 
 
 class AppointmentListView(PanelViewMixin, ListView):
@@ -258,7 +263,9 @@ class AppointmentConfirmView(RoleRequiredMixin, View):
 
         cita.estado = Appointment.Estado.CONFIRMADA
         cita.save(update_fields=['estado'])
-        marcar_solicitud_contactada(cita)
+        registrar_evento(cita.proyecto_inquiry, EventoSolicitud.Tipo.CITA_CONFIRMADA, usuario=request.user,
+                         detalle=f'Visita: {timezone.localtime(cita.fecha_hora):%d/%m/%Y %H:%M}')
+        marcar_solicitud_contactada(cita, usuario=request.user, detalle='Al confirmar la visita')
 
         link_panel = request.build_absolute_uri(reverse('admin_panel:cita_editar', args=[cita.pk]))
         try:
@@ -283,7 +290,7 @@ class AppointmentAvisoWhatsAppView(RoleRequiredMixin, View):
         if not url:
             messages.error(request, 'La cita no tiene un celular válido o no tiene horario.')
             return redirect('admin_panel:cita_editar', pk=cita.pk)
-        marcar_solicitud_contactada(cita)
+        marcar_solicitud_contactada(cita, usuario=request.user, detalle='Aviso de la visita por WhatsApp')
         return redirect(url)
 
 
@@ -302,6 +309,6 @@ class AppointmentAvisoCorreoView(RoleRequiredMixin, View):
         except Exception as exc:
             messages.error(request, f'No se pudo enviar el correo: {exc}')
         else:
-            marcar_solicitud_contactada(cita)
+            marcar_solicitud_contactada(cita, usuario=request.user, detalle='Aviso de la visita por correo')
             messages.success(request, f'Aviso enviado a {cita.cliente_email}.')
         return redirect('admin_panel:cita_editar', pk=cita.pk)

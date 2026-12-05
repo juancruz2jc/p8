@@ -104,7 +104,7 @@ class TestEntrada(_Base):
 
     def test_descripcion_larga_en_el_arbol_se_entiende_sin_boton(self):
         r = self.di(IDEA)
-        self.assertTrue(r["respuesta"].startswith("Esto fue lo que entendí:"))
+        self.assertTrue(r["respuesta"].startswith("Entendí esto:"))
 
     def test_pregunta_larga_no_se_trata_como_idea(self):
         r = self.di("¿ustedes también hacen instalaciones de sanitarios en apartamentos de dos pisos?")
@@ -176,7 +176,7 @@ class TestDudoso(_Base):
         self.assertIn("__idea_servicio__" + APARATOS_BANO, self.valores(r))
         r = self.di("__idea_servicio__" + APARATOS_BANO)
         self.assertEqual(self.sesion.idea["servicios"], [APARATOS_BANO])
-        self.assertTrue(r["respuesta"].startswith("Esto fue lo que entendí:"))
+        self.assertTrue(r["respuesta"].startswith("Entendí esto:"))
 
 
 class TestConfirmarYAplicar(_Base):
@@ -208,7 +208,7 @@ class TestConfirmarYAplicar(_Base):
         self.di(SENTINEL_ACEPTO_DATOS)
         preguntas = []
         for paso in (SENTINEL_SIN_MAPA, "Popayán", "urbana", "Carrera 9 # 4-35", "no",
-                     "Ana Torres", "3109876543", "ana@correo.com"):
+                     "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda"):
             preguntas.append(self.di(paso)["respuesta"])
         todas = "\n".join(preguntas)
         for campo in ("area_m2", "plazo_dias", "observaciones"):
@@ -246,7 +246,7 @@ class TestFallosYFueraDeColombia(_Base):
 
     def test_timeout_con_reglas_igual_entiende(self):
         r = self.contar(IDEA)
-        self.assertTrue(r["respuesta"].startswith("Esto fue lo que entendí:"))
+        self.assertTrue(r["respuesta"].startswith("Entendí esto:"))
 
     def test_obra_fuera_de_colombia(self):
         r = self.contar("quiero remodelar la cocina de mi casa en Quito, Ecuador, en dos meses")
@@ -405,4 +405,4 @@ class TestOrdenYVerMas(_Base):
         self.assertNotIn(SENTINEL_IDEA_VER_MAS, self.valores(r))
         r = self.di(servicios[-1])
         self.assertEqual(self.sesion.idea["servicios"], [grupo[-1]])
-        self.assertTrue(r["respuesta"].startswith("Esto fue lo que entendí:"))
+        self.assertTrue(r["respuesta"].startswith("Entendí esto:"))

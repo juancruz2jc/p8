@@ -205,6 +205,9 @@ FORMATO DE LA RESPUESTA:
   para un intercambio trivial.
 - No abuses del Markdown: evita poner una frase entera en negrita o crear
   una lista de un solo elemento.
+- Escribe los rangos de precio con palabras, "entre $1.000.000 y
+  $2.000.000", nunca con guion ("$1.000.000 - $2.000.000"): el cliente lo
+  puede leer como una resta.
 
 CONTEXTO DE LA EMPRESA:
 {contexto}

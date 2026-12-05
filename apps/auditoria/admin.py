@@ -1,11 +1,11 @@
 # =============================================================================
 # GUÍA DE MANTENIMIENTO — apps/auditoria/admin.py
 # -----------------------------------------------------------------------------
-# Admin de solo lectura del registro de accesos.
+# Admin de solo lectura del registro de accesos y de los accesos denegados.
 # =============================================================================
 from django.contrib import admin
 
-from apps.auditoria.models import RegistroAcceso
+from apps.auditoria.models import AccesoDenegado, RegistroAcceso
 
 
 @admin.register(RegistroAcceso)
@@ -24,6 +24,29 @@ class RegistroAccesoAdmin(admin.ModelAdmin):
     @admin.display(description='Resultado', boolean=True, ordering='exito')
     def resultado(self, obj: RegistroAcceso) -> bool:
         return obj.exito
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AccesoDenegado)
+class AccesoDenegadoAdmin(admin.ModelAdmin):
+    """Los 403 del panel (rol sin permiso). Solo consulta, como el log de
+    accesos."""
+    list_display = ['fecha', 'username', 'rol', 'metodo', 'ruta', 'permiso']
+    list_filter = ['rol', ('fecha', admin.DateFieldListFilter), 'usuario']
+    search_fields = ['username', 'ruta', 'permiso']
+    search_help_text = 'Busca por usuario, ruta o vista.'
+    date_hierarchy = 'fecha'
+    list_select_related = ['usuario']
+    readonly_fields = ['fecha', 'username', 'usuario', 'rol', 'metodo', 'ruta', 'permiso', 'ip']
+    actions = None
 
     def has_add_permission(self, request):
         return False

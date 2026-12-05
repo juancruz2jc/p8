@@ -1,0 +1,188 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/traza_turno.py
+# -----------------------------------------------------------------------------
+# ORIGEN de la respuesta de un turno (reglas, validador, llm_local,
+# llm_nube), sin cambiar lo que responde el chat. La vista abre la traza
+# (iniciar), los módulos que llaman a un modelo o rechazan un dato la marcan
+# (marcar) y la vista la cierra (terminar) para guardar ChatMessage.origen.
+# - Fuente nueva (p. ej. un modelo en la nube): llama marcar("llm_nube")
+#   donde responda con éxito. Si gana sobre otra, revisa PRIORIDAD.
+# - Fuera de una traza abierta (pruebas que llaman al router directo),
+#   marcar() no hace nada.
+# - RESPALDO: el RESPALDO CÁLIDO (duda_segura.RESPALDOS) o las reglas tras
+#   un modelo que no respondió. Siempre con motivo (marcar_respaldo):
+#   timeout, no_disponible, cupo, excepcion, sin_dato, o el de la guarda que
+#   descartó la frase (cifra, promesa, larga... = descarte del validador).
+#   El segundo modelo de la nube cuenta como LLM_NUBE (su nombre queda en
+#   ChatMessage.modelo_nube). Ver docs/orden_decision_turno.md (Parte 8).
+# - marcar_descarte(motivo): una guarda descartó la frase del modelo y se usó
+#   la respuesta segura; terminar_detalle() devuelve (origen, motivo) para
+#   ChatMessage.origen y ChatMessage.motivo_descarte.
+# - sumar_consumo(modelo, entrada, salida, cache): tokens de cada llamada a la
+#   nube del turno (lo llama presupuesto_nube.registrar); consumo_del_turno()
+#   los devuelve sumados para ChatMessage.tokens_* y ChatMessage.modelo_nube.
+# - marcar_queja(tipo, es_queja, fuente): el modelo o el flujo de reclamo
+#   dicen que el mensaje es una queja (y de qué tipo); queja_del_turno() lo
+#   entrega a apps/chatbot/alertas.py, que la combina con las reglas.
+# - DECISIÓN DEL TURNO (dic-2026, G25): marcar_decision(nivel, intencion,
+#   accion) la deja el manejador que decide (reparacion.py, la guarda de
+#   preguntas, idea_primero...); marcar_disparador({...}) deja QUÉ palabra o
+#   regla activó un cambio de la ficha. A diferencia del origen, funcionan
+#   también sin traza abierta (pruebas que llaman al router directo): la
+#   capa de intención los recoge al final del turno (capa["decision"] y
+#   ficha_historial). Ver docs/orden_decision_turno.md.
+# =============================================================================
+from contextvars import ContextVar
+from typing import Optional
+
+REGLAS = "reglas"
+VALIDADOR = "validador"
+LLM_LOCAL = "llm_local"
+LLM_NUBE = "llm_nube"
+RESPALDO = "respaldo"
+
+# Si en un mismo turno hubo varias fuentes, se guarda la de mayor peso: una
+# respuesta que pasó por un modelo cuenta como del modelo aunque el motor de
+# reglas haya agregado la pregunta siguiente.
+PRIORIDAD = {REGLAS: 0, VALIDADOR: 1, LLM_LOCAL: 2, LLM_NUBE: 3, RESPALDO: 4}
+
+_origenes: ContextVar[Optional[set]] = ContextVar("origenes_turno", default=None)
+_descartes: ContextVar[Optional[list]] = ContextVar("descartes_turno", default=None)
+_consumo: ContextVar[Optional[dict]] = ContextVar("consumo_turno", default=None)
+_queja: ContextVar[Optional[dict]] = ContextVar("queja_turno", default=None)
+_decision: ContextVar[Optional[dict]] = ContextVar("decision_turno", default=None)
+_disparadores: ContextVar[Optional[list]] = ContextVar("disparadores_turno", default=None)
+
+
+def abrir_decision() -> None:
+    """La capa de intención la abre al empezar cada turno."""
+    _decision.set({})
+    _disparadores.set([])
+
+
+def marcar_decision(nivel: int, intencion: str, accion: str, **extra) -> None:
+    """Quién decidió el turno: nivel (1 reglas sin modelo, 2 base de
+    conocimiento, 3 modelo, 4 respaldo), intención y acción sobre el estado.
+    La primera marca del turno gana (la del manejador que lo atendió)."""
+    decision = _decision.get()
+    if decision is None:
+        decision = {}
+        _decision.set(decision)
+    if not decision:
+        decision.update({"nivel": nivel, "intencion": intencion, "accion": accion, **extra})
+
+
+def decision_del_turno() -> dict:
+    return dict(_decision.get() or {})
+
+
+def marcar_disparador(disparador: dict) -> None:
+    """Qué activó una detección (regla, palabras del cliente, tipeo)."""
+    lista = _disparadores.get()
+    if lista is None:
+        lista = []
+        _disparadores.set(lista)
+    if disparador and disparador not in lista:
+        lista.append(dict(disparador))
+
+
+def disparadores_del_turno() -> list:
+    return list(_disparadores.get() or [])
+
+
+def iniciar():
+    """Abre la traza del turno; devuelve el token para `terminar`."""
+    _descartes.set([])
+    _consumo.set({})
+    _queja.set({})
+    return _origenes.set(set())
+
+
+def marcar_queja(tipo: Optional[str], *, es_queja: bool = True, fuente: str = "modelo") -> None:
+    """El mensaje del cliente es una queja (tipo de engine/quejas.py o None)."""
+    queja = _queja.get()
+    if queja is None:
+        return
+    if tipo and (not queja.get("tipo") or fuente != "modelo"):
+        queja["tipo"] = tipo
+    queja["es_queja"] = bool(queja.get("es_queja")) or es_queja
+    queja["fuente"] = queja.get("fuente") or fuente
+
+
+def queja_del_turno() -> dict:
+    """Lo que se marcó en el turno ({} si nada); lo borra."""
+    queja = dict(_queja.get() or {})
+    _queja.set(None)
+    return queja
+
+
+def sumar_consumo(modelo: str, entrada: int, salida: int, cache: int, *, estimado: bool = False) -> None:
+    """Tokens de una llamada a la nube en este turno (sin traza: nada)."""
+    consumo = _consumo.get()
+    if consumo is None:
+        return
+    for clave, valor in (("entrada", entrada), ("salida", salida), ("cache", cache)):
+        consumo[clave] = consumo.get(clave, 0) + int(valor or 0)
+    consumo["contados"] = consumo.get("contados", 0) + max(0, int(entrada or 0) - int(cache or 0)) + int(salida or 0)
+    consumo["llamadas"] = consumo.get("llamadas", 0) + 1
+    consumo["modelo"] = modelo
+    consumo["estimado"] = bool(consumo.get("estimado")) or estimado
+
+
+def consumo_del_turno() -> dict:
+    """Tokens sumados del turno ({} si no hubo llamadas a la nube); lo borra."""
+    consumo = dict(_consumo.get() or {})
+    _consumo.set(None)
+    return consumo
+
+
+def marcar_descarte(motivo: str) -> None:
+    """Una guarda descartó la frase del modelo en este turno."""
+    descartes = _descartes.get()
+    if descartes is not None and motivo:
+        descartes.append(motivo)
+
+
+def terminar_detalle(token) -> tuple:
+    """(origen, motivo del descarte o "") y cierra la traza."""
+    descartes = list(_descartes.get() or [])
+    _descartes.set(None)
+    return terminar(token), (descartes[-1] if descartes else "")
+
+
+MOTIVOS_RESPALDO = ("timeout", "no_disponible", "cupo", "excepcion", "circuito_abierto", "sin_dato",
+                    "descarte_validador")
+
+
+def marcar_respaldo(motivo: str) -> None:
+    """El turno terminó en respaldo (origen RESPALDO). El primer motivo del
+    turno gana: un plazo vencido no se vuelve «sin_dato» al responder."""
+    marcar(RESPALDO)
+    descartes = _descartes.get()
+    if descartes is not None and motivo and not descartes:
+        descartes.append(motivo)
+
+
+def motivo_del_turno() -> str:
+    """El último motivo de descarte o respaldo marcado ("" si ninguno)."""
+    descartes = _descartes.get() or []
+    return descartes[-1] if descartes else ""
+
+
+def origenes_marcados() -> set:
+    """Las fuentes marcadas hasta ahora en el turno (sin cerrar la traza)."""
+    return set(_origenes.get() or set())
+
+
+def marcar(origen: str) -> None:
+    marcados = _origenes.get()
+    if marcados is not None and origen in PRIORIDAD:
+        marcados.add(origen)
+
+
+def terminar(token) -> str:
+    """Cierra la traza y devuelve el origen del turno ("reglas" si nadie
+    marcó nada)."""
+    marcados = _origenes.get() or set()
+    _origenes.reset(token)
+    return max(marcados | {REGLAS}, key=PRIORIDAD.__getitem__)

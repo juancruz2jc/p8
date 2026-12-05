@@ -13,6 +13,7 @@
 # =============================================================================
 from pathlib import Path
 import os
+import sys
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -167,6 +168,152 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CHATBOT_PATH = os.getenv('CHATBOT_PATH', str(BASE_DIR / 'chatbot_p8'))
 CHATBOT_MODEL = os.getenv('CHATBOT_MODEL', 'qwen2.5:7b')
 OLLAMA_BASE_URL = os.getenv('OLLAMA_BASE_URL', 'http://localhost:11434')
+# Una conversación sin solicitud y sin actividad por más de estos minutos se
+# muestra como "abandonada" en el panel (se calcula al leer, ver
+# apps/chatbot/models.py ChatSession.con_resultado_actual).
+CHATBOT_ABANDONO_MINUTOS = int(os.getenv('CHATBOT_ABANDONO_MINUTOS', 30))
+
+# Modelo de lenguaje (apps/chatbot/engine/llm_cliente.py). LLM_PROVEEDOR:
+# local (Ollama) | nube (API compatible con OpenAI, con respaldo al local) |
+# ninguno (solo reglas). La clave de la nube SOLO por variable de entorno.
+LLM_PROVEEDOR = os.getenv('LLM_PROVEEDOR', 'local').strip().lower() or 'local'
+LLM_NUBE_URL_BASE = os.getenv('LLM_NUBE_URL_BASE', '')
+LLM_NUBE_CLAVE = os.getenv('LLM_NUBE_CLAVE', '')
+LLM_NUBE_MODELO = os.getenv('LLM_NUBE_MODELO', '')
+LLM_LOCAL_MODELO = os.getenv('LLM_LOCAL_MODELO') or CHATBOT_MODEL
+LLM_TIMEOUT_NUBE_S = float(os.getenv('LLM_TIMEOUT_NUBE_S', 8))
+LLM_TIMEOUT_LOCAL_S = float(os.getenv('LLM_TIMEOUT_LOCAL_S', 25))
+# Cupo de la nube por minuto (por debajo del límite del plan gratuito) y
+# llamadas simultáneas a cualquier modelo (la siguiente va a reglas).
+LLM_NUBE_RPM_MAX = int(os.getenv('LLM_NUBE_RPM_MAX', 25))
+LLM_MAX_CONCURRENTES = int(os.getenv('LLM_MAX_CONCURRENTES', 2))
+# Llamadas simultáneas por proveedor (la siguiente va a reglas, sin cola).
+# Local: sin valor propio usa LLM_MAX_CONCURRENTES (2).
+LLM_MAX_CONCURRENTES_LOCAL = int(os.getenv('LLM_MAX_CONCURRENTES_LOCAL')) if os.getenv('LLM_MAX_CONCURRENTES_LOCAL') else None
+LLM_MAX_CONCURRENTES_NUBE = int(os.getenv('LLM_MAX_CONCURRENTES_NUBE', 6))
+# Clasificador de intención por turno (apps/chatbot/engine/rules/intencion_turno.py):
+# modelo local (por defecto el mismo LLM_LOCAL_MODELO) y plazo máximo; si
+# vence, el turno se trata como "ambiguo" y se hace una pregunta aclaratoria.
+LLM_LOCAL_MODELO_CLASIFICADOR = os.getenv('LLM_LOCAL_MODELO_CLASIFICADOR') or LLM_LOCAL_MODELO
+LLM_TIMEOUT_CLASIFICADOR_S = float(os.getenv('LLM_TIMEOUT_CLASIFICADOR_S', 10))
+# Frase corta de reconocimiento ("Entiendo, una casa de dos pisos...") hecha
+# por el modelo en vez de plantillas. Apagado: con proveedor local se usan
+# plantillas, sin llamar al modelo.
+RECONOCIMIENTO_CON_MODELO = os.getenv('RECONOCIMIENTO_CON_MODELO', 'False').strip().lower() in ('1', 'true', 'si', 'sí')
+# Trabajos que p8 NO ofrece (palabras, separadas por coma). Solo con algo en
+# esta lista el chat puede decir "no ofrecemos"; vacía, todo lo que no está
+# en el catálogo se ofrece como "trabajo especial".
+CHATBOT_NO_OFRECIDOS = [p.strip().lower() for p in os.getenv('CHATBOT_NO_OFRECIDOS', '').split(',') if p.strip()]
+# Capa de intención: consultar al modelo cuando las reglas no deciden (con
+# LLM_PROVEEDOR=ninguno nunca se consulta). Las pruebas automáticas lo apagan
+# (development.py) y simulan el modelo donde lo necesitan.
+INTENCION_CON_MODELO = os.getenv('INTENCION_CON_MODELO', 'True').strip().lower() in ('1', 'true', 'si', 'sí')
+# Entendimiento por modelo en cualquier paso, el NIVEL 3 (apps/chatbot/engine/
+# entendimiento_modelo.py y decision_modelo.py; ver docs/orden_decision_turno.md).
+# Actúa con LLM_PROVEEDOR=nube y, si ENTENDIMIENTO_LOCAL está activo, también
+# con LLM_PROVEEDOR=local (Ollama). Con ninguno: reglas y respaldo cálido. El
+# modelo de respaldo de la nube se lee de LLM_NUBE_MODELO_RESPALDO.
+ENTENDIMIENTO_CON_MODELO = os.getenv('ENTENDIMIENTO_CON_MODELO', 'True').strip().lower() in ('1', 'true', 'si', 'sí')
+# Nivel 3 con el modelo local (instrucciones cortas, salida JSON, mismas
+# guardas): activo por defecto. False: con local deciden las reglas y el asesor.
+ENTENDIMIENTO_LOCAL = os.getenv('ENTENDIMIENTO_LOCAL', 'True').strip().lower() in ('1', 'true', 'si', 'sí')
+# Plazo del nivel 3 local, en segundos; al vencer, respaldo cálido (motivo timeout).
+LLM_LOCAL_TIMEOUT = float(os.getenv('LLM_LOCAL_TIMEOUT', 12))
+# Primera llamada al modelo local tras la inactividad (carga en memoria): este
+# plazo y, si vence, no cuenta para el cortacircuitos (Parte 7c, G25).
+LLM_LOCAL_TIMEOUT_FRIO = float(os.getenv('LLM_LOCAL_TIMEOUT_FRIO', 40))
+# Precalentar el modelo local al arrancar el servidor (en un hilo, sin
+# bloquear). Solo con LLM_PROVEEDOR=local; CHATBOT_PRECARGAR=0 también lo apaga.
+CHATBOT_PRECALENTAR_LOCAL = os.getenv('CHATBOT_PRECALENTAR_LOCAL', 'True').strip().lower() in ('1', 'true', 'si', 'sí')
+# ¿Corren las pruebas (manage.py test o pytest)? Nunca se precalienta el
+# modelo ni se llama de verdad a la nube o a Ollama (apps/core/guarda_red.py).
+EN_PRUEBAS = (len(sys.argv) > 1 and sys.argv[1] == 'test') or 'pytest' in sys.modules
+# manage.py test con la guarda de red: una prueba que intente una llamada real
+# al modelo falla con un mensaje claro (apps/core/test_runner.py).
+TEST_RUNNER = 'apps.core.test_runner.RunnerSinRed'
+# Cortacircuitos del modelo (local o nube; engine/circuito_modelo.py): tras
+# MODELO_CIRCUITO_FALLOS_SESION fallos seguidos (plazo vencido, caído, error)
+# en una conversación, el modelo se omite MODELO_CIRCUITO_MIN_SESION minutos
+# en ella (respaldo directo, sin esperar); con MODELO_CIRCUITO_FALLOS_GLOBAL
+# fallos en MODELO_CIRCUITO_VENTANA_MIN minutos, MODELO_CIRCUITO_MIN_GLOBAL
+# minutos para todas. Después, una llamada de prueba lo vuelve a cerrar.
+MODELO_CIRCUITO_FALLOS_SESION = int(os.getenv('MODELO_CIRCUITO_FALLOS_SESION', 2))
+MODELO_CIRCUITO_MIN_SESION = float(os.getenv('MODELO_CIRCUITO_MIN_SESION', 3))
+MODELO_CIRCUITO_FALLOS_GLOBAL = int(os.getenv('MODELO_CIRCUITO_FALLOS_GLOBAL', 4))
+MODELO_CIRCUITO_VENTANA_MIN = float(os.getenv('MODELO_CIRCUITO_VENTANA_MIN', 5))
+MODELO_CIRCUITO_MIN_GLOBAL = float(os.getenv('MODELO_CIRCUITO_MIN_GLOBAL', 2))
+LLM_NUBE_MODELO_RESPALDO = os.getenv('LLM_NUBE_MODELO_RESPALDO', '')
+# Esfuerzo de razonamiento que se pide a la nube ("minimal", "low", "none"...,
+# según el proveedor). Vacío: no se envía el parámetro.
+LLM_NUBE_ESFUERZO = os.getenv('LLM_NUBE_ESFUERZO', '')
+# Plazo total de una llamada de entendimiento, llamadas máximas por
+# conversación y espera antes del reintento tras un "límite excedido".
+ENTENDIMIENTO_PLAZO_S = float(os.getenv('ENTENDIMIENTO_PLAZO_S', 4))
+ENTENDIMIENTO_MAX_LLAMADAS_SESION = int(os.getenv('ENTENDIMIENTO_MAX_LLAMADAS_SESION', 40))
+ENTENDIMIENTO_ESPERA_LIMITE_S = float(os.getenv('ENTENDIMIENTO_ESPERA_LIMITE_S', 1.5))
+# Instrucciones del modelo: completa (6 ejemplos, predeterminada) o corta
+# (3 ejemplos, menos de 600 tokens; para cuando el cupo diario no alcanza).
+ENTENDIMIENTO_INSTRUCCIONES = os.getenv('ENTENDIMIENTO_INSTRUCCIONES', 'completa').strip().lower() or 'completa'
+# Presupuesto de la nube POR MODELO (apps/chatbot/engine/presupuesto_nube.py).
+# LLM_NUBE_MODELOS: modelos en orden de uso, separados por coma (si un modelo
+# llega a su cupo o responde "límite excedido", se pasa al siguiente). Vacía:
+# LLM_NUBE_MODELO y luego LLM_NUBE_MODELO_RESPALDO.
+LLM_NUBE_MODELOS = os.getenv('LLM_NUBE_MODELOS', '')
+# Cupos de cada modelo, por debajo de los del proveedor: tokens contados
+# (entrada - caché + salida) por minuto y por día, y llamadas por día (las
+# llamadas por minuto son LLM_NUBE_RPM_MAX). LLM_NUBE_LIMITES_POR_MODELO:
+# JSON con valores propios de un modelo, p. ej.
+# {"openai/gpt-oss-20b": {"tpm": 6500, "tpd": 180000, "rpm": 25, "rpd": 950}}.
+LLM_NUBE_TPM_MAX = int(os.getenv('LLM_NUBE_TPM_MAX', 6500))
+LLM_NUBE_TPD_MAX = int(os.getenv('LLM_NUBE_TPD_MAX', 180000))
+LLM_NUBE_RPD_MAX = int(os.getenv('LLM_NUBE_RPD_MAX', 950))
+LLM_NUBE_LIMITES_POR_MODELO = os.getenv('LLM_NUBE_LIMITES_POR_MODELO', '')
+
+# Tablero de gestión (apps/chatbot/tablero.py y sugerencias.py).
+# TABLERO_UMBRALES: JSON con los umbrales de las sugerencias S1 a S8 que se
+# quieran cambiar (los demás quedan con su valor por defecto, ver
+# sugerencias.UMBRALES), p. ej. {"S5_p95_ms": 6000, "S8_pct_persona": 30}.
+def _json_env(nombre: str) -> dict:
+    import json
+    try:
+        valor = json.loads(os.getenv(nombre, '') or '{}')
+    except ValueError:
+        return {}
+    return valor if isinstance(valor, dict) else {}
+
+
+TABLERO_UMBRALES = _json_env('TABLERO_UMBRALES')
+# Meta del medidor "Tiempo de respuesta" del tablero: p50 en SEGUNDOS. Solo
+# cambia el color del medidor (verde si el p50 está en la meta o por debajo).
+TABLERO_META_P50_S = float(os.getenv('TABLERO_META_P50_S', 3) or 3)
+# Botón "Redactar resumen" del informe semanal: usa el modelo de la nube con
+# las cifras ya calculadas (nunca datos personales). Apagado por defecto; sin
+# nube configurada el botón no aparece.
+INFORME_RESUMEN_IA = os.getenv('INFORME_RESUMEN_IA', 'False').strip().lower() in ('1', 'true', 'si', 'sí')
+# Cuánto queda cargado el modelo local en memoria tras cada llamada.
+OLLAMA_KEEP_ALIVE = os.getenv('OLLAMA_KEEP_ALIVE', '30m')
+# Igual, con el nombre del modelo local (Parte 7a); si está, manda sobre
+# OLLAMA_KEEP_ALIVE. También define cuándo una llamada es «en frío».
+LLM_LOCAL_KEEP_ALIVE = os.getenv('LLM_LOCAL_KEEP_ALIVE', '')  # vacío: OLLAMA_KEEP_ALIVE
+
+# Protección del chat (apps/chatbot/limites.py): mensajes por minuto por
+# sesión y por IP (respuesta 429), largo máximo de un mensaje y mensajes
+# máximos por conversación.
+CHATBOT_LIMITE_SESION_MIN = int(os.getenv('CHATBOT_LIMITE_SESION_MIN', 20))
+CHATBOT_LIMITE_IP_MIN = int(os.getenv('CHATBOT_LIMITE_IP_MIN', 60))
+CHATBOT_MENSAJE_MAX = int(os.getenv('CHATBOT_MENSAJE_MAX', 1000))
+CHATBOT_MENSAJES_MAX_SESION = int(os.getenv('CHATBOT_MENSAJES_MAX_SESION', 200))
+# Solo detrás de un proxy de confianza (Cloudflare): leer la IP del cliente de
+# Cf-Connecting-Ip / X-Forwarded-For. En desarrollo, REMOTE_ADDR.
+CHATBOT_CONFIAR_PROXY = os.getenv('CHATBOT_CONFIAR_PROXY', '0').strip().lower() in ('1', 'true', 'si', 'sí')
+
+# Prioridad estratégica de una solicitud (apps/chatbot/engine/rules/perfiles.py):
+# además de empresas y entidades públicas, es "alta" si el área supera
+# OPORTUNIDAD_GRANDE_M2 o el presupuesto supera OPORTUNIDAD_GRANDE_PRESUPUESTO
+# (pesos). Las cifras las define el dueño de p8: mientras estén vacías (None)
+# esas dos reglas no aplican.
+OPORTUNIDAD_GRANDE_M2 = os.getenv('OPORTUNIDAD_GRANDE_M2') or None
+OPORTUNIDAD_GRANDE_PRESUPUESTO = os.getenv('OPORTUNIDAD_GRANDE_PRESUPUESTO') or None
 
 # Ubicación de la obra (Fase 3, ver apps/chatbot/engine/geocodificador.py).
 # GEOCODER: nominatim | ninguno. Nominatim exige un User-Agent con contacto:
@@ -187,6 +334,13 @@ CHATBOT_TEST_MENU_ENABLED = os.getenv('CHATBOT_TEST_MENU_ENABLED', 'False') == '
 
 # WhatsApp
 WHATSAPP_NUMBER = os.getenv('WHATSAPP_NUMBER', '+573123198088')
+# Plazo que se le dice al cliente al pedir una persona (vacío: no se promete
+# un tiempo hasta que el dueño lo defina). Ej.: «Te llamamos hoy mismo.»
+CONTACTO_PERSONA_TIEMPO = os.getenv('CONTACTO_PERSONA_TIEMPO', '')
+# ¿Hay atención en vivo por el chat? (docs/escalera_contacto.md, E4). Mientras
+# sea False, ante «ahora mismo / en vivo» el chat responde con honestidad que
+# por aquí no puede pasarlo con alguien y ofrece que lo contacten.
+CONTACTO_EN_VIVO = os.getenv('CONTACTO_EN_VIVO', 'False').strip().lower() in ('1', 'true', 'si', 'sí')
 
 # Email (preparado para uso futuro)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'

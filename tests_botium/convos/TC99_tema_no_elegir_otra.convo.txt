@@ -1,4 +1,4 @@
-TC99 - Tema recordado: 'No, elegir otra' muestra el menú normal de categorías
+TC99 - Tema recordado: 'No, quiero otro servicio' muestra el menú normal de categorías
 
 #me
 cuánto cuesta cambiar la cerámica de un baño

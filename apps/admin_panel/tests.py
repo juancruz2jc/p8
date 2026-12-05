@@ -161,12 +161,14 @@ class ConfiguracionProduccionTests(TestCase):
         self.assertIn('MEDIA 404', r.stdout)
 
 
-class RolUnicoTests(TestCase):
-    """Desde la v2.3 el panel tiene un solo rol: la migración
-    0002_retirar_rol_trabajador borra el grupo Trabajador."""
+class RolesDelPanelTests(TestCase):
+    """Desde la v2.4 hay tres roles (0003_crear_roles_asesor_y_experto); el
+    grupo "Trabajador" que retiró la 0002 sigue sin existir. La matriz
+    completa se prueba en apps/admin_panel/test_roles.py."""
 
-    def test_solo_existe_el_grupo_administrador_principal(self):
-        self.assertTrue(Group.objects.filter(name='Administrador Principal').exists())
+    def test_existen_los_tres_roles_y_no_el_trabajador_retirado(self):
+        for nombre in ('Administrador Principal', 'Asesor', 'Trabajador experto'):
+            self.assertTrue(Group.objects.filter(name=nombre).exists(), nombre)
         self.assertFalse(Group.objects.filter(name='Trabajador').exists())
 
     def test_usuario_sin_rol_recibe_403_en_el_panel(self):

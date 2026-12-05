@@ -1,4 +1,4 @@
-TC71 - Off-topic durante el árbol: menú de servicios se repite (más profundo)
+TC71 - Off-topic durante el árbol: responde el asesor y se repite el menú de servicios
 
 #me
 Quiero solicitar una cotización para un proyecto
@@ -22,4 +22,4 @@ específico
 ¿cuál es tu música favorita?
 
 #bot
-reconoc
+seguimos con tu cotización

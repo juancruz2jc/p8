@@ -85,6 +85,19 @@ Abre `.env` y completa los valores reales (credenciales de correo, claves,
 etc.). El valor de `CHATBOT_PATH` ya viene correcto (`chatbot_p8`) — no lo
 cambies a menos que muevas la carpeta de lugar.
 
+**Base de trabajo obligatoria en desarrollo.** Con
+`config.settings.development`, el programa no arranca si `DJANGO_SQLITE_PATH`
+no está definida ("Fije DJANGO_SQLITE_PATH a la base de trabajo"): ya no cae
+en `db.sqlite3`, que es la base real. Defínela en cada terminal de trabajo:
+
+```powershell
+$env:DJANGO_SETTINGS_MODULE = "config.settings.development"
+$env:DJANGO_SQLITE_PATH = "$PWD\db.mejoras.sqlite3"
+```
+
+Las pruebas (`python manage.py test` y `python -m pytest`) funcionan sin la
+variable: usan una base en memoria.
+
 ### 5. Instalar Ollama y descargar el modelo
 
 Sigue las instrucciones de [ollama.com](https://ollama.com) para instalar,
@@ -203,9 +216,32 @@ independiente de `.env`, que sigue siendo el de desarrollo. Como mínimo:
 | `DJANGO_RESPALDOS_DIR` | Carpeta de respaldos |
 | `DJANGO_SQLITE_PATH` | Opcional. Vacío usa `db.sqlite3` de la raíz |
 
-Si `DJANGO_SQLITE_PATH` queda vacío, desarrollo y producción usan **la misma
-base**: lo que hagas con `runserver` o con `limpiar_agenda` afecta los datos
-reales. Las pruebas no la tocan.
+Producción (`operacion\*.ps1`, con `config.settings.production`) sigue
+usando `db.sqlite3` de la raíz cuando `DJANGO_SQLITE_PATH` está vacío.
+
+**Protección de la base real en desarrollo**
+(`config/settings/proteccion_bd.py`):
+
+| Situación con `config.settings.development` | Resultado |
+|---|---|
+| `DJANGO_SQLITE_PATH` sin definir o vacía | Se detiene: "Fije DJANGO_SQLITE_PATH a la base de trabajo" |
+| Apunta a `db.sqlite3` y el comando es `runserver`, `migrate`, `shell`, `loaddata`, `flush`, `createsuperuser` o `asignar_rol` | Se detiene, salvo `P8_CONFIRMO_BASE_REAL=1` |
+| Apunta a `db.sqlite3` con otro comando (`check`, `showmigrations`...) | Sigue |
+| Apunta a otra base (por ejemplo `db.mejoras.sqlite3`) | Sigue |
+| `manage.py test` o `pytest` sin la variable | Sigue, con una base en memoria |
+
+`P8_CONFIRMO_BASE_REAL` es una confirmación consciente para trabajar sobre
+los datos reales con la configuración de desarrollo (por ejemplo, crear un
+usuario del panel). Solo vale el valor `1`, y conviene definirla solo en esa
+terminal y quitarla al terminar:
+
+```powershell
+$env:P8_CONFIRMO_BASE_REAL = "1"
+python manage.py asignar_rol <usuario> <rol>
+Remove-Item Env:P8_CONFIRMO_BASE_REAL
+```
+
+Nunca la pongas en `.env` ni en `.env.produccion`. Producción no la necesita.
 
 ### Arrancar y detener
 

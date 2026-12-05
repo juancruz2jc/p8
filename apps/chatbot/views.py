@@ -6,13 +6,22 @@
 # motor devuelve 'ficha_proyecto'.
 # - Campo nuevo en la solicitud: agrégalo en ProjectInquiry.objects.create(...)
 #   leyendo ficha.get('<campo>') (y que _generar_ficha_proyecto lo ponga).
+# - Cada respuesta del asistente guarda duracion_ms (turno completo) y origen
+#   (engine/traza_turno.py) y, si hubo llamadas a la nube, el modelo y sus
+#   tokens (entrada, salida, caché, contados); la solicitud nueva registra su evento
+#   "solicitud_creada" (apps/requests_mgmt/eventos.py).
 # - NO cambies las claves de la respuesta {reply, session_id, mode, options,
 #   selector}: las usan static/js/chat.js y Botium.
+# - Límites (limites.py): por IP en los 3 endpoints y por sesión en el de
+#   mensajes -> 429 {error, reply}; mensaje muy largo -> 400 {error}; tope de
+#   mensajes por conversación -> 429. El widget muestra ese texto.
 # Probar: python manage.py test apps.chatbot
 # =============================================================================
 import json
 import logging
+import time
 import uuid
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils.dateparse import parse_datetime
@@ -24,9 +33,11 @@ from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from . import alertas, limites
+from .tablero import dato_del_turno
 from .models import ChatSession, ChatMessage
 from .privacidad import texto_para_transcripcion
-from .engine import router
+from .engine import llm_cliente, router, traza_turno
 from .engine.rules.conversation_manager import PREGUNTA_DUDAS_FINAL
 from .serializers import (
     ErrorSerializer, EstadoRespuestaSerializer, MensajeEntradaSerializer,
@@ -37,8 +48,26 @@ from apps.agenda.email import enviar_notificacion_cita_nueva
 from apps.agenda.services import crear_cita_desde_solicitud
 from apps.agenda.models import Appointment
 from apps.portal.models import ProjectInquiry
+from apps.requests_mgmt.eventos import registrar_evento
+from apps.requests_mgmt.prioridad import prioridad_de_ficha
+from apps.requests_mgmt.models import EventoSolicitud
 
 logger = logging.getLogger(__name__)
+
+# Lo que un turno del chat guarda en la sesión.
+_CAMPOS_SESION_TURNO = ['mode', 'intake_state', 'puntaje', 'nivel', 'ultimo_paso', 'resultado',
+                        'frustracion_nivel', 'frustracion_motivo']
+MOTIVO_EXCEPCION = 'excepcion'
+RESPUESTA_EXCEPCION = ('Perdona, tuve un problema para procesar tu mensaje. Puedes escribirlo de nuevo o, si '
+                       'prefieres, una persona del equipo de p8 te contacta.')
+
+
+def respuesta_por_excepcion(session) -> dict:
+    """Respuesta de respaldo cuando el turno falla: disculpa corta y la
+    opción de que una persona lo contacte."""
+    from .engine.capa_intencion import ETIQUETA_PERSONA, SENTINEL_CAPA_PERSONA
+    return {'reply': RESPUESTA_EXCEPCION, 'mode': session.mode or 'intake', 'ficha_proyecto': None,
+            'options': [{'label': ETIQUETA_PERSONA, 'value': SENTINEL_CAPA_PERSONA}], 'selector': None}
 
 # El cliente eligió una franja libre, pero otra conversación la tomó en el
 # mismo instante (ver `crear_cita_desde_solicitud`): la solicitud y la cita
@@ -51,11 +80,27 @@ MENSAJE_FRANJA_PERDIDA = (
 )
 
 
+def _campos_consumo(consumo: dict) -> dict:
+    """Campos de ChatMessage con los tokens de la nube del turno ({} si no hubo)."""
+    if not consumo:
+        return {}
+    return {'modelo_nube': str(consumo.get('modelo') or '')[:100], 'tokens_entrada': consumo.get('entrada', 0),
+            'tokens_salida': consumo.get('salida', 0), 'tokens_cache': consumo.get('cache', 0),
+            'tokens_contados': consumo.get('contados', 0)}
+
+
 def _get_client_ip(request) -> str:
-    x_forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
-    if x_forwarded:
-        return x_forwarded.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR', '')
+    # Cabeceras de proxy solo con CHATBOT_CONFIAR_PROXY (ver limites.py).
+    return limites.ip_del_cliente(request)
+
+
+def _limite_superado(texto: str) -> Response:
+    """429 con el texto en `error` y en `reply` (el widget muestra cualquiera)."""
+    return Response({'error': texto, 'reply': texto}, status=429, headers={'Retry-After': '60'})
+
+
+def _limite_por_ip(request):
+    return None if limites.permitir_ip(_get_client_ip(request)) else _limite_superado(limites.MENSAJE_DEMASIADOS)
 
 
 class ChatView(TemplateView):
@@ -143,7 +188,7 @@ class ChatMessageView(_ChatAPIView):
                 value={
                     'reply': 'El estuco acrílico se aplica sobre el revoque seco...',
                     'session_id': _EJEMPLO_SESSION_ID, 'mode': 'ai',
-                    'options': [{'label': 'Quiero cotizar', 'value': 'Quiero cotizar'}],
+                    'options': [{'label': 'Contar mi idea', 'value': 'Quiero cotizar'}],
                     'selector': None,
                 },
             ),
@@ -161,6 +206,9 @@ class ChatMessageView(_ChatAPIView):
         ],
     )
     def post(self, request):
+        bloqueo = _limite_por_ip(request)
+        if bloqueo is not None:
+            return bloqueo
         try:
             body = json.loads(request.body)
         except (json.JSONDecodeError, ValueError):
@@ -170,8 +218,15 @@ class ChatMessageView(_ChatAPIView):
 
         entrada = MensajeEntradaSerializer(data=body)
         if not entrada.is_valid():
+            codigos = entrada.errors.get('message') or []
+            if any(getattr(e, 'code', '') == 'muy_largo' for e in codigos):
+                texto = limites.mensaje_muy_largo()
+                return Response({'error': texto, 'reply': texto}, status=400)
             return Response({'error': 'Mensaje vacío'}, status=400)
         message = entrada.validated_data['message']
+        session_id = entrada.validated_data['session_id']
+        if session_id and not limites.permitir_sesion(session_id):
+            return _limite_superado(limites.MENSAJE_DEMASIADOS)
 
         # `display`: el label legible que el usuario vio en su propia
         # burbuja cuando el mensaje viene de un botón (value != label). Si
@@ -181,18 +236,57 @@ class ChatMessageView(_ChatAPIView):
         if display == message:
             display = ''
 
-        session_id = entrada.validated_data['session_id']
         session = self._get_or_create_session(request, session_id)
+        if session.messages.filter(role='user').count() >= settings.CHATBOT_MENSAJES_MAX_SESION:
+            return _limite_superado(limites.MENSAJE_CONVERSACION_LARGA)
+
+        # Señales para las alertas de conversación (mensaje repetido,
+        # respuesta anterior lenta o de respaldo): se miran antes del turno.
+        try:
+            previas = alertas.senales_previas(session)
+        except Exception:
+            logger.exception('alertas senales_previas')
+            previas = alertas.Previas()
+
+        # Para la métrica "datos rechazados" del tablero: el paso y los
+        # reintentos del campo antes del turno.
+        paso_antes = session.ultimo_paso or ''
+        reintentos_antes = int((session.intake_state or {}).get('reintentos_campo_actual') or 0)
 
         # Antes de la autorización de datos, la transcripción no guarda
         # celulares ni correos (ver privacidad.py); el motor recibe el texto.
-        ChatMessage.objects.create(
+        mensaje_cliente = ChatMessage.objects.create(
             session=session, role='user',
             content=texto_para_transcripcion(session, message),
             display_content=texto_para_transcripcion(session, display),
         )
 
-        resultado = router.handle_message(session, message)
+        # Duración y origen del turno: solo se registran, no cambian la respuesta.
+        traza = traza_turno.iniciar()
+        # El nombre que el cliente ya dio se oculta si algo sale a la nube.
+        nombres = llm_cliente.fijar_nombres_del_turno(
+            ((session.intake_state or {}).get('datos') or {}).get('nombre'))
+        inicio = time.monotonic()
+        fallo_turno = False
+        try:
+            resultado = router.handle_message(session, message)
+        except Exception:
+            # El turno falló: nunca un error 500 ni un mensaje del cliente sin
+            # respuesta. Se descarta lo que el turno alcanzó a cambiar en la
+            # sesión y se responde con la disculpa de respaldo.
+            logger.exception('chat turno con excepcion sesion=%s', session.pk)
+            fallo_turno = True
+            session.refresh_from_db(fields=_CAMPOS_SESION_TURNO)
+            resultado = respuesta_por_excepcion(session)
+        finally:
+            origen, motivo_descarte = traza_turno.terminar_detalle(traza)
+            consumo = traza_turno.consumo_del_turno()
+            queja_traza = traza_turno.queja_del_turno()
+            llm_cliente.limpiar_nombres_del_turno(nombres)
+        if fallo_turno:
+            # Cuenta en la métrica de respaldos del panel y del tablero.
+            origen, motivo_descarte = ChatMessage.Origen.RESPALDO, MOTIVO_EXCEPCION
+        duracion_ms = int((time.monotonic() - inicio) * 1000)
         reply = resultado['reply']
 
         ficha = resultado.get('ficha_proyecto')
@@ -215,6 +309,9 @@ class ChatMessageView(_ChatAPIView):
                 referencia=ficha.get('referencia') or '',
                 fuente_ubicacion=ficha.get('fuente_ubicacion') or '',
                 perfil=ficha.get('perfil') or '',
+                perfil_cliente=ficha.get('perfil_cliente') or ProjectInquiry.PerfilCliente.POR_DEFINIR,
+                perfil_origen=ficha.get('perfil_origen') or '',
+                prioridad_estrategica=prioridad_de_ficha(ficha),
                 puntaje=ficha.get('puntaje'),
                 nivel=ficha.get('nivel') or '',
                 desglose=ficha.get('desglose') or {},
@@ -238,6 +335,8 @@ class ChatMessageView(_ChatAPIView):
                 creado_por_ip=_get_client_ip(request),
                 autorizacion_datos_fecha=parse_datetime(ficha.get('autorizacion_datos_fecha') or ''),
             )
+            session.resultado = ChatSession.Resultado.SOLICITUD
+            registrar_evento(inquiry, EventoSolicitud.Tipo.SOLICITUD_CREADA, detalle='Desde el chatbot')
             fecha_hora = parsear_valor_franja(ficha.get('horario_visita') or '')
             cita = self._crear_cita_y_notificar(request, inquiry, fecha_hora)
             if fecha_hora is not None and cita.fecha_hora is None:
@@ -250,8 +349,26 @@ class ChatMessageView(_ChatAPIView):
                     inquiry.desglose = calificacion['desglose']
                     inquiry.save(update_fields=['puntaje', 'nivel', 'desglose'])
 
-        ChatMessage.objects.create(session=session, role='assistant', content=reply)
-        session.save(update_fields=['mode', 'intake_state', 'puntaje', 'nivel', 'updated_at'])
+        ChatMessage.objects.create(session=session, role='assistant', content=reply,
+                                   duracion_ms=duracion_ms, origen=origen, motivo_descarte=motivo_descarte,
+                                   **_campos_consumo(consumo))
+        session.save(update_fields=[*_CAMPOS_SESION_TURNO, 'updated_at'])
+        if not fallo_turno:
+            try:
+                campo, rechazado = dato_del_turno(paso_antes, reintentos_antes, session, message)
+                if campo:
+                    ChatMessage.objects.filter(pk=mensaje_cliente.pk).update(campo_dato=campo,
+                                                                             dato_rechazado=rechazado)
+            except Exception:
+                logger.exception('tablero dato_del_turno sesion=%s', session.pk)
+        try:
+            alertas.registrar_turno(
+                session, mensaje_cliente, message, previas, queja_traza,
+                enlace=lambda alerta: request.build_absolute_uri(
+                    reverse('admin_panel:alerta_detalle', args=[alerta.pk])))
+        except Exception:
+            # Las alertas nunca tumban la respuesta al cliente.
+            logger.exception('alertas registrar_turno sesion=%s', session.pk)
         if inquiry is not None:
             # La transcripción guardada en la solicitud incluye el mensaje
             # de cierre, que se decide después de crear la cita.
@@ -368,6 +485,9 @@ class ChatStateView(_ChatAPIView):
         ],
     )
     def get(self, request):
+        bloqueo = _limite_por_ip(request)
+        if bloqueo is not None:
+            return bloqueo
         session_id = request.GET.get('session_id')
         if not session_id:
             return Response({'session_id': None, 'mode': 'intake', 'history': [], 'options': None, 'selector': None})
@@ -408,6 +528,9 @@ class NewSessionView(_ChatAPIView):
         ],
     )
     def post(self, request):
+        bloqueo = _limite_por_ip(request)
+        if bloqueo is not None:
+            return bloqueo
         session = ChatSession.objects.create(
             client_ip=_get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:500],

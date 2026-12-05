@@ -121,7 +121,7 @@ class TestPerfilEnElFlujo(unittest.TestCase):
         _hasta_autorizacion(cm, sesion)
         r = None
         for paso in (SENTINEL_SIN_MAPA, "Popayán", "urbana", "Carrera 9 # 4-35", "no", "80 m2",
-                     "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com"):
+                     "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda"):
             r = cm.procesar_mensaje(sesion, paso)
         self.assertNotIn("Perfil", r["respuesta"])  # el cliente nunca lo ve
         self.assertEqual(sesion.perfil_inferido["valor"], "profesional")
@@ -164,7 +164,7 @@ class TestCasoCienEnElFlujo(unittest.TestCase):
         respuestas = []
         for paso in (CENTRO_POPAYAN, mun.valor_boton("19001"), "urbana", "no", "80 m2",
                      "15 días", "cambiar el sanitario del baño principal", "Ana Torres", "3109876543",
-                     "ana@correo.com", SENTINEL_CONFIRMAR_RESUMEN, PRIMERA_FRANJA):
+                     "ana@correo.com", "__perfil__propietario_vivienda", SENTINEL_CONFIRMAR_RESUMEN, PRIMERA_FRANJA):
             respuestas.append(cm.procesar_mensaje(sesion, paso))
         final = respuestas[-1]
         self.assertTrue(sesion.finalizada)
@@ -184,8 +184,11 @@ class TestPrimeroCorreccionTodoONada(unittest.TestCase):
     def test_cancelar_la_direccion_restaura_municipio_punto_distancia_y_viaticos(self):
         cm, sesion = _manager(), SesionChat()
         _hasta_autorizacion(cm, sesion)
-        for paso in (CENTRO_POPAYAN, mun.valor_boton("19001"), "urbana"):
+        # Los datos ya dados se corrigen en el resumen final.
+        for paso in (CENTRO_POPAYAN, mun.valor_boton("19001"), "urbana", "no", "80 m2", "2 meses", "no",
+                     "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda"):
             cm.procesar_mensaje(sesion, paso)
+        self.assertTrue(sesion.en_resumen)
         antes = {k: sesion.datos.get(k) for k in ("ubicacion_municipio", "municipio_codigo", "latitud", "longitud",
                                                    "distancia_km", "direccion", "aplica_viaticos", "fuente_ubicacion")}
         indice_antes = sesion.indice_contacto
@@ -199,7 +202,8 @@ class TestPrimeroCorreccionTodoONada(unittest.TestCase):
         self.assertEqual(despues, antes, "la corrección se aplica completa o no se aplica")
         self.assertEqual(sesion.indice_contacto, indice_antes)
         self.assertIn("dejé la ubicación como estaba", r["respuesta"])
-        self.assertIn(dict(CAMPOS_CONTACTO)["referencia"], r["respuesta"])
+        self.assertTrue(sesion.en_resumen, "vuelve al resumen")
+        self.assertIn("revisa tus datos", r["respuesta"])
 
 
 class TestPersistenciaYPanel(TestCase):
@@ -220,7 +224,7 @@ class TestPersistenciaYPanel(TestCase):
             # El perfil se infiere de lo que dice ("somos una empresa"), no se pregunta.
             for paso in ['somos una empresa y queremos cotizar', 'plomeria_electricidad', '13a', '__seguimos__',
                          '__ir_cotizacion__', '__acepto_datos__', CENTRO_POPAYAN, mun.valor_boton('19001'), 'urbana', 'no',
-                         '80 m2', '2 meses', 'no', 'Ana Torres', '3109876543', 'ana.p4@correo.com',
+                         '80 m2', '2 meses', 'no', 'Ana Torres', '3109876543', 'ana.p4@correo.com', '__perfil__propietario_vivienda',
                          '__confirmar_resumen__']:
                 data = self._enviar(session_id, paso)
                 session_id = data['session_id']
@@ -245,7 +249,7 @@ class TestPersistenciaYPanel(TestCase):
             # El perfil se infiere de lo que dice ("somos una empresa"), no se pregunta.
             for paso in ['somos una empresa y queremos cotizar', 'plomeria_electricidad', '13a', '__seguimos__',
                          '__ir_cotizacion__', '__acepto_datos__', CENTRO_POPAYAN, mun.valor_boton('19001'), 'urbana', 'no',
-                         '80 m2', '2 meses', 'no', 'Ana Torres', '3109876543', 'ana.perdida@correo.com',
+                         '80 m2', '2 meses', 'no', 'Ana Torres', '3109876543', 'ana.perdida@correo.com', '__perfil__propietario_vivienda',
                          '__confirmar_resumen__']:
                 data = self._enviar(session_id, paso)
                 session_id = data['session_id']
@@ -295,3 +299,22 @@ class TestRelacionPrevia(TestCase):
         self.assertEqual(chatbot_router._relacion_previa(None, 'ANA@correo.com'), None)
         ProjectInquiry.objects.create(cliente_email='ana@correo.com')
         self.assertEqual(chatbot_router._relacion_previa(None, 'ANA@correo.com'), 'solicitud_anterior')
+
+    def test_cotizacion_aprobada_o_ya_enviada_cuenta_como_aprobada(self):
+        # Al enviarse, la cotización pasa de "aprobada" a "enviada": antes solo
+        # contaba "aprobada" y un cliente con cotización enviada sumaba 5, no 10.
+        from django.contrib.auth.models import User
+
+        from apps.apu.models import APU
+        from apps.quotations.models import Quotation
+
+        usuario = User.objects.create_user('apu_rel', password='x')
+        for i, estado in enumerate(('pendiente_aprobacion', 'rechazada', 'aprobada', 'enviada')):
+            celular = f'+57310000000{i}'
+            solicitud = ProjectInquiry.objects.create(cliente_telefono=celular)
+            apu = APU.objects.create(creado_por=usuario, proyecto_inquiry=solicitud,
+                                     nombre_proyecto='Baño', cliente_nombre='Ana')
+            Quotation.objects.create(numero_cotizacion=f'COT-2026-90{i}', apu=apu, estado=estado,
+                                     cliente_email='ana@correo.com', pdf_file='x.pdf')
+            esperado = 'cotizacion_aprobada' if estado in ('aprobada', 'enviada') else 'solicitud_anterior'
+            self.assertEqual(chatbot_router._relacion_previa(celular, None), esperado, estado)

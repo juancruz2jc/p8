@@ -173,10 +173,15 @@ class ImportarCSVTests(TestCase):
         self.assertContains(r, self.url)
         self.assertContains(self.client.get(self.url), 'Descargar plantilla')
 
-    def test_un_usuario_sin_rol_no_puede_importar(self):
-        sin_rol = User.objects.create_user('sin_rol_csv', password='pass12345')
-        self.client.force_login(sin_rol)
-        self.assertEqual(self.client.get(self.url).status_code, 403)
+    def test_solo_el_administrador_puede_importar(self):
+        # Sin rol, Asesor y Trabajador experto: 403 (importar es catálogo base).
+        for nombre, grupo in (('sin_rol_csv', None), ('asesor_csv', 'Asesor'), ('experto_csv', 'Trabajador experto')):
+            with self.subTest(grupo or 'sin rol'):
+                usuario = User.objects.create_user(nombre, password='pass12345')
+                if grupo:
+                    usuario.groups.add(Group.objects.get(name=grupo))
+                self.client.force_login(usuario)
+                self.assertEqual(self.client.get(self.url).status_code, 403)
 
     def test_csv_correcto_importa_al_confirmar(self):
         r = self._subir(CSV_VALIDO)

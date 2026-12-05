@@ -7,6 +7,10 @@ tabla. Filtro nuevo: lógica en apps/requests_mgmt/views.py y el control
 (input/checkbox) dentro del <form method="get"> de aquí; recuerda mantener
 los demás filtros en los enlaces de las pestañas (?estado=...&q=...).
 Columna nueva: <th> en <thead> y su <td> en el {% for %}.
+Perfil del cliente y prioridad estratégica: selects "perfil" y "prioridad"
+del formulario; se repiten (&perfil=&prioridad=) en pestañas y paginación.
+La etiqueta "Estratégica" sale en la columna Prioridad y el perfil bajo
+el nombre del cliente.
 {% endcomment %}
 {% load solicitudes %}
 
@@ -40,7 +44,7 @@ Columna nueva: <th> en <thead> y su <td> en el {% for %}.
 <!-- Filtros por estado (pestañas) -->
 <nav aria-label="Filtrar por estado" class="flex flex-wrap gap-2 mb-4">
   {% for f in filtros_estado %}
-  <a href="?estado={{ f.clave }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if solo_criticas %}&urgencia=critica{% endif %}{% if paso_filtro %}&paso={{ request.GET.paso }}{% endif %}"
+  <a href="?estado={{ f.clave }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if solo_criticas %}&urgencia=critica{% endif %}{% if paso_filtro %}&paso={{ request.GET.paso }}{% endif %}{% if perfil_filtro %}&perfil={{ perfil_filtro }}{% endif %}{% if prioridad_filtro %}&prioridad={{ prioridad_filtro }}{% endif %}"
      class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-600 border transition {% if f.clave == estado_filtro %}bg-dark text-white border-dark{% else %}bg-white text-gray-700 border-gray-200 hover:border-gray-400{% endif %}"
      {% if f.clave == estado_filtro %}aria-current="page"{% endif %}>
     {{ f.label }}
@@ -59,6 +63,16 @@ Columna nueva: <th> en <thead> y su <td> en el {% for %}.
     <input type="checkbox" name="urgencia" value="critica" {% if solo_criticas %}checked{% endif %} class="w-4 h-4 rounded border-gray-300 text-primary">
     Solo urgentes
   </label>
+  <label for="solicitudes-perfil" class="sr-only">Perfil del cliente</label>
+  <select id="solicitudes-perfil" name="perfil" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm bg-white">
+    <option value="">Todos los perfiles</option>
+    {% for valor, etiqueta in perfiles_cliente %}<option value="{{ valor }}" {% if valor == perfil_filtro %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+  </select>
+  <label for="solicitudes-prioridad" class="sr-only">Prioridad estratégica</label>
+  <select id="solicitudes-prioridad" name="prioridad" class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm bg-white">
+    <option value="">Toda prioridad</option>
+    {% for valor, etiqueta in prioridades %}<option value="{{ valor }}" {% if valor == prioridad_filtro %}selected{% endif %}>Estratégica {{ etiqueta|lower }}</option>{% endfor %}
+  </select>
   <button type="submit" class="btn-secondary justify-center">
     <i data-lucide="search" class="w-4 h-4" aria-hidden="true"></i> Buscar
   </button>
@@ -92,10 +106,12 @@ Columna nueva: <th> en <thead> y su <td> en el {% for %}.
           <span class="ml-1 inline-flex items-center gap-1 text-xs font-700 text-red-700 bg-red-50 px-2 py-0.5 rounded-full"><i data-lucide="siren" class="w-3 h-3" aria-hidden="true"></i>Urgente</span>
           {% endif %}
           <span class="block text-xs text-gray-600">{{ s.cliente_telefono|default:"sin teléfono" }}</span>
+          <span class="block text-xs text-gray-600">{{ s.get_perfil_cliente_display }}</span>
         </td>
         <td class="px-3 xl:px-4 py-3 whitespace-nowrap">
           <span class="inline-block text-xs font-700 px-2 py-0.5 rounded-full {{ s.nivel|clase_nivel }}">{{ s.nivel_o_sin_calificar }}</span>
           {% if s.puntaje is not None %}<span class="block text-xs text-gray-600 mt-0.5">{{ s.puntaje }}/100</span>{% endif %}
+          {% if s.prioridad_estrategica == 'alta' %}<span class="mt-1 inline-flex items-center gap-1 text-xs font-700 text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-full"><i data-lucide="star" class="w-3 h-3" aria-hidden="true"></i>Estratégica</span>{% endif %}
         </td>
         <td class="px-3 xl:px-4 py-3 text-dark">
           {{ s.descripcion|default:s.get_tipo_proyecto_display|truncatechars:60 }}
@@ -127,8 +143,8 @@ Columna nueva: <th> en <thead> y su <td> en el {% for %}.
         </td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" class="px-4 py-10 text-center text-gray-600">
-        {% if paso_filtro %}No hay solicitudes detenidas en este paso.{% elif search_query or solo_criticas %}No hay solicitudes con esos filtros.{% else %}No hay solicitudes en este estado. Las nuevas llegan solas cuando un cliente completa el chatbot.{% endif %}
+      <tr><td colspan="7" class="px-4 py-10 text-center text-gray-600">
+        {% if paso_filtro %}No hay solicitudes detenidas en este paso.{% elif search_query or solo_criticas or perfil_filtro or prioridad_filtro %}No hay solicitudes con esos filtros.{% else %}No hay solicitudes en este estado. Las nuevas llegan solas cuando un cliente completa el chatbot.{% endif %}
       </td></tr>
       {% endfor %}
     </tbody>
@@ -139,11 +155,11 @@ Columna nueva: <th> en <thead> y su <td> en el {% for %}.
 <nav aria-label="Paginación" class="flex items-center justify-between mt-4 text-sm">
   {% with base="?estado="|add:estado_filtro %}
   {% if page_obj.has_previous %}
-  <a href="{{ base }}&page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if solo_criticas %}&urgencia=critica{% endif %}{% if paso_filtro %}&paso={{ request.GET.paso }}{% endif %}" class="btn-secondary text-sm">Anterior</a>
+  <a href="{{ base }}&page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if solo_criticas %}&urgencia=critica{% endif %}{% if paso_filtro %}&paso={{ request.GET.paso }}{% endif %}{% if perfil_filtro %}&perfil={{ perfil_filtro }}{% endif %}{% if prioridad_filtro %}&prioridad={{ prioridad_filtro }}{% endif %}" class="btn-secondary text-sm">Anterior</a>
   {% else %}<span></span>{% endif %}
   <span class="text-gray-600">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
   {% if page_obj.has_next %}
-  <a href="{{ base }}&page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if solo_criticas %}&urgencia=critica{% endif %}{% if paso_filtro %}&paso={{ request.GET.paso }}{% endif %}" class="btn-secondary text-sm">Siguiente</a>
+  <a href="{{ base }}&page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if solo_criticas %}&urgencia=critica{% endif %}{% if paso_filtro %}&paso={{ request.GET.paso }}{% endif %}{% if perfil_filtro %}&perfil={{ perfil_filtro }}{% endif %}{% if prioridad_filtro %}&prioridad={{ prioridad_filtro }}{% endif %}" class="btn-secondary text-sm">Siguiente</a>
   {% else %}<span></span>{% endif %}
   {% endwith %}
 </nav>

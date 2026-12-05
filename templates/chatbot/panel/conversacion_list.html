@@ -1,0 +1,120 @@
+{% extends "admin_panel/_panel_base.html" %}
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/chatbot/panel/conversacion_list.html
+-----------------------------------------------------------------------------
+LISTADO de conversaciones del chatbot (todas, terminen o no en solicitud).
+Columna Solicitud: número, cliente y perfil del cliente (solo si la
+conversación terminó en solicitud).
+Filtros: <form method="get"> (resultado, nivel, último paso, fechas y
+búsqueda); la lógica está en apps/chatbot/views_panel.py. Columna nueva:
+<th> en <thead> y su <td> en el {% for %}. La paginación conserva los
+filtros con `query_filtros`.
+{% endcomment %}
+{% load solicitudes %}
+
+{% block title %}Conversaciones — Panel p8{% endblock %}
+
+{% block panel_content %}
+<div class="mb-6">
+  <span class="section-tag">Gestión</span>
+  <h1 class="font-heading font-800 text-2xl text-dark mt-2">Conversaciones del chatbot</h1>
+  <p class="text-gray-600 text-sm mt-1">Todas las conversaciones del asistente, también las que no terminaron en solicitud. Una conversación sin solicitud y sin actividad por más de {{ abandono_minutos|default:"30" }} minutos se muestra como abandonada.</p>
+</div>
+
+<form method="get" class="panel-card p-4 mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-6 items-end" role="search">
+  <div class="lg:col-span-2">
+    <label for="conv-q" class="block text-xs font-600 text-gray-700 mb-1">Buscar</label>
+    <input id="conv-q" type="search" name="q" value="{{ filtros.q }}" placeholder="Texto del chat, nombre, celular o correo…"
+           class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary transition">
+  </div>
+  <div>
+    <label for="conv-resultado" class="block text-xs font-600 text-gray-700 mb-1">Resultado</label>
+    <select id="conv-resultado" name="resultado" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in opciones_resultado %}<option value="{{ valor }}" {% if filtros.resultado == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="conv-nivel" class="block text-xs font-600 text-gray-700 mb-1">Nivel</label>
+    <select id="conv-nivel" name="nivel" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in opciones_nivel %}<option value="{{ valor }}" {% if filtros.nivel == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="lg:col-span-2">
+    <label for="conv-paso" class="block text-xs font-600 text-gray-700 mb-1">Último paso</label>
+    <select id="conv-paso" name="paso" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in opciones_paso %}<option value="{{ valor }}" {% if filtros.paso == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="conv-desde" class="block text-xs font-600 text-gray-700 mb-1">Desde</label>
+    <input id="conv-desde" type="date" name="desde" value="{{ filtros.desde }}" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+  </div>
+  <div>
+    <label for="conv-hasta" class="block text-xs font-600 text-gray-700 mb-1">Hasta</label>
+    <input id="conv-hasta" type="date" name="hasta" value="{{ filtros.hasta }}" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+  </div>
+  <div class="flex gap-2 lg:col-span-2">
+    <button type="submit" class="btn-secondary justify-center"><i data-lucide="search" class="w-4 h-4" aria-hidden="true"></i> Filtrar</button>
+    <a href="{% url 'admin_panel:conversaciones' %}" class="text-sm text-primary font-600 hover:underline self-center">Quitar filtros</a>
+  </div>
+</form>
+
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm min-w-[720px]">
+    <caption class="sr-only">Conversaciones del chatbot</caption>
+    <thead>
+      <tr class="text-left text-gray-600 border-b border-gray-100">
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Inicio</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Última actividad</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Resultado</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Nivel</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Último paso</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Mensajes</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Solicitud</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in conversaciones %}
+      <tr class="border-b border-gray-50 last:border-0 align-top">
+        <td class="px-3 xl:px-4 py-3 whitespace-nowrap">
+          <a href="{% url 'admin_panel:conversacion_detalle' c.pk %}" class="font-600 text-dark hover:text-primary hover:underline">{{ c.created_at|date:"d/m/Y H:i" }}</a>
+        </td>
+        <td class="px-3 xl:px-4 py-3 text-gray-600 whitespace-nowrap">{{ c.updated_at|date:"d/m/Y H:i" }}</td>
+        <td class="px-3 xl:px-4 py-3 whitespace-nowrap">
+          {% if c.resultado_actual == 'solicitud' %}<span class="text-xs font-700 px-2 py-0.5 rounded-full bg-green-100 text-green-800">Terminó en solicitud</span>
+          {% elif c.resultado_actual == 'contacto' %}<span class="text-xs font-700 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">Terminó en contacto</span>
+          {% elif c.resultado_actual == 'abandonada' %}<span class="text-xs font-700 px-2 py-0.5 rounded-full bg-gray-200 text-gray-800">Abandonada</span>
+          {% else %}<span class="text-xs font-700 px-2 py-0.5 rounded-full bg-blue-50 text-blue-800">En curso</span>{% endif %}
+        </td>
+        <td class="px-3 xl:px-4 py-3 whitespace-nowrap">
+          <span class="inline-block text-xs font-700 px-2 py-0.5 rounded-full {{ c.nivel|clase_nivel }}">{{ c.nivel|default:"Sin nivel" }}</span>
+          {% if c.puntaje is not None %}<span class="block text-xs text-gray-600 mt-0.5">{{ c.puntaje }}/100</span>{% endif %}
+        </td>
+        <td class="px-3 xl:px-4 py-3 text-gray-700">{{ c.etiqueta_paso }}</td>
+        <td class="px-3 xl:px-4 py-3 text-gray-700">{{ c.num_mensajes }}</td>
+        <td class="px-3 xl:px-4 py-3">
+          {% if c.solicitud %}<a href="{% url 'admin_panel:solicitud_detalle' c.solicitud.pk %}" class="text-primary font-600 hover:underline">#{{ c.solicitud.pk }} {{ c.solicitud.cliente_nombre|default:"" }}</a><span class="block text-xs text-gray-600">{{ c.solicitud.get_perfil_cliente_display }}{% if c.solicitud.prioridad_estrategica == 'alta' %} · estratégica{% endif %}</span>{% else %}<span class="text-gray-600">—</span>{% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="px-4 py-10 text-center text-gray-600">No hay conversaciones con esos filtros.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if is_paginated %}
+<nav aria-label="Paginación" class="flex items-center justify-between mt-4 text-sm">
+  {% if page_obj.has_previous %}
+  <a href="?{% if query_filtros %}{{ query_filtros }}&{% endif %}page={{ page_obj.previous_page_number }}" class="btn-secondary text-sm">Anterior</a>
+  {% else %}<span></span>{% endif %}
+  <span class="text-gray-600">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}
+  <a href="?{% if query_filtros %}{{ query_filtros }}&{% endif %}page={{ page_obj.next_page_number }}" class="btn-secondary text-sm">Siguiente</a>
+  {% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

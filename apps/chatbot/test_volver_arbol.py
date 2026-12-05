@@ -36,6 +36,12 @@ from apps.chatbot.engine.rules.conversation_manager import (
 )
 
 VOLVER = "__volver__"
+# Ajuste (mejoras 6A, E2/E3): "quiero cotizar" abre la pregunta abierta y la
+# lista llega con "Ver lista de servicios"; el menú de categorías se muestra
+# en pantallas de máximo 6 (4 categorías + "Ver más" + "Otra cosa"; "No estoy
+# seguro" y "Contar mi idea" los reemplaza "Otra cosa").
+LISTA = "__ip_lista__"
+MENU_CATEGORIAS = 6
 
 
 class FakeSession:
@@ -95,7 +101,7 @@ def _completar_fase3(chat: Chat, *, con_area: bool = False) -> None:
     respuestas = ["__sin_mapa__", "Popayán", "urbana", DIRECCION, "no"]
     if not con_area:
         respuestas.append("40 m2")
-    respuestas += ["2 meses", "no", "Juan Perez", "3001234567", "juan@correo.com", "__confirmar_resumen__", PRIMERA_FRANJA]
+    respuestas += ["2 meses", "no", "Juan Perez", "3001234567", "juan@correo.com", "__perfil__propietario_vivienda", "__confirmar_resumen__", PRIMERA_FRANJA]
     chat.varios(*respuestas)
 
 
@@ -107,9 +113,9 @@ class TestPresenciaDelBoton:
 
     def test_primer_nivel_no_tiene_volver(self):
         c = Chat()
-        c.di("quiero cotizar")
+        c.varios("quiero cotizar", LISTA)
         assert VOLVER not in c.valores()
-        assert len(c.valores()) == 8  # 6 categorías + "No estoy seguro" + "Contar mi idea"
+        assert len(c.valores()) == MENU_CATEGORIAS and "__ip_ver_mas__" in c.valores()
 
     @pytest.mark.parametrize("ruta, paso_esperado", [
         (["pisos_paredes_pintura"], "grupo"),
@@ -164,7 +170,7 @@ class TestRetrocesoNivelPorNivel:
         c.varios("quiero cotizar", "pisos_paredes_pintura", VOLVER)
         assert c.st["arbol_paso"] == "categoria"
         assert c.st["arbol_categoria"] is None
-        assert len(c.valores()) == 8 and VOLVER not in c.valores()
+        assert len(c.valores()) == MENU_CATEGORIAS and VOLVER not in c.valores()
 
     def test_de_servicio_con_grupo_al_menu_de_grupos_de_la_misma_categoria(self):
         c = Chat()
@@ -241,6 +247,9 @@ class TestRetrocesoNivelPorNivel:
     def test_de_preferencia_sin_area_vuelve_al_menu_de_servicio(self):
         c = Chat()
         c.varios("quiero cotizar", "bano_cocina_integral", "22")  # paquete con dos niveles
+        # Dic-2026: un paquete primero pregunta si es completo o una parte.
+        assert c.st["idea"]["etapa"] == "paquete"
+        c.di("__paquete_completo__")
         assert c.st["arbol_paso"] == "preferencia_precio"
         c.di(VOLVER)
         assert c.st["arbol_paso"] == "servicio"
@@ -267,10 +276,10 @@ class TestRetrocesoNivelPorNivel:
 
     def test_primer_nivel_no_rompe_ni_reinicia(self):
         c = Chat()
-        c.varios("quiero cotizar", VOLVER)
+        c.varios("quiero cotizar", LISTA, VOLVER)
         assert c.st["arbol_paso"] == "categoria"
         assert "menú principal" in c.ultimo["reply"]
-        assert len(c.valores()) == 8
+        assert len(c.valores()) == MENU_CATEGORIAS
 
     def test_frase_que_solo_contiene_volver_no_se_intercepta(self):
         assert _es_peticion_volver("volver")
@@ -507,7 +516,10 @@ class TestAutorizacionDatos:
         assert c.st["arbol_paso"] == "autorizacion_datos"
         assert "autorizacion_datos_fecha" not in c.st["datos"]
         assert c.valores() == [SENTINEL_ACEPTO_DATOS, SENTINEL_NO_ACEPTO_DATOS, VOLVER]
-        assert "Ley 1581" in r["reply"]
+        # Parte 6b (diciembre de 2026): el texto legal completo va una vez por
+        # sesión; al volver, el recordatorio de una línea con la política.
+        assert "¿Autorizas el tratamiento de tus datos?" in r["reply"]
+        assert "Política de privacidad" in r["reply"]
 
 
 # ---------------------------------------------------------------------------

@@ -34,7 +34,7 @@ from unittest.mock import patch
 import pytest
 
 from apps.chatbot.agenda_falsa import PRIMERA_FRANJA, AgendaFalsa
-from apps.chatbot.engine import router as chatbot_router
+from apps.chatbot.engine import preguntas_turno, router as chatbot_router
 from apps.chatbot.engine.rules.conversation_manager import (
     SENTINEL_ACEPTO_DATOS, SENTINEL_IR_COTIZACION, SENTINEL_MAS_INFO, SENTINEL_SEGUIMOS,
 )
@@ -189,7 +189,7 @@ class TestRouterHandleMessage:
             "no",  # observaciones
             "Ana Torres",
             "3109876543",
-            "ana@correo.com",
+            "ana@correo.com", "__perfil__propietario_vivienda",
             "__confirmar_resumen__",  # resumen antes de crear la solicitud
             PRIMERA_FRANJA,  # horario_visita (menú desplegable)
         ]
@@ -322,10 +322,15 @@ class TestSugerenciaCotizarDesdeRAG:
         for paso in ("quiero una cotización", "carpinteria", "__ir_a_rag__"):
             chatbot_router.handle_message(session, paso)
         r = chatbot_router.handle_message(session, "y cuánto cuestan las puertas de madera")
-        assert r["options"] == [OPCION_COTIZAR_DESDE_RAG]
-        assert "Anoté lo que me contaste: «las puertas de madera»" in r["reply"]
+        # Ajuste (N1): la pregunta de precio se responde con la política de
+        # precios (sin cifras) y se ofrece cotizar ESA obra con el botón
+        # "Cotizar ese trabajo" (antes: "Anoté lo que me contaste" + "Contar mi idea").
+        assert r["options"] == [{"label": preguntas_turno.ETIQUETA_COTIZAR_TEMA,
+                                 "value": preguntas_turno.SENT_COTIZAR_TEMA}]
+        assert "puerta" in r["reply"].lower() and "visita técnica" in r["reply"]
         r = chatbot_router.handle_message(session, r["options"][0]["value"])
-        assert "«las puertas de madera»" in r["reply"]
+        # Parte 1 (dic-2026): sin eco de la frase del cliente; el nombre del catálogo.
+        assert "puerta" in r["reply"].lower() and "«" not in r["reply"]
 
 
 # ---------------------------------------------------------------------------

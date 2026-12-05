@@ -123,6 +123,18 @@ def _es_intencion_agendar(texto_norm: str) -> bool:
         return True
     return bool(AGENDAR_OBJETO_REGEX.search(texto_norm))
 
+# Saludo(s) al inicio del mensaje ("hola, buenas tardes, ...") y frases de
+# pura cortesía que no son una consulta. Ver el bloque de saludo en
+# `clasificar_intencion`.
+SALUDO_INICIAL_REGEX = re.compile(
+    r"^(\s*[,.!¡]*\s*(hola|holi|buenas|buenos\s*dias|buenas\s*tardes|buenas\s*noches|buen\s*dia|"
+    r"que\s*tal|hey|saludos)\b)+"
+)
+CORTESIA_REGEX = re.compile(
+    r"^(como\s+(estas|esta|estan|vas|va|te\s+va|le\s+va)|que\s+mas|todo\s+bien|"
+    r"un\s+saludo|mucho\s+gusto|buen\s+dia|espero\s+que\s+(estes|este)\s+bien)\b[\s\w]{0,15}$"
+)
+
 CANCELAR_REGEX = re.compile(r"\b(cancelar|salir|detener|ya no quiero|olvidalo)\b")
 
 # Palabras que indican que el mensaje probablemente no tiene relación
@@ -244,9 +256,18 @@ def clasificar_intencion(texto: str, modo_estructurado: bool = False) -> Intenci
         return Intencion(nombre="iniciar_entrevista", confianza=0.8)
 
     if rv.es_saludo(texto):
+        # "Hola, ¿qué servicios me ofreces?": el saludo no se come la
+        # pregunta (antes respondía solo la bienvenida). Se clasifica lo que
+        # viene después del saludo; si es cortesía ("cómo estás"), es saludo.
+        resto = SALUDO_INICIAL_REGEX.sub("", texto_norm).strip(" ,.;:!¡?¿")
+        if len(resto.split()) >= 2 and not CORTESIA_REGEX.match(resto):
+            intencion_resto = clasificar_intencion(resto)
+            if intencion_resto.nombre not in ("vacio", "saludo"):
+                return intencion_resto
         return Intencion(nombre="saludo", confianza=1.0)
 
-    if rv.es_despedida(texto):
+    # "Gracias, ¿y cuánto cuesta el estuco?" es una pregunta, no una despedida.
+    if rv.es_despedida(texto) and not parece_pregunta(texto):
         return Intencion(nombre="despedida", confianza=1.0)
 
     faq = buscar_mejor_faq(texto)

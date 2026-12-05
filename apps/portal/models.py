@@ -101,6 +101,36 @@ class ProjectInquiry(models.Model):
         CURIOSO = 'Curioso', 'Curioso'
 
     perfil = models.CharField(max_length=15, choices=Perfil.choices, blank=True, default='')
+
+    # PERFIL DEL CLIENTE y PRIORIDAD ESTRATÉGICA (v2.4): otros dos ejes,
+    # independientes del nivel. NO cambian el puntaje ni ningún precio.
+    # Reglas en apps/chatbot/engine/rules/perfiles.py; el equipo puede
+    # corregir el perfil a mano en la ficha (origen "manual").
+    class PerfilCliente(models.TextChoices):
+        PROPIETARIO_VIVIENDA = 'propietario_vivienda', 'Propietario de vivienda'
+        PROPIETARIO_NEGOCIO = 'propietario_negocio', 'Propietario de negocio'
+        EMPRESA_PRIVADA = 'empresa_privada', 'Empresa privada'
+        ENTIDAD_PUBLICA = 'entidad_publica', 'Entidad pública'
+        INTERMEDIARIO = 'intermediario', 'Intermediario (arquitecto, maestro, administrador…)'
+        POR_DEFINIR = 'por_definir', 'Por definir'
+
+    class PerfilOrigen(models.TextChoices):
+        PREGUNTADO = 'preguntado', 'Lo respondió el cliente'
+        DETECTADO = 'detectado', 'Detectado en la conversación'
+        MANUAL = 'manual', 'Corregido por el equipo'
+
+    class PrioridadEstrategica(models.TextChoices):
+        NORMAL = 'normal', 'Normal'
+        ALTA = 'alta', 'Alta'
+
+    perfil_cliente = models.CharField(max_length=25, choices=PerfilCliente.choices,
+                                      default=PerfilCliente.POR_DEFINIR, db_index=True,
+                                      verbose_name='Perfil del cliente')
+    perfil_origen = models.CharField(max_length=12, choices=PerfilOrigen.choices, blank=True, default='',
+                                     verbose_name='Origen del perfil')
+    prioridad_estrategica = models.CharField(max_length=8, choices=PrioridadEstrategica.choices,
+                                             default=PrioridadEstrategica.NORMAL, db_index=True,
+                                             verbose_name='Prioridad estratégica')
     puntaje = models.PositiveSmallIntegerField(null=True, blank=True, verbose_name='Puntaje de prioridad')
     nivel = models.CharField(max_length=15, choices=Nivel.choices, blank=True, default='', verbose_name='Nivel')
     desglose = models.JSONField(default=dict, blank=True, verbose_name='Desglose del puntaje')

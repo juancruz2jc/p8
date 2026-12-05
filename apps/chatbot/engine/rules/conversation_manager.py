@@ -15,8 +15,24 @@
 # - Campo nuevo de la sesión: en SesionChat + router._ESTADO_FIELDS +
 #   router._cargar_sesion_fsm.
 # - Precios: NUNCA aquí; salen de chatbot_p8/data/arbol_servicios.json.
+# - Texto escrito que no es una opción: lo responde el asesor IA con
+#   contexto (_al_asesor / _contexto_paso), nunca "No reconocí" si es frase.
+# - Paquetes (¿completo o una parte?): _ofrecer_paquete / _avanzar_paquete.
+# - Corregir datos: SOLO en el resumen final («Corregir un dato»), medidas
+#   incluidas. A mitad de la toma de datos se responde
+#   MENSAJE_CORREGIR_AL_FINAL (_diferir_correccion) y se anota en
+#   datos["correcciones_pedidas"] para recordárselo en el resumen.
+# - Lo que el asesor IA sabe de la cotización: contexto_conversacion().
+# - PERFIL DEL CLIENTE (casa, negocio, empresa, entidad, intermediario):
+#   se detecta en lo que escribe antes de la toma de datos
+#   (analizar_mensaje_cliente -> perfiles.acumular) y, si no quedó claro,
+#   se pregunta UNA vez después del correo (_avanzar_perfil_cliente). Las
+#   palabras y la pregunta están en perfiles.py. No toca el puntaje.
+# - TOMA DE DATOS: cada pregunta lleva "Paso X de N: " (_paso_de); no al
+#   corregir un dato desde el resumen.
 # Probar: python manage.py test apps.chatbot  y
 #         python -m pytest apps/chatbot/test_volver_arbol.py apps/chatbot/test_mejoras_conversacion.py
+#         apps/chatbot/test_respuestas_modelo.py
 # =============================================================================
 """
 conversation_manager.py
@@ -59,6 +75,7 @@ from typing import Optional
 from . import medidas_ejemplo as medidas
 from . import municipios as mun
 from . import idea_cliente
+from . import perfiles as pf
 from .calificacion import calificar
 from .comprension_turno import (Comprension, ComprensionTurno, comprender_por_reglas, es_interrogativa,
                                 parece_pregunta)
@@ -127,6 +144,11 @@ CAMPOS_CONTACTO = [
     ("nombre", "Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?"),
     ("celular", "¿Cuál es tu número de celular de contacto?"),
     ("email", "¿Cuál es tu correo electrónico?"),
+    # Perfil del cliente: solo si no se detectó en la conversación, UNA vez
+    # y sin reintentos (lo que no se entienda queda "por definir"). No sale
+    # en el resumen ni en «Corregir un dato»: lo corrige el equipo en el
+    # panel. Ver _avanzar_perfil_cliente y perfiles.py.
+    ("perfil_cliente", pf.PREGUNTA_PERFIL),
     # Agendamiento de la visita: SIEMPRE el último paso, para que elegir la
     # franja y crear la cita ocurran en el mismo request (así otra
     # conversación no alcanza a tomar ese horario entre medio). Las franjas
@@ -145,6 +167,9 @@ SENTINEL_CONTAR_IDEA = "__contar_idea__"
 ETIQUETA_CONTAR_IDEA = "Contar mi idea con mis palabras"
 SENTINEL_IDEA_CONFIRMAR = "__idea_confirmar__"
 SENTINEL_IDEA_CORREGIR = "__idea_corregir__"
+# Botones de "Entendí esto: ... ¿es correcto?" (capa de intención y "Contar mi idea").
+ETIQUETA_IDEA_CONFIRMAR = "Confirmar"
+ETIQUETA_IDEA_AJUSTAR = "Ajustar"
 SENTINEL_IDEA_NINGUNO = "__idea_ninguno__"
 SENTINEL_IDEA_CORREGIR_AREA = "__idea_corregir_area__"
 SENTINEL_IDEA_VER_MAS = "__idea_ver_mas__"
@@ -208,6 +233,19 @@ PROYECTOS_ESPECIALES = (
 # reja" no es pintura de paredes): van directo a trabajo especial en vez de
 # mostrar servicios parecidos. Si el catálogo llega a tener uno de estos,
 # quitarlo de aquí.
+# ---------------------------------------------------------------------------
+# Segunda ronda de pruebas (dic-2026): el modelo responde lo que no es una
+# opción, paquetes confirmados antes de cotizarlos y botones sin ambigüedad.
+# Pruebas: apps/chatbot/test_respuestas_modelo.py.
+# ---------------------------------------------------------------------------
+# Servicios "paquete" (baño o cocina integral): antes de agregarlos se
+# pregunta si quiere TODO el paquete o solo una parte (ej. solo los muebles).
+SENTINEL_PAQUETE_COMPLETO = "__paquete_completo__"
+SENTINEL_PAQUETE_PARTE = "__paquete_parte__"
+# Lo que se agrega tras la respuesta del asesor cuando el cliente escribió
+# algo que no era una opción del paso actual (antes: "No reconocí esa opción").
+PREFIJO_SEGUIR_COTIZACION = "Cuando quieras, seguimos con tu cotización. "
+
 OBJETOS_FUERA_DE_CATALOGO_REGEX = re.compile(
     r"\b(rejas?|barandas?|barandal(es)?|pasamanos|piscinas?|canchas?|tanques?|kioscos?|pergolas?|"
     r"marquesinas?|domos?|claraboyas?|chimeneas?|jacuzzi|sauna|ascensor(es)?|porton(es)? electric\w*|"
@@ -216,6 +254,16 @@ OBJETOS_FUERA_DE_CATALOGO_REGEX = re.compile(
 
 CAMPO_MUNICIPIO = "ubicacion_municipio"
 CAMPO_UBICACION = "ubicacion"
+# Solo con LLM_PROVEEDOR=nube. ÚNICA fuente de la frase sobre la inteligencia
+# artificial y el servicio externo: la usan el texto completo de autorización
+# (una sola vez, _texto_autorizacion_datos) y el aviso superior del widget
+# (apps/chatbot/context_processors.py). Debe decir lo mismo que la sección 6
+# de templates/portal/privacy_policy.html. El texto final lo valida el asesor.
+AVISO_NUBE_AUTORIZACION = (
+    "Usamos inteligencia artificial. Algunos mensajes (sin tus datos de contacto) pueden procesarse en un "
+    "servicio externo ubicado fuera de Colombia."
+)
+CAMPO_PERFIL_CLIENTE = "perfil_cliente"
 # Todo lo que describe la ubicación de la obra (respaldo de una corrección).
 CLAVES_UBICACION = (
     "ubicacion", "fuente_ubicacion", "latitud", "longitud", "distancia_km", "direccion",
@@ -281,7 +329,29 @@ ETIQUETAS_CAMPO = {
     "ubicacion_municipio": "Municipio", "ubicacion_zona": "Zona", "direccion": "Dirección",
     "area_m2": "Área", "plazo_dias": "Plazo", "observaciones": "Detalles",
     "nombre": "Nombre", "celular": "Celular", "email": "Correo",
+    "perfil_cliente": "Tipo de cliente",
 }
+_FEMENINOS_CAMPO = {"ubicacion", "referencia", "ubicacion_zona", "direccion"}
+
+
+def _con_articulo(campo: str) -> str:
+    """"el correo", "la dirección", "los detalles" (para los mensajes)."""
+    etiqueta = ETIQUETAS_CAMPO.get(campo, campo).lower()
+    articulo = "los" if etiqueta.endswith("s") else ("la" if campo in _FEMENINOS_CAMPO else "el")
+    return f"{articulo} {etiqueta}"
+
+
+def _enumerar(partes: list) -> str:
+    """["el correo", "el celular"] -> "el correo y el celular"."""
+    return partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " y " + partes[-1]
+
+
+# Pruebas con clientes (dic-2026): los datos YA dados no se corrigen a mitad
+# de la toma de datos (se perdía el hilo): se corrigen todos al final, en el
+# resumen («Corregir un dato»), incluidas las medidas. Ver `_diferir_correccion`.
+MENSAJE_CORREGIR_AL_FINAL = (
+    "Antes de enviar tu solicitud te muestro todos tus datos y ahí podrás {que}."
+)
 SENTINEL_CORREGIR_CANCELAR = "__corregir_cancelar__"
 ETIQUETA_SEGUIR_SIN_CAMBIOS = "No era una corrección"
 SENTINEL_CONFIRMAR_CORRECCION = "__confirmar_correccion__"
@@ -296,8 +366,9 @@ ETIQUETA_GUARDAR_OBSERVACION = "Guardar como observación"
 MENSAJE_NO_ENTENDIDO = "No estoy seguro de haberte entendido. Elige una opción o responde la pregunta: "
 MENSAJE_NO_TE_ENTENDI = "No te entendí bien. Elige una opción o responde la pregunta: "
 MENSAJE_CONFUSION = (
-    "Perdón por la confusión. Puedo ayudarte a corregir un dato, responder una "
-    "pregunta o volver al paso anterior. Si prefieres seguir: "
+    "Perdón por la confusión. Puedo responder una pregunta o volver al paso anterior; "
+    "si algún dato quedó mal, lo corriges al final, antes de enviar la solicitud. "
+    "Si prefieres seguir: "
 )
 MENSAJE_ESCRIBE_PREGUNTA = "Claro, escribe tu pregunta. Después retomamos tu solicitud."
 
@@ -330,6 +401,7 @@ OPCIONES_CAMPO_CONTACTO = {
         {"label": "Empresa o entidad", "value": "empresa"},
         {"label": "Solo estoy explorando", "value": "explorando"},
     ],
+    "perfil_cliente": pf.OPCIONES_PERFIL,
     "ubicacion_zona": [
         {"label": "Urbana", "value": "urbana"},
         {"label": "Rural", "value": "rural"},
@@ -572,12 +644,27 @@ class SesionChat:
     # Perfil inferido de la conversación (ya no se pregunta): {"valor",
     # "motivo"}. Ver `analizar_mensaje_cliente`.
     perfil_inferido: Optional[dict] = None
+    # Perfil del cliente (otro eje, no suma al puntaje): {"valor", "origen"
+    # ("detectado" | "preguntado"), "senales", "palabras"}. Ver perfiles.py.
+    perfil_cliente: Optional[dict] = None
     # Palabras técnicas de obra que usó el cliente (señal de experto).
     terminos_tecnicos: list = field(default_factory=list)
     # Mensajes fuera de tema seguidos sin elegir servicio (señal de curioso).
     fuera_de_tema: int = 0
     # Tras registrar la solicitud: el cliente dijo "eso es todo".
     conversacion_cerrada: bool = False
+    # Estado de la capa de intención (engine/capa_intencion.py), que va
+    # delante de esta máquina de estados sin cambiarla: contador anti-bucle por
+    # paso, última respuesta enviada, últimos mensajes del cliente (sin datos
+    # de contacto), duda pendiente y frustración {"nivel", "motivo", "turno"}.
+    capa: dict = field(default_factory=dict)
+    # Idea primero (engine/idea_primero.py): la pregunta que el asistente
+    # dejó abierta (para entender un "sí"/"no" corto), los trabajos que el
+    # cliente contó y faltan por resolver (en orden) y sus palabras tal cual
+    # (se muestran como "Tu idea:" en el resumen).
+    pregunta_pendiente: Optional[dict] = None
+    trabajos: list = field(default_factory=list)
+    idea_texto: list = field(default_factory=list)
 
 
 # Botones de la confirmación de tema (ver `confirmar_tema`). Valores internos
@@ -586,10 +673,12 @@ SENTINEL_TEMA_SI = "__tema_si__"
 SENTINEL_TEMA_NO = "__tema_no__"
 
 
-def _opciones_confirmacion_tema() -> list:
+def _opciones_confirmacion_tema(con_necesidad: bool = False) -> list:
+    # Etiquetas que se entienden solas (antes "No, elegir otra": un cliente
+    # creyó que era "otra cosa" de lo que hablaban, no otro servicio).
     return [
-        {"label": "Sí, continuar", "value": SENTINEL_TEMA_SI},
-        {"label": "No, elegir otra", "value": SENTINEL_TEMA_NO},
+        {"label": "Sí, cotizar eso" if con_necesidad else "Sí, es eso", "value": SENTINEL_TEMA_SI},
+        {"label": "No, quiero otro servicio", "value": SENTINEL_TEMA_NO},
     ]
 
 
@@ -627,7 +716,7 @@ class ConversationManager:
                  url_whatsapp: Optional[str] = None,
                  comprension: Optional[ComprensionTurno] = None,
                  geocodificador=None, base_coordenadas: tuple = (2.4448, -76.6147),
-                 consultar_relacion=None, extractor_idea=None):
+                 consultar_relacion=None, extractor_idea=None, procesa_en_nube=None):
         """`consultar_relacion`: callable(celular, correo) ->
         "cotizacion_aprobada" | "solicitud_anterior" | None, sin contar la
         solicitud actual (router.py consulta la base). Sin él: None.
@@ -646,7 +735,10 @@ class ConversationManager:
         `reservable(valor) -> dict | None` y `es_valor_de_franja(valor)`.
         `url_politica` / `url_whatsapp`: enlaces del paso de autorización de
         datos (`router.py` los resuelve con `reverse_lazy` y settings). Se
-        inyectan para que este módulo siga sin depender de Django."""
+        inyectan para que este módulo siga sin depender de Django.
+        `procesa_en_nube`: callable() -> bool; True si algunos mensajes van a
+        un modelo en la nube (LLM_PROVEEDOR=nube): agrega AVISO_NUBE_AUTORIZACION
+        al texto de autorización. Sin él: False."""
         self.agenda = agenda
         self.url_politica = url_politica
         self.url_whatsapp = url_whatsapp
@@ -657,6 +749,7 @@ class ConversationManager:
         # Cliente LLM de "Contar mi idea" (callable(texto, servicios) -> dict);
         # sin él solo aplican las reglas.
         self.extractor_idea = extractor_idea
+        self.procesa_en_nube = procesa_en_nube or (lambda: False)
 
     # ------------------------------------------------------------------
     # Calificación de la solicitud (prioridad interna, sin LLM)
@@ -726,6 +819,16 @@ class ConversationManager:
         valor = (mensaje or "").strip()
         if not valor or valor.startswith("__"):
             return
+        # La respuesta escrita a la pregunta del perfil del cliente ("para una
+        # empresa", "mi casa") no cambia el perfil del PUNTAJE (B7): la
+        # pregunta es para preparar la visita, no para calificar.
+        if sesion.en_contacto and not sesion.correccion and self._campo_pendiente(sesion) == CAMPO_PERFIL_CLIENTE:
+            return
+        # Perfil del cliente: solo con lo que cuenta ANTES de la toma de datos
+        # (una dirección "frente al hospital" no dice quién es el cliente).
+        if not (sesion.en_contacto or sesion.finalizada) and (sesion.perfil_cliente or {}).get(
+                "origen") != pf.ORIGEN_PREGUNTADO:
+            sesion.perfil_cliente = pf.acumular(sesion.perfil_cliente, valor)
         dicho = rv.inferir_perfil(valor)
         if dicho:
             sesion.perfil_inferido = {"valor": dicho[0], "motivo": dicho[1]}
@@ -844,11 +947,13 @@ class ConversationManager:
             respuesta = "¡Con gusto! Cualquier duda, aquí estaré. ¡Que tengas buen día!"
 
         elif intencion.nombre == "faq":
-            respuesta = (
-                intencion.respuesta_faq
-                + "\n\n¿Quieres que iniciemos una cotización para tu proyecto? "
-                  "Solo dime 'quiero cotizar'."
-            )
+            # Máximo 45 palabras (un mensaje, una idea): si la respuesta
+            # aprobada es larga, la invitación queda solo en el botón
+            # «Quiero cotizar» que agrega el router.
+            gancho = "\n\n¿Quieres que iniciemos una cotización para tu proyecto? Solo dime 'quiero cotizar'."
+            if len((intencion.respuesta_faq + gancho).split()) > 45:
+                gancho = ""
+            respuesta = intencion.respuesta_faq + gancho
 
         elif intencion.nombre == "off_topic":
             respuesta = (
@@ -959,18 +1064,15 @@ class ConversationManager:
         if sesion.finalizada or ub.menciona_fuera_de_colombia(mensaje or ""):
             return None
         limpio = idea_cliente.quitar_datos_de_contacto(mensaje or "")[:400]
-        normalizado = rv.normalizar(limpio)
         medida = rv.interpretar_medidas(limpio)
         especial = self._proyecto_especial(limpio)
-        # Candidatos amplios: "techo" (cubierta o cielo raso) no es un servicio
-        # seguro, pero sí una obra que se puede cotizar eligiendo entre ellos.
-        candidatos = idea_cliente.candidatos_por_regla(limpio, maximo=1)
-        fuera_de_catalogo = bool(OBJETOS_FUERA_DE_CATALOGO_REGEX.search(normalizado))
-        describe_obra = (bool(candidatos or especial or fuera_de_catalogo)
-                         and bool(self._PEDIDO_REGEX.search(normalizado)))
+        # Un proyecto especial ("¿qué me ofrecen para el segundo piso?") se
+        # recuerda aunque venga como pregunta: es una obra concreta.
+        describe_obra = self.describe_obra(limpio) or bool(especial)
         previa = sesion.necesidad if sesion.necesidad and not sesion.necesidad.get("usada") else None
         if describe_obra:
-            sesion.necesidad = {"texto": limpio, "turno": sesion.contador_turnos, "medida": medida, "usada": False}
+            sesion.necesidad = {"texto": limpio, "turno": sesion.contador_turnos, "medida": medida, "usada": False,
+                                "especial": bool(especial)}
         elif medida and previa:
             previa["texto"] = (previa["texto"] + ". " + limpio)[:600]
             previa["medida"] = medida if medida["tipo"] == "area" or not previa.get("medida") else previa["medida"]
@@ -983,6 +1085,45 @@ class ConversationManager:
         else:
             return None  # este mensaje no aportó nada a la necesidad
         return sesion.necesidad
+
+    def describe_obra(self, texto: str) -> bool:
+        """¿El mensaje PIDE una obra concreta (servicio del catálogo, proyecto
+        especial u objeto fuera de catálogo) y no es solo una consulta?
+        "Necesito una reja en hierro", "quiero cambiar el piso de la cocina"."""
+        limpio = idea_cliente.quitar_datos_de_contacto(texto or "")[:400]
+        normalizado = rv.normalizar(limpio)
+        candidatos = idea_cliente.candidatos_por_regla(limpio, maximo=1)
+        fuera_de_catalogo = bool(OBJETOS_FUERA_DE_CATALOGO_REGEX.search(normalizado))
+        return (bool(candidatos or self._proyecto_especial(limpio) or fuera_de_catalogo)
+                and bool(self._PEDIDO_REGEX.search(normalizado)))
+
+    def proyecto_especial(self, texto: str) -> Optional[dict]:
+        """Para router.py: {"nombre", "categoria", "explicacion"} si el texto
+        habla de un proyecto especial (ej. segundo piso)."""
+        especial = self._proyecto_especial(texto or "")
+        if not especial:
+            return None
+        nombre, categoria, explicacion = especial
+        return {"nombre": nombre, "categoria": categoria, "explicacion": explicacion}
+
+    def cotizar_descripcion(self, sesion: SesionChat, texto: str) -> Optional[dict]:
+        """El cliente abrió la conversación (o pidió cotizar) diciendo QUÉ
+        necesita, sin preguntar nada: "Necesito una reja en hierro de 12
+        metros", "solo quiero construir el segundo piso de mi casa". Se va
+        directo a ese servicio (o a "trabajo especial") en vez de mostrar el
+        menú de categorías. Con servicios ya elegidos, se agrega como otro.
+        None si no hay nada concreto que cotizar (el router sigue como antes)."""
+        if sesion.finalizada or sesion.en_contacto or not self.describe_obra(texto):
+            return None
+        if sesion.servicios_acumulados:
+            sesion.en_arbol = True
+            sesion.arbol_paso = "agregar_servicio"
+            self._avanzar_arbol_agregar_servicio(sesion, SENTINEL_AGREGAR_SERVICIO)
+        else:
+            self.iniciar_arbol(sesion)
+        if sesion.necesidad:
+            sesion.necesidad["usada"] = True  # ya se está cotizando: no se vuelve a ofrecer
+        return self._procesar_idea(sesion, texto)
 
     @staticmethod
     def resumen_necesidad(necesidad: dict) -> str:
@@ -1000,11 +1141,15 @@ class ConversationManager:
         """Cierre del asesor cuando el cliente ya contó qué quiere: confirma
         lo anotado (con el área calculada) o pide aclarar una medida suelta."""
         medida = (necesidad or {}).get("medida") or {}
+        especial = self._proyecto_especial((necesidad or {}).get("texto") or "")
+        if especial:
+            # Proyecto especial: sin precio de lista; se dice claro qué sigue.
+            return (f"La {especial[0][:1].lower() + especial[0][1:]} no tiene un precio único en nuestra lista: la "
+                    "agregamos a tu solicitud como *trabajo especial* y el dueño de p8 te da el precio "
+                    "después de la visita técnica gratuita. Si quieres hacerlo, toca *Contar mi idea*.")
         anotado = f" ({medida['texto']})" if medida.get("tipo") == "area" else ""
-        resumen = self.resumen_necesidad(necesidad)
-        que = f": «{resumen}»" if resumen else ""
-        texto = (f"Anoté lo que me contaste{que}{anotado}. Si quieres, te doy el precio estimado con esos "
-                 "datos: toca *Quiero cotizar*.")
+        texto = (f"Anoté lo que me contaste{anotado}. Si quieres seguir con eso, toca *Contar mi idea* "
+                 "y lo armamos.")
         if medida.get("tipo") in ("lado", "metros_sueltos"):
             texto += (f" Sobre la medida: ¿esos {medida['valor']:g} metros son de ancho, de largo o el área "
                       "total? Si me das la otra medida (por ejemplo, 3 por 4) calculo el área; si no la "
@@ -1043,10 +1188,10 @@ class ConversationManager:
         necesidad = self.necesidad_vigente(sesion)
         if necesidad:
             return {
-                "respuesta": (f"Con gusto. Por lo que veníamos hablando, ¿quieres cotizar esto que me "
-                              f"contaste: «{self.resumen_necesidad(necesidad)}»?"),
+                "respuesta": ("Con gusto. Por lo que veníamos hablando, ¿quieres cotizar el trabajo que me "
+                              "contaste?"),
                 "estado": "arbol", "ficha_proyecto": None,
-                "options": _opciones_confirmacion_tema(),
+                "options": _opciones_confirmacion_tema(con_necesidad=True),
             }
         categoria = sesion.tema_sesion["categoria"]
         return {
@@ -1068,12 +1213,12 @@ class ConversationManager:
         if self.necesidad_vigente(sesion):
             if valor == SENTINEL_TEMA_SI:
                 return self.cotizar_necesidad(sesion)
-            sesion.necesidad["usada"] = True  # "No, elegir otra": no se vuelve a ofrecer
+            sesion.necesidad["usada"] = True  # "No, quiero otro servicio": no se vuelve a ofrecer
             return self.iniciar_arbol(sesion)
         categoria = (sesion.tema_sesion or {}).get("categoria")
         if valor == SENTINEL_TEMA_SI and categoria and catalogo.categoria_valida(categoria):
             return self.iniciar_arbol_en_categoria(sesion, categoria)
-        return self.iniciar_arbol(sesion)  # "No, elegir otra": menú normal de categorías
+        return self.iniciar_arbol(sesion)  # "No, quiero otro servicio": menú normal de categorías
 
     def iniciar_arbol_en_categoria(self, sesion: SesionChat, categoria: str) -> dict:
         """Arranca el árbol ya dentro de `categoria` (salta solo la elección de
@@ -1124,6 +1269,8 @@ class ConversationManager:
                 return self._opciones_confirmar_idea(sesion.idea)
             if etapa == "personalizado":
                 return self._opciones_personalizado(sesion.idea)
+            if etapa == "paquete":
+                return self._opciones_paquete()
             if etapa == "elegir":
                 return self._siguiente_paso_idea(copy.deepcopy(sesion))["options"]
             return [_opcion_volver()]
@@ -1135,7 +1282,7 @@ class ConversationManager:
             if opciones is not None:
                 return opciones
         if sesion.confirmando_tema and (sesion.tema_sesion or self.necesidad_vigente(sesion)):
-            return _opciones_confirmacion_tema()
+            return _opciones_confirmacion_tema(con_necesidad=bool(self.necesidad_vigente(sesion)))
         return None
 
     def selector_estado_actual(self, sesion: SesionChat) -> Optional[dict]:
@@ -1324,6 +1471,10 @@ class ConversationManager:
                 sesion.datos.pop("aplica_viaticos", None)
             elif campo == "observaciones":
                 sesion.datos.pop("urgencia_detectada", None)
+            elif campo == CAMPO_PERFIL_CLIENTE:
+                # Volvió a esa pregunta por su cuenta: su respuesta anterior
+                # se descarta (no es repetirla: la pidió él).
+                sesion.perfil_cliente = None
             return self._respuesta_contacto(sesion, "Volvamos a la pregunta anterior. "
                                             + self._pregunta_de(sesion, campo))
 
@@ -1402,7 +1553,17 @@ class ConversationManager:
                         f"{sugerido['lugar']}, municipio de {etiqueta}. ¿Es correcto? Si no, "
                         "escribe el municipio.")
             return f"Según el punto que marcaste, la obra queda en {etiqueta}. ¿Es correcto?"
-        return dict(CAMPOS_CONTACTO)[campo]
+        return self._paso_de(sesion, campo) + dict(CAMPOS_CONTACTO)[campo]
+
+    def _paso_de(self, sesion: SesionChat, campo: str) -> str:
+        """"Paso X de N: " al pedir un dato de la toma de datos (no al
+        corregirlo en el resumen)."""
+        if not sesion.en_contacto or sesion.en_resumen or sesion.correccion:
+            return ""
+        claves = [c[0] for c in self._campos_contacto_efectivos(sesion)]
+        if campo not in claves:
+            return ""
+        return f"Paso {claves.index(campo) + 1} de {len(claves)}: "
 
     def _avanzar_arbol(self, sesion: SesionChat, mensaje_usuario: str) -> dict:
         valor = (mensaje_usuario or "").strip()
@@ -1419,7 +1580,7 @@ class ConversationManager:
         if intencion.nombre == "faq":
             texto, opciones = self._render_menu_actual(sesion)
             return {
-                "respuesta": intencion.respuesta_faq + "\n\nRetomando: " + texto,
+                "respuesta": intencion.respuesta_faq + "\n\n" + PREFIJO_SEGUIR_COTIZACION + texto,
                 "estado": "arbol", "ficha_proyecto": None, "options": opciones,
             }
 
@@ -1438,12 +1599,14 @@ class ConversationManager:
         if valor == catalogo.SENTINEL_IR_A_RAG:
             sesion.en_arbol = False
             return {
+                # Sin frases especiales: el botón retoma la cotización donde iba
+                # (antes había que escribir "quiero cotizar").
                 "respuesta": (
-                    "Claro, te paso con el asesor — pregúntame lo que necesites. "
-                    "Cuando quieras seguir con tu cotización, solo dime "
-                    "'quiero cotizar' y retomamos exactamente donde íbamos."
+                    "Claro, cuéntame tu duda y te respondo. Tu cotización queda guardada "
+                    "justo donde íbamos."
                 ),
-                "estado": "ai_handoff", "ficha_proyecto": None, "options": None,
+                "estado": "ai_handoff", "ficha_proyecto": None,
+                "options": [{"label": ETIQUETA_SEGUIR_SOLICITUD, "value": SENTINEL_SEGUIR_SOLICITUD}],
             }
 
         if _es_peticion_volver(valor):
@@ -1461,7 +1624,7 @@ class ConversationManager:
         if (not valor.startswith("__") and rv.es_pregunta_costo(valor) and self._es_pregunta_general(valor)
                 and self._servicios_de_la_solicitud(sesion)):
             texto, opciones = self._render_menu_actual(sesion)
-            return {"respuesta": self.texto_costo_solicitud(sesion) + "\n\nRetomando: " + texto,
+            return {"respuesta": self.texto_costo_solicitud(sesion) + "\n\n" + PREFIJO_SEGUIR_COTIZACION + texto,
                     "estado": "arbol", "ficha_proyecto": None, "options": opciones}
 
         # Después de la clasificación de intención de arriba (que no cambia):
@@ -1480,13 +1643,13 @@ class ConversationManager:
                     return {"respuesta": "Perdón por la confusión. Elige una opción de abajo o "
                                          "escríbeme tu pregunta. " + texto,
                             "estado": "arbol", "ficha_proyecto": None, "options": opciones}
-                return {"respuesta": "Retomando: " + texto, "estado": "pregunta_rag",
-                        "pregunta_rag": valor, "ficha_proyecto": None, "options": opciones}
+                return self._al_asesor(sesion, valor)
             # Descripción libre (8+ palabras, sin pregunta/corrección/navegación)
-            # en un paso de menú: se intenta entender como idea del cliente.
+            # en un paso de menú: se intenta entender como idea del cliente; si
+            # no se reconoce nada, le responde el asesor IA con contexto.
             if (comprension is None and sesion.arbol_paso in PASOS_MENU_ARBOL
                     and len(valor.split()) >= idea_cliente.MIN_PALABRAS_DESCRIPCION):
-                return self._procesar_idea(sesion, valor)
+                return self._procesar_idea(sesion, valor, asesor_si_vacia=True)
 
         if sesion.arbol_paso == "categoria":
             return self._avanzar_arbol_categoria(sesion, valor)
@@ -1514,12 +1677,17 @@ class ConversationManager:
         texto, opciones = self._render_menu_actual(sesion)
         return {"respuesta": prefijo + texto, "estado": "arbol", "ficha_proyecto": None, "options": opciones}
 
-    def _procesar_idea(self, sesion: SesionChat, texto: str, desde_menu: bool = False) -> dict:
+    def _procesar_idea(self, sesion: SesionChat, texto: str, desde_menu: bool = False,
+                       asesor_si_vacia: bool = False) -> dict:
         """Extrae (reglas + LLM verificado) y pide confirmación. Si no está en
         el catálogo pero describe una obra ("pintar una reja", "un segundo
         piso"), ofrece agregarla como TRABAJO ESPECIAL (se cotiza tras la
         visita). Si no se entiende nada, sigue el menú sin contar reintento.
-        `desde_menu`: el texto llegó en vez de tocar un botón."""
+        `desde_menu`: el texto llegó en vez de tocar un botón.
+        `asesor_si_vacia`: si no se reconoce ningún servicio ni obra ("no es
+        construcción nueva", "estos servicios no me sirven"), le responde el
+        asesor IA con el contexto del paso y luego se repite el menú (antes:
+        "No reconocí esa opción" y el menú, sin responderle nada)."""
         if ub.menciona_fuera_de_colombia(texto):
             sesion.idea = None
             return self._menu_tras_idea(sesion, ub.MENSAJE_SOLO_COLOMBIA_INFO + "\n\n")
@@ -1538,7 +1706,9 @@ class ConversationManager:
             sesion.idea = None
             if self._parece_pedido_de_obra(limpio):
                 return self._ofrecer_personalizado(sesion, limpio)
-            prefijo = "No reconocí esa opción. " if desde_menu else "Gracias por contarme. Para ubicar bien tu proyecto, "
+            if desde_menu or asesor_si_vacia:
+                return self._al_asesor(sesion, limpio)
+            prefijo = "Gracias por contarme. Para ubicar bien tu proyecto, "
             return self._menu_tras_idea(sesion, prefijo)
         sesion.idea = {"etapa": "confirmar", **extraccion.como_dict()}
         return self._siguiente_paso_idea(sesion)
@@ -1565,6 +1735,8 @@ class ConversationManager:
 
     @staticmethod
     def _nombre_trabajo_especial(texto: str) -> str:
+        # Sin quejas, sin "quiero saber cuánto me sale" ni la pregunta del final.
+        texto = idea_cliente.limpiar_trabajo(texto) or texto
         nombre = re.sub(r"^(quiero|quisiera|necesito|me gustaria|me gustaría|deseo|toca|tengo que|hay que)\s+",
                         "", (texto or "").strip(" .,¿?¡!"), flags=re.IGNORECASE).strip()
         nombre = nombre[:1].upper() + nombre[1:]
@@ -1572,7 +1744,7 @@ class ConversationManager:
 
     def _opciones_personalizado(self, idea: dict) -> list:
         lista = ("Ver servicios de construcción" if idea.get("especial") and idea.get("categoria")
-                 else "Elegir de la lista")
+                 else "Elegir de la lista de servicios")
         return [{"label": "Agregarlo a mi solicitud", "value": SENTINEL_PERSONALIZADO_SI},
                 {"label": lista, "value": SENTINEL_PERSONALIZADO_LISTA}, _opcion_volver()]
 
@@ -1641,8 +1813,8 @@ class ConversationManager:
             visibles = grupo[:MAX_OPCIONES_DUDOSO] if ver_mas else grupo
             opciones = [{"label": servicios[c]["nombre"], "value": PREFIJO_IDEA_SERVICIO + c} for c in visibles]
             if ver_mas:
-                opciones.append({"label": "Ver más opciones", "value": SENTINEL_IDEA_VER_MAS})
-            opciones += [{"label": "Ninguno de estos", "value": SENTINEL_IDEA_NINGUNO}, _opcion_volver()]
+                opciones.append({"label": "Ver más servicios", "value": SENTINEL_IDEA_VER_MAS})
+            opciones += [{"label": "Ninguno de estos servicios", "value": SENTINEL_IDEA_NINGUNO}, _opcion_volver()]
             return {"respuesta": "Para entenderte bien: ¿cuál de estos servicios se parece más a lo que necesitas?",
                     "estado": "arbol", "ficha_proyecto": None, "options": opciones}
         if not (idea.get("servicios") or idea.get("area") or idea.get("plazo_dias")):
@@ -1663,15 +1835,15 @@ class ConversationManager:
                 if c in servicios and (servicios[c].get("unidad_cobro") or "").startswith("m²")]
 
     def _opciones_confirmar_idea(self, idea: Optional[dict] = None) -> list:
-        opciones = [{"label": "Sí, continuar", "value": SENTINEL_IDEA_CONFIRMAR},
-                    {"label": "Corregir", "value": SENTINEL_IDEA_CORREGIR}]
+        opciones = [{"label": ETIQUETA_IDEA_CONFIRMAR, "value": SENTINEL_IDEA_CONFIRMAR},
+                    {"label": ETIQUETA_IDEA_AJUSTAR, "value": SENTINEL_IDEA_CORREGIR}]
         if idea and idea.get("area") and len(self._servicios_por_m2(idea)) >= 2:
             opciones.append({"label": "Corregir área", "value": SENTINEL_IDEA_CORREGIR_AREA})
         return opciones + [_opcion_volver()]
 
     def _texto_confirmar_idea(self, idea: dict) -> str:
         servicios = idea_cliente.catalogo_servicios()
-        lineas = ["Esto fue lo que entendí:", ""]
+        lineas = ["Entendí esto:", ""]
         for clave in idea.get("servicios") or []:
             if clave in servicios:
                 lineas.append(f"• Servicio: {servicios[clave]['nombre']}")
@@ -1697,15 +1869,19 @@ class ConversationManager:
             return self._avanzar_area_idea(sesion, valor)
         if _es_peticion_volver(valor):
             sesion.idea = None  # "Volver" deshace: no se aplica nada
+            if idea.get("etapa") in ("paquete", "paquete_parte"):
+                return self._menu_tras_idea(sesion, "Claro. ")
             return self._menu_tras_idea(sesion, "Listo, no apliqué nada de eso. ")
         etapa = idea.get("etapa")
+        if etapa in ("paquete", "paquete_parte"):
+            return self._avanzar_paquete(sesion, valor)
         if etapa == "esperando":
             if valor.startswith("__"):
                 sesion.idea = None
                 return None
-            return self._procesar_idea(sesion, valor)
+            return self._procesar_idea(sesion, valor, asesor_si_vacia=True)
         if etapa == "personalizado":
-            if valor == SENTINEL_PERSONALIZADO_SI or (not valor.startswith("__") and rv.es_afirmacion(valor)):
+            if valor == SENTINEL_PERSONALIZADO_SI or (not valor.startswith("__") and rv.si_corto(valor)):
                 return self._agregar_servicio_personalizado(sesion)
             if valor == SENTINEL_PERSONALIZADO_LISTA:
                 categoria = idea.get("categoria") if idea.get("especial") else None
@@ -1736,7 +1912,7 @@ class ConversationManager:
             respuesta["respuesta"] = "Elige una de las opciones, por favor. " + respuesta["respuesta"]
             return respuesta
         # etapa == "confirmar"
-        if valor == SENTINEL_IDEA_CONFIRMAR or rv.es_afirmacion(valor):
+        if valor == SENTINEL_IDEA_CONFIRMAR or rv.si_corto(valor):
             return self._aplicar_idea(sesion)
         if valor == SENTINEL_IDEA_CORREGIR_AREA and idea.get("area"):
             idea["etapa"] = "area"
@@ -1748,7 +1924,7 @@ class ConversationManager:
                     "estado": "arbol", "ficha_proyecto": None, "options": [_opcion_volver()]}
         if not valor.startswith("__") and len(valor.split()) >= idea_cliente.MIN_PALABRAS_DESCRIPCION:
             return self._procesar_idea(sesion, valor)  # una nueva descripción reemplaza la anterior
-        return {"respuesta": "Para seguir, toca «Sí, continuar», «Corregir» o «Volver».\n\n"
+        return {"respuesta": f"Para seguir, toca «{ETIQUETA_IDEA_CONFIRMAR}», «{ETIQUETA_IDEA_AJUSTAR}» o «Volver».\n\n"
                              + self._texto_confirmar_idea(idea),
                 "estado": "arbol", "ficha_proyecto": None, "options": self._opciones_confirmar_idea(idea)}
 
@@ -1808,9 +1984,8 @@ class ConversationManager:
             sesion.en_arbol = False
             return {
                 "respuesta": (
-                    "Sin problema, te conecto con nuestro asesor para que te oriente. "
-                    "Cuando ya sepas qué necesitas, dime 'quiero cotizar' para volver "
-                    "al menú de opciones."
+                    "Sin problema. Cuéntame con tus palabras qué quieres hacer, o pregúntame "
+                    "lo que necesites, y te ayudo a ubicarlo."
                 ),
                 "estado": "ai_handoff", "ficha_proyecto": None, "options": None,
             }
@@ -1891,6 +2066,143 @@ class ConversationManager:
         return {"respuesta": "No reconocí esa opción. " + texto,
                 "estado": "arbol", "ficha_proyecto": None, "options": opciones}
 
+    # ------------------------------------------------------------------
+    # Lo que no es una opción lo responde el asesor IA (con contexto)
+    # ------------------------------------------------------------------
+    # Regla de diseño (pruebas con el jurado, dic-2026): el motor de reglas
+    # solo maneja la cotización lineal (tocar opciones) y la captura de datos.
+    # Si en medio el cliente escribe algo que no es una opción ("no es eso",
+    # "solo necesito los materiales de la cocina"), responde el modelo con el
+    # contexto del paso y después se repite la pregunta pendiente.
+    @staticmethod
+    def _es_texto_libre(valor: str) -> bool:
+        """Texto escrito por el cliente (no un botón, no un número suelto)."""
+        return bool(valor) and not valor.startswith("__") and bool(re.search(r"[a-záéíóúñ]{3,}", valor.lower()))
+
+    def _contexto_paso(self, sesion: SesionChat) -> str:
+        """Para el asesor IA: qué se le preguntó al cliente y con qué opciones.
+        Nunca incluye datos personales (solo servicios y el paso del árbol)."""
+        texto, opciones = self._render_menu_actual(sesion)
+        etiquetas = [o["label"] for o in (opciones or []) if o.get("value") != catalogo.SENTINEL_VOLVER]
+        partes = [self.contexto_conversacion(sesion)]
+        partes.append(f"Se le acaba de preguntar: «{texto}»")
+        if etiquetas:
+            partes.append("Opciones que tiene: " + "; ".join(etiquetas) + ".")
+        partes.append("Si dice que ninguna opción le sirve o que no es eso, pregúntale qué trabajo necesita o "
+                      "dile en cuál opción cabe; si pide algo puntual (por ejemplo, solo una parte de un "
+                      "servicio), responde sobre eso puntual.")
+        return " ".join(partes)
+
+    def contexto_conversacion(self, sesion: SesionChat) -> str:
+        """Lo que el asesor IA debe tener presente en TODA respuesta dentro de
+        una cotización (pruebas dic-2026: a "¿qué materiales necesito?"
+        respondía con contradicciones porque no sabía qué se estaba
+        cotizando): lo que contó el cliente, los servicios elegidos con sus
+        medidas y si él pone los materiales. Nunca datos personales."""
+        partes = ["El cliente está pidiendo una cotización en el chat de p8."]
+        contado = (sesion.necesidad or {}).get("texto")
+        if contado:
+            partes.append(f"Al empezar contó: «{contado[:160]}».")
+        detalles = (sesion.idea_aplicada or {}).get("detalles")
+        if detalles:
+            partes.append(f"Detalles que dio: «{str(detalles)[:160]}».")
+        servicios = []
+        for servicio in self._servicios_de_la_solicitud(sesion):
+            if not servicio.get("nombre"):
+                continue
+            texto = f"«{servicio['nombre']}»"
+            cantidad = servicio.get("area_o_longitud")
+            if cantidad:
+                texto += f" ({float(cantidad):g} {self._unidad_natural(servicio.get('unidad_cobro'))})"
+            preferencia = servicio.get("preferencia_precio")
+            if preferencia == PREFERENCIA_SOLO_MANO_OBRA:
+                texto += ", solo mano de obra: los materiales los compra el cliente"
+            elif preferencia == PREFERENCIA_CON_MATERIALES:
+                texto += ", con materiales: p8 pone los materiales"
+            servicios.append(texto)
+        if servicios:
+            partes.append("Servicios de su cotización: " + "; ".join(servicios) + ".")
+        if sesion.finalizada:
+            partes.append("Su solicitud ya quedó registrada; falta la visita técnica.")
+        return " ".join(partes)
+
+    def _al_asesor(self, sesion: SesionChat, valor: str) -> dict:
+        """Estado "pregunta_rag": router.py le pasa `valor` al asesor (con
+        `contexto_rag`) y pega `respuesta` (la misma pregunta del paso)."""
+        texto, opciones = self._render_menu_actual(sesion)
+        if rv.detectar_correccion(valor):
+            # "Quiero cambiar las medidas" en plena cotización: los datos se
+            # corrigen al final (resumen), no ahora. Respuesta fija, sin LLM.
+            que = f"cambiar {_con_articulo(rv.detectar_correccion(valor))}"
+            return {"respuesta": "Entendido. " + MENSAJE_CORREGIR_AL_FINAL.format(que=que)
+                                 + " Si lo que quieres cambiar es el servicio que elegiste, toca «Volver».\n\n" + texto,
+                    "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+        seguir = "" if texto.startswith("¿Seguimos") else PREFIJO_SEGUIR_COTIZACION
+        return {"respuesta": seguir + texto, "estado": "pregunta_rag", "pregunta_rag": valor,
+                "contexto_rag": self._contexto_paso(sesion), "ficha_proyecto": None, "options": opciones}
+
+    # ------------------------------------------------------------------
+    # Paquetes (baño o cocina integral): ¿todo el paquete o solo una parte?
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _es_paquete(servicio: dict) -> bool:
+        return (servicio.get("unidad_cobro") or "") == "paquete"
+
+    @staticmethod
+    def _opciones_paquete() -> list:
+        return [{"label": "Sí, el paquete completo", "value": SENTINEL_PAQUETE_COMPLETO},
+                {"label": "Solo una parte del paquete", "value": SENTINEL_PAQUETE_PARTE}, _opcion_volver()]
+
+    def _ofrecer_paquete(self, sesion: SesionChat, servicio: dict) -> dict:
+        """Antes de cotizar un paquete se dice qué PUEDE incluir y se pregunta
+        si lo quiere completo (un cliente quería solo los muebles de la cocina
+        y terminó cotizando el paquete con mesón, techo y redes)."""
+        sesion.en_arbol = True
+        sesion.idea = {"etapa": "paquete", "clave": f"{sesion.arbol_categoria}:{servicio['id']}"}
+        descripcion = (servicio.get("descripcion") or "").strip()
+        incluye = re.sub(r"^Servicio integral que incluye\s+", "", descripcion, flags=re.IGNORECASE).rstrip(".")
+        que_incluye = f" Puede incluir {incluye}." if incluye else ""
+        objeto = "la cocina" if "cocina" in rv.normalizar(servicio["nombre"]) else "el baño"
+        ejemplo = "solo los muebles o solo el mesón" if objeto == "la cocina" else "solo el enchape o solo los sanitarios"
+        return {"respuesta": (f"*{servicio['nombre']}* es un paquete que junta varios trabajos.{que_incluye}\n\n"
+                              f"¿Quieres cotizar el paquete completo, o solo una parte de {objeto} "
+                              f"(por ejemplo, {ejemplo})?"),
+                "estado": "arbol", "ficha_proyecto": None, "options": self._opciones_paquete()}
+
+    def _avanzar_paquete(self, sesion: SesionChat, valor: str) -> Optional[dict]:
+        idea = sesion.idea
+        categoria, sid = idea["clave"].split(":", 1)
+        servicio = catalogo.obtener_servicio(categoria, sid)
+        if idea.get("etapa") == "paquete":
+            if servicio and (valor == SENTINEL_PAQUETE_COMPLETO
+                             or (not valor.startswith("__") and rv.si_corto(valor))):
+                sesion.idea = None
+                sesion.arbol_categoria = categoria
+                return self._resolver_servicio(sesion, servicio, paquete_confirmado=True)
+            if valor == SENTINEL_PAQUETE_PARTE:
+                idea["etapa"] = "paquete_parte"
+                return {"respuesta": ("Claro. ¿Qué parte necesitas? Escríbela con tus palabras, por ejemplo: "
+                                      "«solo los muebles de la cocina» o «solo cambiar el mesón»."),
+                        "estado": "arbol", "ficha_proyecto": None, "options": [_opcion_volver()]}
+            if valor.startswith("__"):  # tocó otra opción del menú: se procesa normal
+                sesion.idea = None
+                return None
+        # Escribió qué parte quiere ("solo los muebles"): se busca ESE servicio.
+        if not self._es_texto_libre(valor):
+            return {"respuesta": "Elige una opción, o escríbeme qué parte necesitas.",
+                    "estado": "arbol", "ficha_proyecto": None,
+                    "options": self._opciones_paquete() if idea.get("etapa") == "paquete" else [_opcion_volver()]}
+        sesion.idea = None
+        nombre = rv.normalizar((servicio or {}).get("nombre") or "")
+        objeto = "cocina" if "cocina" in nombre else "bano" if "bano" in nombre else ""
+        texto = valor if not objeto or objeto in rv.normalizar(valor) else f"{valor} ({'cocina' if objeto == 'cocina' else 'baño'})"
+        resultado = self._procesar_idea(sesion, texto, asesor_si_vacia=True)
+        # La parte pedida no puede volver a ser el mismo paquete.
+        if (sesion.idea or {}).get("servicios") == [idea["clave"]]:
+            sesion.idea = None
+            return self._al_asesor(sesion, valor)
+        return resultado
+
     # Prefijos de `unidad_cobro` (ver `arbol_servicios.json`) que representan
     # una tarifa POR ÁREA/LONGITUD — para estos vale la pena pedir la
     # cantidad y dar un total, a diferencia de "unidad"/"paquete"/
@@ -1910,11 +2222,15 @@ class ConversationManager:
     def _unidad_natural(self, unidad_cobro: str) -> str:
         return "m²" if (unidad_cobro or "").startswith("m²") else "ml"
 
-    def _resolver_servicio(self, sesion: SesionChat, servicio: dict) -> dict:
+    def _resolver_servicio(self, sesion: SesionChat, servicio: dict, paquete_confirmado: bool = False) -> dict:
         """Cierra Fase 1 (servicio identificado) y resuelve Fase 2 (roles —
         interno, no se muestra). Si el servicio se cobra por m²/ml y tiene
         precio real, pide el área/longitud antes de cerrar (para dar un
-        total, no solo la tarifa unitaria); si no, pasa directo a Fase 3."""
+        total, no solo la tarifa unitaria); si no, pasa directo a Fase 3.
+        Un paquete (baño/cocina integral) primero pregunta si lo quiere
+        completo o solo una parte (ver `_ofrecer_paquete`)."""
+        if self._es_paquete(servicio) and not paquete_confirmado:
+            return self._ofrecer_paquete(sesion, servicio)
         # Se apila el menú de servicio/desambiguación desde el que se eligió
         # ANTES de borrar `arbol_candidatos` y fijar `arbol_resultado`: es a
         # donde vuelve el usuario desde el paso de área, de preferencia o de
@@ -2056,6 +2372,10 @@ class ConversationManager:
             else:
                 cantidad = rv.extraer_cantidad(valor)
         if cantidad is None or cantidad <= 0:
+            # Sin número: si escribió una frase ("es para el baño del segundo
+            # piso, el pequeño"), le responde el asesor y se repite la pregunta.
+            if len(valor.split()) >= 7 and self._es_texto_libre(valor):
+                return self._al_asesor(sesion, valor)
             # Sin número (texto suelto): nunca se deja al cliente atascado —
             # se le ofrecen las medidas de ejemplo y "No sé las medidas".
             return {
@@ -2128,7 +2448,16 @@ class ConversationManager:
         return self._cerrar_servicio_y_preguntar_mas_info(sesion)
 
     def _avanzar_arbol_preferencia_precio(self, sesion: SesionChat, valor: str) -> dict:
+        # Escrito en vez de tocado: "solo la mano de obra", "con materiales".
+        normalizado = rv.normalizar(valor) if not valor.startswith("__") else ""
+        if normalizado and len(normalizado.split()) <= 8:
+            if re.search(r"\bmateriales?\b", normalizado) and not re.search(r"\b(sin|no)\b.{0,12}materiales?", normalizado):
+                valor = PREFERENCIA_CON_MATERIALES
+            elif re.search(r"\b(solo|sin)\b.*\bmano de obra\b|\bmano de obra\b", normalizado):
+                valor = PREFERENCIA_SOLO_MANO_OBRA
         if valor not in (PREFERENCIA_SOLO_MANO_OBRA, PREFERENCIA_CON_MATERIALES):
+            if self._es_texto_libre(valor):
+                return self._al_asesor(sesion, valor)
             return {
                 "respuesta": "No reconocí esa opción. " + self._texto_pregunta_preferencia_precio(),
                 "estado": "arbol", "ficha_proyecto": None,
@@ -2175,12 +2504,12 @@ class ConversationManager:
         # "Más información" se ofrece UNA vez por servicio: pedirla de nuevo
         # devolvería la misma respuesta y dejaba al cliente en un ciclo.
         opciones = [] if self._mas_info_ya_dada(sesion) else [
-            {"label": "Más información", "value": SENTINEL_MAS_INFO},
+            {"label": "Más información del servicio", "value": SENTINEL_MAS_INFO},
         ]
         if self._ofrecer_materiales(sesion):
             opciones.append({"label": ETIQUETA_MATERIALES, "value": SENTINEL_MATERIALES})
         return opciones + [
-            {"label": "Seguimos", "value": SENTINEL_SEGUIMOS},
+            {"label": "Seguir con la cotización", "value": SENTINEL_SEGUIMOS},
             _opcion_volver(),
         ]
 
@@ -2212,6 +2541,10 @@ class ConversationManager:
             return self._resolver_servicio_de_idea(
                 sesion, siguiente, "Ahora sigamos con el otro servicio que mencionaste. "
             )
+        if valor == SENTINEL_SEGUIMOS and sesion.trabajos:
+            # Otro trabajo que el cliente contó con sus palabras (idea_primero.py).
+            from ..idea_primero import siguiente_trabajo
+            return siguiente_trabajo(sesion)
         if valor == SENTINEL_SEGUIMOS:
             self._apilar_estado(sesion)
             sesion.arbol_paso = "agregar_servicio"
@@ -2231,6 +2564,7 @@ class ConversationManager:
                 "respuesta": None, "estado": "mas_info_rag", "ficha_proyecto": None, "options": None,
                 "mas_info_categoria": servicio.get("categoria"), "mas_info_nombre": servicio.get("nombre"),
                 "mas_info_pregunta": self.pregunta_materiales(sesion, [servicio]),
+                "contexto_rag": self.contexto_conversacion(sesion),
             }
         if valor == SENTINEL_MAS_INFO and self._mas_info_ya_dada(sesion):
             # Botón viejo del historial (o el valor reenviado a mano): la
@@ -2255,10 +2589,23 @@ class ConversationManager:
                 "ficha_proyecto": None, "options": None,
                 "mas_info_categoria": servicio.get("categoria"),
                 "mas_info_nombre": servicio.get("nombre"),
+                "contexto_rag": self.contexto_conversacion(sesion),
             }
+        if self._es_texto_libre(valor) and self._SEGUIR_ESCRITO_REGEX.match(rv.normalizar(valor)):
+            return self._avanzar_arbol_mas_info(sesion, SENTINEL_SEGUIMOS)  # "sí, sigamos"
+        if self._es_texto_libre(valor):
+            # "Solo necesito los materiales de la cocina en sí": el asesor
+            # responde con el servicio en contexto (antes: "No reconocí").
+            return self._al_asesor(sesion, valor)
         texto, opciones = self._render_menu_actual(sesion)
         return {"respuesta": "No reconocí esa opción. " + texto,
                 "estado": "arbol", "ficha_proyecto": None, "options": opciones}
+
+    # "Sí", "sigamos", "continuemos"... escrito en vez de tocar el botón.
+    _SEGUIR_ESCRITO_REGEX = re.compile(
+        r"^\s*(si|dale|ok|listo|de una|sigamos|seguimos|sigue|siga|continuemos|continuar|continua|"
+        r"seguir|adelante)\b[\s\w,.!]{0,25}$"
+    )
 
     def continuar_tras_mas_info(self, sesion: SesionChat) -> dict:
         """Vuelve a preguntar si seguimos tras la respuesta del RAG — llamado
@@ -2306,6 +2653,18 @@ class ConversationManager:
             )
             return {"respuesta": respuesta, "estado": "arbol", "ficha_proyecto": None,
                     "options": self._opciones_autorizacion_datos()}
+        if self._es_texto_libre(valor):
+            normalizado = rv.normalizar(valor)
+            if re.search(r"\b(agregar|anadir|otro servicio|algo mas)\b", normalizado) and len(normalizado.split()) <= 5:
+                return self._avanzar_arbol_agregar_servicio(sesion, SENTINEL_AGREGAR_SERVICIO)
+            if re.search(r"\b(cotizacion|cotizar|eso es todo|nada mas|solo eso|ya esta)\b", normalizado) \
+                    and len(normalizado.split()) <= 6:
+                return self._avanzar_arbol_agregar_servicio(sesion, SENTINEL_IR_COTIZACION)
+            if self.describe_obra(valor):
+                # "También quiero pintar la sala": se agrega como otro servicio.
+                self._avanzar_arbol_agregar_servicio(sesion, SENTINEL_AGREGAR_SERVICIO)
+                return self._procesar_idea(sesion, valor, asesor_si_vacia=True)
+            return self._al_asesor(sesion, valor)
         texto, opciones = self._render_menu_actual(sesion)
         return {"respuesta": "No reconocí esa opción. " + texto,
                 "estado": "arbol", "ficha_proyecto": None, "options": opciones}
@@ -2314,6 +2673,7 @@ class ConversationManager:
     # Autorización de tratamiento de datos (Ley 1581 de 2012)
     # ------------------------------------------------------------------
     def _texto_autorizacion_datos(self) -> str:
+        aviso_nube = AVISO_NUBE_AUTORIZACION + " " if self.procesa_en_nube() else ""
         return (
             "Antes de pedirte tus datos: para registrar tu solicitud necesitamos la "
             "ubicación de la obra (un punto en el mapa o la dirección que escribas, y una "
@@ -2325,8 +2685,8 @@ class ConversationManager:
             "(Ley 1581 de 2012). El mapa usa OpenStreetMap, un servicio externo ubicado "
             "fuera de Colombia: al ver el mapa recibe tu dirección IP y la zona que "
             "consultas, y para obtener una dirección aproximada le enviamos solo las "
-            "coordenadas del punto, nunca tu nombre ni tus datos de contacto. ¿Autorizas "
-            "el tratamiento de tus datos personales para estos fines?"
+            "coordenadas del punto, nunca tu nombre ni tus datos de contacto. " + aviso_nube
+            + "¿Autorizas el tratamiento de tus datos personales para estos fines?"
         )
 
     def _opciones_autorizacion_datos(self) -> list:
@@ -2364,8 +2724,15 @@ class ConversationManager:
                     "Si cambias de opinión, dime 'quiero cotizar' y retomamos aquí."
                 ),
                 "estado": "ai_handoff", "ficha_proyecto": None,
-                "options": [{"label": "Quiero cotizar", "value": "Quiero cotizar"}],
+                "options": [{"label": "Contar mi idea", "value": "Quiero cotizar"}],
             }
+        if self._es_texto_libre(valor) and len(valor.split()) >= 3:
+            # "¿Para qué quieren mi correo?": responde el asesor y se repite
+            # la pregunta en corto (el texto legal completo ya está arriba).
+            resultado = self._al_asesor(sesion, valor)
+            resultado["respuesta"] = (PREFIJO_SEGUIR_COTIZACION + "¿Autorizas el tratamiento de tus datos "
+                                      "personales para registrar tu solicitud? Toca «Acepto» o «No acepto».")
+            return resultado
         return {"respuesta": "Para continuar, elige una de las opciones. "
                              + self._texto_autorizacion_datos(),
                 "estado": "arbol", "ficha_proyecto": None,
@@ -2396,6 +2763,12 @@ class ConversationManager:
         # pasos ya respondidos no se mueve al cambiar este filtro.
         if sesion.datos.get("fuente_ubicacion") == "mapa":
             campos = [c for c in campos if c[0] != "direccion"]
+        # Perfil del cliente ya detectado (sin ambigüedad) antes de la toma
+        # de datos: no se pregunta. La detección no corre durante la toma de
+        # datos, así que este filtro no cambia a mitad de ella.
+        perfil = sesion.perfil_cliente or {}
+        if perfil.get("origen") == pf.ORIGEN_DETECTADO and perfil.get("valor") not in (None, pf.POR_DEFINIR):
+            campos = [c for c in campos if c[0] != CAMPO_PERFIL_CLIENTE]
         # Ya respondido en la idea confirmada: no se vuelve a preguntar (sigue
         # en el resumen y se puede corregir). Fijo desde antes de Fase 3.
         ya_respondidos = self._datos_de_idea(sesion)
@@ -2445,6 +2818,9 @@ class ConversationManager:
         `_cerrar_servicio_y_preguntar_mas_info` — esto es el recap final
         antes de pedir los datos de contacto)."""
         lineas = ["Resumen de tu solicitud:", ""]
+        from ..idea_primero import texto_tu_idea
+        if texto_tu_idea(sesion):
+            lineas += [texto_tu_idea(sesion), ""]
         total_min = total_max = 0
         hay_con_precio = False
         hay_sin_precio = False
@@ -2619,7 +2995,10 @@ class ConversationManager:
         if _es_peticion_volver(valor):
             return self._volver_contacto(sesion)
         if valor == SENTINEL_MENU_CORREGIR:
-            return self._iniciar_correccion(sesion, "")
+            # Botón de un mensaje viejo: corregir se hace en el resumen final.
+            if sesion.en_resumen:
+                return self._iniciar_correccion(sesion, "")
+            return self._diferir_correccion(sesion, "")
         if valor == SENTINEL_MENU_PREGUNTA:
             sesion.esperando_pregunta = True
             return self._respuesta_contacto(sesion, MENSAJE_ESCRIBE_PREGUNTA)
@@ -2634,6 +3013,10 @@ class ConversationManager:
 
         campos = self._campos_contacto_efectivos(sesion)
         campo_actual, _ = campos[sesion.indice_contacto]
+
+        # Perfil del cliente: una sola vez, sin reintentos ni modelo.
+        if campo_actual == CAMPO_PERFIL_CLIENTE:
+            return self._avanzar_perfil_cliente(sesion, valor)
 
         # Medidas / plazo: "no sé" queda pendiente para la visita; un solo lado
         # ("6 de ancho") pide el otro. Antes de la comprensión del turno, para
@@ -2707,6 +3090,15 @@ class ConversationManager:
             sesion.indice_contacto += 1
 
         return self._continuar_tras_campo(sesion, campo_actual, nota_municipio + nota_salto)
+
+    def _avanzar_perfil_cliente(self, sesion: SesionChat, valor: str) -> dict:
+        """Respuesta a la pregunta de perfil (botón o texto): se guarda lo que
+        se entienda y se sigue. Si no se entiende o es ambigua queda "por
+        definir" y NO se vuelve a preguntar (lo corrige el equipo)."""
+        sesion.perfil_cliente = {"valor": pf.mapear_respuesta(valor), "origen": pf.ORIGEN_PREGUNTADO}
+        sesion.reintentos_campo_actual = 0
+        sesion.indice_contacto += 1
+        return self._continuar_tras_campo(sesion, CAMPO_PERFIL_CLIENTE, "")
 
     def _medida_o_no_se_en_fase3(self, sesion: SesionChat, campo: str, valor: str) -> Optional[dict]:
         """None = seguir con la validación normal del campo."""
@@ -2950,7 +3342,7 @@ class ConversationManager:
                 {"label": ETIQUETA_SEGUIR_SIN_CAMBIOS, "value": SENTINEL_CORREGIR_CANCELAR},
             ], None
         if sesion.en_resumen and not correccion:
-            return [{"label": "Confirmar", "value": SENTINEL_CONFIRMAR_RESUMEN},
+            return [{"label": "Confirmar mis datos", "value": SENTINEL_CONFIRMAR_RESUMEN},
                     {"label": "Corregir un dato", "value": SENTINEL_CORREGIR_DATO}], None
         if not correccion and not 0 <= sesion.indice_contacto < len(campos):
             return None, None
@@ -3031,13 +3423,26 @@ class ConversationManager:
         escrito = sesion.datos.get("fuente_ubicacion") == "escrito"
         # Los datos de la idea confirmada no son pasos de Fase 3, pero se
         # pueden corregir (van primero: se dieron antes que los demás).
-        de_idea = [c for c in self._datos_de_idea(sesion) if sesion.datos.get(c) is not None]
-        return de_idea + [
+        datos = sesion.datos
+
+        def tiene_dato(campo: str) -> bool:
+            # Las medidas y el plazo "pendientes para la visita" (None) también
+            # se pueden corregir: en el resumen el cliente puede darlos.
+            return datos.get(campo) is not None or (campo in CAMPOS_PENDIENTES_VISITA and campo in datos)
+
+        de_idea = [c for c in self._datos_de_idea(sesion) if tiene_dato(c)]
+        de_fase3 = [
             campo for campo, _ in campos[:sesion.indice_contacto]
-            if campo != CAMPO_HORARIO_VISITA and sesion.datos.get(campo) is not None
+            if campo != CAMPO_HORARIO_VISITA and tiene_dato(campo)
             # En el camino escrito la ubicación ES municipio + dirección.
             and not (campo == CAMPO_UBICACION and escrito)
         ]
+        # Medidas dadas en la cotización (un solo servicio por m²/ml): no son un
+        # paso de Fase 3, pero se corrigen al final como cualquier otro dato.
+        del_arbol = [CAMPO_AREA_CONDICIONAL] if (
+            tiene_dato(CAMPO_AREA_CONDICIONAL) and CAMPO_AREA_CONDICIONAL not in de_idea + de_fase3
+        ) else []
+        return de_idea + del_arbol + de_fase3
 
     def _valor_legible(self, sesion: SesionChat, campo: str) -> str:
         if campo == CAMPO_UBICACION:
@@ -3127,6 +3532,30 @@ class ConversationManager:
             sesion, "Claro. ¿Qué dato quieres corregir? Elígelo abajo; los demás se conservan."
         )
 
+    def _diferir_correccion(self, sesion: SesionChat, pedido: str) -> dict:
+        """El cliente quiere cambiar un dato a mitad de la toma de datos: no se
+        corrige ya (se perdía el hilo); se le dice que al final, en el resumen,
+        podrá corregir todo, y se sigue con la pregunta pendiente. El dato que
+        nombró se anota en `datos["correcciones_pedidas"]` y se le recuerda en
+        el resumen. Si se refiere al dato que se le está pidiendo ahora (o aún
+        no ha dado ninguno), simplemente lo vuelve a escribir."""
+        capturados = self._campos_capturados(sesion)
+        if pedido == "direccion" and pedido not in capturados and CAMPO_UBICACION in capturados:
+            pedido = CAMPO_UBICACION  # con mapa, la dirección va en la ubicación
+        if not capturados or (pedido and pedido == self._campo_pendiente(sesion)):
+            return self._respuesta_contacto(sesion, "Claro, escríbelo de nuevo. " + self._pregunta_pendiente(sesion))
+        nombre = ""
+        if pedido in capturados:
+            pedidas = sesion.datos.setdefault("correcciones_pedidas", [])
+            if pedido not in pedidas:
+                pedidas.append(pedido)
+            nombre = _con_articulo(pedido)
+        que = f"cambiar {nombre}" if nombre else "corregir lo que necesites"
+        return self._respuesta_contacto(
+            sesion, f"Entendido. {MENSAJE_CORREGIR_AL_FINAL.format(que=que)} Por ahora sigamos: "
+            + self._pregunta_pendiente(sesion)
+        )
+
     def _pedir_campo_correccion(self, sesion: SesionChat, campo: str, directo: bool = False,
                                 escrito: bool = False) -> dict:
         """Corregir municipio o dirección vuelve al paso del mapa (con "No
@@ -3184,7 +3613,7 @@ class ConversationManager:
         campo = sesion.correccion["campo"]
         pregunta = dict(CAMPOS_CONTACTO)[campo]
         if sesion.correccion.get("etapa") == "confirmar":
-            if valor == SENTINEL_CONFIRMAR_CORRECCION or rv.es_afirmacion(valor):
+            if valor == SENTINEL_CONFIRMAR_CORRECCION or rv.si_corto(valor):
                 return self._aplicar_correccion(sesion, campo, sesion.correccion["valor"], "")
             return self._pedir_campo_correccion(sesion, campo)
         if pedido is not None:  # otra frase de corrección: se repite la pregunta
@@ -3196,6 +3625,9 @@ class ConversationManager:
             return self._respuesta_contacto(sesion, "Entendido. " + pregunta)
 
         nota = ""
+        if campo in CAMPOS_PENDIENTES_VISITA and rv.es_no_se(valor):
+            # Medidas o plazo: "no sé" las deja pendientes para la visita.
+            return self._aplicar_correccion(sesion, campo, None, "")
         if campo == CAMPO_MUNICIPIO:
             nuevo, mensaje, intentos = self._procesar_municipio(
                 sesion, valor, sesion.correccion.get("reintentos", 0)
@@ -3229,6 +3661,11 @@ class ConversationManager:
         self._guardar_campo(sesion, campo, nuevo)
         sesion.correccion = None
         sesion.municipio_candidatos = []
+        pedidas = sesion.datos.get("correcciones_pedidas") or []
+        if campo in pedidas or (campo in (CAMPO_MUNICIPIO, "direccion") and CAMPO_UBICACION in pedidas):
+            sesion.datos["correcciones_pedidas"] = [
+                c for c in pedidas if c != campo and not (c == CAMPO_UBICACION and campo in (CAMPO_MUNICIPIO, "direccion"))
+            ]
         if campo == CAMPO_MUNICIPIO:
             sesion.datos.pop("municipio_sugerido", None)
         avisos = self._recalcular_derivados(sesion, CAMPO_MUNICIPIO if por_escrito else campo)
@@ -3274,7 +3711,10 @@ class ConversationManager:
         ):
             sesion.observacion_pendiente = valor
         if c.tipo == "correccion":
-            return self._iniciar_correccion(sesion, c.campo or "", c.valor_nuevo)
+            # Datos ya dados: se corrigen en el resumen final (no a mitad de la
+            # toma de datos). Solo el dato que se está pidiendo ahora se vuelve
+            # a escribir de una.
+            return self._diferir_correccion(sesion, c.campo or "")
         if c.tipo == "pregunta":
             return self._responder_pregunta(sesion, valor)
         if c.tipo == "confusion":
@@ -3299,8 +3739,8 @@ class ConversationManager:
 
     def _menu_ayuda(self, sesion: SesionChat, texto: str) -> dict:
         respuesta = self._respuesta_contacto(sesion, texto + self._pregunta_pendiente(sesion))
+        # Sin «Corregir un dato»: corregir se hace en el resumen final.
         respuesta["options"] = self._opcion_guardar_observacion(sesion) + [
-            {"label": "Corregir un dato", "value": SENTINEL_MENU_CORREGIR},
             {"label": "Hacer una pregunta", "value": SENTINEL_MENU_PREGUNTA},
             _opcion_volver(),
         ]
@@ -3321,7 +3761,10 @@ class ConversationManager:
             return self._respuesta_contacto(sesion, intencion.respuesta_faq + "\n\n" + retomando)
         respuesta = self._respuesta_contacto(sesion, retomando)
         respuesta["estado"] = "pregunta_rag"
+        if re.search(r"\bmateriales?\b", rv.normalizar(pregunta)) and self._es_pregunta_general(pregunta):
+            pregunta = self.pregunta_materiales(sesion)  # "¿qué materiales necesito?" -> de SU cotización
         respuesta["pregunta_rag"] = pregunta
+        respuesta["contexto_rag"] = self.contexto_conversacion(sesion)
         return respuesta
 
     def _guardar_observacion_pendiente(self, sesion: SesionChat) -> dict:
@@ -3341,6 +3784,13 @@ class ConversationManager:
         lineas = ["Antes de enviar tu solicitud, revisa tus datos:", ""]
         datos = sesion.datos
         en_mapa = datos.get("fuente_ubicacion") == "mapa"
+        # Qué pidió, con sus palabras y el servicio (idea_primero.texto_tu_idea).
+        from ..idea_primero import texto_tu_idea
+        nombres = [s.get("nombre") for s in sesion.servicios_acumulados if s.get("nombre")]
+        if nombres:
+            lineas.append("• Servicios: " + "; ".join(nombres))
+        if texto_tu_idea(sesion):
+            lineas.append("• " + texto_tu_idea(sesion))
         for campo, _ in CAMPOS_CONTACTO:
             if campo == CAMPO_HORARIO_VISITA or campo not in datos:
                 continue
@@ -3356,7 +3806,12 @@ class ConversationManager:
             else:
                 valor = self._valor_legible(sesion, campo)
             lineas.append(f"• {ETIQUETAS_CAMPO.get(campo, campo)}: {valor}")
-        lineas += ["", "¿Está todo bien?"]
+        # Lo que pidió cambiar a mitad de la toma de datos (ver `_diferir_correccion`).
+        pedidas = [c for c in datos.get("correcciones_pedidas") or [] if c in self._campos_capturados(sesion)]
+        if pedidas:
+            lineas += ["", "Me dijiste que querías cambiar " + _enumerar([_con_articulo(c) for c in pedidas])
+                       + ": toca «Corregir un dato» y elígelo."]
+        lineas += ["", "¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato»."]
         return "\n".join(lineas)
 
     def _avanzar_resumen(self, sesion: SesionChat, valor: str) -> dict:
@@ -3375,7 +3830,7 @@ class ConversationManager:
         if c is not None and c.tipo == "navegacion" and c.campo == "volver":
             return self._volver_contacto(sesion)
         return self._respuesta_contacto(
-            sesion, "Para enviar tu solicitud, toca «Confirmar» o «Corregir un dato».\n\n"
+            sesion, "Para enviar tu solicitud, toca «Confirmar mis datos» o «Corregir un dato».\n\n"
                     + self._texto_resumen(sesion)
         )
 
@@ -3383,6 +3838,15 @@ class ConversationManager:
         """Tras corregir un dato, recalcula lo que dependía de él (solo si
         ese indicador ya se había calculado) y devuelve el aviso que toque."""
         datos = sesion.datos
+        if campo in CAMPOS_PENDIENTES_VISITA:
+            # Dio la medida/plazo que tenía pendiente (o ahora dice "no sé").
+            pendientes = datos.get("pendientes_visita") or []
+            if datos.get(campo) is None and campo not in pendientes:
+                datos["pendientes_visita"] = pendientes + [campo]
+            elif datos.get(campo) is not None and campo in pendientes:
+                datos["pendientes_visita"] = [c for c in pendientes if c != campo]
+        if campo == CAMPO_AREA_CONDICIONAL:
+            return self._recalcular_precio_por_area(sesion)
         if campo in (CAMPO_MUNICIPIO, "ubicacion_zona") and "aplica_viaticos" in datos:
             antes = datos["aplica_viaticos"]
             ahora = _requiere_aviso_viaticos(datos.get("municipio_codigo"), datos.get("ubicacion_zona"))
@@ -3396,6 +3860,31 @@ class ConversationManager:
             if datos["urgencia_detectada"] == rv.URGENCIA_CRITICA:
                 return "Entiendo que esto es urgente — lo marcaremos como prioritario.\n\n"
         return ""
+
+    def _recalcular_precio_por_area(self, sesion: SesionChat) -> str:
+        """Medidas corregidas en el resumen: si la solicitud es UN servicio
+        cobrado por m²/ml (sus medidas son las del proyecto, ver
+        `_campos_contacto_efectivos`), su total estimado se recalcula con la
+        nueva medida, igual que en `_continuar_con_area`."""
+        servicios = sesion.servicios_acumulados
+        if len(servicios) != 1:
+            return ""
+        servicio = servicios[0]
+        if servicio.get("area_o_longitud") is None and not servicio.get("area_pendiente"):
+            return ""
+        cantidad = sesion.datos.get(CAMPO_AREA_CONDICIONAL)
+        servicio["area_o_longitud"] = cantidad
+        servicio["area_texto"] = None
+        servicio["area_pendiente"] = cantidad is None
+        servicio["precio_total_solo_mano_obra"] = (
+            self._multiplicar_rango(servicio.get("precio_solo_mano_obra"), cantidad) if cantidad else None)
+        servicio["precio_total_con_materiales"] = (
+            self._multiplicar_rango(servicio.get("precio_con_materiales"), cantidad) if cantidad else None)
+        rango = self._rango_elegido_servicio(servicio) if cantidad else None
+        if not rango:
+            return ""
+        return (f"Con la nueva medida, el estimado de *{servicio.get('nombre')}* queda "
+                f"{rv.formatear_rango_cop(rango)} (precio de referencia).\n\n")
 
     def _avanzar_horario_visita(self, sesion: SesionChat, mensaje_usuario: str) -> dict:
         """Paso "horario_visita": solo acepta una franja del menú que siga
@@ -3489,7 +3978,8 @@ class ConversationManager:
             or self._servicios_de_la_solicitud(sesion)
         nombres = ", ".join(f'"{s.get("nombre")}"' for s in servicios if s.get("nombre")) or "la obra"
         return (f"¿Qué materiales se necesitan normalmente para {nombres}? Da una lista corta de los "
-                "materiales típicos, sin precios ni cantidades exactas.")
+                "materiales típicos de ese trabajo, sin precios ni cantidades exactas (las cantidades "
+                "se definen en la visita técnica).")
 
     def _responder_tras_solicitud(self, sesion: SesionChat, mensaje_usuario: str) -> dict:
         """La solicitud ya quedó registrada: el cliente puede seguir
@@ -3513,7 +4003,8 @@ class ConversationManager:
         if valor == SENTINEL_COSTO_TOTAL or (rv.es_pregunta_costo(valor) and self._es_pregunta_general(valor)):
             return responder(self.texto_costo_solicitud(sesion) + "\n\n" + algo_mas)
         if valor == SENTINEL_MATERIALES:
-            return responder(algo_mas, estado="pregunta_rag", pregunta_rag=self.pregunta_materiales(sesion))
+            return responder(algo_mas, estado="pregunta_rag", pregunta_rag=self.pregunta_materiales(sesion),
+                             contexto_rag=self.contexto_conversacion(sesion))
         if valor.startswith("__") or (intencion and intencion.nombre in ("iniciar_entrevista", "vacio")):
             return responder("Tu solicitud ya quedó registrada. Si quieres pedir otra cotización, escribe "
                              "'nueva'; si tienes una duda, escríbemela.")
@@ -3527,7 +4018,8 @@ class ConversationManager:
         pregunta = valor
         if re.search(r"\bmateriales?\b", rv.normalizar(valor)) and self._es_pregunta_general(valor):
             pregunta = self.pregunta_materiales(sesion)  # "¿qué materiales necesito?" -> de SU solicitud
-        return responder(algo_mas, estado="pregunta_rag", pregunta_rag=pregunta)
+        return responder(algo_mas, estado="pregunta_rag", pregunta_rag=pregunta,
+                         contexto_rag=self.contexto_conversacion(sesion))
 
     @staticmethod
     def _es_pregunta_general(texto: str) -> bool:
@@ -3549,7 +4041,7 @@ class ConversationManager:
         servicios = self._servicios_de_la_solicitud(sesion)
         if not servicios:
             return ("Todavía no hemos elegido ningún servicio, así que aún no tengo un estimado. "
-                    "Cuéntame qué quieres hacer o toca *Quiero cotizar* y lo calculamos.")
+                    "Cuéntame qué quieres hacer y lo calculamos.")
         lineas, total_min, total_max = [], 0, 0
         faltan_medidas = False
         for s in servicios:
@@ -3726,6 +4218,9 @@ class ConversationManager:
             # Calificación interna (nunca se le muestra al cliente). El perfil
             # es el INFERIDO de la conversación ("" si no hubo señales).
             "perfil": (sesion.perfil_inferido or {}).get("valor") or datos.get("perfil") or "",
+            # Perfil del cliente (otro eje: no cambia puntaje ni precios).
+            "perfil_cliente": (sesion.perfil_cliente or {}).get("valor") or pf.POR_DEFINIR,
+            "perfil_origen": (sesion.perfil_cliente or {}).get("origen") or "",
             "puntaje": (sesion.calificacion or {}).get("puntaje"),
             "nivel": (sesion.calificacion or {}).get("nivel") or "",
             "desglose": (sesion.calificacion or {}).get("desglose") or {},

@@ -123,21 +123,16 @@ OBJETO_CATEGORIA = {
     "construccion_nueva": "tu construcción",
 }
 
+# Cierre de una respuesta suelta del asesor: UNA frase corta para retomar,
+# del tema del mensaje (o general). Sin gancho comercial ni promesas.
 GANCHOS_CATEGORIA = (
-    "¿Quieres saber cuánto te costaría {objeto}? Toca *Quiero cotizar*: en un par de "
-    "minutos te doy un precio estimado y agendas tu visita técnica aquí mismo.",
-    "Si te animas con {objeto}, en un par de minutos te doy un precio estimado y "
-    "separas tu visita técnica para un lunes. Precio fijo, sin sorpresas, y 3 meses "
-    "de garantía en la mano de obra.",
+    "Si quieres, cuéntame qué te gustaría hacer con {objeto} y lo ubicamos.",
+    "Cuando quieras, me cuentas qué necesitas con {objeto}.",
 )
 
 GANCHOS_GENERALES = (
-    "¿Tienes un proyecto en mente? Toca *Quiero cotizar*: en un par de minutos te doy "
-    "un precio estimado y agendas tu visita técnica aquí mismo.",
-    "En p8 el precio que acordamos es fijo, sin sorpresas, y la mano de obra tiene 3 "
-    "meses de garantía. ¿Arrancamos con tu cotización?",
-    "La visita de inspección es gratuita en Popayán y la agendas tú mismo en este "
-    "chat: eliges el lunes y la hora que mejor te queden. ¿Empezamos?",
+    "Si tienes un trabajo en mente, cuéntamelo con tus palabras.",
+    "Cuando quieras, cuéntame qué te gustaría hacer.",
 )
 
 

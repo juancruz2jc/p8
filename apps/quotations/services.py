@@ -32,6 +32,7 @@ def crear_o_regenerar_cotizacion(apu, cliente_email: str) -> Quotation:
         quotation.cliente_email = cliente_email
         quotation.estado = Quotation.Estado.PENDIENTE_APROBACION
         quotation.comentarios_admin = None
+        quotation.retirada = False
         quotation.aprobada_por = None
         quotation.ultimo_error_envio = None
         quotation.fecha_aprobacion = None

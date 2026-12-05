@@ -1,0 +1,538 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/llm_cliente.py
+# -----------------------------------------------------------------------------
+# ÚNICO punto de salida a un modelo de lenguaje (nube con API compatible con
+# OpenAI, o Ollama local). Cadena de respaldo: nube -> local -> ninguno (el
+# motor sigue con reglas). Nada de aquí lanza error hacia el turno: si todo
+# falla, completar() devuelve None.
+# - Elegir proveedor: LLM_PROVEEDOR en .env (local | nube | ninguno).
+# - Nube: LLM_NUBE_URL_BASE, LLM_NUBE_CLAVE, LLM_NUBE_MODELO. La clave SOLO en
+#   variables de entorno.
+# - Plazos: LLM_TIMEOUT_NUBE_S y LLM_TIMEOUT_LOCAL_S cortan la llamada (ver
+#   _post_con_plazo). OLLAMA_KEEP_ALIVE: cuánto queda cargado el modelo local.
+# - Cupos de la nube POR MODELO (presupuesto_nube.py): tokens y llamadas por
+#   minuto y por día; se usa el primer modelo de LLM_NUBE_MODELOS con cupo (al
+#   no haber ninguno, la llamada va al local). Si la nube responde 429 se deja
+#   de usar NUBE_PAUSA_429_S segundos y todo va al local; si el 429 dice que
+#   se agotó el límite DIARIO, ese modelo queda agotado hasta el día siguiente.
+# - Uso: llamar_nube guarda el uso que devuelve el proveedor (entrada, salida,
+#   caché); tomar_ultimo_uso() lo entrega a quien llamó.
+# - Llamadas simultáneas POR PROVEEDOR: LLM_MAX_CONCURRENTES_LOCAL (2) y
+#   LLM_MAX_CONCURRENTES_NUBE (6); la siguiente se resuelve con reglas (sin
+#   cola). LLM_MAX_CONCURRENTES (antiguo) sigue valiendo como valor del local.
+# - Clasificador de intención: modelo LLM_LOCAL_MODELO_CLASIFICADOR y plazo
+#   LLM_TIMEOUT_CLASIFICADOR_S (completar(modelo_local=, plazo_local_s=,
+#   plazo_nube_s=)).
+# - A la nube va SOLO el mensaje actual pasado por preparar_para_nube() y un
+#   prompt de sistema FIJO (constante del código). Nunca el estado de la
+#   conversación, datos de contacto, precios ni el historial.
+#   Excepción conocida: el clasificador de intención (intencion_turno.py)
+#   arma su prompt de sistema con la lista PÚBLICA del catálogo (ids y
+#   nombres, sin precios) y su mensaje lleva el paso, los botones a la vista
+#   y hasta 2 mensajes anteriores del cliente, todo enmascarado aquí.
+# - El plazo es TOTAL: _post_con_plazo corre la llamada en un hilo aparte y
+#   a los plazo_s segundos sigue sin esperarla (PlazoVencido).
+# - Marca el origen del turno (traza_turno): llm_nube o llm_local.
+# - keep_alive del modelo local: LLM_LOCAL_KEEP_ALIVE (si está) o
+#   OLLAMA_KEEP_ALIVE; por defecto 30m (dic-2026, G25).
+# Probar: python manage.py test apps.chatbot.test_llm_cliente
+# =============================================================================
+import json
+import logging
+import re
+import threading
+import time
+import unicodedata
+from collections import deque
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
+from typing import Iterable, Optional
+
+import httpx
+from django.conf import settings
+
+from . import presupuesto_nube, traza_turno
+
+logger = logging.getLogger(__name__)
+
+PROVEEDOR_LOCAL = "local"
+PROVEEDOR_NUBE = "nube"
+PROVEEDOR_NINGUNO = "ninguno"
+PROVEEDORES = (PROVEEDOR_LOCAL, PROVEEDOR_NUBE, PROVEEDOR_NINGUNO)
+
+MODELO_LOCAL_POR_DEFECTO = "qwen2.5:7b"
+NUM_CTX = 4096
+
+
+# ---------------------------------------------------------------------------
+# Configuración (se lee en cada llamada: override_settings y .env funcionan)
+# ---------------------------------------------------------------------------
+def _cfg(nombre: str, defecto=None):
+    valor = getattr(settings, nombre, defecto)
+    return defecto if valor in (None, "") else valor
+
+
+def proveedor() -> str:
+    valor = str(_cfg("LLM_PROVEEDOR", PROVEEDOR_LOCAL)).strip().lower()
+    return valor if valor in PROVEEDORES else PROVEEDOR_LOCAL
+
+
+def usa_nube() -> bool:
+    """Para los textos legales: la nube está elegida (aunque falle a veces)."""
+    return proveedor() == PROVEEDOR_NUBE
+
+
+def nube_configurada() -> bool:
+    """URL, clave y al menos un modelo (LLM_NUBE_MODELOS o LLM_NUBE_MODELO)."""
+    return all(_cfg(n) for n in ("LLM_NUBE_URL_BASE", "LLM_NUBE_CLAVE")) and bool(presupuesto_nube.modelos())
+
+
+def modelo_local() -> str:
+    return str(_cfg("LLM_LOCAL_MODELO", MODELO_LOCAL_POR_DEFECTO))
+
+
+def modelo_local_clasificador() -> str:
+    """Modelo local del clasificador de intención (por defecto, el mismo)."""
+    return str(_cfg("LLM_LOCAL_MODELO_CLASIFICADOR", modelo_local()))
+
+
+def timeout_clasificador() -> float:
+    return _float("LLM_TIMEOUT_CLASIFICADOR_S", 10.0)
+
+
+def keep_alive() -> str:
+    """Cuánto queda cargado el modelo local: LLM_LOCAL_KEEP_ALIVE (Parte 7a)
+    o, si no está, OLLAMA_KEEP_ALIVE; por defecto 30m."""
+    return str(_cfg("LLM_LOCAL_KEEP_ALIVE", None) or _cfg("OLLAMA_KEEP_ALIVE", "30m"))
+
+
+def _float(nombre: str, defecto: float) -> float:
+    try:
+        return float(_cfg(nombre, defecto))
+    except (TypeError, ValueError):
+        return defecto
+
+
+def _int(nombre: str, defecto: int) -> int:
+    try:
+        return int(_cfg(nombre, defecto))
+    except (TypeError, ValueError):
+        return defecto
+
+
+# ---------------------------------------------------------------------------
+# P5. Protección de datos antes de salir a la nube
+# ---------------------------------------------------------------------------
+_CORREO = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_DIRECCION = re.compile(
+    r"\b(?:calle|cll|cl|carrera|cra|crr|kra|kr|cr|avenida|av|diagonal|diag|dg|transversal|transv|tv|tr|"
+    r"circular|cq|autopista)\.?\s*\d+\s*[a-z]?(?:\s*bis)?(?:\s*(?:sur|norte|este|oeste))?\s*"
+    r"(?:#|no\.?|n°|nº|num(?:ero)?\.?)?\s*\d+\s*[a-z]?\s*(?:-|\s)\s*\d+\b",
+    re.IGNORECASE,
+)
+_MANZANA = re.compile(
+    r"\b(?:manzana|mz|mza)\.?\s*[a-z0-9]+\s*,?\s*(?:casa|cs|lote|lt|apto|apartamento)\.?\s*\d+\b", re.IGNORECASE)
+_DOCUMENTO = re.compile(
+    r"\b(?:c\.?\s?c\.?|cedula|cédula|documento|doc\.?|nit|t\.?\s?i\.?|tarjeta de identidad|pasaporte|ce)"
+    r"\s*(?:de ciudadania|de ciudadanía|n[uú]mero|no\.?|#|:)?\s*\d[\d.\s-]{3,}\d", re.IGNORECASE)
+# Teléfono: +57 opcional y 10 dígitos que empiezan por 3 (celular) o 60
+# (fijo), con espacios, puntos o guiones en cualquier parte.
+_TELEFONO = re.compile(r"(?:\+?\s*57[\s.-]*(?=[36])|\b)(?:3(?:[\s.-]*\d){9}|6[\s.-]*0(?:[\s.-]*\d){8})\b")
+# Cualquier otra cifra larga (7 o más dígitos, con o sin separadores): una
+# cédula sin la palabra, un NIT, otro número. Los precios también se ocultan.
+_NUMERO_LARGO = re.compile(r"\b\d(?:[\s.-]?\d){6,}\b")
+_ME_LLAMO = re.compile(
+    r"\b((?i:me llamo|mi nombre es|le habla|les habla))\s+((?:[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+\s*){1,4})")
+# Partes de un nombre que también son palabras comunes: no se ocultan solas.
+_NO_SON_NOMBRE = {"del", "las", "los", "san", "santa", "mar", "luz", "paz", "sol", "flor"}
+
+_nombres_turno: ContextVar[tuple] = ContextVar("nombres_turno", default=())
+
+
+def fijar_nombres_del_turno(*nombres: Optional[str]):
+    """Nombres que el cliente dio en el motor (los pone el router al cargar
+    la sesión). Devuelve el token para `limpiar_nombres_del_turno`."""
+    return _nombres_turno.set(tuple(n for n in nombres if n))
+
+
+def limpiar_nombres_del_turno(token) -> None:
+    _nombres_turno.reset(token)
+
+
+def _sin_tildes(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c))
+
+
+def _partes_de_nombres(nombres: Iterable[str]) -> list:
+    partes = set()
+    for nombre in nombres:
+        for parte in re.split(r"\s+", str(nombre).strip()):
+            parte = _sin_tildes(parte.lower())
+            if len(parte) >= 3 and parte not in _NO_SON_NOMBRE:
+                partes.add(parte)
+    return sorted(partes, key=len, reverse=True)
+
+
+def preparar_para_nube(texto: str, nombres: Iterable[str] = ()) -> str:
+    """Enmascara correos, direcciones, documentos, teléfonos, cifras largas
+    y nombres (los que dio el cliente en el motor + "me llamo X"). Lo que se
+    envía a la nube pasa SIEMPRE por aquí (lo hace completar())."""
+    texto = texto or ""
+    texto = _CORREO.sub("[CORREO]", texto)
+    texto = _DIRECCION.sub("[DIRECCION]", texto)
+    texto = _MANZANA.sub("[DIRECCION]", texto)
+    texto = _DOCUMENTO.sub("[DOCUMENTO]", texto)
+    texto = _TELEFONO.sub("[TELEFONO]", texto)
+    texto = _NUMERO_LARGO.sub("[NUMERO]", texto)
+    texto = _ME_LLAMO.sub(lambda m: f"{m.group(1)} [NOMBRE] ", texto).strip()
+    partes = _partes_de_nombres(list(nombres) + list(_nombres_turno.get()))
+    if partes:
+        # Palabra por palabra, comparando sin tildes ni mayúsculas.
+        def reemplazar(m):
+            return "[NOMBRE]" if _sin_tildes(m.group(0).lower()) in partes else m.group(0)
+        texto = re.sub(r"[^\W\d_]+", reemplazar, texto)
+    return texto
+
+
+# ---------------------------------------------------------------------------
+# P6. Cupo por minuto de la nube y llamadas simultáneas
+# ---------------------------------------------------------------------------
+class VentanaMinuto:
+    """Cuenta llamadas en los últimos 60 s (en este proceso)."""
+
+    def __init__(self, segundos: float = 60.0, reloj=time.monotonic):
+        self.segundos, self.reloj = segundos, reloj
+        self._marcas: deque = deque()
+        self._lock = threading.Lock()
+
+    def tomar(self, maximo: int) -> bool:
+        ahora = self.reloj()
+        with self._lock:
+            while self._marcas and ahora - self._marcas[0] >= self.segundos:
+                self._marcas.popleft()
+            if len(self._marcas) >= maximo:
+                return False
+            self._marcas.append(ahora)
+            return True
+
+    def en_uso(self) -> int:
+        with self._lock:
+            return len(self._marcas)
+
+    def reiniciar(self) -> None:
+        with self._lock:
+            self._marcas.clear()
+
+
+class Ranuras:
+    """Llamadas simultáneas a un modelo: sin cola (tomar no espera)."""
+
+    def __init__(self):
+        self._ocupadas = 0
+        self._lock = threading.Lock()
+
+    def tomar(self, maximo: int) -> bool:
+        with self._lock:
+            if self._ocupadas >= maximo:
+                return False
+            self._ocupadas += 1
+            return True
+
+    def soltar(self) -> None:
+        with self._lock:
+            self._ocupadas = max(0, self._ocupadas - 1)
+
+    @property
+    def ocupadas(self) -> int:
+        return self._ocupadas
+
+
+class _CupoNube(VentanaMinuto):
+    """Nombre antiguo del cupo por minuto de la nube. Los cupos de verdad son
+    por modelo (presupuesto_nube); reiniciar() también los borra."""
+
+    def reiniciar(self) -> None:
+        super().reiniciar()
+        presupuesto_nube.reiniciar()
+
+
+cupo_nube = _CupoNube()
+# Un límite de llamadas simultáneas por proveedor: la nube aguanta más que
+# el equipo local. `ranuras` (nombre antiguo) es el del local.
+ranuras_local = Ranuras()
+ranuras_nube = Ranuras()
+ranuras = ranuras_local
+
+# 429 de la nube (cupo agotado): se deja de intentar un rato.
+NUBE_PAUSA_429_S = 60.0
+_nube_pausada_hasta = [0.0]
+
+
+def max_concurrentes(proveedor_: str) -> int:
+    if proveedor_ == PROVEEDOR_NUBE:
+        return _int("LLM_MAX_CONCURRENTES_NUBE", 6)
+    if _cfg("LLM_MAX_CONCURRENTES_LOCAL", None) in (None, ""):
+        return _int("LLM_MAX_CONCURRENTES", 2)
+    return _int("LLM_MAX_CONCURRENTES_LOCAL", 2)
+
+
+@contextmanager
+def ranura_modelo(proveedor_: str = PROVEEDOR_LOCAL):
+    """`with ranura_modelo() as hay:` -> False si ya hay el máximo de
+    llamadas en curso a ese proveedor (el llamador responde con reglas)."""
+    cupo = ranuras_nube if proveedor_ == PROVEEDOR_NUBE else ranuras_local
+    hay = cupo.tomar(max_concurrentes(proveedor_))
+    try:
+        yield hay
+    finally:
+        if hay:
+            cupo.soltar()
+
+
+def nube_en_pausa() -> bool:
+    return time.monotonic() < _nube_pausada_hasta[0]
+
+
+def es_429(exc: Exception) -> bool:
+    respuesta = getattr(exc, "response", None)
+    return isinstance(exc, httpx.HTTPStatusError) and respuesta is not None and respuesta.status_code == 429
+
+
+_LIMITE_DIARIO = re.compile(r"per day|\(TPD\)|\(RPD\)|tokens_per_day|requests_per_day|daily", re.IGNORECASE)
+
+
+def es_limite_diario(exc: Exception) -> bool:
+    """¿El 429 dice que se agotó el límite DIARIO (no el del minuto)?"""
+    if not es_429(exc):
+        return False
+    try:
+        texto = exc.response.text or ""
+    except Exception:
+        texto = ""
+    return bool(_LIMITE_DIARIO.search(texto))
+
+
+def espera_sugerida(exc: Exception) -> Optional[float]:
+    """Segundos de retry-after del 429, si vienen."""
+    try:
+        return float(exc.response.headers.get("retry-after"))
+    except Exception:
+        return None
+
+
+def _pausar_nube_si_429(exc: Exception) -> bool:
+    if es_429(exc):
+        _nube_pausada_hasta[0] = time.monotonic() + NUBE_PAUSA_429_S
+        return True
+    return False
+
+
+# ---------------------------------------------------------------------------
+# HTTP con plazo real
+# ---------------------------------------------------------------------------
+class PlazoVencido(TimeoutError):
+    pass
+
+
+def _post_con_plazo(url: str, cuerpo: dict, plazo_s: float, encabezados: Optional[dict] = None) -> dict:
+    """POST JSON que no pasa de `plazo_s` aunque el servidor tarde en
+    contestar o mande la respuesta a goteo: el tiempo de espera de httpx
+    corta cada lectura y, además, la lectura por partes se aborta (y cierra
+    la conexión, lo que también detiene a Ollama) al vencer el plazo total.
+    Además, quien espera nunca pasa de `plazo_s` (más unas centésimas): la
+    llamada corre en un hilo aparte y, si no terminó a tiempo, se responde
+    PlazoVencido sin esperarla (el hilo se corta solo con el tiempo de httpx;
+    antes, entre conectar y leer, la espera llegaba a 12 s con plazo de 10)."""
+    resultado: dict = {}
+
+    def llamar():
+        try:
+            resultado["datos"] = _post_con_plazo_directo(url, cuerpo, plazo_s, encabezados)
+        except BaseException as exc:  # se relanza en el hilo que espera
+            resultado["error"] = exc
+
+    hilo = threading.Thread(target=llamar, daemon=True)
+    hilo.start()
+    hilo.join(plazo_s + 0.05)
+    if hilo.is_alive():
+        raise PlazoVencido(f"plazo de {plazo_s} s vencido")
+    if "error" in resultado:
+        raise resultado["error"]
+    return resultado["datos"]
+
+
+def _post_con_plazo_directo(url: str, cuerpo: dict, plazo_s: float, encabezados: Optional[dict] = None) -> dict:
+    limite = time.monotonic() + plazo_s
+    tiempo = httpx.Timeout(plazo_s, connect=min(plazo_s, 3.0))
+    try:
+        with httpx.Client(timeout=tiempo) as cliente:
+            with cliente.stream("POST", url, json=cuerpo, headers=encabezados or {}) as respuesta:
+                partes = []
+                for parte in respuesta.iter_bytes():
+                    partes.append(parte)
+                    if time.monotonic() > limite:
+                        raise PlazoVencido(f"plazo de {plazo_s} s vencido")
+                if time.monotonic() > limite:
+                    raise PlazoVencido(f"plazo de {plazo_s} s vencido")
+                contenido = b"".join(partes)
+                if respuesta.status_code >= 400:
+                    # Con el cuerpo leído, para saber qué límite se excedió.
+                    httpx.Response(respuesta.status_code, headers=respuesta.headers, content=contenido,
+                                   request=respuesta.request).raise_for_status()
+                return json.loads(contenido.decode("utf-8"))
+    except httpx.TimeoutException as exc:
+        raise PlazoVencido(f"plazo de {plazo_s} s vencido") from exc
+
+
+def llamar_local(sistema: str, usuario: str, *, modelo: Optional[str] = None, url_base: Optional[str] = None,
+                 plazo_s: Optional[float] = None, esquema: Optional[dict] = None, max_tokens: int = 80,
+                 temperatura: float = 0.0) -> str:
+    """Ollama /api/chat (sin streaming). Devuelve el texto del modelo."""
+    url = (url_base or _cfg("OLLAMA_BASE_URL", "http://localhost:11434")).rstrip("/")
+    cuerpo = {
+        "model": modelo or modelo_local(), "stream": False, "keep_alive": keep_alive(),
+        "options": {"temperature": temperatura, "num_ctx": NUM_CTX, "num_predict": max_tokens},
+        "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
+    }
+    if esquema is not None:
+        cuerpo["format"] = esquema
+    datos = _post_con_plazo(f"{url}/api/chat", cuerpo, plazo_s or _float("LLM_TIMEOUT_LOCAL_S", 25.0))
+    return datos["message"]["content"]
+
+
+def llamar_nube(sistema: str, usuario: str, *, url_base: Optional[str] = None, clave: Optional[str] = None,
+                modelo: Optional[str] = None, plazo_s: Optional[float] = None, json_salida: bool = False,
+                max_tokens: int = 80, temperatura: float = 0.0, extra: Optional[dict] = None) -> str:
+    """POST {url_base}/chat/completions (API compatible con OpenAI). `extra`:
+    campos adicionales del cuerpo (p. ej. el esfuerzo de razonamiento)."""
+    url = (url_base or _cfg("LLM_NUBE_URL_BASE", "")).rstrip("/")
+    cuerpo = {
+        "model": modelo or (presupuesto_nube.modelos() or [None])[0], "temperature": temperatura,
+        "max_tokens": max_tokens,
+        "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
+    }
+    cuerpo.update(extra or {})
+    if json_salida:
+        cuerpo["response_format"] = {"type": "json_object"}
+    encabezados = {"Authorization": f"Bearer {clave or _cfg('LLM_NUBE_CLAVE', '')}"}
+    _ultimo_uso.set(None)
+    datos = _post_con_plazo(f"{url}/chat/completions", cuerpo, plazo_s or _float("LLM_TIMEOUT_NUBE_S", 8.0),
+                            encabezados)
+    _ultimo_uso.set(presupuesto_nube.uso_de_respuesta(datos))
+    return datos["choices"][0]["message"]["content"]
+
+
+_ultimo_uso: ContextVar = ContextVar("ultimo_uso_nube", default=None)
+
+
+def tomar_ultimo_uso() -> Optional["presupuesto_nube.Uso"]:
+    """Uso (tokens) de la última llamar_nube de este contexto, o None si el
+    proveedor no lo informó (o la llamada fue simulada). Lo borra."""
+    uso = _ultimo_uso.get()
+    _ultimo_uso.set(None)
+    return uso
+
+
+def estimar_tokens(*textos: str) -> int:
+    """Tokens aproximados (3,5 caracteres por token)."""
+    return int(-(-sum(len(t or "") for t in textos) // 3.5))
+
+
+# ---------------------------------------------------------------------------
+# Punto de entrada para el motor
+# ---------------------------------------------------------------------------
+@dataclass
+class Respuesta:
+    texto: str
+    origen: str          # traza_turno.LLM_NUBE | traza_turno.LLM_LOCAL
+    duracion_ms: int
+
+
+def completar(sistema: str, usuario: str, *, tarea: str, sistema_nube: Optional[str] = None,
+              mensaje_nube: Optional[str] = None, esquema: Optional[dict] = None, max_tokens: int = 80,
+              temperatura: float = 0.0, plazo_local_s: Optional[float] = None,
+              plazo_nube_s: Optional[float] = None, modelo_local: Optional[str] = None,
+              marcar_traza: bool = True) -> Optional[Respuesta]:
+    """Respuesta del primer proveedor que conteste, o None (seguir con reglas).
+
+    `sistema` / `usuario`: lo que recibe el modelo LOCAL (puede llevar más
+    contexto: no sale del equipo). `sistema_nube` / `mensaje_nube`: lo que
+    puede ir a la NUBE; si falta alguno, esta tarea nunca sale del equipo.
+    `sistema_nube` debe ser una constante del código (o armarse solo con
+    datos públicos sin precios, como el catálogo del clasificador);
+    `mensaje_nube` se enmascara aquí con preparar_para_nube() antes de enviarlo.
+    `marcar_traza=False`: el llamador marca el origen solo si usa la salida
+    (p. ej. si la valida y la descarta, el turno sigue siendo de reglas)."""
+    elegido = proveedor()
+    if elegido == PROVEEDOR_NINGUNO:
+        return None
+    if (elegido == PROVEEDOR_NUBE and sistema_nube and mensaje_nube is not None and nube_configurada()):
+        respuesta = _intentar_nube(tarea, sistema_nube, mensaje_nube, esquema, max_tokens, temperatura,
+                                   plazo_nube_s, marcar_traza)
+        if respuesta is not None:
+            return respuesta
+    # Respaldo (o proveedor local): el modelo del equipo.
+    with ranura_modelo(PROVEEDOR_LOCAL) as hay_ranura:
+        if not hay_ranura:
+            logger.info("llm tarea=%s proveedor=local motivo=ocupado", tarea)
+            return None
+        inicio_local = time.monotonic()
+        try:
+            texto = llamar_local(sistema, usuario, modelo=modelo_local, esquema=esquema, max_tokens=max_tokens,
+                                 temperatura=temperatura, plazo_s=plazo_local_s)
+            return _exito(tarea, traza_turno.LLM_LOCAL, texto, inicio_local, marcar_traza)
+        except Exception as exc:
+            logger.warning("llm tarea=%s proveedor=local motivo=%s duracion_ms=%d", tarea, type(exc).__name__,
+                           _ms(inicio_local))
+            return None
+
+
+def _intentar_nube(tarea, sistema_nube, mensaje_nube, esquema, max_tokens, temperatura, plazo_nube_s,
+                   marcar_traza) -> Optional[Respuesta]:
+    """None = la nube no respondió (pausa por 429, cupo por minuto, ranuras
+    llenas o error): el llamador sigue con el local."""
+    if nube_en_pausa():
+        logger.info("llm tarea=%s proveedor=nube motivo=pausa_por_429", tarea)
+        return None
+    with ranura_modelo(PROVEEDOR_NUBE) as hay_ranura:
+        if not hay_ranura:
+            logger.info("llm tarea=%s proveedor=nube motivo=ocupado", tarea)
+            return None
+        mensaje = preparar_para_nube(mensaje_nube)
+        prompt = estimar_tokens(sistema_nube, mensaje)
+        reserva, motivo = presupuesto_nube.elegir(prompt, max_tokens)
+        if reserva is None:
+            logger.info("llm tarea=%s proveedor=nube motivo=sin_cupo detalle=%s", tarea, motivo)
+            return None
+        inicio = time.monotonic()
+        try:
+            tomar_ultimo_uso()
+            texto = llamar_nube(sistema_nube, mensaje, modelo=reserva.modelo, max_tokens=max_tokens,
+                                temperatura=temperatura, json_salida=esquema is not None, plazo_s=plazo_nube_s)
+        except Exception as exc:
+            motivo = type(exc).__name__
+            if _pausar_nube_si_429(exc):
+                motivo = "cupo_agotado_429"
+                presupuesto_nube.soltar_tokens(reserva)
+                if es_limite_diario(exc):
+                    presupuesto_nube.marcar_limite(reserva.modelo, diario=True)
+            logger.warning("llm tarea=%s proveedor=nube motivo=%s duracion_ms=%d", tarea, motivo, _ms(inicio))
+            return None
+        uso = tomar_ultimo_uso() or presupuesto_nube.Uso(entrada=prompt, salida=estimar_tokens(texto),
+                                                          estimado=True)
+        presupuesto_nube.registrar(reserva, uso)
+        return _exito(tarea, traza_turno.LLM_NUBE, texto, inicio, marcar_traza)
+
+
+def _ms(inicio: float) -> int:
+    return int((time.monotonic() - inicio) * 1000)
+
+
+def _exito(tarea: str, origen: str, texto: str, inicio: float, marcar_traza: bool) -> Respuesta:
+    if marcar_traza:
+        traza_turno.marcar(origen)
+    duracion = _ms(inicio)
+    # Sin el texto del cliente ni el del modelo.
+    logger.info("llm tarea=%s proveedor=%s motivo=ok duracion_ms=%d", tarea, origen, duracion)
+    return Respuesta(texto=texto, origen=origen, duracion_ms=duracion)

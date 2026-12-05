@@ -13,6 +13,9 @@ chat y WhatsApp ya vienen incluidos): solo se edita lo de {% block content %}.
 OJO: texto legal (Ley 1581). Si cambia lo que el chatbot pide o cómo se
 usan los datos, actualiza también el texto de autorización en
 conversation_manager._texto_autorizacion_datos.
+Sección 6: con LLM_PROVEEDOR=nube (llm_en_nube) dice que algunos mensajes,
+sin datos de contacto, se procesan fuera de Colombia; debe coincidir con
+conversation_manager.AVISO_NUBE_AUTORIZACION.
 {% endcomment %}
 {% block title %}Política de Privacidad — p8 Construcción{% endblock %}
 {% block meta_description %}Política de tratamiento de datos personales de p8 Construcción & Remodelación (Ley 1581 de 2012): datos que recopilamos, finalidad, protección y cómo ejercer sus derechos como titular.{% endblock %}
@@ -89,7 +92,7 @@ conversation_manager._texto_autorizacion_datos.
 
     <h2 class="font-heading font-700 text-dark text-xl mt-8 mb-3">6. Almacenamiento y protección</h2>
     <p class="text-gray-600 text-sm leading-relaxed">
-      Los datos se almacenan en la base de datos de la plataforma, con acceso restringido al administrador de la empresa. Se aplican medidas técnicas para protegerlos contra el acceso no autorizado, la pérdida o la alteración. Las conversaciones con el asistente no se envían a servicios externos de inteligencia artificial.
+      Los datos se almacenan en la base de datos de la plataforma, con acceso restringido al administrador de la empresa. Se aplican medidas técnicas para protegerlos contra el acceso no autorizado, la pérdida o la alteración. {% if llm_en_nube %}Para entender algunos mensajes, el asistente puede enviarlos a un servicio externo de inteligencia artificial ubicado fuera de Colombia. Antes de enviarlos se ocultan los datos de contacto (nombre, celular, correo, documento de identidad y dirección), y no se envían el resto de la conversación, los datos de la solicitud ni los precios.{% else %}Las conversaciones con el asistente no se envían a servicios externos de inteligencia artificial.{% endif %}
     </p>
 
     <h2 class="font-heading font-700 text-dark text-xl mt-8 mb-3">7. Derechos del titular</h2>

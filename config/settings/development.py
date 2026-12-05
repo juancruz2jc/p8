@@ -3,10 +3,24 @@
 # -----------------------------------------------------------------------------
 # Ajustes SOLO de desarrollo (DEBUG=True, hosts locales). Hereda base.py.
 # Lo que deba valer también en producción va en base.py, no aquí.
+# Exige DJANGO_SQLITE_PATH y protege db.sqlite3 (ver proteccion_bd.py).
 # =============================================================================
+import os
+import sys
+
 from .base import *
 
 DEBUG = True
+
+# Base de trabajo obligatoria: en desarrollo nunca se cae en db.sqlite3 (la
+# base real) por omisión. Reglas y mensajes en proteccion_bd.py.
+from . import proteccion_bd  # noqa: E402
+
+_NOMBRE_BD, _PROBLEMA_BD = proteccion_bd.revisar(
+    os.environ, sys.argv, BASE_DIR, proteccion_bd.en_pruebas(sys.argv, sys.modules))
+if _PROBLEMA_BD:
+    raise SystemExit(f'\n[p8] {_PROBLEMA_BD}\n')
+DATABASES['default']['NAME'] = _NOMBRE_BD
 
 # Menú de prueba del protocolo de opciones/botones (Paso 2) — ver base.py.
 CHATBOT_TEST_MENU_ENABLED = True
@@ -20,3 +34,17 @@ STORAGES = {
     **STORAGES,
     'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
 }
+
+# Pruebas automáticas (manage.py test): muchas recorren conversaciones enteras
+# en segundos desde la misma IP, y los límites por minuto del chat las
+# cortarían. Esos límites se prueban aparte, con override_settings
+# (apps/chatbot/test_limites.py). Fuera de las pruebas valen los de base.py.
+if len(sys.argv) > 1 and sys.argv[1] == 'test':
+    CHATBOT_LIMITE_SESION_MIN = CHATBOT_LIMITE_IP_MIN = 100_000
+# En pruebas (manage.py test o pytest) la capa de intención no llama al modelo
+# real: cada prueba que lo necesita lo simula con salidas fijas.
+if (len(sys.argv) > 1 and sys.argv[1] == 'test') or 'pytest' in sys.modules:
+    INTENCION_CON_MODELO = False
+    # El entendimiento por modelo tampoco: sus pruebas usan un cliente simulado
+    # (apps/chatbot/test_entendimiento_modelo.py) y nunca la nube real.
+    ENTENDIMIENTO_CON_MODELO = False

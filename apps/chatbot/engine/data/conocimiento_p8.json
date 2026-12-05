@@ -1,0 +1,592 @@
+{
+  "_meta": {
+    "descripcion": "Base de conocimiento de p8 para el chat: UNA fuente para las respuestas aprobadas por el dueño. Se genera copiando literalmente faq_aprobada.json, rules/knowledge_base.py (FAQ_BASE) y los avisos de conversation_manager.py. Ver docs/base_conocimiento.md.",
+    "estados": {
+      "aprobado": "respuesta_aprobada es el texto del dueño, sin cambios; el chat puede usarla.",
+      "por_confirmar": "sin respuesta aprobada: el chat NO la responde, dice que el equipo la confirma y la anota (ver docs/conocimiento_por_confirmar.md)."
+    },
+    "palabras_clave": "frases sin tildes; una frase de varias palabras cuenta si aparecen todas (con errores de tipeo pequeños). Ver engine/conocimiento.py."
+  },
+  "entradas": [
+    {
+      "id": "cobertura_popayan",
+      "tema": "cobertura",
+      "palabras_clave": [
+        "popayan",
+        "solo popayan",
+        "solo en popayan",
+        "unicamente popayan",
+        "en la ciudad",
+        "fuera de la ciudad",
+        "cauca",
+        "municipios cercanos",
+        "municipio cercano",
+        "otros municipios",
+        "otro municipio",
+        "timbio",
+        "el tambo",
+        "piendamo",
+        "cajibio",
+        "silvia",
+        "santander de quilichao",
+        "otras ciudades",
+        "otra ciudad",
+        "cali",
+        "medellin",
+        "pereira",
+        "bogota",
+        "otro departamento",
+        "fuera del cauca",
+        "donde trabajan",
+        "hasta donde llegan",
+        "cobertura",
+        "solo prestan",
+        "solo trabajan",
+        "solo hacen",
+        "trabajan fuera",
+        "van a",
+        "llegan a",
+        "en el campo",
+        "trabajan en el campo",
+        "zona rural",
+        "vereda",
+        "finca",
+        "sede",
+        "donde quedan",
+        "donde estan",
+        "ubicados"
+      ],
+      "respuesta_aprobada": "Nuestra sede está en Popayán y trabajamos en cualquier municipio de Colombia cuando el proyecto es viable; ya hemos trabajado en ciudades como Cali, Medellín y Pereira. Fuera de Popayán los viáticos se acuerdan caso a caso.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#cobertura (01_Cobertura_Geografica_P8.txt); también en knowledge_base.FAQ_BASE#cobertura_sede, #cobertura_nacional"
+    },
+    {
+      "id": "zona_rural",
+      "tema": "cobertura",
+      "palabras_clave": [
+        "zona rural",
+        "rural",
+        "area rural",
+        "afueras",
+        "lejos",
+        "desplazamiento",
+        "costo por ir al campo"
+      ],
+      "respuesta_aprobada": "Ten en cuenta: como el proyecto es fuera de Popayán o en zona rural, no cobramos una tarifa fija de visita. En su lugar, los costos de desplazamiento del equipo (transporte y, si aplica, hospedaje) se acuerdan directamente contigo antes de confirmar la visita o el proyecto — cada solicitud se evalúa caso a caso según su rentabilidad y accesibilidad.",
+      "estado": "aprobado",
+      "fuente": "rules/conversation_manager.py AVISO_POLITICA_VIATICOS (01_Cobertura_Geografica_P8.txt)"
+    },
+    {
+      "id": "cobertura_viaticos",
+      "tema": "viaticos",
+      "palabras_clave": [
+        "viaticos",
+        "viatico",
+        "costo desplazamiento",
+        "transporte equipo",
+        "cobran transporte",
+        "cobran por ir",
+        "pasajes",
+        "hospedaje"
+      ],
+      "respuesta_aprobada": "Fuera de Popayán no cobramos una tarifa de visita fija; en su lugar se acuerdan los viáticos (pasajes, hospedaje si aplica y otros gastos logísticos). No hay tarifa fija: depende del destino, la duración y el medio de transporte, y se define directamente contigo.",
+      "estado": "aprobado",
+      "fuente": "rules/knowledge_base.py FAQ_BASE#cobertura_viaticos"
+    },
+    {
+      "id": "visita_costo",
+      "tema": "visita",
+      "palabras_clave": [
+        "visita gratis",
+        "visita gratuita",
+        "cobran la visita",
+        "cuesta la visita",
+        "cobran por la visita",
+        "cobran x una visita",
+        "visita tiene costo",
+        "pagar la visita",
+        "valor de la visita",
+        "precio de la visita"
+      ],
+      "respuesta_aprobada": "La visita de inspección es gratis cuando la obra está en Popayán. Fuera de Popayán los viáticos se acuerdan caso a caso con el dueño.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#visita_costo (01_Cobertura_Geografica_P8.txt y 05_Proceso_Trabajo_P8.txt (preguntas frecuentes)); también en knowledge_base.FAQ_BASE#cobertura_visita_gratis"
+    },
+    {
+      "id": "visita_que_es",
+      "tema": "visita",
+      "palabras_clave": [
+        "que es la visita",
+        "para que la visita",
+        "en que consiste la visita",
+        "que hacen en la visita",
+        "visita tecnica"
+      ],
+      "respuesta_aprobada": "En la visita el maestro mide el espacio, revisa cómo está y aclara contigo los materiales y el resultado que esperas. De esa visita sale el precio exacto de tu cotización.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#visita_que_es (05_Proceso_Trabajo_P8.txt, sección 3.3 (visita de inspección))"
+    },
+    {
+      "id": "horario_visita",
+      "tema": "visita",
+      "palabras_clave": [
+        "dia de visita",
+        "que dia vienen",
+        "cuando vienen",
+        "horario de visita",
+        "que dia hacen",
+        "dias hacen visitas",
+        "hacen las visitas",
+        "dia visitan",
+        "hora de la visita",
+        "fin de semana",
+        "sabado",
+        "domingo",
+        "lunes"
+      ],
+      "respuesta_aprobada": "Las visitas técnicas se hacen los lunes, de 8 a. m. a 6 p. m., en bloques de 2 horas. Al final de tu solicitud eliges el horario que te sirva.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#horario_visita (apps/agenda/disponibilidad.py (reglas de horario de visitas)); también en knowledge_base.FAQ_BASE#dias_visita"
+    },
+    {
+      "id": "presencia_visita",
+      "tema": "visita",
+      "palabras_clave": [
+        "estar presente",
+        "tengo que estar",
+        "debo estar",
+        "estar en casa"
+      ],
+      "respuesta_aprobada": "Las visitas técnicas se hacen los lunes, de 8 a. m. a 6 p. m., y se recomienda que estés presente para resolver dudas sobre materiales y expectativas del resultado final.",
+      "estado": "aprobado",
+      "fuente": "rules/knowledge_base.py FAQ_BASE#presencia_visita"
+    },
+    {
+      "id": "como_cotizar",
+      "tema": "proceso",
+      "palabras_clave": [
+        "como cotizo",
+        "como cotizar",
+        "como pido cotizacion",
+        "como funciona",
+        "que pasos",
+        "como trabajan",
+        "como es el proceso",
+        "cotizacion se maneja",
+        "como se maneja la cotizacion",
+        "tema de cotizacion",
+        "tema de la cotizacion",
+        "como manejan la cotizacion",
+        "como es la cotizacion",
+        "como hacen la cotizacion",
+        "como funciona la cotizacion"
+      ],
+      "respuesta_aprobada": "Me cuentas aquí con tus palabras qué quieres hacer, tomo tus datos y agendas la visita técnica. Después de la visita el maestro te envía la cotización por WhatsApp.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#como_cotizar (05_Proceso_Trabajo_P8.txt, pasos 1 a 5; flujo del chat (conversation_manager.py))"
+    },
+    {
+      "id": "proceso_general",
+      "tema": "proceso",
+      "palabras_clave": [
+        "etapas",
+        "pasos del proceso",
+        "proceso completo",
+        "cuales son los pasos"
+      ],
+      "respuesta_aprobada": "Son 6 etapas: 1) primer contacto, 2) agendamos la visita, 3) visita técnica (medimos y diagnosticamos), 4) preparamos la cotización, 5) te la enviamos y 6) tú decides: si aceptas, agendamos el inicio; si no, no tiene ningún costo.",
+      "estado": "aprobado",
+      "fuente": "rules/knowledge_base.py FAQ_BASE#proceso_general"
+    },
+    {
+      "id": "tiempo_cotizacion",
+      "tema": "plazos",
+      "palabras_clave": [
+        "cuanto tarda la cotizacion",
+        "cuando llega la cotizacion",
+        "demora la cotizacion",
+        "cuando tengo el precio",
+        "cuando me mandan la cotizacion"
+      ],
+      "respuesta_aprobada": "Después de la visita, la cotización llega desde el día siguiente hasta unos pocos días, según lo complejo del proyecto.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#tiempo_cotizacion (05_Proceso_Trabajo_P8.txt, sección 3.4 y preguntas frecuentes); también en knowledge_base.FAQ_BASE#tiempo_cotizacion"
+    },
+    {
+      "id": "servicios_ofrecidos",
+      "tema": "servicios",
+      "palabras_clave": [
+        "que servicios",
+        "que ofrecen",
+        "que hacen ustedes",
+        "a que se dedican",
+        "lista de servicios",
+        "que trabajos hacen",
+        "catalogo",
+        "servicios ofrecen",
+        "servicios prestan",
+        "varios servicios",
+        "hacen varios",
+        "varios trabajos",
+        "un solo servicio",
+        "solo un servicio",
+        "que servicios hacen",
+        "que tipo de trabajos",
+        "que clase de trabajos"
+      ],
+      "respuesta_aprobada": "En p8 hacemos construcción, remodelación y acabados para casas y negocios en Popayán: pisos, paredes, pintura, cielos rasos, baños, cocinas, puertas y ventanas, fachadas y obra nueva. Cuéntame qué quieres hacer y te digo cómo lo trabajamos.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#servicios_ofrecidos (chatbot_p8/data/arbol_servicios.json (categorías del catálogo) y 01_Cobertura_Geografica_P8.txt (sede en Popayán))"
+    },
+    {
+      "id": "experiencia",
+      "tema": "experiencia",
+      "palabras_clave": [
+        "experiencia",
+        "trabajos anteriores",
+        "proyectos anteriores",
+        "portafolio",
+        "galeria",
+        "obras anteriores",
+        "que obras han hecho",
+        "referencias",
+        "trayectoria",
+        "donde han trabajado",
+        "clientes",
+        "tipo de clientes",
+        "conjuntos",
+        "colegios",
+        "empresas",
+        "instituciones"
+      ],
+      "respuesta_aprobada": "Hemos hecho obras en conjuntos residenciales, sedes educativas, instalaciones institucionales y empresas, en Popayán y en otras ciudades del país. Si quieres, el dueño te comparte referencias en la visita.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#experiencia (03_Portafolio_Proyectos_P8.txt, sección 1 (categorías de proyectos, sin nombres de clientes)); también en knowledge_base.FAQ_BASE#portafolio_general"
+    },
+    {
+      "id": "garantia",
+      "tema": "garantia",
+      "palabras_clave": [
+        "garantia",
+        "garantizan",
+        "dan garantia",
+        "tienen garantia",
+        "si algo sale mal",
+        "si queda mal",
+        "cubre la garantia"
+      ],
+      "respuesta_aprobada": "Todos los trabajos tienen 3 meses de garantía sobre la mano de obra, desde la entrega. Si los materiales los pone el cliente, la garantía cubre la instalación, no el material.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#garantia (02_Politicas_y_Condiciones_P8.txt, sección 5 (garantía)); también en knowledge_base.FAQ_BASE#garantia"
+    },
+    {
+      "id": "precio_fijo",
+      "tema": "precio",
+      "palabras_clave": [
+        "precio fijo",
+        "precio cambia",
+        "descuento",
+        "rebaja",
+        "negociable",
+        "negociar el precio"
+      ],
+      "respuesta_aprobada": "El precio de la cotización es fijo: no cambia después de entregarla y no se hacen rebajas. Si durante la obra pides trabajos adicionales, esos se cotizan aparte.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#precio_fijo (02_Politicas_y_Condiciones_P8.txt, sección 1 (precio fijo); knowledge_base.py, cambios_alcance); también en knowledge_base.FAQ_BASE#precio_fijo, #cambios_alcance"
+    },
+    {
+      "id": "materiales",
+      "tema": "materiales",
+      "palabras_clave": [
+        "incluye materiales",
+        "ponen los materiales",
+        "solo mano de obra",
+        "yo pongo los materiales",
+        "quien compra los materiales",
+        "con materiales"
+      ],
+      "respuesta_aprobada": "Tú eliges: podemos cotizarte solo la mano de obra (tú consigues los materiales) o la mano de obra con los materiales incluidos.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#materiales (02_Politicas_y_Condiciones_P8.txt, sección 2 (tipos de cotización)); también en knowledge_base.FAQ_BASE#tipos_cotizacion"
+    },
+    {
+      "id": "contacto",
+      "tema": "contacto",
+      "palabras_clave": [
+        "whatsapp",
+        "numero de telefono",
+        "numero de contacto",
+        "como los contacto",
+        "su numero",
+        "su telefono",
+        "celular de ustedes"
+      ],
+      "respuesta_aprobada": "Nuestro canal principal es WhatsApp: {whatsapp}. También puedes seguir aquí y dejar tu solicitud para que el equipo te contacte.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#contacto (05_Proceso_Trabajo_P8.txt, sección 1.1 (WhatsApp, canal principal); número en settings.WHATSAPP_NUMBER)"
+    },
+    {
+      "id": "sin_compromiso",
+      "tema": "proceso",
+      "palabras_clave": [
+        "si no acepto",
+        "compromiso",
+        "obligacion",
+        "tengo que pagar si no"
+      ],
+      "respuesta_aprobada": "No. Si no aceptas la cotización, el proceso termina ahí sin ningún costo para ti.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#sin_compromiso (05_Proceso_Trabajo_P8.txt, sección 3.6.2 y preguntas frecuentes)"
+    },
+    {
+      "id": "tamano_proyecto",
+      "tema": "servicios",
+      "palabras_clave": [
+        "trabajo pequeno",
+        "arreglo pequeno",
+        "obra pequena",
+        "proyecto grande",
+        "tamano minimo",
+        "trabajos pequenos"
+      ],
+      "respuesta_aprobada": "Sí. No tenemos tamaño mínimo ni máximo: atendemos desde un arreglo pequeño hasta una construcción completa, y el precio se ajusta al alcance real.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#tamano_proyecto (02_Politicas_y_Condiciones_P8.txt, sección 4 (magnitud y alcance)); también en knowledge_base.FAQ_BASE#tamano_proyecto"
+    },
+    {
+      "id": "cotizar_sin_visita",
+      "tema": "visita",
+      "palabras_clave": [
+        "sin visita",
+        "por foto",
+        "por fotos",
+        "mandar fotos",
+        "cotizar a distancia",
+        "sin que vengan"
+      ],
+      "respuesta_aprobada": "La visita es la parte más importante, porque de ella depende que el precio sea exacto. Si en tu caso se puede cotizar sin visita, eso lo confirma el dueño.",
+      "estado": "aprobado",
+      "fuente": "faq_aprobada.json#cotizar_sin_visita (05_Proceso_Trabajo_P8.txt, preguntas frecuentes (el propio documento marca este dato como por confirmar))"
+    },
+    {
+      "id": "trabajo_alturas",
+      "tema": "seguridad",
+      "palabras_clave": [
+        "alturas",
+        "trabajo en alturas",
+        "andamios",
+        "certificado de alturas"
+      ],
+      "respuesta_aprobada": "Para trabajos en alturas (fachadas, techos, pisos superiores desde 1,80 m) usamos personal certificado en trabajo seguro en alturas, con arnés, líneas de vida y seguros. Estos costos de seguridad van incluidos en la cotización y no son negociables.",
+      "estado": "aprobado",
+      "fuente": "rules/knowledge_base.py FAQ_BASE#trabajo_alturas"
+    },
+    {
+      "id": "factores_precio",
+      "tema": "precio",
+      "palabras_clave": [
+        "que sube el precio",
+        "por que es mas caro",
+        "aumenta el costo",
+        "factores del precio"
+      ],
+      "respuesta_aprobada": "El precio puede subir por: número de trabajadores requeridos, trabajo en alturas (requiere certificación y seguros), subida de materiales a pisos superiores por parte de nuestro equipo, y uso de andamios. Si tú mismo subes los materiales, ese ítem no genera costo adicional.",
+      "estado": "aprobado",
+      "fuente": "rules/knowledge_base.py FAQ_BASE#factores_precio"
+    },
+    {
+      "id": "fases_construccion",
+      "tema": "construccion",
+      "palabras_clave": [
+        "fases de construccion",
+        "etapas de obra",
+        "como se construye una casa"
+      ],
+      "respuesta_aprobada": "Una construcción nueva sigue este orden: preparación del terreno (nivelación, descapote), cimentación (zapatas o losa), estructura (mampostería, pórticos o steel framing), entrepisos y cubierta, redes hidrosanitarias, redes eléctricas, contrapiso, obras complementarias y finalmente el cierre de obra gris antes de pasar a acabados.",
+      "estado": "aprobado",
+      "fuente": "rules/knowledge_base.py FAQ_BASE#fases_construccion"
+    },
+    {
+      "id": "sistemas_construccion",
+      "tema": "construccion",
+      "palabras_clave": [
+        "drywall",
+        "steel framing",
+        "mamposteria",
+        "construccion liviana"
+      ],
+      "respuesta_aprobada": "La mampostería tradicional es la más usada en Colombia, pero más lenta. La construcción liviana (steel framing o drywall) es hasta 3 veces más rápida y deja menos escombro, aunque sola no se recomienda en baños y cocinas. También hacemos sistemas mixtos.",
+      "estado": "aprobado",
+      "fuente": "rules/knowledge_base.py FAQ_BASE#sistemas_construccion"
+    },
+    {
+      "id": "obra_gris_vs_acabados",
+      "tema": "construccion",
+      "palabras_clave": [
+        "obra gris",
+        "obra negra",
+        "incluye acabados"
+      ],
+      "respuesta_aprobada": "La 'obra gris' es la construcción ya estructurada (cimentación, estructura, placas, redes embebidas) sin acabados. Los acabados (pisos, pañete, estuco, pintura, enchapes) se cotizan por separado como servicios de remodelación.",
+      "estado": "aprobado",
+      "fuente": "rules/knowledge_base.py FAQ_BASE#obra_gris_vs_acabados"
+    },
+    {
+      "id": "requisitos_construccion",
+      "tema": "construccion",
+      "palabras_clave": [
+        "licencia de construccion",
+        "planos",
+        "que necesito para construir"
+      ],
+      "respuesta_aprobada": "Generalmente se requieren los planos arquitectónicos y estructurales del proyecto, además de la licencia de construcción correspondiente. Confírmanos si necesitas ayuda con esa gestión o si ya cuentas con esos documentos.",
+      "estado": "aprobado",
+      "fuente": "rules/knowledge_base.py FAQ_BASE#requisitos_construccion"
+    },
+    {
+      "id": "cielo_raso_materiales",
+      "tema": "remodelacion",
+      "palabras_clave": [
+        "material de cielo raso",
+        "cielo raso pvc",
+        "cielo raso bano"
+      ],
+      "respuesta_aprobada": "Para cielo raso manejamos PVC (el más económico, ideal para baños), pañete/drywall (acabado liso, se puede pintar), superboard (fibrocemento, resistente a humedad y fuego) y policarbonato (traslúcido, para patios y terrazas). Si tú aportas el material, solo cobramos la instalación.",
+      "estado": "aprobado",
+      "fuente": "rules/knowledge_base.py FAQ_BASE#cielo_raso_materiales"
+    },
+    {
+      "id": "pisos_opciones",
+      "tema": "remodelacion",
+      "palabras_clave": [
+        "cambiar el piso",
+        "opcion economica piso",
+        "piso economico"
+      ],
+      "respuesta_aprobada": "Si el repello (base bajo la cerámica) está en buen estado, la opción más económica es cambiar solo la cerámica sobre ese repello. Si el repello está dañado o con humedad, hay que reponerlo antes de enchapar de nuevo, lo cual sube el costo.",
+      "estado": "aprobado",
+      "fuente": "rules/knowledge_base.py FAQ_BASE#pisos_opciones"
+    },
+    {
+      "id": "repello_vs_estuco",
+      "tema": "remodelacion",
+      "palabras_clave": [
+        "repello",
+        "estuco",
+        "diferencia repello estuco"
+      ],
+      "respuesta_aprobada": "El repello es la capa base de cemento y arena que nivela la pared; el estuco es el acabado fino que se aplica sobre el repello para dejar la superficie lisa y lista para pintar (o como acabado final, en técnicas como el estuco periciano).",
+      "estado": "aprobado",
+      "fuente": "rules/knowledge_base.py FAQ_BASE#repello_vs_estuco"
+    },
+    {
+      "id": "horario_atencion",
+      "tema": "horario",
+      "palabras_clave": [
+        "horario",
+        "hora atienden",
+        "hasta que hora",
+        "a que hora abren",
+        "a que hora cierran",
+        "abren",
+        "cierran",
+        "que hora atienden",
+        "horario de atencion",
+        "dias atienden"
+      ],
+      "respuesta_aprobada": "",
+      "estado": "por_confirmar",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "pregunta_dueno": "¿En qué horario atienden por WhatsApp y teléfono (días y horas)?"
+    },
+    {
+      "id": "formas_pago",
+      "tema": "pagos",
+      "palabras_clave": [
+        "formas de pago",
+        "como se paga",
+        "como pago",
+        "anticipo",
+        "abono",
+        "cuotas",
+        "tarjeta",
+        "transferencia",
+        "efectivo",
+        "financiacion",
+        "pago por adelantado"
+      ],
+      "respuesta_aprobada": "",
+      "estado": "por_confirmar",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "pregunta_dueno": "¿Qué formas de pago aceptan y cuánto anticipo piden?"
+    },
+    {
+      "id": "duracion_obra",
+      "tema": "plazos",
+      "palabras_clave": [
+        "cuanto se demoran",
+        "cuanto demoran",
+        "cuanto tardan",
+        "en cuanto tiempo",
+        "plazo",
+        "duracion de la obra",
+        "cuanto dura la obra",
+        "cuando terminan"
+      ],
+      "respuesta_aprobada": "",
+      "estado": "por_confirmar",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "pregunta_dueno": "¿Cuánto dura normalmente una obra según el tipo de trabajo (rangos que se puedan decir)?"
+    },
+    {
+      "id": "seriedad_empresa",
+      "tema": "confianza",
+      "palabras_clave": [
+        "empresa seria",
+        "son serios",
+        "confiable",
+        "confianza",
+        "legal",
+        "registrada",
+        "nit",
+        "camara de comercio",
+        "estafa",
+        "seriedad",
+        "anos de experiencia",
+        "desde cuando"
+      ],
+      "respuesta_aprobada": "",
+      "estado": "por_confirmar",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "pregunta_dueno": "¿Qué datos de respaldo podemos dar (años de trayectoria, NIT o registro, referencias)?"
+    },
+    {
+      "id": "valor_viaticos",
+      "tema": "viaticos",
+      "palabras_clave": [
+        "cuanto cobran de viaticos",
+        "valor de los viaticos",
+        "cuanto el transporte"
+      ],
+      "respuesta_aprobada": "",
+      "estado": "por_confirmar",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "pregunta_dueno": "¿Hay un valor de referencia para los viáticos fuera de Popayán o siempre es caso a caso?"
+    },
+    {
+      "id": "fotos_obras",
+      "tema": "experiencia",
+      "palabras_clave": [
+        "fotos de obras",
+        "ver fotos",
+        "fotos de trabajos",
+        "fotos de las obras",
+        "mostrar fotos"
+      ],
+      "respuesta_aprobada": "",
+      "estado": "por_confirmar",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "pregunta_dueno": "¿Se pueden mostrar fotos de obras anteriores en el chat o en la web? ¿Cuáles?"
+    }
+  ]
+}

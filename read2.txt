@@ -38,11 +38,13 @@ CONTENIDO
      4.11 Paginación
      4.12 Tarjeta o dato nuevo en el INICIO del panel
      4.13 Botón de acción (aprobar, cancelar, marcar...)
-     4.14 Usuarios, contraseñas y rol de acceso
+     4.14 Usuarios, contraseñas y roles del panel (matriz de roles)
      4.15 Admin de Django (/admin/)
      4.16 Catálogo, precios y parámetros de costo (uso diario)
      4.17 Horarios de la agenda
      4.18 PDF de la cotización y correos
+     4.19 Conversaciones del chatbot (todas, con o sin solicitud)
+     4.20 Historial de una solicitud (eventos)
   5. CHATBOT (cambios frecuentes)
   6. Base de datos: migraciones, respaldos y restauración
   7. Pruebas automáticas
@@ -69,11 +71,17 @@ CONTENIDO
   Ventana del chatbot (navegador)            static/js/chat.js
                                              templates/components/chat_widget.html
   Menú lateral del panel                     apps/admin_panel/mixins.py (NAV_ITEMS)
+  Roles y permisos (quién ve qué)            apps/admin_panel/roles.py (PERMISOS)
+  Asignar el rol a un usuario                python manage.py asignar_rol <usuario> <rol>
   Rutas (URLs) del panel                     apps/admin_panel/urls.py
   Marco de todas las pantallas del panel     templates/admin_panel/_panel_base.html
   Inicio del panel                           apps/admin_panel/views.py + dashboard.html
   Solicitudes (bandeja, filtros, ficha)      apps/requests_mgmt/views.py +
                                              templates/requests_mgmt/*.html
+  Historial de una solicitud (eventos)       apps/requests_mgmt/eventos.py + models.py
+  Conversaciones del chatbot (panel)         apps/chatbot/views_panel.py +
+                                             templates/chatbot/panel/*.html
+  Mismo cliente en varias interacciones      apps/chatbot/clientes.py
   Agenda                                     apps/agenda/ + templates/agenda/
   APU                                        apps/apu/ + templates/apu/
   Catálogo y parámetros                      apps/catalog/ + templates/catalog/
@@ -379,7 +387,8 @@ CONTENIDO
     mensajes). Toda pantalla hace {% extends "admin_panel/_panel_base.html" %}
     y pone su contenido en {% block panel_content %}.
   - apps/admin_panel/mixins.py: NAV_ITEMS (menú), PanelViewMixin (exige
-    login + rol "Administrador Principal" y arma el menú).
+    login + un rol con permiso según la matriz y arma el menú).
+  - apps/admin_panel/roles.py: los 3 roles y la MATRIZ de permisos (4.14).
   - apps/admin_panel/urls.py: TODAS las rutas del panel, con app_name
     'admin_panel' -> en plantillas: {% url 'admin_panel:<name>' %}.
   - Cada módulo (agenda, apu, catalog, quotations, requests_mgmt) tiene su
@@ -440,9 +449,14 @@ CONTENIDO
      - 'group': 'Gestión' o 'Configuración' (o un texto nuevo: crea un
        nuevo título de grupo en el menú, en el orden en que aparezca).
      - 'icon': nombre de https://lucide.dev (versión 0.460).
-  PASO 6 — Prueba entrando con un usuario del rol (4.14). Sin el rol -> 403.
-  PASO 7 — Agrega una prueba (copia una de apps/admin_panel/tests.py) que
-           compruebe 200 con rol y 403 sin rol.
+  PASO 6 — PERMISOS: agrega 'proveedores': (roles que entran) en PERMISOS de
+           apps/admin_panel/roles.py (si no, solo entra el Administrador y la
+           prueba test_cada_url_del_panel_esta_en_la_matriz falla). El menú
+           se filtra solo con esa misma fila.
+  PASO 7 — Prueba entrando con cada rol (4.14): el que no está -> 403.
+           python manage.py test apps.admin_panel.test_roles recorre todas
+           las URL con los tres roles; si la vista necesita un id, agrégalo
+           en _kwargs() de ese archivo.
 
 4.3 CONTADOR (GLOBITO) EN UN ÍTEM DEL MENÚ
 ------------------------------------------
@@ -669,11 +683,52 @@ CONTENIDO
   4. Si es peligroso (borrar), pide confirmación:
        <button ... onclick="return confirm('¿Seguro?')">
 
-4.14 USUARIOS, CONTRASEÑAS Y ROL DE ACCESO
-------------------------------------------
+4.14 USUARIOS, CONTRASEÑAS Y ROLES DEL PANEL
+--------------------------------------------
   - Crear administrador: python manage.py createsuperuser
-  - Dar acceso al PANEL: /admin/ -> Usuarios -> (usuario) -> Grupos ->
-    "Administrador Principal" -> Guardar. Sin ese grupo, el panel da 403.
+  - Dar un ROL del panel (deja uno solo y quita los otros dos):
+        python manage.py asignar_rol <usuario> administrador
+        python manage.py asignar_rol <usuario> asesor
+        python manage.py asignar_rol <usuario> experto
+    (o en /admin/ -> Usuarios -> Grupos: "Administrador Principal",
+    "Asesor" o "Trabajador experto"). Sin rol, el panel da 403. Si alguien
+    quedó en varios, vale el de mayor privilegio: Administrador > Trabajador
+    experto > Asesor.
+  - MATRIZ DE ROLES (se cambia en UN lugar: PERMISOS de
+    apps/admin_panel/roles.py; las vistas y el menú la leen de ahí).
+    A = Administrador Principal, S = Asesor, E = Trabajador experto.
+      Pantalla / acción                                     A   S   E
+      ----------------------------------------------------  --  --  --
+      Inicio (tablero, sesiones del chatbot por nivel)      sí  sí  sí
+      Solicitudes: listado y ficha                          sí  sí  lectura
+      Solicitud: estado (contactada) y notas                sí  sí  no
+      Solicitud: descartar (definitivo)                     sí  no  no
+      Solicitud: agendar visita                             sí  sí  no
+      Solicitud: corregir el perfil del cliente             sí  sí  no
+      Solicitud: ver fecha y dirección de la visita         sí  sí  sí
+      Conversaciones del chatbot                            sí  sí  no
+      Agenda (ver, crear, editar, confirmar, avisar)        sí  sí  no
+      APU (crear, editar líneas y medidas, completo)        sí  no  sí
+      APU: "Enviar a aprobación" (queda pendiente)          sí  no  sí
+      APU: "Enviar sin revisar" (aprueba y envía)           sí  no  no
+      Cotizaciones: listado, generar, ver, PDF              sí  no  sí
+      Cotización: volver a editar el APU (pendiente)        sí  no  sí
+      Cotización: aprobar, rechazar, reenviar, WhatsApp     sí  no  no
+      Catálogo: ver, crear y editar ítems (precios)         sí  no  sí
+      Catálogo base: categorías, activar/desactivar,
+        importar CSV                                        sí  no  no
+      Parámetros de costo: ver                              sí  no  sí
+      Parámetros de costo: crear, editar, activar           sí  no  no
+    Evento "revisada" del Historial: solo si abre la ficha A o S.
+  - Acción dentro de una vista solo para algunos roles: en la vista
+        from apps.admin_panel.mixins import exigir
+        exigir(request, '<clave de PERMISOS>')
+    y en la plantilla, para ocultar el botón:
+        {% load roles_panel %}
+        {% if request.user|puede:'<clave>' %} ... {% endif %}
+  - Cada 403 queda en /admin/ -> Auditoría -> "Accesos denegados" (usuario,
+    rol, ruta, vista; sin datos del cliente). La página 403
+    (templates/403.html) le muestra al usuario su rol actual.
   - Cambiar contraseña: /admin/ -> Usuarios -> "este formulario", o
     python manage.py changepassword <usuario>
   - Tras 5 intentos fallidos en 15 minutos el login se bloquea (espera o
@@ -715,6 +770,176 @@ CONTENIDO
   - Correo de cotización: apps/quotations/email.py. Correos de agenda:
     apps/agenda/email.py. Configuración SMTP: EMAIL_* en .env.
   - En desarrollo los correos se imprimen en la terminal (no se envían).
+
+4.19 CONVERSACIONES DEL CHATBOT (TODAS, CON O SIN SOLICITUD)
+------------------------------------------------------------
+  Pantalla /admin-p8/conversaciones/ (menú "Conversaciones").
+  - Vistas: apps/chatbot/views_panel.py (listado y detalle). Plantillas:
+    templates/chatbot/panel/conversacion_list.html y conversacion_detail.html.
+  - Filtro nuevo: léelo en ConversacionListView.filtros/get_queryset y agrega
+    el control dentro del <form method="get"> del listado.
+  - "Abandonada" NO se guarda: se calcula al leer (ChatSession.
+    con_resultado_actual en apps/chatbot/models.py). Minutos de inactividad:
+    CHATBOT_ABANDONO_MINUTOS en .env (30 por defecto).
+  - Último paso: lo calcula router._ultimo_paso en cada turno; su texto
+    legible está en apps/chatbot/conversaciones.py (etiqueta_ultimo_paso).
+  - Transcripción: muestra lo que vio el cliente; si no autorizó sus datos,
+    oculta celulares y correos (conversaciones.transcripcion).
+  - "Otras interacciones de este cliente": apps/chatbot/clientes.py busca por
+    celular (+57...) o correo en solicitudes y en sesiones que autorizaron
+    sus datos. La "relación con p8" de la calificación usa el mismo archivo.
+  Prueba: python manage.py test apps.chatbot.test_conversaciones
+
+4.20 HISTORIAL DE UNA SOLICITUD (EVENTOS)
+-----------------------------------------
+  Bloque "Historial" de la ficha de la solicitud. Cada fila es un
+  EventoSolicitud (apps/requests_mgmt/models.py): solo se agregan, nunca se
+  editan (en /admin/ son de solo lectura).
+  - Registrar un evento nuevo: en la vista donde ocurre la acción,
+        from apps.requests_mgmt.eventos import registrar_evento
+        registrar_evento(solicitud, EventoSolicitud.Tipo.<TIPO>, usuario=request.user, detalle='...')
+    Si falla, queda en el log y la acción sigue igual.
+  - Tipo nuevo: agrégalo a EventoSolicitud.Tipo -> makemigrations
+    requests_mgmt -> migrate.
+  - "Revisada" se registra la primera vez que alguien abre la ficha.
+  - Los eventos de solicitudes antiguas se reconstruyeron con la migración
+    requests_mgmt/0002 (detalle "reconstruido"), solo con fechas existentes.
+  - "Volver a editar el APU" con la cotización pendiente registra
+    "cotizacion_retirada" (NO "cotizacion_rechazada"): la cotización queda
+    internamente en estado "rechazada" (para regenerarla con el mismo
+    número) pero con Quotation.retirada = True, y el panel la muestra como
+    "Retirada" (Quotation.estado_panel). Las viejas se marcaron con la
+    migración quotations/0003 (por el texto fijo del comentario); los
+    eventos ya guardados no se tocaron.
+  - "perfil_modificado": el Administrador o el Asesor corrigió el perfil
+    del cliente en la ficha (ver 4.21).
+  Prueba: python manage.py test apps.requests_mgmt.test_eventos
+          python manage.py test apps.requests_mgmt.test_perfil_y_retirada
+
+4.21 PERFIL DEL CLIENTE Y PRIORIDAD ESTRATÉGICA
+-----------------------------------------------
+  Dos datos de la solicitud (ProjectInquiry.perfil_cliente / perfil_origen /
+  prioridad_estrategica) que NO cambian el puntaje ni ningún precio. No
+  confundir con ProjectInquiry.perfil (el "perfil para el puntaje" de la
+  calificación, que sigue igual).
+  - Perfiles: propietario de vivienda, propietario de negocio, empresa
+    privada, entidad pública, intermediario, por definir.
+  - Origen: "detectado" (palabras clave en lo que escribió ANTES de la toma
+    de datos), "preguntado" (respondió la pregunta) o "manual" (lo corrigió
+    el equipo).
+  - Chatbot: apps/chatbot/engine/rules/perfiles.py.
+      * Palabra nueva -> PALABRAS_CLAVE (minúsculas, sin tildes). Si el
+        cliente dice palabras de dos perfiles distintos queda "por definir".
+      * Si no se detectó, se pregunta UNA vez, después del correo
+        (PREGUNTA_PERFIL, botones OPCIONES_PERFIL). Lo que no se entienda
+        queda "por definir" y no se vuelve a preguntar. No sale en el
+        resumen: lo corrige el equipo en el panel.
+  - Prioridad "alta": empresa privada o entidad pública, o área mayor que
+    OPORTUNIDAD_GRANDE_M2, o presupuesto mayor que
+    OPORTUNIDAD_GRANDE_PRESUPUESTO (pesos; se usa el presupuesto que anotó
+    el equipo o el MÍNIMO del estimado). Esas dos cifras van en .env; vacías
+    = esas reglas no aplican. Las define el dueño de p8.
+  - Panel: etiqueta en el listado y en la ficha (columna lateral), filtros
+    "perfil" y "prioridad" del listado, tabla "Solicitudes por perfil del
+    cliente" en el Inicio y el perfil en Conversaciones. Orden del listado:
+    urgentes -> prioridad estratégica alta -> mayor puntaje -> más recientes.
+  - Corregir a mano: ficha -> "Corregir el perfil" (Administrador y Asesor;
+    permiso 'solicitud_perfil'). Recalcula la prioridad y deja el evento
+    "perfil_modificado" en el Historial.
+  Pruebas: python manage.py test apps.chatbot.test_perfiles
+           python manage.py test apps.requests_mgmt.test_perfil_y_retirada
+
+4.22 ALERTAS DE CONVERSACIÓN (QUEJAS, RECLAMOS, ABANDONO)
+---------------------------------------------------------
+  Pantalla /admin-p8/alertas/ (menú "Alertas", con el número de nuevas).
+  NO se llaman PQR. Explicación completa: docs/alertas_conversacion.md.
+  - Tipos de queja: no_entiende, repite, opciones, datos_o_textos, lento,
+    quiere_persona, precio, reclamo_empresa, otro. Niveles: bajo, medio, alto.
+  - Frase nueva para reconocer una queja: apps/chatbot/engine/quejas.py,
+    FRASES del tipo (minúsculas, sin tildes; "*" = cualquier terminación,
+    "!" = palabra exacta). Ya tolera errores de tipeo y abreviaturas
+    (ABREVIATURAS). Agrega también un ejemplo en test_alertas.py (VARIANTES).
+  - Cada mensaje del cliente queda con es_queja / tipo_queja / nivel_queja;
+    la sesión guarda la más grave (queja_tipo / queja_nivel). Lo hace
+    apps/chatbot/alertas.py después de cada turno (registrar_turno).
+  - Alertas (una por conversación y tipo, nunca duplicadas): frustracion,
+    reclamo_empresa, pidio_persona, sin_avance y abandono_sin_solicitud.
+    El abandono se calcula AL ABRIR el panel (sincronizar_abandonos): 3+
+    mensajes del cliente, sin solicitud ni contacto, 30 min sin actividad.
+  - Reclamo a la empresa: el chat ofrece que una persona lo contacte SIN
+    cotización (apps/chatbot/engine/contacto_persona.py: textos arriba del
+    archivo). Pide solo autorización, nombre y celular. Al terminar, la
+    conversación queda "Terminó en contacto" y llega un correo a
+    NOTIFICACIONES_ADMIN_EMAIL (.env).
+  - Estados: nueva, en revisión, resuelta, descartada. Cada cambio y cada
+    nota quedan en el Historial (EventoAlerta, no se puede editar ni borrar).
+  - Roles: Administrador y Asesor. El Trabajador experto no entra
+    (PERMISOS en apps/admin_panel/roles.py: alertas, alerta_detalle,
+    alerta_gestion).
+  - Escribir el texto de un botón visible cuenta como tocarlo
+    (capa_intencion.opcion_escrita).
+  Prueba: python manage.py test apps.chatbot.test_alertas
+
+4.23 TABLERO DE GESTIÓN E INFORME SEMANAL
+-----------------------------------------
+  Pantalla /admin-p8/tablero/ (menú "Tablero de gestión") e informe
+  imprimible /admin-p8/tablero/informe/. Fórmulas: docs/tablero_gestion.md.
+  - Métricas: apps/chatbot/tablero.py (todo se calcula al leer). Las quejas
+    se cuentan sobre los MENSAJES: las de nivel bajo cuentan aunque no
+    creen alerta.
+  - Sugerencias S1 a S8: apps/chatbot/sugerencias.py. Umbrales en .env:
+    TABLERO_UMBRALES={"S5_p95_ms": 6000} (solo los que cambies). Se guardan
+    una por semana y regla; el equipo las marca aplicadas o descartadas.
+  - Comando: python manage.py generar_informe_semanal --semana 2026-11-23
+  - Resumen con IA: INFORME_RESUMEN_IA=True en .env y nube configurada;
+    envía solo cifras. Apagado por defecto.
+  - Si un turno del chat falla, responde una disculpa (views.py,
+    RESPUESTA_EXCEPCION) con origen respaldo y motivo "excepcion".
+  - Roles: Administrador y Asesor (PERMISOS: tablero, tablero_informe,
+    tablero_quejas_csv, tablero_sugerencia, tablero_resumen_ia).
+  Prueba: python manage.py test apps.chatbot.test_tablero
+
+4.24 ORDEN DEL TURNO: PEDIR PERSONA, QUEJAS Y REPETICIÓN
+--------------------------------------------------------
+  Documento: docs/orden_decision_turno.md (tres niveles).
+  - Nivel 1 (sin modelo, antes de cualquier paso):
+    apps/chatbot/engine/meta_intencion.py. Para que reconozca otra forma de
+    pedir una persona, agrega la palabra a VOCABULARIO (errores de tipeo) o
+    al patrón _PERSONA; para otra queja, a quejas.FRASES.
+  - Pedir una persona = contacto SIN cotización:
+    engine/contacto_persona.py (iniciar_persona). Textos:
+    PIDE_AUTORIZACION_PERSONA, LISTO_PERSONA, NO_AUTORIZA (WhatsApp).
+  - Plazo de contacto que se promete: CONTACTO_PERSONA_TIEMPO en .env
+    (vacío = no se promete tiempo).
+  - Respaldo cálido: duda_segura.RESPALDOS (3 variantes, no se repiten en
+    la conversación, máx. 45 palabras). Se usa solo si el modelo no responde
+    y no hay un dato aprobado que encaje. Ver 5.28.
+  - Aviso de la nube (una sola frase para el widget y el texto legal):
+    conversation_manager.AVISO_NUBE_AUTORIZACION. El texto legal final lo
+    valida el asesor.
+  - Plantillas largas: docs/plantillas_largas.md (máx. 45 palabras para lo
+    que responde a un mensaje libre).
+  - Widget: enlace "Hablar con una persona" y "Aviso de privacidad" bajo el
+    campo de texto (templates/components/chat_widget.html, static/js/chat.js).
+  Prueba: python manage.py test apps.chatbot.test_meta_intencion
+
+4.25 ESCALERA DE CONTACTO, RESPUESTA LIMPIA Y GUIONES DE ACEPTACIÓN
+-------------------------------------------------------------------
+  Documentos: docs/escalera_contacto.md, docs/guiones_aceptacion.md y la
+  sección "Respuesta limpia estricta" de docs/orden_decision_turno.md.
+  - Textos de la escalera (E1 a E4, último recurso): constantes de
+    engine/contacto_persona.py (E1_TEXTOS, E3_TEXTO, E4_TEXTOS,
+    WHATSAPP_TEXTO...). Cada tupla tiene variantes: se usan por turnos para
+    no repetir el mismo texto.
+  - ¿Hay atención en vivo por el chat? CONTACTO_EN_VIVO en .env (False por
+    defecto).
+  - WhatsApp: WHATSAPP_NUMBER en .env. Si falta o parece de relleno
+    (3001112233, 3000000000, 1234567, dígitos repetidos) el chat NUNCA lo
+    muestra; en producción "python manage.py check" lo avisa (chatbot.W001).
+  - Palabras de "sí"/"no" que valen como respuesta limpia (máx. 3 palabras):
+    regex_validators.PALABRAS_SI, PALABRAS_NO y FRASES_CORTAS.
+  - Guion nuevo: un diccionario más en tests/guiones/guiones.py.
+  Prueba: python manage.py test tests.guiones apps.chatbot.test_meta_intencion
 
 
 ================================================================================
@@ -769,13 +994,408 @@ CONTENIDO
       queda pendiente para la visita técnica (CAMPOS_PENDIENTES_VISITA).
   5.11 Después de registrar la solicitud el cliente puede seguir preguntando
       (costo total, materiales): _responder_tras_solicitud.
+  5.12 REGLA: quién responde qué. Las reglas solo manejan la cotización
+      lineal (tocar botones) y la captura de datos. Si el cliente ESCRIBE algo
+      que no es una opción ("no es eso", "solo quiero los materiales de la
+      cocina"), responde el asesor IA con el contexto del paso y luego se
+      repite la pregunta pendiente:
+      - conversation_manager.py -> _al_asesor (arma la respuesta) y
+        _contexto_paso (lo que el modelo sabe del paso: pregunta, opciones,
+        servicio). router.py lo envía con adapter.get_response(..., contexto=).
+      - El texto que va después de la respuesta: PREFIJO_SEGUIR_COTIZACION.
+  5.13 El cliente dice QUÉ necesita sin preguntar ("Necesito una reja en
+      hierro", "solo quiero construir el segundo piso"): se cotiza directo,
+      sin menú de categorías. router.py paso 1.7 ->
+      conversation_manager.cotizar_descripcion. Qué cuenta como "pedido de
+      obra": describe_obra y _PEDIDO_REGEX.
+  5.14 Paquetes (baño o cocina integral): antes de cotizarlos se pregunta
+      "¿completo o solo una parte?" (_ofrecer_paquete / _avanzar_paquete).
+      Lo que "puede incluir" sale del campo "descripcion" del servicio en
+      arbol_servicios.json.
+  5.15 Rangos de precio: se escriben "entre $X y $Y"
+      (regex_validators.formatear_rango_cop). Lo que escribe el modelo con
+      guion se corrige en adapter.py (rangos_en_palabras).
+  5.16 Textos de botones: que se entiendan solos ("No, quiero otro
+      servicio", no "No, elegir otra"). Están en los métodos _opciones_* de
+      conversation_manager.py; si cambias uno, busca su texto en las pruebas.
+  5.17 Saludo + pregunta en el mismo mensaje ("Hola, ¿qué servicios
+      ofreces?"): se responde la pregunta. nlp_engine.py -> bloque del
+      saludo (SALUDO_INICIAL_REGEX, CORTESIA_REGEX).
+  5.18 Corregir datos: SOLO al final, en el resumen («Corregir un dato»),
+      incluidas las medidas (si se corrigen, el precio estimado se recalcula:
+      _recalcular_precio_por_area). Si a mitad de la toma de datos el cliente
+      dice "me equivoqué" o "quiero cambiar el correo", el chatbot le dice que
+      al final podrá corregirlo y sigue (_diferir_correccion; el texto es
+      MENSAJE_CORREGIR_AL_FINAL). Lo que pidió cambiar se le recuerda en el
+      resumen (datos["correcciones_pedidas"]).
+  5.19 Respuestas del asesor IA dentro de una cotización ("¿qué materiales
+      necesito?"): recibe lo conversado (conversation_manager ->
+      contexto_conversacion: servicios, medidas, quién pone los materiales) y
+      su respuesta la revisa una 2ª llamada corta al modelo
+      (chatbot_p8/src/rag_pipeline.py -> _revisar_coherencia). Si no cuadra
+      o no puede responder con seguridad, dice MENSAJE_SE_CUADRA_EN_VISITA
+      ("Eso lo cuadramos contigo en la visita técnica gratuita..."). Si el
+      revisor descarta demasiado, ajusta PROMPT_REVISOR.
+  5.20 Duración y origen de cada respuesta (ChatMessage.duracion_ms y
+      origen): los guarda apps/chatbot/views.py. El origen (reglas,
+      validador, llm_local, llm_nube) lo marcan los módulos con
+      apps/chatbot/engine/traza_turno.py -> marcar(...): el adaptador del
+      RAG y la comprensión/idea cuando el modelo responde; el router cuando
+      un validador rechaza un dato. Fuente nueva: llama marcar() donde
+      responda. Solo se registra; no cambia lo que responde el chat.
+  5.21 Modelo de lenguaje en la nube o local (.env, sin tocar código):
+      LLM_PROVEEDOR=local (Ollama, por defecto) | nube | ninguno (solo reglas).
+      Con "nube": LLM_NUBE_URL_BASE (p. ej. https://api.groq.com/openai/v1),
+      LLM_NUBE_CLAVE (SOLO en .env, nunca en el repositorio) y LLM_NUBE_MODELO.
+      Si la nube falla, tarda más de LLM_TIMEOUT_NUBE_S o se pasa de
+      LLM_NUBE_RPM_MAX por minuto, responde el local; si el local falla,
+      las reglas. Con LLM_MAX_CONCURRENTES llamadas en curso, la siguiente
+      va directo a reglas (no hace fila).
+      - Único punto de salida a un modelo: engine/llm_cliente.py.
+      - A la nube SOLO va la "comprensión del turno", con el mensaje actual
+        enmascarado (preparar_para_nube: celular, correo, documento,
+        dirección y nombre) y un prompt fijo. El asesor IA (RAG) y "contar
+        mi idea" siempre usan el modelo local (llevan precios y contexto).
+      - Con "nube", el texto de autorización (AVISO_NUBE_AUTORIZACION en
+        conversation_manager.py) y la sección 6 de la política de
+        privacidad avisan que algunos mensajes se procesan fuera de
+        Colombia. Si cambias uno, cambia el otro.
+      - Comparar modelos: python scripts/bench_llm.py (CSV en
+        scripts/resultados/). Modelo local: LLM_LOCAL_MODELO;
+        OLLAMA_KEEP_ALIVE (30m) = cuánto queda cargado en memoria.
+  5.22 Protección del chat (apps/chatbot/limites.py): CHATBOT_LIMITE_SESION_MIN
+      (20/min por conversación), CHATBOT_LIMITE_IP_MIN (60/min por IP),
+      CHATBOT_MENSAJE_MAX (1000 caracteres), CHATBOT_MENSAJES_MAX_SESION
+      (200). Al pasarse, el widget muestra un aviso (respuesta 429/400).
+      CHATBOT_CONFIAR_PROXY: solo en producción (detrás de Cloudflare) se
+      lee la IP de Cf-Connecting-Ip / X-Forwarded-For.
+  5.23 Capa de intención (texto libre en cualquier paso). Va DELANTE de la
+      máquina de estados, no la reemplaza:
+      router.handle_message -> engine/capa_intencion.atender -> (si toca)
+      router._procesar_turno (el flujo de siempre).
+      - Qué quiso decir el cliente: engine/rules/intencion_turno.py.
+        Primero reglas; si ninguna decide y INTENCION_CON_MODELO=True, el
+        modelo (LLM_LOCAL_MODELO_CLASIFICADOR, plazo total
+        LLM_TIMEOUT_CLASIFICADOR_S=10) devuelve JSON que un validador revisa.
+        Salida inválida, error o plazo vencido = "ambigua" (se pide aclarar).
+        El modelo NUNCA decide el paso, ni precios ni cifras.
+        Intenciones: respuesta_al_paso, pregunta, idea_proyecto, frustracion,
+        pedir_humano, fuera_de_catalogo, volver_o_corregir, charla, ambigua.
+      - Qué se hace con cada una: engine/capa_intencion.py (_manejador).
+        Pregunta -> ruta segura (engine/duda_segura.py: sin precios, plazos,
+        temas legales, "no incluido" ni contactos; si no pasa el filtro,
+        RESPUESTA_SEGURA) y se repite el mismo paso. Molestia -> frase de
+        empatía (EMPATIA) + "¿Prefieres que una persona del equipo te
+        contacte?". "Asesor/persona" -> toma de datos con "Servicio por
+        definir" si aún no hay servicios.
+      - Anti-bucle: capa["bucle"] cuenta textos sin resolver en el mismo
+        paso: 2º cambia de estrategia (contar la idea / persona), 3º ofrece
+        una persona primero (ACLARACION_PERSONA). Nunca el mismo texto dos
+        veces seguidas (_variante). "No reconocí esa opción" solo si el texto
+        se parece a una opción (parece_intento_de_opcion).
+      - Cierre comercial: solo con el tema del MENSAJE actual y nunca en los
+        3 turnos siguientes a una molestia (molestia_reciente).
+      - Frase "Entiendo, ..." (engine/rules/reconocimiento.py): plantilla de
+        25 palabras máx.; RECONOCIMIENTO_CON_MODELO=True la redacta el
+        modelo y un validador la revisa (si no pasa, no se dice nada).
+      - Trabajos que NO hacemos: CHATBOT_NO_OFRECIDOS (vacío = nunca se dice
+        "no lo ofrecemos"; todo lo demás va como trabajo especial).
+      - Molestia guardada en ChatSession.frustracion_nivel / _motivo (admin).
+      - Con LLM_PROVEEDOR=nube el widget muestra arriba AVISO_NUBE_WIDGET
+        (apps/chatbot/context_processors.py) con enlace a la política.
+      - En las pruebas (manage.py test / pytest) INTENCION_CON_MODELO=False
+        (development.py): solo reglas, nunca un modelo real.
+      - Medir: python scripts/medir_intencion_turno.py [--solo-modelo]
+        (acierto, latencia, % solo reglas; CSV en scripts/resultados/).
+      Pruebas: python manage.py test apps.chatbot.test_intencion_turno
+  5.24 La idea primero (engine/idea_primero.py). Va dentro de la capa de
+      intención, ANTES del clasificador. Desde dic-2026 (5.28) el texto
+      que no es limpio lo entiende el modelo (nube o local); estas reglas
+      deciden solo la entrada limpia o cuando no hay modelo.
+      - Saludo: bienvenida fija con "Ver qué servicios ofrecen" y "Tengo una
+        idea". "Quiero cotizar": pregunta abierta con dos ejemplos y el
+        atajo "Ver lista de servicios". La lista sale solo si la pide o tras
+        2 intentos sin avance. Si ya hay un tema consultado o una solicitud
+        en pausa, se retoma eso ("¿Seguimos con X?", "Retomamos...").
+      - Menús del árbol: máximo 6 por pantalla + "Ver más" + "Otra cosa"
+        (paginar). "Otra cosa" lleva a la pregunta abierta.
+      - Texto libre -> trabajos (entender): se parte en trabajos, en orden
+        ("Vamos por partes"). Una pregunta a la vez, máx. 4 opciones + "Otra
+        cosa". La pregunta abierta queda en intake_state["pregunta_pendiente"].
+        Lo que no está en el catálogo se anota como trabajo especial con sus
+        palabras (o el nombre de PROYECTOS_ESPECIALES: segundo piso...).
+        "Tu idea:" sale en el resumen con lo que contó.
+      - Léxico (engine/lexico.py + data/lexico_servicios.json): palabras del
+        catálogo y del habla de Colombia -> familia, servicio u opción.
+        Regenerar: python scripts/generar_lexico_servicios.py. Una palabra
+        ambigua siempre pregunta; nunca elige sola.
+      - FAQ aprobada (engine/faq_aprobada.py + data/faq_aprobada.json):
+        12-15 preguntas con respuesta fija y su fuente; lo que no tiene
+        fuente va a "por_confirmar". "solo_sin_trabajo": no responde si el
+        mensaje nombra un trabajo (eso es de ese trabajo, lo ve el asesor).
+      - Respuesta del asesor fuera de la FAQ (engine/duda_segura.py): sin
+        nombres de clientes, nunca "modalidades", máx. 2 oraciones y una
+        frase para retomar.
+      - Textos con variantes (tuplas en MAYÚSCULAS al inicio del archivo):
+        nunca la misma frase dos turnos seguidos.
+      - Reproducir las conversaciones de docs/evidencias:
+        python scripts/reproducir_conversaciones.py --salida <carpeta>
+        (--reanalizar recalcula el resumen de una carpeta ya generada).
+      Pruebas: python manage.py test apps.chatbot.test_idea_primero
+               apps.chatbot.test_lexico
+  5.25 Preguntas del turno (engine/preguntas_turno.py). Va en la capa de
+      intención ANTES de la idea primero. Orden completo de cada turno en
+      docs/orden_decision_turno.md (botones, datos, sí/no, pregunta o
+      precio, léxico, modelo, respuesta segura).
+      - Pregunta de precio ("¿cuánto cuestan las ventanas en aluminio?"):
+        un servicio dentro de una pregunta NO es la descripción del trabajo.
+        Se responde la política de precios SIN cifras (depende de medidas,
+        materiales y estado del lugar; la visita técnica gratuita cotiza
+        exacto) y se ofrece "Si me cuentas <dato>, dejo lista tu solicitud
+        de <servicio>" con el botón "Cotizar ese trabajo". Si insiste
+        ("necesito el precio"), segunda respuesta: la cotización formal le
+        llega al correo. Con servicios ya en la solicitud, "¿cuánto me sale
+        todo?" sigue con los números aprobados del sistema.
+      - "¿Por qué me piden el correo?": explicación fija por dato
+        (EXPLICACIONES: nombre, celular, correo, dirección, descripción,
+        medidas, fecha, presupuesto) y se repite la pregunta pendiente.
+        Deben coincidir con la autorización de datos.
+      - Contexto: intake_state["capa"]["contexto"] guarda servicio_actual,
+        ultima_pregunta y ultima_peticion. "Eso", "lo mismo", "lo de antes"
+        se resuelven contra servicio_actual.
+      - Sí/no (si_o_no): solo esas respuestas se resuelven contra la
+        pregunta pendiente; lo demás es una intención nueva.
+      - Toma de datos: cada pregunta lleva "Paso X de N:". Con el proveedor
+        local, una respuesta que no sirve repregunta el campo (sin "No estoy
+        seguro de haberte entendido").
+      - Vocabulario: listas en MAYÚSCULAS y regex al inicio del archivo.
+        Frases de humo (no oficiales): tests/frases_independientes_N1.csv.
+        Latencia: python scripts/medir_orden_turno.py --salida <nombre>.
+      Pruebas: python manage.py test apps.chatbot.test_preguntas_turno
+  5.26 Ayuda, persona como último recurso, validador del asesor y dirección
+      (engine/ayuda_turno.py, engine/validador_asesor.py). Va en la capa de
+      intención después de las preguntas del turno y antes de la idea primero.
+      - Persona: se ofrece SOLO si el cliente la pide con un verbo
+        ("quiero hablar con un asesor", "me pueden llamar") o tras 3 turnos
+        escritos seguidos sin avance (sin idea ni dato nuevo) en un turno que
+        tampoco se resolvió. Máximo 1 oferta cada 8 turnos y 2 por sesión; si
+        ya la pidió, no se vuelve a ofrecer. "¿Para qué sirves si me vas a
+        mandar con un asesor?" es molestia, no petición. La molestia se
+        registra siempre (frustracion_nivel y motivo). Constantes:
+        TURNOS_SIN_AVANCE, TURNOS_ENTRE_OFERTAS, MAX_OFERTAS.
+      - Ayuda: "¿para qué son esas opciones?", "¿cuál visita?", "¿qué debo
+        hacer?" -> explicación fija del paso con un ejemplo
+        (EXPLICACION_PASO, EXPLICACION_DATO). "¿Qué?", "no entendí" -> más
+        sencillo; si sigue sin entender, un ejemplo. "No me respondiste" ->
+        "Tienes razón. Quieres <idea>. Vamos con eso: <pregunta>" (sin idea,
+        pide repetirla en una frase). Despedida ("adiós", "gracias, ya no",
+        "quiero finalizar") -> cordial, sin menú ni persona. Una etiqueta de
+        un menú anterior escrita a mano: "Agregar otro servicio" e "Ir a la
+        cotización" se hacen; las demás reciben una frase amable y el paso.
+      - Sí/no: un "sí" o "no" corto responde la ÚLTIMA pregunta del asistente
+        (persona, trabajo especial, "¿es correcto?"), no el paso de abajo.
+        Ejemplo: "no" a la oferta de persona en la autorización de datos es
+        "Seguir aquí", no "No acepto".
+      - Validador del asesor: toda cifra de la respuesta del modelo debe
+        estar en el mensaje del cliente o en lo consultado, y la respuesta
+        debe ser del tema de la conversación (no rejas si va en la cocina).
+        Si no, la respuesta segura fija.
+      - Dirección: en el paso de dirección o referencia, un trabajo
+        ("quiero cambiar el piso", "es para arreglar una gotera") se anota
+        como idea y se vuelve a pedir la dirección; una dirección real
+        (calle, carrera, barrio, "frente a...") se guarda como siempre.
+      Pruebas: python manage.py test apps.chatbot.test_ayuda_turno
+               python manage.py test apps.chatbot.test_validador_asesor
+  5.27 Entendimiento por modelo en la nube (engine/entendimiento_modelo.py,
+      engine/decision_modelo.py, engine/data/instrucciones_modelo.md). Con
+      LLM_PROVEEDOR=nube, y también con el local si ENTENDIMIENTO_LOCAL=True
+      (ver 5.28). Sin modelo: lo aprobado y el respaldo cálido.
+      - El modelo ENTIENDE el mensaje y REDACTA una frase corta; devuelve un
+        JSON (intención, trabajo, acción, frase). El código decide el paso,
+        valida los datos y controla los precios.
+      - Qué va al modelo: todo lo que no sea una respuesta limpia (botón
+        escrito, dato válido con relleno, sí/no corto, "no sé" donde se
+        ofrece, saludo o despedida, FAQ clara, servicio exacto). Señales y
+        ajustes: docs/senales_necesita_modelo.md.
+      - Nombre, celular, correo y dirección: los extraen y validan SOLO los
+        validadores locales; al modelo le llegan ocultos ([NOMBRE],
+        [CELULAR], [CORREO], [DIRECCION]).
+      - La frase del modelo se descarta (y va una fija) si trae cifras o
+        plazos no aprobados, un servicio que no está en el catálogo, una
+        promesa, más de 50 palabras, otro idioma, instrucciones, o si se
+        parece a la anterior. El motivo queda en cada mensaje del panel.
+      - Si el modelo falla o tarda: respaldo (origen "respaldo" y motivo
+        timeout / no_disponible / cupo / excepcion), sin error visible. Con
+        "límite excedido": espera corta, reintento y el siguiente modelo de
+        LLM_NUBE_MODELOS (o LLM_NUBE_MODELO y LLM_NUBE_MODELO_RESPALDO), que
+        cuenta como "Modelo (nube)"; si todos están agotados, respaldo con
+        motivo "cupo".
+      - Presupuesto POR MODELO (engine/presupuesto_nube.py): tokens por
+        minuto (LLM_NUBE_TPM_MAX, 6500), tokens por día (LLM_NUBE_TPD_MAX,
+        180000), llamadas por minuto y por día (LLM_NUBE_RPM_MAX,
+        LLM_NUBE_RPD_MAX); valores propios de un modelo en
+        LLM_NUBE_LIMITES_POR_MODELO (JSON). Cuenta "tokens contados" =
+        entrada - caché + salida (la caché del proveedor no cuenta). El
+        contador del día está en la tabla ConsumoNubeDia (no se pierde al
+        reiniciar); al pasar el 80 % del día sale un aviso en el registro.
+        Un 429 "por día" deja ese modelo agotado hasta el día siguiente (UTC).
+      - Cada mensaje del asistente guarda el modelo y sus tokens (entrada,
+        salida, caché y contados).
+      - Para cambiar cómo habla el modelo: editar instrucciones_modelo.md
+        (reglas y 6 ejemplos) o instrucciones_modelo_corta.md (3 ejemplos,
+        menos de 600 tokens; se elige con ENTENDIMIENTO_INSTRUCCIONES=corta
+        cuando el cupo diario no alcanza). No escribir ahí precios, datos de
+        clientes ni nada que cambie entre llamadas (fechas, números de
+        sesión): esa parte debe ser idéntica siempre para la caché.
+      - Sin modelo también: un dato con relleno ("es 3001234567") se guarda
+        limpio; "no sé las medidas" dicho antes deja ese paso pendiente; el
+        texto legal largo sale una sola vez (después, una línea con el enlace
+        a la política).
+      - Medir: python scripts/evaluar_modelo.py (con la nube configurada en
+        la ventana; resultado en scripts/resultados/despues_N3).
+        Antes de gastar cupo: python scripts/evaluar_modelo.py --estimar
+        (sin llamadas: llamadas esperadas, tokens con y sin caché y días de
+        cupo gratuito con 1 y 3 modelos). Opciones: --fuente
+        conversaciones|frases|matriz|nuevas, --limite N, --pausa SEGUNDOS.
+        Si se agota el cupo diario de todos los modelos, se detiene y guarda
+        lo procesado. Frases nuevas para probar: tests/frases_nuevas.csv.
+      Pruebas: python manage.py test apps.chatbot.test_entendimiento_modelo
+               python manage.py test apps.chatbot.test_matriz_desvios
+  5.28 Base de conocimiento y modelo local (dic-2026). Documentos:
+      docs/orden_decision_turno.md (principio rector), docs/base_conocimiento.md
+      y docs/conocimiento_por_confirmar.md (preguntas para el dueño).
+      - Principio: las reglas resuelven solo la entrada limpia; todo lo demás
+        va al modelo; el respaldo es el último recurso.
+      - Datos de la empresa: engine/data/conocimiento_p8.json (id, tema,
+        palabras_clave, respuesta_aprobada, estado aprobado/por_confirmar,
+        fuente). Búsqueda con errores de tipeo: engine/conocimiento.py
+        (buscar_conocimiento). Para agregar un dato: docs/base_conocimiento.md.
+        Un texto aprobado se copia igual de su fuente; uno nuevo sin aprobar
+        va como "por_confirmar" y se anota la pregunta para el dueño.
+      - Al modelo le llega el bloque DATOS_EMPRESA (2 datos aprobados, máx.
+        220 tokens) en la parte dinámica del prompt. NO se escribe nada en
+        instrucciones_modelo_corta.md (está en el límite de 600 tokens).
+      - Guarda: si el modelo nombra un lugar que no está en el mensaje ni en
+        lo aprobado (lugar_no_aprobado) o promete una garantía no aprobada, la
+        frase se descarta.
+      - Modelo local en el turno: ENTENDIMIENTO_LOCAL (True por defecto),
+        LLM_LOCAL_MODELO y LLM_LOCAL_TIMEOUT (12 s). Para volver a solo
+        reglas con el local: ENTENDIMIENTO_LOCAL=False en .env.
+      - FAQ por reglas solo si la pregunta tiene 9 palabras o menos y la
+        FAQ aprobada y la base de conocimiento dicen el mismo tema
+        (decision_modelo.faq_corta_clara). "Tengo una idea" sin detalle:
+        idea_primero.IDEA_SIN_DETALLE (sin catálogo).
+      - Respaldo cálido: duda_segura.RESPALDOS y CIERRES. Origen "Respaldo
+        (sin modelo)" en el panel; nunca "Motor de reglas". Las preguntas
+        sin responder salen en la ficha ("Preguntas del cliente sin
+        responder", apps/chatbot/conversaciones.py).
+      - Errores de tipeo en las reglas (saludo, despedida, "otra vex"):
+        conocimiento.corregir_tipeo, solo para comparar; nunca se muestra.
+      Pruebas: python manage.py test tests.guiones
+               (test_conocimiento: matriz de 35 mensajes y guiones G13-G23
+               con nube, local, ninguno y modelos caídos, todos falsos).
+  5.29 Cuando el modelo se demora (dic-2026). Detalle en
+      docs/orden_decision_turno.md, sección «El modelo agota el tiempo (G24)».
+      - Sin eco: ninguna plantilla repite la frase del cliente (ni con los
+        pronombres cambiados ni entre asteriscos). Solo nombres del catálogo,
+        nombre y ciudad validados, conteos y medidas. La prueba
+        tests/guiones/test_sin_eco.py revisa TODAS las plantillas; si una
+        necesita texto del cliente (solo contexto para el modelo o el resumen
+        que el cliente revisa), se agrega a PERMITIDAS con su motivo.
+      - «No entiendo tu mensaje», «está mal redactado», «qué quisiste decir»,
+        «repítelo»: meta-intención sobre_mensaje_previo (engine/
+        mensaje_previo.py). Responde con una disculpa y el mensaje anterior en
+        simple; a la segunda vez seguida ofrece una persona. Para que un texto
+        largo tenga su versión simple fija: VERSIONES_CORTAS (fragmento del
+        mensaje -> versión corta).
+      - La pregunta de retoma («¿Agregamos otro servicio…?») no se repite en
+        3 turnos: capa_intencion._sin_cierre_repetido. Las frases que la
+        reemplazan cuando el cliente pregunta: capa_intencion.INVITACIONES.
+      - Cortacircuitos (engine/circuito_modelo.py): 2 fallos seguidos del
+        modelo en una conversación = 3 min sin llamarlo en ella; 4 fallos en
+        5 min = 2 min sin modelo para todas. Ajustes MODELO_CIRCUITO_* en
+        .env (ver .env.example). En el tablero: «con el modelo en pausa».
+        Cada proceso de gunicorn lleva su propia cuenta global.
+      - El modelo recibe los 2 últimos turnos enmascarados (~150 tokens):
+        decision_modelo.historial_para_modelo.
+      Pruebas: python manage.py test tests.guiones.test_mensaje_previo
+               tests.guiones.test_sin_eco
+      Reproducir con el modelo local lento (falso):
+        python scripts/reproducir_conversaciones.py --falso
+               --proveedor-falso local_lento --salida g24_local_lento
+  5.30 Diseño del panel (dic-2026). Catálogo en docs/panel_diseno.md.
+      - Colores, radios, sombras y tamaños: variables --pd-* al comienzo de
+        static/css/panel_design.css (un tema oscuro = cambiar esas variables).
+        Componentes: clases pd-* (tarjeta, KPI, chips, píldoras, botones...).
+      - Gráficos: apps/core/graficos_svg.py (SVG hecho en el servidor, sin
+        librerías). En plantillas: {% load graficos %} {% sparkline ... %}.
+        Los del tablero se arman en apps/chatbot/tablero_graficos.py.
+      - Tooltips, menú colapsable y menú de usuario:
+        static/js/panel_graficos.js.
+      - Meta del medidor de tiempo del tablero: TABLERO_META_P50_S (segundos).
+      - Inicio por rol: apps/admin_panel/views.py, tarjetas_del_rol().
+      - Datos de prueba para ver el diseño (SOLO en db.mejoras*):
+          python manage.py generar_datos_demo_panel
+          python manage.py generar_datos_demo_panel --limpiar
+      - Tras tocar el CSS o el JS: python manage.py collectstatic.
+      Pruebas: python manage.py test apps.core.test_graficos_svg
+               apps.chatbot.test_tablero_diseno apps.admin_panel.test_demo_panel
+  5.31 Reparar sin modelo: ficha con historial (dic-2026, G25). Detalle en
+      docs/orden_decision_turno.md, sección «Reparar sin modelo».
+      - Lo anotado del cliente (servicios, pregunta pendiente, cola, datos)
+        tiene historial en la sesión: engine/ficha_historial.py. Cada cambio
+        guarda turno, origen (reglas/modelo/cliente) y qué palabra lo activó.
+        «quita X», «no te hablé de X», «eso no»: se deshace SOLO eso; si no es
+        claro, el chat pregunta «¿Quitamos X y seguimos con Y?».
+      - Charla social («cómo estás», «gracias», «ok», «jaja») y quejas («ya
+        te lo dije», «no me entiendes», «nada que ver»): engine/reparacion.py.
+        Frases nuevas: en sus tuplas (RESPUESTAS_SOCIALES, SIGUIENTES...).
+        Las quejas seguidas: 1.ª lo anotado, 2.ª una persona, 3.ª WhatsApp.
+      - Preguntas de la empresa («¿ustedes hacen…?», «¿cómo se maneja…?»)
+        nunca abren un trabajo. Si la pregunta tiene dos partes,
+        engine/pregunta_empresa.py la responde con 2 respuestas aprobadas de
+        la base ANTES de llamar al modelo; las de una parte siguen la ruta de
+        dudas de siempre. Los botones del paso quedan a la vista. Si una pregunta
+        no encuentra su respuesta: agrega palabras_clave en
+        engine/data/conocimiento_p8.json (nunca cambies respuesta_aprobada).
+      - Errores de tipeo: solo palabras de 5 letras o más, a una letra; una
+        palabra común que el léxico confunde con un servicio va a
+        lexico.PROTEGIDAS. Un servicio hallado por tipeo se confirma antes.
+      - Modelo local: LLM_LOCAL_KEEP_ALIVE (30m), LLM_LOCAL_TIMEOUT_FRIO (40 s,
+        la primera llamada tras la inactividad; si vence, no abre el
+        cortacircuitos) y CHATBOT_PRECALENTAR_LOCAL (precalienta al arrancar).
+      - Cada turno deja su decisión en capa["decision"] (nivel, intención,
+        acción, si llamó al modelo y los cambios de la ficha).
+      Pruebas: python manage.py test tests.guiones.test_g25_reparacion
+               apps.chatbot.test_reparacion_ficha
+      Reproducir: python scripts/reproducir_conversaciones.py --falso
+               --proveedor-falso local_vence_2 --salida g25
+  5.32 Batería en cero y guarda de red (dic-2026). Detalle en
+      docs/orden_decision_turno.md, sección «Batería en cero».
+      - Ninguna prueba llama de verdad a la nube ni a Ollama: apps/core/guarda_red.py
+        corta la conexión y la prueba FALLA con «GUARDA DE PRUEBAS: …». Si una
+        prueba nueva necesita el modelo, simúlalo (fijar_cliente,
+        fijar_cliente_local, patch de llamar_nube / llamar_local / _get_chatbot).
+      - Una prueba que necesita un proveedor lo fija ella misma con
+        override_settings(LLM_PROVEEDOR=...); nunca depende de la consola.
+      - Con LLM_PROVEEDOR=ninguno la toma de datos repregunta el campo (no
+        muestra «No estoy seguro de haberte entendido»).
+      - «chao» no borra la pregunta pendiente.
+      - El precalentamiento de Ollama solo corre con LLM_PROVEEDOR=local y
+        nunca en las pruebas (settings.EN_PRUEBAS).
+      Pruebas: python manage.py test apps.core.tests.GuardaRedTests
   Pruebas del chatbot: python manage.py test apps.chatbot
-                       python -m pytest apps/chatbot/test_mejoras_conversacion.py -q
+                       python -m pytest apps/chatbot/test_mejoras_conversacion.py
+                       apps/chatbot/test_respuestas_modelo.py -q
 
 
 ================================================================================
 6. BASE DE DATOS: MIGRACIONES, RESPALDOS Y RESTAURACIÓN
 ================================================================================
+  - Desarrollo exige DJANGO_SQLITE_PATH (base de trabajo, p. ej. db.mejoras.sqlite3);
+    sin ella no arranca. Con db.sqlite3 (la real), runserver, migrate, shell,
+    loaddata, flush, createsuperuser y asignar_rol se detienen salvo
+    P8_CONFIRMO_BASE_REAL=1. Producción no cambia. Ver config/settings/proteccion_bd.py.
   - Cambié un modelo:  python manage.py makemigrations  ->  python manage.py migrate
   - Ver qué falta aplicar: python manage.py showmigrations
   - Respaldo: python manage.py respaldar_bd [--incluir-media]
@@ -794,9 +1414,12 @@ CONTENIDO
   Todas:            python manage.py test --parallel 1          (~6 min)
   Una app:          python manage.py test apps.requests_mgmt
   Un archivo:       python manage.py test apps.chatbot.test_calificacion
+  Modelo y límites: python manage.py test apps.chatbot.test_llm_cliente apps.chatbot.test_limites
+                    (la del widget ante un 429 necesita Node instalado; si no, se omite)
   Pruebas pytest:   python -m pytest apps/chatbot/test_volver_arbol.py
                     apps/chatbot/test_reintentos.py apps/chatbot/test_routing_normalizacion.py
-                    apps/chatbot/test_tema_sesion.py apps/chatbot/test_mejoras_conversacion.py -q
+                    apps/chatbot/test_tema_sesion.py apps/chatbot/test_mejoras_conversacion.py
+                    apps/chatbot/test_respuestas_modelo.py -q
   Botium (conversaciones completas, con el servidor y Ollama encendidos):
                     python tests_botium/generate_convos.py   (regenera)
                     cd tests_botium ; botium-cli run --convos .\convos --timeout 120000

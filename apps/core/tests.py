@@ -109,3 +109,77 @@ class PrecargaDelChatbotTests(SimpleTestCase):
             with patch.dict(os.environ, {'CHATBOT_PRECARGAR': '1'}):
                 configuracion.ready()
             hilo.assert_called_once()
+
+
+class GuardaRedTests(SimpleTestCase):
+    """Guarda de red (apps/core/guarda_red.py): ninguna prueba llama de verdad
+    a la nube ni a Ollama, y la que lo intente falla con un mensaje claro."""
+
+    def test_la_guarda_esta_activa_en_las_pruebas(self):
+        from apps.core import guarda_red
+        self.assertTrue(guarda_red.activa())
+
+    def test_ollama_se_corta_y_queda_anotado(self):
+        import socket
+        from apps.core import guarda_red
+        with guarda_red.bloqueo_esperado() as vistos:
+            with socket.socket() as s, self.assertRaises(ConnectionRefusedError):
+                s.connect(('127.0.0.1', guarda_red.PUERTO_OLLAMA))
+        self.assertEqual(len(vistos), 1)
+        self.assertIn('Ollama', vistos[0])
+        self.assertIn('GUARDA DE PRUEBAS', vistos[0])
+
+    def test_la_nube_se_corta_desde_el_dns(self):
+        import socket
+        from apps.core import guarda_red
+        with guarda_red.bloqueo_esperado() as vistos:
+            with self.assertRaises(socket.gaierror):
+                socket.getaddrinfo('api.nube-de-prueba.example', 443)
+        self.assertIn('la nube', vistos[0])
+
+    @override_settings(LLM_PROVEEDOR='local')
+    def test_el_cliente_real_de_ollama_no_sale(self):
+        from django.conf import settings
+        from apps.chatbot.engine import llm_cliente
+        from apps.core import guarda_red
+        with guarda_red.bloqueo_esperado() as vistos:
+            with self.assertRaises(Exception):
+                llm_cliente._post_con_plazo(settings.OLLAMA_BASE_URL.rstrip('/') + '/api/chat',
+                                            {'model': 'x', 'messages': []}, 2)
+        self.assertTrue(any('Ollama' in v for v in vistos), vistos)
+
+    def test_un_servidor_falso_local_si_se_permite(self):
+        import socket
+        from apps.core import guarda_red
+        with guarda_red.bloqueo_esperado() as vistos:
+            with socket.socket() as servidor:
+                servidor.bind(('127.0.0.1', 0))
+                servidor.listen(1)
+                with socket.create_connection(servidor.getsockname(), timeout=2):
+                    pass
+        self.assertEqual(vistos, [])
+
+    def test_la_prueba_que_lo_intenta_falla_aunque_atrape_el_error(self):
+        import socket
+        import unittest
+        from apps.core import guarda_red
+        from apps.core.test_runner import _con_guarda
+
+        class Interna(unittest.TestCase):
+            def runTest(self):
+                try:  # el código atrapa el error («modelo caído»)
+                    with socket.socket() as s:
+                        s.connect(('127.0.0.1', guarda_red.PUERTO_OLLAMA))
+                except OSError:
+                    pass
+
+        resultado = _con_guarda(unittest.TestResult)()
+        Interna().run(resultado)
+        self.assertEqual(len(resultado.failures), 1)
+        self.assertIn('GUARDA DE PRUEBAS', resultado.failures[0][1])
+        self.assertFalse(resultado.wasSuccessful())
+
+    def test_el_runner_de_manage_py_test_es_el_de_la_guarda(self):
+        from django.conf import settings
+        self.assertEqual(settings.TEST_RUNNER, 'apps.core.test_runner.RunnerSinRed')
+        self.assertTrue(settings.EN_PRUEBAS)

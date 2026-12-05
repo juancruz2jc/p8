@@ -1,0 +1,100 @@
+{% extends "admin_panel/_panel_base.html" %}
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/chatbot/panel/informe_semanal.html
+-----------------------------------------------------------------------------
+INFORME SEMANAL imprimible, con el mismo lenguaje visual del tablero:
+resumen comparado con el periodo anterior (tarjetas con variación + tabla),
+métricas y gráficos (_tablero_metricas.html), quejas (últimas 15),
+sugerencias y, si está encendido, el resumen con IA. El CSS de impresión
+(@media print aquí y en panel_design.css) oculta el menú y los botones y
+pasa los gráficos a grises con números y trazos distintos, legibles en
+blanco y negro. Datos: views_tablero.InformeSemanalView.
+{% endcomment %}
+{% load graficos %}
+
+{% block title %}Informe semanal {{ rango.etiqueta }} — Panel p8{% endblock %}
+
+{% block panel_content %}
+<style>
+  @media print {
+    aside, nav, header.lg\:hidden, .no-imprimir, [data-lucide] { display: none !important; }
+    body, main { background: #fff !important; }
+    main { padding: 0 !important; }
+    .panel-card, .pd-tarjeta { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
+    a { color: inherit !important; text-decoration: none !important; }
+    .informe { max-width: none !important; }
+    .pd-cabecera { margin-bottom: 12px; }
+  }
+</style>
+<div class="informe">
+<header class="pd-cabecera">
+  <div class="pd-cabecera-textos">
+    <span class="pd-etiqueta">Informe semanal</span>
+    <h1 class="pd-titulo">Cómo funcionó el chat</h1>
+    <p class="pd-subtitulo">Del {{ rango.etiqueta }}. Comparado con el {{ anterior.rango.etiqueta }}.</p>
+  </div>
+  <div class="pd-acciones no-imprimir">
+    <a href="?{{ params_anterior }}" class="pd-btn" aria-label="Periodo anterior"><i data-lucide="chevron-left" aria-hidden="true"></i> Anterior</a>
+    <a href="?{{ params_siguiente }}" class="pd-btn" aria-label="Periodo siguiente">Siguiente <i data-lucide="chevron-right" aria-hidden="true"></i></a>
+    <a href="{% url 'admin_panel:tablero' %}?{{ params_rango }}" class="pd-btn">Volver al tablero</a>
+    <button type="button" onclick="window.print()" class="pd-btn pd-btn--primario"><i data-lucide="printer" aria-hidden="true"></i> Imprimir</button>
+  </div>
+</header>
+
+<section aria-labelledby="i-resumen" class="pd-tarjeta pd-seccion">
+  <div class="pd-tarjeta-cabecera">
+    <div><h2 id="i-resumen" class="pd-tarjeta-titulo">Resumen frente al periodo anterior</h2><p class="pd-tarjeta-sub">▲ sube, ▼ baja; verde si el cambio es bueno, rojo si es malo.</p></div>
+  </div>
+  <div class="pd-tabla-caja">
+    <table class="pd-tabla pd-tabla--compacta">
+      <caption class="sr-only">Comparación con el periodo anterior</caption>
+      <thead><tr><th scope="col">Indicador</th><th scope="col" class="pd-num">Este periodo</th><th scope="col" class="pd-num">Anterior</th><th scope="col">Variación</th></tr></thead>
+      <tbody>
+        {% for f in comparacion %}
+        <tr data-comparacion="{{ f.nombre }}">
+          <td>{{ f.nombre }}</td><td class="pd-num font-700">{{ f.actual|default:"—" }}</td><td class="pd-num">{{ f.anterior|default:"—" }}</td>
+          <td>{% if f.variacion is not None %}<span class="pd-var {% if f.variacion > 0 and f.menor_es_mejor or f.variacion < 0 and not f.menor_es_mejor %}pd-var--mala{% elif f.variacion != 0 %}pd-var--buena{% endif %}">{% if f.variacion > 0 %}▲{% elif f.variacion < 0 %}▼{% else %}={% endif %} {{ f.variacion|absoluto|numero_co:1 }} %</span>{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if resumen_ia %}
+  <div class="mt-4 pt-3 border-t border-gray-100">
+    <h3 class="font-700 text-sm text-dark mb-1">Resumen redactado con IA (a partir de las cifras)</h3>
+    <p class="text-sm whitespace-pre-line">{{ resumen_ia }}</p>
+  </div>
+  {% endif %}
+  {% if ia_disponible %}
+  <form method="post" action="{% url 'admin_panel:tablero_resumen_ia' %}" class="mt-4 no-imprimir flex flex-wrap items-center gap-3">
+    {% csrf_token %}
+    {% if rango.es_semana %}<input type="hidden" name="semana" value="{{ rango.desde|date:'Y-m-d' }}">{% else %}<input type="hidden" name="desde" value="{{ rango.desde|date:'Y-m-d' }}"><input type="hidden" name="hasta" value="{{ rango.hasta|date:'Y-m-d' }}">{% endif %}
+    <button type="submit" class="pd-btn" data-boton="resumen-ia"><i data-lucide="sparkles" aria-hidden="true"></i> Redactar resumen</button>
+    <span class="pd-kpi-nota">Solo se envían cifras, nunca datos de clientes.</span>
+  </form>
+  {% endif %}
+</section>
+
+{% include "chatbot/panel/_tablero_metricas.html" %}
+
+<section aria-labelledby="i-quejas" class="pd-tarjeta pd-seccion">
+  <div class="pd-tarjeta-cabecera"><div><h2 id="i-quejas" class="pd-tarjeta-titulo">Quejas y reclamos (últimas 15)</h2><p class="pd-tarjeta-sub">Nombres, teléfonos y correos aparecen ocultos.</p></div></div>
+  {% if ultimas_quejas %}
+  <div class="pd-tabla-caja">
+    <table class="pd-tabla pd-tabla--compacta">
+      <caption class="sr-only">Últimas quejas</caption>
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Lo que escribió</th><th scope="col">Nivel</th><th scope="col">Estado</th></tr></thead>
+      <tbody>
+        {% for f in ultimas_quejas %}<tr><td class="whitespace-nowrap">{{ f.fecha|date:"d/m H:i" }}</td><td>{{ f.tipo_etiqueta }}</td><td>{{ f.extracto }}</td><td><span class="pd-chip pd-nivel--{{ f.nivel }}">{{ f.nivel|capfirst }}</span></td><td>{{ f.estado }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{% estado_vacio "Sin quejas en el periodo." %}{% endif %}
+</section>
+
+<section aria-labelledby="i-sugerencias" class="pd-seccion">
+  <h2 id="i-sugerencias" class="pd-seccion-titulo">Sugerencias</h2>
+  {% include "chatbot/panel/_tablero_sugerencias.html" with gestionar=False %}
+</section>
+</div>
+{% endblock %}

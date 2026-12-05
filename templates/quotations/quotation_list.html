@@ -39,7 +39,7 @@ Listado de cotizaciones (buscador y orden).
         <td class="px-4 py-3 text-gray-600">{{ cotizacion.apu.nombre_proyecto }}</td>
         <td class="px-4 py-3 text-gray-600">{{ cotizacion.cliente_nombre }}</td>
         <td class="px-4 py-3">
-          {% include "quotations/_estado_badge.html" with estado=cotizacion.estado %}
+          {% include "quotations/_estado_badge.html" with estado=cotizacion.estado_panel %}
         </td>
         <td class="px-4 py-3 text-gray-600 whitespace-nowrap">{{ cotizacion.fecha_creacion|date:"d/m/Y" }}</td>
         <td class="px-4 py-3 text-right">

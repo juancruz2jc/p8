@@ -390,14 +390,20 @@ class PasosSinDuplicidadTests(TestCase):
         enviar.assert_not_called()
 
     @patch('apps.quotations.views.enviar_correo_cotizacion')
-    def test_usuario_sin_rol_no_puede_enviar_la_cotizacion(self, enviar):
+    def test_sin_rol_asesor_ni_experto_pueden_enviar_la_cotizacion(self, enviar):
+        # "Enviar sin revisar" es solo del Administrador (v2.4); el experto
+        # usa "Enviar a aprobación" (apps/admin_panel/test_roles.py).
         apu = self._apu_con_linea()
-        User.objects.create_user('sin_rol_dup', password='pass12345')
-        self.client.login(username='sin_rol_dup', password='pass12345')
-        r = self.client.post(f'/admin-p8/apu/{apu.pk}/enviar-cotizacion/',
-                             {'cliente_email': 'ana@correo.com', 'accion': 'enviar'})
-        self.assertEqual(r.status_code, 403)
-        self.assertFalse(Quotation.objects.filter(apu=apu).exists())
+        for nombre, grupo in (('sin_rol_dup', None), ('asesor_dup', 'Asesor'), ('experto_dup', 'Trabajador experto')):
+            with self.subTest(grupo or 'sin rol'):
+                usuario = User.objects.create_user(nombre, password='pass12345')
+                if grupo:
+                    usuario.groups.add(Group.objects.get(name=grupo))
+                self.client.login(username=nombre, password='pass12345')
+                r = self.client.post(f'/admin-p8/apu/{apu.pk}/enviar-cotizacion/',
+                                     {'cliente_email': 'ana@correo.com', 'accion': 'enviar'})
+                self.assertEqual(r.status_code, 403)
+                self.assertFalse(Quotation.objects.filter(apu=apu).exists())
         enviar.assert_not_called()
 
     def test_no_se_envia_un_apu_sin_lineas_ni_con_correo_invalido(self):

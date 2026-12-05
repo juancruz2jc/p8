@@ -1,0 +1,53 @@
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/chatbot/panel/_tablero_sugerencias.html
+-----------------------------------------------------------------------------
+Sugerencias (S1 a S8) como tarjetas: franja de color por prioridad, regla,
+número de casos, mini-evidencia (cifras), ejemplos con enlace y, con
+`gestionar=True` y una sugerencia guardada, el formulario para marcarla
+aplicada o descartada con nota. `tarjetas_sugerencias` viene de
+apps/chatbot/tablero_graficos.tarjetas_sugerencias(): {'obj', 'casos',
+'chips'}; `obj` es SugerenciaSemanal (semana) o dict (rango libre).
+{% endcomment %}
+{% load graficos %}
+<ul class="pd-lista lg:grid-cols-2">
+  {% for tj in tarjetas_sugerencias %}{% with s=tj.obj %}
+  <li class="pd-item pd-franja pd-franja--{{ s.prioridad }} flex-col" data-sugerencia="{{ s.regla }}">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="pd-chip pd-chip--oscuro">{{ s.regla }}</span>
+      <span class="pd-chip {% if s.prioridad == 'alta' %}pd-chip--peligro{% elif s.prioridad == 'media' %}pd-chip--aviso{% endif %}"><span class="pd-chip-punto" aria-hidden="true"></span>Prioridad {{ s.prioridad }}</span>
+      <span class="pd-chip pd-chip--marca">{{ tj.casos|numero_co }} caso{{ tj.casos|pluralize }}</span>
+      {% if s.pk %}<span class="pd-item-meta">Estado: {{ s.get_estado_display }}{% if s.usuario %} · {{ s.usuario.get_full_name|default:s.usuario.get_username }}{% endif %}</span>{% endif %}
+    </div>
+    <p class="text-sm text-dark font-600 leading-snug">{{ s.texto }}</p>
+    {% if tj.chips %}
+    <dl class="flex flex-wrap gap-2">
+      {% for c in tj.chips %}<div class="rounded-lg bg-gray-50 border border-gray-100 px-2.5 py-1.5"><dt class="text-[11px] text-gray-600">{{ c.etiqueta }}</dt><dd class="text-sm font-800 text-dark">{{ c.valor|numero_co:1 }}</dd></div>{% endfor %}
+    </dl>
+    {% endif %}
+    {% if s.evidencia.ejemplos %}
+    <p class="text-xs text-gray-600">Ejemplos:
+      {% for e in s.evidencia.ejemplos %}<a href="{% url 'admin_panel:conversacion_detalle' e.sesion_id %}" class="text-primary font-600 hover:underline">conversación #{{ e.sesion_id }}</a>{% if e.texto %} («{{ e.texto }}»){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}
+    </p>
+    {% endif %}
+    {% if s.nota %}<p class="text-xs text-gray-700">Nota: {{ s.nota }}</p>{% endif %}
+    {% if gestionar and s.pk %}
+    <form method="post" action="{% url 'admin_panel:tablero_sugerencia' s.pk %}" class="pd-filtros pt-2 border-t border-gray-100">
+      {% csrf_token %}
+      <div>
+        <label class="pd-label" for="sg-estado-{{ s.pk }}">Estado</label>
+        <select id="sg-estado-{{ s.pk }}" name="estado" class="pd-select">
+          {% for v, e in estados_sugerencia %}<option value="{{ v }}" {% if s.estado == v %}selected{% endif %}>{{ e }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="flex-1 min-w-[12rem]">
+        <label class="pd-label" for="sg-nota-{{ s.pk }}">Nota</label>
+        <input id="sg-nota-{{ s.pk }}" type="text" name="nota" maxlength="2000" value="{{ s.nota }}" placeholder="Qué se hizo" class="pd-input">
+      </div>
+      <button type="submit" class="pd-btn pd-btn--oscuro">Guardar</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endwith %}{% empty %}
+  <li class="lg:col-span-2">{% estado_vacio "No hay sugerencias: ninguna regla superó su umbral en este periodo." %}</li>
+  {% endfor %}
+</ul>

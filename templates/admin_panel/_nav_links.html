@@ -3,19 +3,19 @@ GUÍA DE MANTENIMIENTO — templates/admin_panel/_nav_links.html
 -----------------------------------------------------------------------------
 Pinta los enlaces del menú del panel a partir de NAV_ITEMS
 (apps/admin_panel/mixins.py). Para agregar/quitar secciones edita NAV_ITEMS,
-no esta plantilla.
+no esta plantilla. Estilos: .panel-nav-link (custom.css) y .pd-menu-grupo,
+.pd-insignia, .pd-ocultable (panel_design.css; .pd-ocultable desaparece con
+el menú colapsado y el `title` del enlace queda como nombre visible).
 {% endcomment %}
 {% for item in nav_items %}
   {% ifchanged item.group %}
-  <p class="px-3 {% if not forloop.first %}mt-5{% endif %} mb-1.5 text-xs font-700 uppercase tracking-wider text-gray-400">{{ item.group }}</p>
+  <p class="pd-menu-grupo">{{ item.group }}</p>
   {% endifchanged %}
-  <a href="{{ item.url }}" class="panel-nav-link {% if item.active %}active{% endif %}"{% if item.active %} aria-current="page"{% endif %}>
-    <i data-lucide="{{ item.icon }}" class="w-4 h-4 flex-shrink-0" aria-hidden="true"></i>
-    <span class="flex-1">{{ item.label }}</span>
+  <a href="{{ item.url }}" class="panel-nav-link {% if item.active %}active{% endif %}" title="{{ item.label }}"{% if item.active %} aria-current="page"{% endif %}>
+    <i data-lucide="{{ item.icon }}" class="w-[18px] h-[18px] flex-shrink-0" aria-hidden="true"></i>
+    <span class="flex-1 pd-ocultable">{{ item.label }}</span>
     {% if item.badge_count %}
-    <span class="ml-auto min-w-[1.5rem] text-center text-xs font-700 leading-5 px-1.5 rounded-full {% if item.active %}bg-white text-primary{% else %}bg-primary text-white{% endif %}">
-      {{ item.badge_count }}<span class="sr-only"> por revisar</span>
-    </span>
+    <span class="pd-insignia">{{ item.badge_count }}<span class="sr-only"> por revisar</span></span>
     {% endif %}
   </a>
 {% endfor %}

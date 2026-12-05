@@ -46,3 +46,9 @@ Imagenes/Proyectos/
 Imagenes/Servicios/
 # Registro de ejecución del asesor (precios descartados): cambia en cada uso
 chatbot_p8/logs/
+
+# Salidas generadas por scripts/reproducir_conversaciones.py y bench_llm.py
+scripts/resultados/
+
+# Salidas generadas por scripts/reproducir_conversaciones.py y bench_llm.py
+scripts/resultados/

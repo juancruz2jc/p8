@@ -21,7 +21,7 @@ Confirmar la generación de una cotización desde un APU.
 
   {% if es_regeneracion %}
   <div class="mb-5 px-4 py-3 rounded-lg text-sm" style="background: rgba(240,96,0,0.08); color: var(--color-primary-dark); border: 1px solid rgba(240,96,0,0.2);">
-    Esta cotización había sido rechazada. Se va a generar un PDF nuevo, manteniendo el mismo número de cotización.
+    Esta cotización había sido {% if apu.quotation.retirada %}retirada para corregir el APU{% else %}rechazada{% endif %}. Se va a generar un PDF nuevo, manteniendo el mismo número de cotización.
   </div>
   {% endif %}
 

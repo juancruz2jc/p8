@@ -11,7 +11,7 @@ from apps.quotations.models import Quotation, SequenceCounter
 @admin.register(Quotation)
 class QuotationAdmin(admin.ModelAdmin):
     list_display = ['numero_cotizacion', 'apu', 'cliente_email', 'estado', 'fecha_creacion']
-    list_filter = ['estado']
+    list_filter = ['estado', 'retirada']
     search_fields = ['numero_cotizacion', 'cliente_email', 'apu__nombre_proyecto']
     readonly_fields = ['numero_cotizacion', 'public_token', 'fecha_creacion']
 
