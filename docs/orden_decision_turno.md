@@ -1,5 +1,27 @@
 # Orden de decisión por turno del chat
 
+## Modo conductor (diciembre de 2026, Fase 1)
+
+Con `LLM_MODO=conductor` (por defecto en desarrollo) el orden cambia al
+principio de `capa_intencion._atender`, después de leer la opción escrita:
+
+1. `conductor.regla_del_turno` decide si el turno es de la **lista cerrada**
+   (evento, pin del mapa, formato, sí/no, persona, salida, despedida, saludo,
+   escalera de contacto activa). Si lo es, sigue todo lo de abajo, igual que
+   en modo «reglas».
+2. Si no (texto libre), `conductor.atender` llama al modelo con el estado
+   único y valida la salida; si pasa, esa es la respuesta del turno (nivel 3,
+   acción `conductor`).
+3. Si el modelo falla o el validador lo rechaza dos veces, sigue todo lo de
+   abajo (red de seguridad): niveles 1 a 3 y el respaldo cálido.
+4. Después de las invariantes (I1–I4), `conductor.despues` actualiza el modo
+   y evita que una pregunta de datos reaparezca tras pedir una persona,
+   enviar la solicitud o despedirse.
+
+Detalle, esquema JSON, validador y cómo volver a «reglas»:
+`docs/modo_conductor.md`. Con `LLM_MODO=reglas` todo lo que sigue aplica
+sin cambios.
+
 ## Principio rector (diciembre de 2026)
 
 1. **Las reglas resuelven solo la entrada limpia**: un botón exacto, un dato

@@ -282,6 +282,8 @@ def atender(session, message: str, procesar: Callable) -> dict:
     la ficha (ficha_historial) y la decisión del turno (capa["decision"])."""
     from . import ficha_historial, router
     traza_turno.abrir_decision()
+    from . import conductor
+    conductor.fijar_regla(None)
     previa = router._cargar_sesion_fsm(session)
     antes = ficha_historial.instantanea(previa)
     restaurable = ficha_historial.estado_restaurable(previa)
@@ -295,6 +297,13 @@ def atender(session, message: str, procesar: Callable) -> dict:
         resultado = invariantes.aplicar(session, message, resultado, nuevos)
     except Exception:  # la guarda nunca rompe la respuesta
         logger.exception("capa_intencion invariantes_fallo")
+    from . import conductor
+    if conductor.en_modo_conductor():
+        try:
+            # Modo, pendiente e historial del conductor tras CUALQUIER turno.
+            resultado = conductor.despues(session, message, conductor.regla_fijada(), resultado)
+        except Exception:  # el conductor nunca rompe la respuesta
+            logger.exception("capa_intencion conductor_despues_fallo")
     try:
         _registrar_ficha_y_decision(session, message, antes, restaurable, llamadas_antes)
     except Exception:  # el registro nunca rompe la respuesta
@@ -384,6 +393,29 @@ def _atender(session, message: str, procesar: Callable) -> dict:
         # A1: escribió la etiqueta de una opción a la vista = el clic.
         logger.info("capa_intencion opcion_escrita=si")
         message = enviado = texto = escrita
+
+    # Modo conductor (LLM_MODO="conductor", docs/modo_conductor.md): el modelo
+    # conversa en todo el texto libre y el código valida; las reglas deciden
+    # solo la lista cerrada (conductor.regla_del_turno). Si el modelo falla o
+    # su salida no pasa el validador, sigue todo lo de abajo (red de seguridad).
+    from . import conductor
+    if conductor.en_modo_conductor():
+        es_boton = _es_boton(message, opciones, capa, cm)
+        limpio_paso = (not es_boton and not texto.startswith("__")
+                       and bool(decision_modelo.dato_sin_relleno(sesion, texto) or _respuesta_limpia(sesion, texto)
+                                or ayuda_turno.valor_si_no(sesion, capa, texto)))
+        if not es_boton and contacto_persona.cede_al_modelo(sesion, capa, texto):
+            logger.info("capa_intencion conductor=cuenta_aqui")
+        regla = conductor.regla_del_turno(sesion, capa, texto, es_boton=es_boton, limpio=limpio_paso)
+        conductor.fijar_regla(regla)
+        if regla is None and conductor.activo():
+            respuesta_conductor = conductor.atender(session, sesion, capa, texto, opciones, texto_paso)
+            if respuesta_conductor is not None:
+                logger.info("capa_intencion conductor=modelo paso=%s", paso_antes)
+                intencion = it.Intencion(it.PREGUNTA, regla="conductor")  # entendido: neutral
+                resultado = _turno_propio(session, sesion, message, lambda: respuesta_conductor)
+                return _despues(session, message, resultado, intencion, paso_antes, opciones, "conductor")
+            conductor.fijar_regla("red_de_seguridad")
 
     # Flujo 6C (reclamo -> contacto con una persona sin cotización).
     manejo_6c = contacto_persona.atender(sesion, capa, message)

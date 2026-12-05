@@ -1,0 +1,254 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — apps/chatbot/engine/conductor_estado.py
+# -----------------------------------------------------------------------------
+# ESTADO ÚNICO DEL MODO CONDUCTOR (docs/modo_conductor.md). Una estructura
+# serializable por conversación, en capa["conductor"]: la FICHA (por servicio
+# y general), la SOLICITUD, el MODO y la pregunta pendiente. Es la fuente de
+# verdad del conductor: lo que el modelo lee y lo único que el validador deja
+# cambiar.
+# - Cada campo es {"valor", "origen", "evidencia"}; origen: "dicho" (el
+#   cliente lo escribió), "deducido" (lo propuso el modelo sin evidencia
+#   literal) o "confirmado" (botón, validador o paso del flujo). Solo «dicho»
+#   y «confirmado» cuentan como «ya sabido» (sabido()).
+# - Servicios: lista; la clave es el servicio normalizado (clave_servicio),
+#   así un dato de un paso nunca crea un servicio duplicado.
+# - Medida: {"valor", "unidad"} con unidad m2 | ml | unidad. Un servicio
+#   LINEAL (canal, cerca, baranda...; es_lineal) se mide en metros lineales.
+# - No duplica: los detalles de obra (detalles_obra/medidas_obra) y los datos
+#   del flujo (sesion.datos: municipio, zona, nombre, celular, correo,
+#   autorización, visita) se LEEN en sincronizar(); lo que el conductor
+#   aprende se ESCRIBE también en capa["detalles"] (espejo) para que la red
+#   de seguridad (reglas, I1) lo conozca.
+# Probar: python manage.py test apps.chatbot.test_conductor
+# =============================================================================
+"""Ficha + solicitud + modo del modo conductor (serializable, en la capa)."""
+
+import re
+import unicodedata
+from typing import Optional
+
+CLAVE = "conductor"
+DICHO, DEDUCIDO, CONFIRMADO = "dicho", "deducido", "confirmado"
+ORIGENES = (DICHO, DEDUCIDO, CONFIRMADO)
+UNIDADES = ("m2", "ml", "unidad")
+
+# Campos de un servicio y campos generales (los únicos que se pueden cambiar).
+CAMPOS_SERVICIO = ("cantidad", "medida")
+CAMPOS_GENERALES = ("ubicacion", "zona", "referencia", "plazo", "nombre", "telefono", "correo", "consentimiento")
+CAMPOS_SOLICITUD = ("enviada", "visita_agendada", "visita_fecha", "persona_solicitada")
+CAMPOS_CONTACTO = ("nombre", "telefono", "correo")
+
+# Trabajos que se miden en metros lineales, no en m².
+_LINEALES = re.compile(r"\b(canal|canales|canaleta|canaletas|cerca|cercas|cerco|baranda|barandas|barandal|barandales|"
+                       r"pasamanos|cornisa|cornisas|guardaescoba|guardaescobas|zocalo|zocalos|bajante|bajantes|"
+                       r"cerramiento|cerramientos|alero|aleros|flanche|flanches|malla|mallas)\b")
+
+
+def _norm(texto: str) -> str:
+    t = unicodedata.normalize("NFKD", (texto or "").lower())
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9ñ\s]", " ", t)).strip()
+
+
+def es_lineal(tipo: str) -> bool:
+    return bool(_LINEALES.search(_norm(tipo)))
+
+
+def clave_servicio(tipo: str) -> str:
+    """«Arreglar las canaletas» y «arreglo de canaleta» -> la misma clave."""
+    from . import lexico
+    palabras = [lexico.singular(p) for p in _norm(tipo).split() if len(p) > 2]
+    vacias = {"del", "las", "los", "una", "uno", "por", "para", "con", "mis", "que", "quiero", "necesito"}
+    return " ".join(sorted({p for p in palabras if p not in vacias})) or _norm(tipo)
+
+
+def nuevo() -> dict:
+    return {"modo": "explorando", "servicios": [], "general": {}, "solicitud": {},
+            "pendiente": None, "preguntas": [], "rechazos": [], "turnos": 0}
+
+
+def de_capa(capa: Optional[dict]) -> dict:
+    estado = (capa or {}).get(CLAVE)
+    if not isinstance(estado, dict):
+        return nuevo()
+    base = nuevo()
+    base.update(estado)
+    return base
+
+
+def guardar(capa: dict, estado: dict) -> None:
+    capa[CLAVE] = estado
+
+
+def campo(valor, origen: str, evidencia: str = "") -> dict:
+    return {"valor": valor, "origen": origen if origen in ORIGENES else DEDUCIDO, "evidencia": (evidencia or "")[:80]}
+
+
+def sabido(c: Optional[dict]) -> bool:
+    """¿Cuenta como «ya sabido»? Solo lo dicho por el cliente o confirmado."""
+    return bool(c) and c.get("valor") not in (None, "", []) and c.get("origen") in (DICHO, CONFIRMADO)
+
+
+def servicio(estado: dict, tipo: str) -> Optional[dict]:
+    clave = clave_servicio(tipo)
+    return next((s for s in estado["servicios"] if s.get("clave") == clave), None)
+
+
+def agregar_servicio(estado: dict, tipo: str, origen: str, evidencia: str = "") -> dict:
+    """El servicio con esa clave (nunca uno duplicado)."""
+    existente = servicio(estado, tipo)
+    if existente is not None:
+        if origen in (DICHO, CONFIRMADO) and existente["tipo"].get("origen") == DEDUCIDO:
+            existente["tipo"] = campo(existente["tipo"]["valor"], origen, evidencia)
+        return existente
+    nuevo_servicio = {"clave": clave_servicio(tipo), "tipo": campo(tipo.strip()[:60], origen, evidencia),
+                      "lineal": es_lineal(tipo)}
+    estado["servicios"].append(nuevo_servicio)
+    return nuevo_servicio
+
+
+def servicio_actual(estado: dict) -> Optional[dict]:
+    return estado["servicios"][-1] if estado["servicios"] else None
+
+
+def sabe(estado: dict, nombre: str) -> bool:
+    """¿El dato ya está en la ficha (dicho o confirmado)? Para I1."""
+    if nombre in CAMPOS_SERVICIO:
+        actual = servicio_actual(estado)
+        return bool(actual) and sabido(actual.get(nombre))
+    if nombre == "servicio":
+        return any(sabido(s.get("tipo")) for s in estado["servicios"])
+    return sabido(estado["general"].get(nombre))
+
+
+# ---------------------------------------------------------------------------
+# Lectura de lo que ya saben los otros módulos (sin duplicar su lógica)
+# ---------------------------------------------------------------------------
+def sincronizar(sesion, estado: dict) -> dict:
+    """Trae al estado lo que el flujo y la ficha de detalles ya confirmaron."""
+    from . import detalles_obra
+    datos = getattr(sesion, "datos", None) or {}
+    general = estado["general"]
+    lectura = {
+        "ubicacion": datos.get("ubicacion_municipio") or datos.get("municipio") or datos.get("direccion"),
+        "zona": datos.get("ubicacion_zona"),
+        "referencia": datos.get("referencia"),
+        "plazo": datos.get("plazo_dias"),
+        "nombre": datos.get("nombre"),
+        "telefono": datos.get("celular"),
+        "correo": datos.get("email"),
+        "consentimiento": bool(datos.get("autorizacion_datos_fecha")) or None,
+    }
+    for nombre, valor in lectura.items():
+        if valor not in (None, "", []) and not sabido(general.get(nombre)):
+            general[nombre] = campo(valor, CONFIRMADO, "flujo")
+    detalles = detalles_obra.de_capa(getattr(sesion, "capa", None))
+    if detalles.get("ciudad") and not sabido(general.get("ubicacion")):
+        general["ubicacion"] = campo(detalles["ciudad"], DICHO, "detalles")
+    if detalles.get("plazo_dias") and not sabido(general.get("plazo")):
+        general["plazo"] = campo(detalles["plazo_dias"], DICHO, "detalles")
+    actual = servicio_actual(estado)
+    if actual is not None and not sabido(actual.get("medida")):
+        from . import medidas_obra
+        if detalles.get("medidas"):
+            actual["medida"] = campo({"valor": medidas_obra.total(detalles["medidas"]), "unidad": "m2"}, DICHO,
+                                     "detalles")
+        elif detalles.get("m2") and not actual.get("lineal"):
+            actual["medida"] = campo({"valor": float(detalles["m2"]), "unidad": "m2"}, DICHO, "detalles")
+    solicitud = estado["solicitud"]
+    if getattr(sesion, "finalizada", False):
+        solicitud["enviada"] = campo(True, CONFIRMADO, "flujo")
+        etiqueta = datos.get("horario_visita_etiqueta")
+        if etiqueta:
+            solicitud["visita_agendada"] = campo(True, CONFIRMADO, "flujo")
+            solicitud["visita_fecha"] = campo(str(etiqueta), CONFIRMADO, "flujo")
+    return estado
+
+
+def espejo_detalles(capa: dict, estado: dict) -> None:
+    """Lo que aprendió el conductor, también en capa["detalles"] (la red de
+    seguridad e I1 lo leen ahí)."""
+    from . import detalles_obra
+    detalles = detalles_obra.de_capa(capa)
+    actual = servicio_actual(estado)
+    medida = (actual or {}).get("medida")
+    if sabido(medida) and not medida["valor"].get("pendiente_visita") and medida["valor"].get("unidad") == "m2" \
+            and not detalles.get("m2") \
+            and not detalles.get("medidas"):
+        detalles["m2"] = float(medida["valor"]["valor"])
+    plazo = estado["general"].get("plazo")
+    if sabido(plazo) and isinstance(plazo["valor"], (int, float)) and not detalles.get("plazo_dias"):
+        detalles["plazo_dias"] = int(plazo["valor"])
+    if detalles:
+        capa[detalles_obra.CLAVE] = detalles
+
+
+def espejo_idea(sesion, estado: dict) -> None:
+    """La medida y el plazo sabidos, también en sesion.idea_aplicada: la toma
+    de datos de siempre ya no los pregunta (ConversationManager._datos_de_idea).
+    SOLO antes de la toma de datos: esa lista de pasos queda fija al empezar
+    (cambiarla a mitad corre el índice y se saltaría un paso)."""
+    if getattr(sesion, "en_contacto", False) or getattr(sesion, "finalizada", False):
+        return
+    actual = servicio_actual(estado)
+    medida = (actual or {}).get("medida")
+    plazo = estado["general"].get("plazo")
+    idea = dict(getattr(sesion, "idea_aplicada", None) or {})
+    cambio = False
+    if sabido(medida) and medida["valor"].get("pendiente_visita"):
+        # «No sé»: con un solo servicio, el flujo ya no pregunta el área.
+        servicios = getattr(sesion, "servicios_acumulados", None) or []
+        if len(servicios) == 1 and not servicios[0].get("area_pendiente") \
+                and servicios[0].get("area_o_longitud") is None:
+            servicios[0]["area_pendiente"] = True
+    elif sabido(medida) and not idea.get("area"):
+        idea["area"] = float(medida["valor"]["valor"])
+        cambio = True
+    if sabido(plazo) and isinstance(plazo["valor"], (int, float)) and not idea.get("plazo_dias"):
+        idea["plazo_dias"] = int(plazo["valor"])
+        cambio = True
+    if cambio:
+        idea.setdefault("pendientes", [])
+        sesion.idea_aplicada = idea
+
+
+def texto_servicio(servicio_: dict) -> str:
+    """«arreglar la canal de unos 6 metros de largo»: el trabajo con su medida
+    (valores normalizados por el código), para el flujo de la solicitud."""
+    tipo = servicio_["tipo"]["valor"]
+    medida = servicio_.get("medida")
+    if not sabido(medida) or medida["valor"].get("pendiente_visita"):
+        return tipo
+    valor, unidad = medida["valor"]["valor"], medida["valor"]["unidad"]
+    nombre = {"m2": "m²", "ml": "metros de largo", "unidad": "unidades"}[unidad]
+    return f"{tipo} de unos {float(valor):g} {nombre}".replace(".", ",")
+
+
+# ---------------------------------------------------------------------------
+# Para el modelo: el estado sin datos personales
+# ---------------------------------------------------------------------------
+def para_modelo(estado: dict) -> dict:
+    """Ficha, solicitud, modo y pendiente; los datos de contacto solo como
+    «dado» / «falta» (nunca el valor)."""
+    def valor(c):
+        return None if not c else {"valor": c.get("valor"), "origen": c.get("origen")}
+
+    general = {}
+    for nombre in CAMPOS_GENERALES:
+        c = estado["general"].get(nombre)
+        if nombre in CAMPOS_CONTACTO:
+            general[nombre] = "dado" if sabido(c) else "falta"
+        elif nombre == "referencia":
+            general[nombre] = "dada" if sabido(c) else "falta"
+        else:
+            general[nombre] = valor(c)
+    servicios = []
+    for s in estado["servicios"]:
+        servicios.append({"tipo": s["tipo"]["valor"], "lineal": bool(s.get("lineal")),
+                          "unidad_medida": "ml" if s.get("lineal") else "m2",
+                          "cantidad": valor(s.get("cantidad")), "medida": valor(s.get("medida"))})
+    solicitud = {n: valor(estado["solicitud"].get(n)) for n in CAMPOS_SOLICITUD}
+    pendiente = estado.get("pendiente")
+    return {"modo": estado["modo"], "servicios": servicios, "general": general, "solicitud": solicitud,
+            "pregunta_pendiente": (pendiente or {}).get("campo") if estado["modo"] == "recogiendo_solicitud" else None,
+            "ya_sabido": sorted(n for n in ("servicio",) + CAMPOS_SERVICIO + CAMPOS_GENERALES if sabe(estado, n))}

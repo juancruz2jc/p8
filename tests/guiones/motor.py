@@ -144,6 +144,7 @@ class Cliente:
     def __init__(self, test, modelo: ModeloFalso):
         self.test, self.modelo = test, modelo
         self.session_id, self.opciones, self.turnos = None, [], []
+        self.selector = None
 
     def di(self, texto: str) -> dict:
         valor = next((o.get("value") for o in self.opciones if (o.get("label") or "").strip() == texto), texto)
@@ -156,6 +157,7 @@ class Cliente:
         datos = r.json()
         self.session_id = datos.get("session_id") or self.session_id
         self.opciones = datos.get("options") or []
+        self.selector = datos.get("selector")  # menú de franjas o mapa (el conductor elige una franja)
         ultimo = (ChatMessage.objects.filter(session__session_id=self.session_id, role="assistant")
                   .order_by("-id").first())
         turno = {"cliente": texto, "clic": valor != texto, "reply": datos.get("reply") or "",

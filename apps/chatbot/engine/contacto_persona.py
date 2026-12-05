@@ -540,6 +540,24 @@ def _atender_conversa(sesion, capa: dict, datos: dict, valor: str) -> Optional[C
     return None
 
 
+def cede_al_modelo(sesion, capa: dict, valor: str) -> bool:
+    """Modo conductor (docs/modo_conductor.md): tras «Prefiero contarte aquí»,
+    la frase con su necesidad la entiende el modelo. El contacto se cierra y
+    la frase queda como motivo (igual que en el camino normal)."""
+    from . import meta_intencion
+    datos = estado(capa)
+    valor = (valor or "").strip()
+    if datos.get("paso") != "conversa" or not datos.get("contar") or not valor or valor.startswith("__"):
+        return False
+    if pide_inmediato(valor) or meta_intencion.pide_persona(valor) or pide_canal(valor):
+        return False
+    _guardar(sesion, capa, {**datos, "paso": "cerrado"})
+    esc = escalera(capa)
+    esc["motivo"] = valor[:300]
+    _guardar_escalera(sesion, capa, esc)
+    return True
+
+
 def _celular_en_frase(texto: str) -> Optional[str]:
     """«Mi número es 310 555 1234 y gracias»: el celular dentro de una frase
     (un solo número; con dos o más no se adivina)."""

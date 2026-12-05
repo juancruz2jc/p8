@@ -1466,6 +1466,29 @@ CONTENIDO
         docs/validacion_conocimiento.md.
       Pruebas: python manage.py test tests.guiones.test_g27_conversacion
                apps.chatbot.test_cobertura_conocimiento
+
+  5.35 Modo conductor (dic-2026, Fase 1). Detalle en docs/modo_conductor.md.
+      - Qué es: con LLM_MODO=conductor el modelo entiende y conversa en TODO
+        el texto libre; el código decide solo lo concreto (botones, pin del
+        mapa, franjas, celular/correo, sí/no, saludo, despedida, pedir una
+        persona) y valida cada salida del modelo antes de mostrarla.
+      - Dónde: engine/conductor.py (turno), conductor_estado.py (estado único
+        en capa["conductor"]), conductor_modos.py (modos y TRANSICIONES),
+        conductor_modelo.py (mensaje de sistema y llamada),
+        conductor_validador.py (rechazos y descartes).
+      - Cambiar el mensaje de sistema: conductor_modelo.SISTEMA. Cambiar la
+        pregunta de un dato: conductor.PREGUNTAS. Agregar un rechazo: un
+        código nuevo + su texto en EXPLICACIONES (conductor_validador.py) y
+        una prueba en apps/chatbot/test_conductor.py.
+      - Un servicio que se mide en metros de largo (canal, cerca, baranda):
+        agregar la palabra a _LINEALES en conductor_estado.py.
+      - Si el modelo falla o el validador lo rechaza dos veces, responde la
+        red de seguridad (el modo «reglas» de siempre).
+      - Volver a «reglas» en un minuto: LLM_MODO=reglas en .env y reiniciar.
+      - Plazo: LLM_CONDUCTOR_TIMEOUT_S (11 s, entre 10 y 12). En producción,
+        gunicorn con --timeout 60 o más.
+      Pruebas: python manage.py test apps.chatbot.test_conductor --parallel 1
+               python manage.py test tests.guiones.test_conductor_guiones --parallel 1
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q

@@ -7,6 +7,8 @@
  * - Si cambias una URL de la API, cámbiala también en apps/chatbot/urls.py.
  * - Si cambias un id del HTML, revisa templates/components/chat_widget.html.
  * - El backend manda Markdown: se pinta con marked + DOMPurify (no lo quites).
+ * - Espera: puntos animados, «Revisando tu mensaje…» a los 1,5 s y «Sigo con tu
+ *   mensaje, dame unos segundos…» a los 6 s, en el mismo indicador (waitTimer).
  * - Un botón nuevo del chatbot NO requiere tocar este archivo: los botones se
  *   pintan genéricos desde "options" (label/value).
  * - 429 (muchos mensajes seguidos o conversación muy larga) y 400 por mensaje
@@ -850,6 +852,19 @@ async function sendChatMessage(message, displayText) {
       typing.appendChild(label);
     }
   }, 1500);
+  // A los 6 s sin respuesta, un aviso amable en el mismo indicador (un solo
+  // texto que se reemplaza: nunca una burbuja ni un aviso duplicado).
+  const waitTimer = setTimeout(() => {
+    const typing = document.getElementById('chat-typing-indicator');
+    if (!typing) return;
+    let label = typing.querySelector('.chat-typing-text');
+    if (!label) {
+      label = document.createElement('em');
+      label.className = 'chat-typing-text';
+      typing.appendChild(label);
+    }
+    label.textContent = 'Sigo con tu mensaje, dame unos segundos…';
+  }, 6000);
 
   try {
     const controller = new AbortController();
@@ -921,6 +936,7 @@ async function sendChatMessage(message, displayText) {
   } finally {
     peticionEnCurso = null;
     clearTimeout(slowTimer);
+    clearTimeout(waitTimer);
     input.readOnly = false;
     input.removeAttribute('aria-busy');
     sendBtn.disabled = false;

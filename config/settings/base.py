@@ -243,6 +243,15 @@ MODELO_CIRCUITO_FALLOS_GLOBAL = int(os.getenv('MODELO_CIRCUITO_FALLOS_GLOBAL', 4
 MODELO_CIRCUITO_VENTANA_MIN = float(os.getenv('MODELO_CIRCUITO_VENTANA_MIN', 5))
 MODELO_CIRCUITO_MIN_GLOBAL = float(os.getenv('MODELO_CIRCUITO_MIN_GLOBAL', 2))
 LLM_NUBE_MODELO_RESPALDO = os.getenv('LLM_NUBE_MODELO_RESPALDO', '')
+# Modo del chat (docs/modo_conductor.md): "conductor" = el modelo entiende y
+# conversa en todo el texto libre y el código valida (engine/conductor.py);
+# "reglas" = el motor de siempre (reglas y plantillas, el modelo de apoyo).
+# Fuera de desarrollo, "reglas" hasta que el dueño lo cambie.
+LLM_MODO = os.getenv('LLM_MODO', 'reglas').strip().lower() or 'reglas'
+# Plazo de la nube para el turno del conductor, en segundos (10 a 12; fuera de
+# ese rango se ajusta al borde). Si vence o falla, UN reintento con el
+# siguiente modelo de LLM_NUBE_MODELOS.
+LLM_CONDUCTOR_TIMEOUT_S = float(os.getenv('LLM_CONDUCTOR_TIMEOUT_S', 11))
 # Esfuerzo de razonamiento que se pide a la nube a los modelos que razonan
 # (entendimiento_modelo.ajustes_modelo: gpt-oss, qwen3, deepseek-r1...). G26:
 # por defecto "low" (vacío dejaba razonar sin límite y agotar los tokens de

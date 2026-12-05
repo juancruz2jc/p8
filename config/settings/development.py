@@ -48,3 +48,11 @@ if (len(sys.argv) > 1 and sys.argv[1] == 'test') or 'pytest' in sys.modules:
     # El entendimiento por modelo tampoco: sus pruebas usan un cliente simulado
     # (apps/chatbot/test_entendimiento_modelo.py) y nunca la nube real.
     ENTENDIMIENTO_CON_MODELO = False
+
+# Modo conductor (docs/modo_conductor.md): por defecto en desarrollo. Las
+# pruebas automáticas corren en "reglas" de forma explícita (la batería de
+# siempre); las del conductor lo activan con override_settings(LLM_MODO=...).
+if (len(sys.argv) > 1 and sys.argv[1] == 'test') or 'pytest' in sys.modules:
+    LLM_MODO = 'reglas'
+else:
+    LLM_MODO = os.getenv('LLM_MODO', 'conductor').strip().lower() or 'conductor'
