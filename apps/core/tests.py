@@ -100,6 +100,7 @@ class RespaldoTests(SimpleTestCase):
 
 
 class PrecargaDelChatbotTests(SimpleTestCase):
+    @override_settings(EN_PRUEBAS=False)
     def test_se_puede_apagar_para_los_comandos_de_gestion(self):
         configuracion = apps.get_app_config('chatbot')
         with patch('apps.chatbot.apps.threading.Thread') as hilo:
@@ -109,6 +110,19 @@ class PrecargaDelChatbotTests(SimpleTestCase):
             with patch.dict(os.environ, {'CHATBOT_PRECARGAR': '1'}):
                 configuracion.ready()
             hilo.assert_called_once()
+
+    @override_settings(EN_PRUEBAS=True)
+    def test_nunca_precarga_en_las_pruebas(self):
+        """G27 (A5): en las pruebas no se carga el RAG real (memoria)."""
+        configuracion = apps.get_app_config('chatbot')
+        with patch('apps.chatbot.apps.threading.Thread') as hilo,                 patch.dict(os.environ, {'CHATBOT_PRECARGAR': '1'}):
+            configuracion.ready()
+        hilo.assert_not_called()
+
+    def test_las_pruebas_usan_el_rag_falso(self):
+        from apps.chatbot.engine import adapter
+        from apps.core import rag_falso
+        self.assertIsInstance(adapter._get_chatbot(), rag_falso.RAGFalso)
 
 
 class GuardaRedTests(SimpleTestCase):

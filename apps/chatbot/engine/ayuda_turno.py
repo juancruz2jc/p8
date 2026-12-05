@@ -29,6 +29,8 @@
 # Textos con variantes (tuplas): nunca el mismo dos turnos seguidos.
 # Dic-2026: la despedida (responder_despedida) ya NO borra la pregunta
 #   pendiente: «cuando vuelvas, seguimos donde íbamos».
+# G26 (dic-2026): con el trabajo anotado, la oferta de persona usa
+#   OFERTA_PERSONA_CON_FICHA (no vuelve a pedir el trabajo).
 # Probar: python manage.py test apps.chatbot.test_ayuda_turno
 # =============================================================================
 """
@@ -62,6 +64,13 @@ OFERTA_PERSONA = (
     "¿O te queda más cómodo que una persona del equipo te contacte?",
     "Para avanzar más rápido, escríbeme el trabajo con tus palabras, como «pintar dos habitaciones», y lo armo "
     "por ti. ¿O prefieres que una persona del equipo te contacte?",
+)
+# G26 (Parte 1b): con el trabajo ya anotado la oferta no lo vuelve a pedir.
+OFERTA_PERSONA_CON_FICHA = (
+    "Si se te complica por aquí, una persona del equipo puede revisar lo que tengo anotado y llamarte. ¿Te "
+    "parece que te contacten?",
+    "Para no darte vueltas, una persona del equipo puede seguir con lo que ya anotamos. ¿Prefieres que te "
+    "contacten?",
 )
 OFERTA_PERSONA_DATO = (
     "Vamos un dato a la vez; si alguno no lo sabes, dímelo y lo resolvemos en la visita. ¿O prefieres que una "
@@ -329,7 +338,13 @@ def contar_avance(sesion, capa: dict, libre: bool, neutral: bool) -> int:
 def oferta_persona(sesion, capa: dict, resultado: dict) -> dict:
     """Agrega la oferta (texto constructivo + botones) a la respuesta del turno."""
     from . import capa_intencion as ci
-    lista = OFERTA_PERSONA_DATO if sesion.en_contacto else OFERTA_PERSONA
+    from . import siguiente_pregunta
+    if sesion.en_contacto:
+        lista = OFERTA_PERSONA_DATO
+    elif siguiente_pregunta.trabajo_anotado(sesion, capa):
+        lista = OFERTA_PERSONA_CON_FICHA
+    else:
+        lista = OFERTA_PERSONA
     texto = _variante(lista, sesion, desfase=len(capa.get("persona_ofertas") or []))
     capa["persona_ofertas"] = list(capa.get("persona_ofertas") or []) + [sesion.contador_turnos]
     capa["avance"] = {**(capa.get("avance") or {}), "sin": 0}

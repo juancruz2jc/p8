@@ -54,6 +54,15 @@
 # texto_tu_idea (el resumen que el cliente revisa antes de enviar).
 # Dic-2026: _despedida («chao») no borra la pregunta pendiente
 #   (tests/guiones/test_g25_reparacion.py, DespedidaYPreguntaSimpleTests).
+# G26 (dic-2026):
+#   - Con un trabajo esperando respuesta, un mensaje que es SOLO detalles
+#     («toda la casa», «de dos pisos»; detalles_obra.solo_detalles) no
+#     reemplaza el trabajo: queda en la ficha y se retoma su pregunta.
+#   - «Todas esas» / «toda la casa» frente a un menú (elegir): _elegir_todas
+#     anota todas las opciones (la primera sigue, las demás a la cola).
+#   - Pintura (siguiente_pregunta.FAMILIAS_CON_TODO) suma la opción «Toda la
+#     casa»; con el inmueble anotado, la pregunta lo nombra
+#     (siguiente_pregunta.pregunta_alcance).
 # Probar: python manage.py test apps.chatbot.test_idea_primero apps.chatbot.test_lexico
 # =============================================================================
 """
@@ -605,6 +614,20 @@ def atender(session, sesion, texto: str, opciones: Optional[list]) -> Optional[C
         # "No" / "no sé" frente a la lista: no tiene que saber el nombre del
         # servicio; se le pregunta qué quiere hacer, con sus palabras.
         return lambda: _pregunta_abierta(sesion, _variante(NO_SE_MENU, sesion) + " ")
+    if pendiente and pendiente.get("trabajo"):
+        from . import detalles_obra
+        destinos = pendiente.get("destinos") or []
+        if pendiente.get("tipo") == "elegir" and (detalles_obra.es_todas(texto) or (
+                detalles_obra.es_toda_la_casa(texto) and any(d.get("todas") for d in destinos))):
+            # G26 (Parte 1c): «todas esas» / «toda la casa» = todas las opciones.
+            return lambda: _elegir_todas(sesion, pendiente)
+        # Medidas o plazo sueltos («de 3 por 4 metros») responden la pregunta
+        # del trabajo (p. ej. el tamaño de un trabajo especial): siguen su camino.
+        if detalles_obra.solo_detalles(texto) and not set(detalles_obra.extraer(texto)) <= {"m2", "plazo_dias"}:
+            # G26 (Parte 0d): «toda la casa», «de dos pisos», «solo el baño»
+            # con un trabajo esperando respuesta: es un detalle (queda en la
+            # ficha) y el trabajo NO se reemplaza; se retoma su pregunta.
+            return lambda: _retomar(sesion, "")
     if acepta_idea(sesion) and _solo_lugar_escrito(texto):
         return lambda: _idea(sesion, texto)
     categoria = _categoria_escrita(norm)
@@ -987,9 +1010,34 @@ def _resolver_trabajo(sesion, trabajo: dict, prefijo: str = "") -> dict:
     return _registrar_especial(sesion, trabajo, preguntar=True, prefijo=prefijo)
 
 
+def _verbo_dicho(trabajo: dict, detalles: dict) -> str:
+    """G27 (B4): el verbo de obra del trabajo («pintar las paredes») o, si no
+    trae otro, el que dijo antes en la conversación («quiero pintarla»)."""
+    from . import detalles_obra
+    propio = detalles_obra.extraer(trabajo.get("texto") or "").get("verbo")
+    return propio or (detalles.get("verbo") or "")
+
+
 def _preguntar_opciones(sesion, trabajo: dict, prefijo: str = "", repregunta: bool = False) -> dict:
+    from . import detalles_obra, siguiente_pregunta as sp
+    detalles = detalles_obra.de_capa(getattr(sesion, "capa", None))
     destinos = list(trabajo.get("opciones") or [])[:MAX_POR_PANTALLA - 2]
-    pregunta = trabajo.get("pregunta") or "¿Cuál de estas se parece más a lo que necesitas?"
+    verbo = "" if repregunta else _verbo_dicho(trabajo, detalles)
+    if verbo and not trabajo.get("verbo_usado"):
+        # G27 (B4): ya dijo qué hacer («pintarla»): esa opción se elige sola y
+        # no se pregunta «¿Qué le quieres hacer a las paredes?».
+        destino = _destino_escrito({"destinos": destinos}, verbo)
+        if destino is not None and not destino.get("todas"):
+            # Sin acuse propio: el paso siguiente ya dice «Entendido: la pintura
+            # de las paredes» (no «Entendido: las paredes. Entendido: …»).
+            return _aplicar_destino(sesion, {**trabajo, "verbo_usado": True}, destino, prefijo=prefijo)
+    todo = sp.etiqueta_todo(trabajo, detalles)
+    if todo and len(destinos) > 1:
+        # G26 (Parte 1c): «Toda la casa» elige todas las opciones a la vez.
+        destinos = destinos[:MAX_POR_PANTALLA - 3] + [{"etiqueta": todo, "todas": True}]
+    # Con el inmueble anotado, la pregunta de alcance lo nombra (G26).
+    pregunta = (sp.pregunta_alcance(trabajo, detalles) or trabajo.get("pregunta")
+                or "¿Cuál de estas se parece más a lo que necesitas?")
     if repregunta:
         texto = _variante(REPREGUNTA_ELEGIR, sesion).format(pregunta=pregunta)
     else:
@@ -1002,9 +1050,40 @@ def _preguntar_opciones(sesion, trabajo: dict, prefijo: str = "", repregunta: bo
     return _resp(prefijo + texto, opciones, estado="arbol" if sesion.en_arbol else "ai")
 
 
+def _trabajo_de_destino(trabajo: dict, destino: dict) -> dict:
+    """El trabajo al que lleva una opción, sin aplicarlo (para la cola)."""
+    r = lexico.resolver_destino(destino, set(lexico.tokens(trabajo.get("texto") or "")), set())
+    return {**trabajo, "tipo": r.tipo, "clave": r.clave, "especial": r.especial, "familia": r.familia,
+            "nombre": r.nombre or trabajo.get("nombre"), "opciones": list(r.opciones or []),
+            "pregunta": r.pregunta, "confirmado": True}
+
+
+def _elegir_todas(sesion, pendiente: dict) -> dict:
+    """G26 (Parte 1c): «todas esas» / «toda la casa» frente a las opciones del
+    turno anterior: se anotan TODAS; la primera sigue ya y las demás quedan en
+    la cola (nada se pierde)."""
+    trabajo = pendiente.get("trabajo") or {}
+    destinos = [d for d in pendiente.get("destinos") or [] if not d.get("todas")]
+    trabajos = [_trabajo_de_destino(trabajo, d) for d in destinos]
+    if not trabajos:
+        return _retomar(sesion, "")
+    sesion.pregunta_pendiente = None
+    sesion.trabajos = trabajos[1:] + [t for t in sesion.trabajos or [] if isinstance(t, dict)]
+    nombres = [_nombre_corto(t) for t in trabajos]
+    prefijo = f"Anoto todo; después seguimos con {_lista(nombres[1:])}. " if len(nombres) > 1 else ""
+    primero = trabajos[0]
+    if primero.get("tipo") == "servicio" and primero.get("clave"):
+        return _aplicar_servicio(sesion, primero, primero["clave"], prefijo)
+    if primero.get("tipo") == "elegir" and primero.get("opciones"):
+        return _preguntar_opciones(sesion, primero, prefijo)
+    return _registrar_especial(sesion, primero, preguntar=True, prefijo=prefijo)
+
+
 def _aplicar_destino(sesion, trabajo: dict, destino: dict, prefijo: str = "", respuesta: str = "") -> dict:
     """Lo que eligió (botón o con sus palabras). Lo que respondió también
     cuenta: "en pvc de 2 por 1.5" elige el material y da la medida."""
+    if destino.get("todas"):
+        return _elegir_todas(sesion, sesion.pregunta_pendiente or {"trabajo": trabajo, "destinos": []})
     if respuesta:
         trabajo = {**trabajo, "respuestas": list(trabajo.get("respuestas") or []) + [respuesta.strip()[:150]]}
     texto_total = " ".join([trabajo["texto"]] + list(trabajo.get("respuestas") or []))
@@ -1016,8 +1095,8 @@ def _aplicar_destino(sesion, trabajo: dict, destino: dict, prefijo: str = "", re
              "nombre": r.nombre or trabajo.get("nombre"), "opciones": list(r.opciones or []),
              "pregunta": r.pregunta}
     if r.tipo == "elegir" and r.opciones:
-        return _preguntar_opciones(sesion, nuevo)
-    return _registrar_especial(sesion, nuevo, preguntar=True)
+        return _preguntar_opciones(sesion, nuevo, prefijo)
+    return _registrar_especial(sesion, nuevo, preguntar=True, prefijo=prefijo)
 
 
 def _aplicar_servicio(sesion, trabajo: dict, clave: str, prefijo: str) -> dict:
@@ -1192,6 +1271,10 @@ def _responder_pendiente(sesion, pendiente: dict, texto: str) -> Optional[Callab
                                                acuse=_variante(NO_SE_ELEGIR, sesion))
         if rv.no_corto(texto) or re.search(r"\b(otra cosa|ninguno|ninguna|ningun)\b", norm):
             return lambda: _otra_cosa(sesion, trabajo)
+        if _mismo_trabajo(trabajo, texto):
+            # G27: «Pintarlas» con la pregunta de la pintura a la vista: es el
+            # mismo trabajo (no se reinicia ni se duplica en la cola).
+            return lambda: _repreguntar(sesion, pendiente, texto)
         if describe_trabajo(texto) and lexico.resolver(texto).tipo != "nada":
             return lambda: _idea(sesion, texto)
         if faq_aprobada.es_pregunta(texto):
@@ -1213,6 +1296,19 @@ def _responder_pendiente(sesion, pendiente: dict, texto: str) -> Optional[Callab
             return lambda: _detalle_especial(sesion, pendiente, texto)
         return None  # no es una medida: lo atiende la capa de siempre
     return None
+
+
+def _mismo_trabajo(trabajo: dict, texto: str) -> bool:
+    """G27: ¿el texto nombra el MISMO trabajo que se está precisando? («pintar»
+    / «pintarlas» frente a «¿empaste o solo pintura?»: la familia de la
+    pregunta o una que lleva a ella)."""
+    familia = (trabajo or {}).get("familia")
+    if not familia:
+        return False
+    r = lexico.resolver(texto)
+    if r.tipo != "elegir" or not r.familia:
+        return False
+    return r.familia == familia or any(o.get("familia") == familia for o in r.opciones or [])
 
 
 def _destino_escrito(pendiente: dict, texto: str) -> Optional[dict]:

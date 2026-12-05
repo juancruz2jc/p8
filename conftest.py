@@ -48,10 +48,16 @@ from apps.core import guarda_red  # noqa: E402
 
 guarda_red.activar()
 
+# G27 (A5): RAG falso por defecto (nunca el modelo de embeddings real).
+from apps.core import rag_falso  # noqa: E402
+
+rag_falso.instalar()
+
 
 @pytest.fixture(autouse=True)
 def _sin_llamadas_reales_al_modelo():
     guarda_red.tomar_intentos()
+    rag_falso.estado_limpio()  # G27: cortacircuitos cerrado y RAG falso
     yield
     intentos = guarda_red.tomar_intentos()
     if intentos:

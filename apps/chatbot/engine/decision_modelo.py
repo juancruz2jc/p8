@@ -28,6 +28,10 @@
 #   variantes para no repetir el mismo texto dos veces seguidas.
 # - Un trabajo que el léxico no conoce se registra como trabajo especial con
 #   la frase limpia del modelo (nunca la queja ni el texto crudo).
+# G26 (dic-2026): responder_y_retomar y pregunta_corta («inicio») usan
+#   siguiente_pregunta: con un trabajo esperando, la ficha no se reemplaza.
+#   Señal alcance_todo («todas esas» -> reglas). «Limpio» solo si el léxico y
+#   detalles_obra consumen todo el mensaje. Respaldo con http_<código>.
 # Probar: python manage.py test apps.chatbot.test_entendimiento_modelo
 #         apps.chatbot.test_matriz_desvios
 # Dic-2026 (G25, Parte 3): «trabajo_limpio» acepta también una familia del
@@ -47,7 +51,7 @@ from typing import Callable, Optional
 from django.conf import settings
 
 from . import entendimiento_modelo as em
-from . import conocimiento, traza_turno
+from . import conocimiento, siguiente_pregunta, traza_turno
 from .rules import idea_cliente
 from .rules import intencion_turno as it
 from .rules import regex_validators as rv
@@ -142,6 +146,7 @@ SENALES = {
     "saludo_despedida": True,    # saludo o despedida corta -> reglas
     "faq_clara": True,           # pregunta con respuesta en la FAQ aprobada -> reglas
     "trabajo_limpio": True,      # trabajo que el léxico entiende, sin queja ni pregunta -> reglas
+    "alcance_todo": True,        # «todas esas» frente a un menú del trabajo (G26) -> reglas
     "salvaguarda_respaldo": True,  # tras una respuesta de respaldo o una queja -> modelo
     "salvaguarda_repeticion": True,  # el cliente repite lo mismo -> modelo
 }
@@ -428,6 +433,12 @@ def _trabajo_limpio(turno: Turno, paso: str) -> bool:
     # Si el léxico reconoce apenas el lugar, eso lo entiende el modelo.
     trabajos = idea_primero.entender(texto)
     con_verbo = bool(idea_primero._INTENCION.search(norm))
+    # G26 (Parte 3b): «limpio» solo si el léxico y los detalles de la obra
+    # (detalles_obra) consumen TODO el mensaje; si queda una palabra con
+    # contenido que nadie conoce, lo entiende el modelo.
+    from . import detalles_obra
+    if _sustantivo_desconocido(set(detalles_obra.resto_sin_detalles(texto).split())):
+        return False
     return bool(trabajos) and all(
         t.get("tipo") == "servicio" or (t.get("tipo") == "elegir" and con_verbo and t.get("opciones"))
         for t in trabajos)
@@ -450,7 +461,7 @@ def faq_corta_clara(texto: str) -> bool:
 
 def necesita_modelo(turno: Turno, paso: str) -> tuple:
     """(True/False, señal). False: deciden las reglas."""
-    from . import ayuda_turno, faq_aprobada, idea_primero
+    from . import ayuda_turno, detalles_obra, faq_aprobada, idea_primero
     texto = (turno.texto or "").strip()
     norm = rv.normalizar(texto)
     norm_sin_signos = re.sub(r"[^\w\s]", " ", norm).strip()
@@ -462,6 +473,11 @@ def necesita_modelo(turno: Turno, paso: str) -> tuple:
     campo = CAMPO_DE_PASO.get(paso)
     if senal("dato_limpio") and campo and turno.sesion is not None and dato_limpio(turno.sesion, campo, texto):
         return False, "dato_limpio"
+    pendiente = getattr(turno.sesion, "pregunta_pendiente", None) or {}
+    if (senal("alcance_todo") and pendiente.get("tipo") == "elegir" and pendiente.get("trabajo")
+            and detalles_obra.es_todas(texto)):
+        # G26 (Parte 1c): «todas esas» frente a las opciones del turno anterior.
+        return False, "alcance_todo"
     motivo = _salvaguarda(turno)
     if motivo:
         return True, motivo
@@ -606,6 +622,12 @@ def pregunta_corta(sesion, paso: str, capa: dict) -> str:
         base = _pregunta_arbol(sesion)
         variantes = (base, "Toca una opción de abajo o escríbemelo con tus palabras.") if base else ("",)
     n3 = capa.setdefault("n3", {})
+    if paso == "inicio" and siguiente_pregunta.trabajo_anotado(sesion, capa):
+        # G26 (Parte 1b): con el trabajo anotado, la pregunta que falta en la
+        # ficha (nunca «¿Qué trabajo tienes en mente?»).
+        texto, _ = siguiente_pregunta.pregunta_de_trabajo(sesion, capa, variantes[0])
+        n3["ultima_pregunta"] = texto
+        return texto
     ultima = n3.get("ultima_pregunta")
     elegida = next((v for v in variantes if v and v != ultima), variantes[0])
     n3["ultima_pregunta"] = elegida
@@ -661,6 +683,12 @@ def frase_validada(sesion, capa: dict, ent: em.Entendimiento, texto: str, estado
         n3["descartes"] = dict(n3.get("descartes") or {}, **{motivo: int((n3.get("descartes") or {}).get(
             motivo) or 0) + 1})
         n3["prev_respaldo"] = True
+        if getattr(settings, "DEBUG", False) and not getattr(settings, "EN_PRODUCCION", False):
+            # G26 (4a): SOLO en desarrollo, la frase descartada ENMASCARADA en
+            # la traza (para calibrar el validador). Nunca en producción.
+            n3["descartada_dev"] = {"turno": int(sesion.contador_turnos or 0), "motivo": motivo,
+                                    "texto": em.enmascarar_asistente(ent.respuesta or "")[:300]}
+            logger.info("entendimiento frase_descartada_dev motivo=%s texto=%s", motivo, n3["descartada_dev"]["texto"])
         frase = em.respuesta_segura(ent.intencion, capa.get("ultima") or "", faq=faq, explicacion=explicacion)
     else:
         frase = ent.respuesta.strip()
@@ -676,6 +704,16 @@ def frase_validada(sesion, capa: dict, ent: em.Entendimiento, texto: str, estado
 def responder_y_retomar(sesion, capa: dict, ent: em.Entendimiento, paso: str, texto: str, estado: dict) -> dict:
     from . import capa_intencion, idea_primero
     frase = frase_validada(sesion, capa, ent, texto, estado)
+    pendiente = sesion.pregunta_pendiente or {}
+    if paso == "inicio" and pendiente.get("trabajo"):
+        # G26 (Parte 0a, T7): con un trabajo esperando respuesta, la ficha NO
+        # se reemplaza por la pregunta del trabajo; sigue la que falta.
+        sesion.capa = capa
+        siguiente = siguiente_pregunta.para_sesion(sesion, capa)
+        pregunta = siguiente.texto if siguiente else ""
+        opciones = (siguiente.opciones if siguiente else None) or pendiente.get("opciones") or None
+        respuesta = frase + ("\n\n" + pregunta if pregunta else "")
+        return capa_intencion._resp(respuesta, opciones, None, estado=_estado_resp(sesion))
     pregunta = pregunta_corta(sesion, paso, capa)
     sesion.capa = capa
     _, opciones, selector = capa_intencion.paso_actual(sesion)
@@ -687,12 +725,18 @@ def responder_y_retomar(sesion, capa: dict, ent: em.Entendimiento, paso: str, te
 
 
 _NO_SUSTANTIVO = {
+    # Verbos mal escritos frecuentes (G26): no son sustantivos desconocidos.
+    "kiero", "qiero", "kisiera", "quisiera", "nesecito", "necesito", "nesesito",
     "nuevo", "nueva", "nuevos", "nuevas", "grande", "grandes", "pequeno", "pequena", "viejo", "vieja", "viejos",
     "completo", "completa", "todos", "todas", "bonito", "bonita", "moderno", "moderna", "entero", "entera",
     "problema", "problemas", "parte", "partes", "lado", "cosas", "trabajo", "trabajos", "favor", "mismo",
     "misma", "otro", "otra", "otros", "otras", "ahora", "tambien", "porque", "donde", "cuando", "segundo",
     "primer", "primero", "piso", "metros", "unos", "unas", "algunos", "algunas", "nuestra", "nuestro",
     "dentro", "adentro", "fuera", "afuera", "encima", "debajo", "atras", "frente", "arriba", "abajo",
+    # G26 (3b): verbos conjugados frecuentes que no son el trabajo.
+    "tengo", "tiene", "tenemos", "tienen", "quiero", "quiere", "queremos", "quieren", "quisiera", "quisieramos",
+    "necesito", "necesita", "necesitamos", "gustaria", "podria", "podrian", "puede", "pueden", "puedo", "seria",
+    "estan", "busco", "buscamos", "deseo", "deseamos", "hagan", "hacerle", "hacerlo",
 }
 
 
@@ -703,7 +747,8 @@ def _sustantivo_desconocido(palabras: set) -> bool:
     from .lexico import STOPWORDS, buscar
     for palabra in palabras:
         if (len(palabra) < 5 or palabra in STOPWORDS or palabra in _NO_SUSTANTIVO
-                or re.search(r"(ar|er|ir|arlo|arla|arlos|arlas)$", palabra) or palabra.isdigit()):
+                or re.search(r"(ar|er|ir)(le|les|lo|la|los|las|me|te|se|nos)?$", palabra)
+                or palabra.isdigit()):
             continue
         if not buscar(palabra):
             return True
@@ -876,6 +921,7 @@ def turno_con_modelo(session, sesion, capa: dict, texto: str, opciones: list) ->
     n3 = capa.setdefault("n3", {})
     n3["turnos"] = int(n3.get("turnos") or 0) + 1
     n3.pop("fallo_turno", None)
+    n3.pop("fallo_http", None)
     if not va:
         logger.info("entendimiento necesita_modelo=no senal=%s paso=%s", motivo, paso)
         if motivo == "faq_clara" and paso not in ("inicio", "arbol", "agregar_servicio"):
@@ -895,7 +941,11 @@ def turno_con_modelo(session, sesion, capa: dict, texto: str, opciones: list) ->
         # en este turno no se llama a otro modelo (capa_intencion._duda).
         motivo = n3.pop("fallo", None) or "no_disponible"
         n3["fallo_turno"] = motivo
-        traza_turno.marcar_respaldo(motivo)
+        # G26 (Parte 4b): el código HTTP y el `code` del error (enmascarado).
+        http = n3.get("fallo_http")
+        # G27 (B8): qué proveedor venció y en qué fase («timeout:local:entendimiento»).
+        detallado = em.motivo_detallado({**n3, "fallo": motivo})
+        traza_turno.marcar_respaldo(f"{detallado}:http_{http}"[:40] if http else detallado)
         n3["prev_respaldo"] = True
         return None
     n3["al_modelo"] = int(n3.get("al_modelo") or 0) + 1

@@ -17,9 +17,11 @@
 # - Resumen: respuestas repetidas dos veces seguidas, menús mostrados después
 #   de que el cliente describió su trabajo (detector propio de este script,
 #   independiente del motor) y turnos de más de 3 s y de más de 10 s.
+# - G26 (Parte 5b): también las violaciones de las invariantes I1–I4
+#   (tests/guiones/motor.verificar_invariantes) en cada conversación.
 # - CAPTURAS: conversaciones de capturas de pantalla que no están en
 #   docs/evidencias (S1/S2 y «No, quiero hablar con el asesor», diciembre de
-#   2026; y la de la base de conocimiento). Se reproducen después de las 14 de las evidencias (--sin-capturas
+#   2026; la de la base de conocimiento; G27: captura_g27_c27). Se reproducen después de las 14 de las evidencias (--sin-capturas
 #   las omite).
 # - --falso: proveedor de nube FALSO (tests/guiones/motor.py), sin red: sirve
 #   para revisar el flujo sin Ollama ni la nube.
@@ -123,6 +125,16 @@ CAPTURAS = [
         "Quisiera saber si ustedes hacen varios servicios o solo uno y el tema de cotización cómo se maneja?",
         "No te hablé de ningún baño", "ok", "Nada que ver", "No me entiendes", "Ya te lo dije",
         "No me entiendes", "Nada que ver"]),
+    # G27 (dic-2026): modelo local agotando el plazo; «esstimado», medidas por
+    # superficie, «Pintarlas» y tres «no sé qué es eso» seguidos.
+    ("captura_g27_c27", 1, [
+        "Quiero a un asesor", "Prefiero contarte aquí",
+        "Tengo una casa de dos pisos y quiero pintarla, por cuanto me saldría eso?", "Dame un esstimado",
+        "O sea, ustedes no me dan precios aquí?",
+        "Pues es una casa de dos pisos, las paredes miden de alto 4 metros y de ancho unos 15 metros, también "
+        "quisiera la fachada que es de unos 8 metros de alto y 15 de ancho aprox",
+        "Pintarlas", "Explícame cada opción por favor", "No sé que es eso de las opciones",
+        "No puedo responder porque te digo que no sé que significa todo eso"]),
 ]
 
 
@@ -165,8 +177,25 @@ def reproducir(mensajes: list) -> list:
         duracion = int((time.monotonic() - inicio) * 1000)
         opciones_previas = resultado.get("options") or []
         turnos.append({"cliente": texto, "clic": clic, "reply": resultado.get("reply") or "",
-                       "opciones": opciones_previas, "origen": error or origen, "ms": duracion})
+                       "opciones": opciones_previas, "origen": error or origen, "ms": duracion,
+                       "botones": [o.get("label") for o in opciones_previas], **_estado_ficha(session)})
     return turnos
+
+
+def _estado_ficha(session) -> dict:
+    """Para las invariantes: ¿hay trabajo en curso? ¿se puede ofrecer persona?"""
+    from apps.chatbot.engine import siguiente_pregunta
+    try:
+        sesion = router._cargar_sesion_fsm(session)
+        capa = dict(sesion.capa or {})
+        from apps.chatbot.engine import invariantes
+        return {"trabajo_en_curso": siguiente_pregunta.trabajo_anotado(sesion, capa),
+                "en_ficha": invariantes._contexto_ficha(sesion), "decision": dict(capa.get("decision") or {}),
+                "pendiente_tipo": (sesion.pregunta_pendiente or {}).get("tipo"),
+                "persona_bloqueada": bool(capa.get("pidio_persona") or capa.get("rechazo_persona")
+                                          or sesion.finalizada)}
+    except Exception:
+        return {}
 
 
 def analizar(turnos: list) -> dict:
@@ -176,9 +205,12 @@ def analizar(turnos: list) -> dict:
     trabajo, salvo si pidió la lista). sin_pedir: más estricta, solo menús en
     respuesta a algo que ESCRIBIÓ y que no era moverse por el menú (un clic o
     "Volver" que muestra opciones no es un menú impuesto)."""
-    repetidas, menus, lentos3, lentos10, sin_pedir = [], [], [], [], []
+    from tests.guiones.motor import verificar_invariantes
+    repetidas, menus, lentos3, lentos10, sin_pedir, invariantes = [], [], [], [], [], []
     describio = False
     for i, t in enumerate(turnos, 1):
+        invariantes += verificar_invariantes([{**x, "botones": x.get("botones") or [
+            o.get("label") for o in x.get("opciones") or []]} for x in turnos[:i]])
         norm = _norm(t["cliente"])
         if (describio or describe_trabajo(t["cliente"])) and not t["clic"] and es_menu(t["reply"], t["opciones"]) \
                 and not _PIDE_LISTA.search(norm) and not _NAVEGA.search(norm):
@@ -197,7 +229,7 @@ def analizar(turnos: list) -> dict:
         if t["ms"] > 10000:
             lentos10.append(i)
     return {"repetidas": repetidas, "menus": menus, "lentos3": lentos3, "lentos10": lentos10,
-            "sin_pedir": sin_pedir}
+            "sin_pedir": sin_pedir, "invariantes": invariantes}
 
 
 _TURNO = re.compile(r"^\[(\d+)\] Cliente( \(clic\))?: (.*)$")
@@ -264,8 +296,9 @@ def main() -> None:
     args = parser.parse_args()
     carpeta = RESULTADOS / args.salida
     carpeta.mkdir(parents=True, exist_ok=True)
-    total = {"repetidas": 0, "menus": 0, "sin_pedir": 0, "lentos3": 0, "lentos10": 0, "turnos": 0}
+    total = {"repetidas": 0, "menus": 0, "sin_pedir": 0, "lentos3": 0, "lentos10": 0, "turnos": 0, "invariantes": 0}
     filas = []
+    por_invariante = {}
     if args.reanalizar:
         lote = [(f.stem, None) for f in sorted(carpeta.glob("[0-9][0-9]_*.txt"))]
     else:
@@ -284,17 +317,23 @@ def main() -> None:
         if mensajes is not None:
             escribir(carpeta, nombre, turnos, analisis)
         total["turnos"] += len(turnos)
-        for clave in ("repetidas", "menus", "sin_pedir", "lentos3", "lentos10"):
+        for clave in ("repetidas", "menus", "sin_pedir", "lentos3", "lentos10", "invariantes"):
             total[clave] += len(analisis[clave])
+        for violacion in analisis["invariantes"]:  # G27: conteo por invariante («I2 turno 7: ...»)
+            tipo = str(violacion).split(" ", 1)[0]
+            por_invariante[tipo] = por_invariante.get(tipo, 0) + 1
         filas.append(f"{nombre:<45} turnos={len(turnos):>3}  repetidas={analisis['repetidas']}  "
                      f"menus_tras_describir={analisis['menus']}  sin_pedir={analisis['sin_pedir']}  "
-                     f">3s={analisis['lentos3']}  >10s={analisis['lentos10']}")
+                     f">3s={analisis['lentos3']}  >10s={analisis['lentos10']}"
+                     + (f"  INVARIANTES={analisis['invariantes']}" if analisis["invariantes"] else ""))
     proveedor = f"falso: {args.proveedor_falso} (sin red)" if args.falso else os.environ.get("LLM_PROVEEDOR", "")
     resumen = (["Resumen (LLM_PROVEEDOR=" + proveedor + ")", ""] + filas + [
         "", f"Turnos: {total['turnos']}", f"Respuestas repetidas dos veces seguidas: {total['repetidas']}",
         f"Menús mostrados después de que el cliente describió su trabajo: {total['menus']}",
         f"Menús sin pedirlos (respuesta a algo escrito que no era moverse por el menú): {total['sin_pedir']}",
-        f"Turnos de más de 3 s: {total['lentos3']}", f"Turnos de más de 10 s: {total['lentos10']}"])
+        f"Turnos de más de 3 s: {total['lentos3']}", f"Turnos de más de 10 s: {total['lentos10']}",
+        f"Violaciones de las invariantes I1–I4: {total['invariantes']}",
+        "  por invariante: " + (", ".join(f"{k}={por_invariante.get(k, 0)}" for k in ("I1", "I2", "I3", "I4")))])
     (carpeta / ("resumen_reanalizado.txt" if args.reanalizar else "resumen.txt")).write_text(
         "\n".join(resumen) + "\n", encoding="utf-8")
     print("\n".join(resumen))

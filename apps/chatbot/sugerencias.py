@@ -212,7 +212,7 @@ def _s7(rango, m, u) -> Optional[dict]:
     if og['total'] < u['S7_min_respuestas'] or (og['pct_descartes'] or 0) <= u['S7_pct_descartes']:
         return None
     sesiones = list(dict.fromkeys(t.respuestas(rango).exclude(motivo_descarte='').exclude(
-        motivo_descarte=t.MOTIVO_EXCEPCION).values_list('session_id', flat=True)[:50]))
+        motivo_descarte=t.MOTIVO_EXCEPCION).exclude(motivo_descarte__startswith=t.MOTIVO_EXCEPCION + ':').values_list('session_id', flat=True)[:50]))
     return _sugerencia('S7', 'media',
                        f"El validador descartó el {og['pct_descartes']} % de las respuestas del modelo "
                        f"({og['descartes']} de {og['total']}).",

@@ -1384,6 +1384,88 @@ CONTENIDO
       - El precalentamiento de Ollama solo corre con LLM_PROVEEDOR=local y
         nunca en las pruebas (settings.EN_PRUEBAS).
       Pruebas: python manage.py test apps.core.tests.GuardaRedTests
+  5.33 La ficha manda: siguiente pregunta, invariantes y rotación de la nube
+      (G26, dic-2026). Detalle en docs/orden_decision_turno.md, sección «G26».
+      - Lo que el cliente cuenta además del trabajo (casa, pisos, «toda la
+        casa», m², por dentro/fuera, ciudad, «dame un estimado») queda en
+        capa["detalles"] (engine/detalles_obra.py) ANTES del turno.
+      - La siguiente pregunta sale de lo que FALTA en la ficha
+        (engine/siguiente_pregunta.py). Con el trabajo anotado nunca se
+        pregunta «¿Qué trabajo tienes en mente?».
+      - engine/invariantes.py revisa cada respuesta justo antes de enviarla:
+        I1 no pedir lo anotado, I2 no repetir la pregunta anterior, I3 no
+        disculparse y repetir, I4 a la segunda molestia seguida, una persona.
+        I2 no aplica si el cliente tocó un botón. Si preguntó algo o dice que
+        no entiende, solo aplica cuando la respuesta NO explicó nada antes de
+        la pregunta (G27, B6: «Para no equivocarme: <la misma pregunta>» es
+        bucle). Un reclamo («ya te dije») con la misma pregunta siempre es
+        bucle; en pasos con botones la pregunta se cambia por «toca la
+        opción que te sirva abajo» (y una persona si se puede ofrecer).
+        El arnés (tests/guiones/motor.verificar_invariantes) usa las MISMAS
+        reglas: si cambias una, cambia las dos.
+      - Pedir un estimado con el trabajo anotado (engine/estimado.py):
+        honesto, sin cifras, pide el dato que falta; a la segunda vez, una
+        persona.
+      - Pintura tiene la opción «Toda la casa»; «todas esas» elige todas las
+        opciones del turno anterior.
+      - Nube: 400 json_validate_failed, 429 y 5xx pasan al siguiente modelo de
+        LLM_NUBE_MODELOS (solo si se agotan todos cuenta como falla); el que
+        dio json_validate_failed queda «frágil» LLM_NUBE_FRAGIL_MIN minutos.
+        Esfuerzo (low), tope de salida (600) y cómo ocultar el razonamiento:
+        LLM_NUBE_ESFUERZO, LLM_NUBE_MAX_TOKENS, LLM_NUBE_OCULTAR_RAZONAMIENTO y
+        LLM_NUBE_AJUSTES_POR_MODELO.
+      - Con LLM_PROVEEDOR=nube incompleto: manage.py check da ERROR
+        chatbot.E001 (en producción no arranca) y el chat usa el respaldo con
+        motivo sin_clave / sin_configuracion; NUNCA cae a Ollama.
+      - manage.py diagnostico_nube (sin llamar); --llamar hace una llamada de
+        prueba por modelo: lo corre el dueño a mano, nunca las pruebas.
+      Pruebas: python manage.py test apps.chatbot.test_g26_unidades
+               tests.guiones.test_g26_conversacion
+  5.34 Plazos, cortacircuitos, tipeos, medidas y opciones explicadas (G27,
+      dic-2026).
+      - Un turno NUNCA espera al modelo local más de LLM_LOCAL_TIMEOUT (12 s;
+        la nube, LLM_TIMEOUT_NUBE_S = 8 s). Si el local está frío, el turno
+        usa el respaldo y el modelo se calienta en segundo plano
+        (entendimiento_modelo.calentar_en_segundo_plano). LLM_TIMEOUT_LOCAL_S
+        solo vale fuera de un turno (resumen del tablero: en_turno=False).
+      - TODO camino al modelo consulta antes el cortacircuitos y le cuenta el
+        resultado: llm_cliente.completar (clasificador, dudas, comprensión) y
+        el RAG (adapter). Un 429 de la nube no cuenta.
+      - El motivo del respaldo dice qué, quién y dónde:
+        «timeout:local:entendimiento» (llm_cliente.motivo_detallado). El
+        tablero los cuenta por la primera parte.
+      - Tipeos de palabras críticas (estimado, presupuesto, cotización,
+        precio, cuánto, costo, valor, asesor, persona): engine/tipeo_critico.py
+        (6+ letras: distancia 2; 5 letras: 1). Palabras comunes parecidas
+        (cuarto, preciso, personal, color...) están en PROTEGIDAS.
+      - Medidas por superficie («paredes 4 de alto por 15 de ancho, la
+        fachada 8 por 15»): engine/medidas_obra.py las guarda aproximadas y
+        normalizadas; no se vuelven a pedir y el texto de precio deja de
+        decir «si me cuentas las medidas».
+        Una medida queda en UN solo lugar de la ficha (capa["detalles"]):
+        la de una superficie en «medidas», la del inmueble («apartamento de
+        45 m²», «casa de unos 120 metros cuadrados») en «m2», aunque antes
+        se haya nombrado una superficie («cambiar el piso de un apartamento
+        de 45 m²» -> m2 = 45, no «piso 45 m²»).
+      - «Explícame cada opción», «no sé qué es eso»: engine/explica_opciones.py
+        explica las opciones (máx. 60 palabras, solo contenido general de
+        obra) con el botón «No sé, que lo defina el técnico», que anota el
+        trabajo «por definir en la visita» y avanza. Los textos están en
+        engine/data/explicaciones_opciones.json con revision_arquitecto;
+        mientras haya «pendiente», manage.py check avisa chatbot.W002 en
+        producción.
+      - «Ya dejé tu pregunta anotada» solo cuando el cliente preguntó algo y
+        queda en capa["preguntas_anotadas"] (invariantes.py, B7).
+      - Pruebas: el RAG real nunca se carga (apps/core/rag_falso.py) y antes
+        de cada prueba el cortacircuitos global queda cerrado.
+      - Probar a mano: operacion\probar.ps1 -Modo nube|local|ninguno (pide la
+        clave sin mostrarla; solo la guarda en memoria del proceso).
+      - Conocimiento: los borradores (engine/data/conocimiento_borradores.json)
+        NO llegan al chat hasta aprobarlos y copiarlos a conocimiento_p8.json.
+        Plan y tablas para el dueño y el arquitecto:
+        docs/validacion_conocimiento.md.
+      Pruebas: python manage.py test tests.guiones.test_g27_conversacion
+               apps.chatbot.test_cobertura_conocimiento
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q

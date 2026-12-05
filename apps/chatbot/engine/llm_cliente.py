@@ -35,7 +35,17 @@
 # - Marca el origen del turno (traza_turno): llm_nube o llm_local.
 # - keep_alive del modelo local: LLM_LOCAL_KEEP_ALIVE (si está) o
 #   OLLAMA_KEEP_ALIVE; por defecto 30m (dic-2026, G25).
+# G26 (dic-2026): con LLM_PROVEEDOR=nube NUNCA se cae en silencio al modelo
+#   local (completar devuelve None); faltantes_nube / motivo_configuracion.
+# G27 (dic-2026): completar(en_turno=True), el valor por defecto, es una
+#   llamada con el cliente esperando: (B1) el local espera como máximo
+#   LLM_LOCAL_TIMEOUT (12 s; LLM_TIMEOUT_LOCAL_S solo fuera de turno, p. ej.
+#   el resumen del tablero con en_turno=False) y, si está frío, no se llama:
+#   se calienta en segundo plano; (B2) consulta el cortacircuitos antes y le
+#   cuenta el resultado después (un 429 de la nube no cuenta); (B8) el fallo
+#   queda en la traza como «motivo:proveedor:fase» (motivo_detallado, FASES).
 # Probar: python manage.py test apps.chatbot.test_llm_cliente
+#         tests.guiones.test_g27_conversacion
 # =============================================================================
 import json
 import logging
@@ -86,6 +96,22 @@ def usa_nube() -> bool:
 def nube_configurada() -> bool:
     """URL, clave y al menos un modelo (LLM_NUBE_MODELOS o LLM_NUBE_MODELO)."""
     return all(_cfg(n) for n in ("LLM_NUBE_URL_BASE", "LLM_NUBE_CLAVE")) and bool(presupuesto_nube.modelos())
+
+
+def faltantes_nube() -> list:
+    """G26 (4c): las variables de la nube que faltan (vacías)."""
+    faltan = [n for n in ("LLM_NUBE_CLAVE", "LLM_NUBE_URL_BASE") if not _cfg(n)]
+    if not presupuesto_nube.modelos():
+        faltan.append("LLM_NUBE_MODELO")
+    return faltan
+
+
+def motivo_configuracion() -> Optional[str]:
+    """G26 (4d): "sin_clave", "sin_configuracion" o None si la nube está lista."""
+    faltan = faltantes_nube()
+    if not faltan:
+        return None
+    return "sin_clave" if "LLM_NUBE_CLAVE" in faltan else "sin_configuracion"
 
 
 def modelo_local() -> str:
@@ -453,7 +479,7 @@ def completar(sistema: str, usuario: str, *, tarea: str, sistema_nube: Optional[
               mensaje_nube: Optional[str] = None, esquema: Optional[dict] = None, max_tokens: int = 80,
               temperatura: float = 0.0, plazo_local_s: Optional[float] = None,
               plazo_nube_s: Optional[float] = None, modelo_local: Optional[str] = None,
-              marcar_traza: bool = True) -> Optional[Respuesta]:
+              marcar_traza: bool = True, en_turno: bool = True) -> Optional[Respuesta]:
     """Respuesta del primer proveedor que conteste, o None (seguir con reglas).
 
     `sistema` / `usuario`: lo que recibe el modelo LOCAL (puede llevar más
@@ -463,16 +489,95 @@ def completar(sistema: str, usuario: str, *, tarea: str, sistema_nube: Optional[
     datos públicos sin precios, como el catálogo del clasificador);
     `mensaje_nube` se enmascara aquí con preparar_para_nube() antes de enviarlo.
     `marcar_traza=False`: el llamador marca el origen solo si usa la salida
-    (p. ej. si la valida y la descarta, el turno sigue siendo de reglas)."""
+    (p. ej. si la valida y la descarta, el turno sigue siendo de reglas).
+    G27: `en_turno` (por defecto): hay un cliente esperando. Entonces (B1) el
+    local nunca espera más que LLM_LOCAL_TIMEOUT ni se llama en frío (se
+    calienta aparte), (B2) se consulta y se alimenta el cortacircuitos y
+    (B8) un fallo queda en la traza como «motivo:proveedor:fase»."""
     elegido = proveedor()
     if elegido == PROVEEDOR_NINGUNO:
         return None
-    if (elegido == PROVEEDOR_NUBE and sistema_nube and mensaje_nube is not None and nube_configurada()):
-        respuesta = _intentar_nube(tarea, sistema_nube, mensaje_nube, esquema, max_tokens, temperatura,
-                                   plazo_nube_s, marcar_traza)
+    if en_turno:
+        from . import circuito_modelo
+        if circuito_modelo.abierto():
+            logger.info("llm tarea=%s proveedor=%s motivo=circuito_abierto", tarea, elegido)
+            traza_turno.marcar_fallo(motivo_detallado(circuito_modelo.MOTIVO, elegido, tarea))
+            return None
+        if elegido == PROVEEDOR_LOCAL and _local_en_frio():
+            logger.info("llm tarea=%s proveedor=local motivo=frio (se calienta aparte)", tarea)
+            traza_turno.marcar_fallo(motivo_detallado("frio", elegido, tarea))
+            return None
+        plazo_local_s = min(float(plazo_local_s or plazo_turno_local()), plazo_turno_local())
+    respuesta = _completar(sistema, usuario, tarea=tarea, sistema_nube=sistema_nube, mensaje_nube=mensaje_nube,
+                           esquema=esquema, max_tokens=max_tokens, temperatura=temperatura,
+                           plazo_local_s=plazo_local_s, plazo_nube_s=plazo_nube_s, modelo_local=modelo_local,
+                           marcar_traza=marcar_traza)
+    if en_turno:
+        from . import circuito_modelo
+        fallo = _ultimo_fallo.get()
+        _ultimo_fallo.set(None)
         if respuesta is not None:
-            return respuesta
-    # Respaldo (o proveedor local): el modelo del equipo.
+            circuito_modelo.registrar(None, None)
+        elif fallo:
+            circuito_modelo.registrar(None, fallo)
+            traza_turno.marcar_fallo(motivo_detallado(fallo, elegido, tarea))
+    return respuesta
+
+
+# G27 (B8): la fase de cada tarea, para el motivo «timeout:local:clasificador».
+FASES = {"clasificador_intencion": "clasificador", "duda_segura": "duda", "comprension_turno": "comprension",
+         "idea_cliente": "idea", "reconocimiento": "reconocimiento", "resumen_informe": "resumen", "rag": "rag",
+         "entendimiento": "entendimiento"}
+_ultimo_fallo: ContextVar = ContextVar("ultimo_fallo_llm", default=None)
+
+
+def motivo_detallado(motivo: str, proveedor_: str, tarea: str) -> str:
+    """«timeout:local:entendimiento» (B8): qué venció, de qué proveedor, en qué fase."""
+    return f"{motivo}:{proveedor_}:{FASES.get(tarea, tarea)}"[:40]
+
+
+def plazo_turno_local() -> float:
+    """B1: lo máximo que un turno de usuario espera al modelo local."""
+    return _float("LLM_LOCAL_TIMEOUT", 12.0)
+
+
+def _local_en_frio() -> bool:
+    """B1: el modelo local está frío (sin uso reciente) en el servidor real:
+    el turno no lo espera y se calienta en segundo plano. En las pruebas
+    (debe_precalentar() es False) nunca se considera frío aquí."""
+    from . import entendimiento_modelo as em
+    if not em.debe_precalentar() or not em.llamada_en_frio():
+        return False
+    em.calentar_en_segundo_plano()
+    return True
+
+
+def _motivo_de_excepcion(exc: BaseException) -> str:
+    if isinstance(exc, (PlazoVencido, httpx.TimeoutException, TimeoutError)):
+        return "timeout"
+    if isinstance(exc, (httpx.ConnectError, ConnectionError)):
+        return "no_disponible"
+    return "excepcion"
+
+
+def _completar(sistema: str, usuario: str, *, tarea: str, sistema_nube: Optional[str], mensaje_nube: Optional[str],
+               esquema: Optional[dict], max_tokens: int, temperatura: float, plazo_local_s: Optional[float],
+               plazo_nube_s: Optional[float], modelo_local: Optional[str], marcar_traza: bool) -> Optional[Respuesta]:
+    elegido = proveedor()
+    if elegido == PROVEEDOR_NUBE:
+        # G26 (4d): con la nube elegida NUNCA se pasa en silencio a Ollama: si
+        # falta su configuración o falla, None (el llamador sigue con reglas o
+        # el respaldo). El modelo local solo con LLM_PROVEEDOR=local.
+        motivo = motivo_configuracion()
+        if motivo:
+            logger.warning("llm tarea=%s proveedor=nube motivo=%s", tarea, motivo)
+            return None
+        if not sistema_nube or mensaje_nube is None:
+            logger.info("llm tarea=%s proveedor=nube motivo=tarea_solo_local", tarea)
+            return None
+        return _intentar_nube(tarea, sistema_nube, mensaje_nube, esquema, max_tokens, temperatura,
+                              plazo_nube_s, marcar_traza)
+    # Proveedor local: el modelo del equipo.
     with ranura_modelo(PROVEEDOR_LOCAL) as hay_ranura:
         if not hay_ranura:
             logger.info("llm tarea=%s proveedor=local motivo=ocupado", tarea)
@@ -483,6 +588,7 @@ def completar(sistema: str, usuario: str, *, tarea: str, sistema_nube: Optional[
                                  temperatura=temperatura, plazo_s=plazo_local_s)
             return _exito(tarea, traza_turno.LLM_LOCAL, texto, inicio_local, marcar_traza)
         except Exception as exc:
+            _ultimo_fallo.set(_motivo_de_excepcion(exc))
             logger.warning("llm tarea=%s proveedor=local motivo=%s duracion_ms=%d", tarea, type(exc).__name__,
                            _ms(inicio_local))
             return None
@@ -512,6 +618,8 @@ def _intentar_nube(tarea, sistema_nube, mensaje_nube, esquema, max_tokens, tempe
                                 temperatura=temperatura, json_salida=esquema is not None, plazo_s=plazo_nube_s)
         except Exception as exc:
             motivo = type(exc).__name__
+            if not es_429(exc):
+                _ultimo_fallo.set(_motivo_de_excepcion(exc))  # un 429 es cupo: no abre el cortacircuitos
             if _pausar_nube_si_429(exc):
                 motivo = "cupo_agotado_429"
                 presupuesto_nube.soltar_tokens(reserva)

@@ -590,7 +590,8 @@ class OrigenPorMensajeTests(_ConNube, TestCase):
         # nunca «reglas».
         self.simulado(RuntimeError("caído"))
         mensaje = self._enviar("tengo las canaletas tapadas y se rebosan con la lluvia")
-        self.assertEqual((mensaje.origen, mensaje.motivo_descarte), ("respaldo", "excepcion"))
+        # G27 (B8): el motivo dice también proveedor y fase.
+        self.assertEqual((mensaje.origen, mensaje.motivo_descarte), ("respaldo", "excepcion:nube:entendimiento"))
 
 
 class InstruccionesTests(SimpleTestCase):

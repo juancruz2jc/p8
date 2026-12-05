@@ -6,9 +6,10 @@
 # - Cambiar el texto de "asistente no disponible": MENSAJE_NO_DISPONIBLE.
 # - Cambiar el largo de las respuestas: respuesta_rag.MAX_PALABRAS.
 # - Modelo/URL de Ollama: LLM_LOCAL_MODELO / OLLAMA_BASE_URL en .env (los lee
-#   chatbot_p8/src/rag_pipeline.py). El RAG usa SOLO el modelo local, también
-#   con LLM_PROVEEDOR=nube (sus documentos traen precios). Con
-#   LLM_PROVEEDOR=ninguno no se llama al modelo.
+#   chatbot_p8/src/rag_pipeline.py). El RAG usa SOLO el modelo local y SOLO
+#   con LLM_PROVEEDOR=local (G26, 4d: con la nube nunca se pasa en silencio
+#   a Ollama; sus documentos traen precios, así que no van a la nube). Con
+#   nube o ninguno responde MENSAJE_NO_DISPONIBLE.
 # - Si ya hay LLM_MAX_CONCURRENTES llamadas al modelo, responde MENSAJE_OCUPADO
 #   sin hacer cola (llm_cliente.ranura_modelo).
 # - `contexto=`: qué paso de la cotización ve el cliente (lo arma
@@ -19,6 +20,12 @@
 #   (engine/duda_segura.py: sin precios en el prompt y con validador). La usa
 #   el router para toda pregunta escrita; el RAG de siempre queda para los
 #   botones "Más información" y "¿Qué materiales necesito?".
+# - G27 (B1/B2): el RAG consulta el cortacircuitos antes de llamar (abierto:
+#   lo aprobado o el respaldo, sin esperar), le cuenta el resultado y nunca
+#   hace esperar al cliente más que LLM_LOCAL_TIMEOUT (_consultar_con_plazo).
+# - Pruebas: el RAG real (modelo de embeddings + ChromaDB) NUNCA se carga:
+#   apps.py no lo precarga en pruebas y apps/core/rag_falso.py deja un RAG
+#   falso por defecto (G27, A5: la batería se quedaba sin memoria).
 # =============================================================================
 import sys
 import os
@@ -119,8 +126,15 @@ def get_response(message: str, hint_busqueda: str | None = None, contexto: str |
     if segura:
         from . import duda_segura
         return duda_segura.responder_o_respaldo(message, contexto=contexto, pistas=hint_busqueda or "", tema=tema)
-    if llm_cliente.proveedor() == llm_cliente.PROVEEDOR_NINGUNO:
+    if llm_cliente.proveedor() != llm_cliente.PROVEEDOR_LOCAL:
         return MENSAJE_NO_DISPONIBLE
+    from . import circuito_modelo, duda_segura
+    if circuito_modelo.abierto() or traza_turno.es_motivo_respaldo(traza_turno.motivo_del_turno()):
+        # G27 (B2): con el cortacircuitos abierto (o un modelo ya falló en el
+        # turno) el RAG no se llama: lo aprobado o el respaldo, sin esperar.
+        logger.info('llm tarea=rag proveedor=local motivo=circuito_abierto')
+        return duda_segura.sin_modelo(message, motivo=llm_cliente.motivo_detallado(
+            circuito_modelo.MOTIVO, llm_cliente.PROVEEDOR_LOCAL, 'rag'))
     with llm_cliente.ranura_modelo() as hay_ranura:
         if not hay_ranura:
             logger.info('llm tarea=rag proveedor=- motivo=ocupado')
@@ -128,14 +142,39 @@ def get_response(message: str, hint_busqueda: str | None = None, contexto: str |
         return _consultar_rag(message, hint_busqueda, contexto, tema)
 
 
+def _consultar_con_plazo(chatbot, message: str, hint_busqueda: str | None, contexto: str | None) -> dict:
+    """G27 (B1): la consulta al RAG con el plazo de un turno (LLM_LOCAL_TIMEOUT).
+    Corre en un hilo; si no termina a tiempo, el cliente no la espera
+    (PlazoVencido) y el hilo termina solo."""
+    resultado: dict = {}
+
+    def consultar():
+        try:
+            if contexto:
+                resultado['datos'] = chatbot.consultar(message, hint_busqueda=hint_busqueda, contexto=contexto)
+            else:
+                resultado['datos'] = chatbot.consultar(message, hint_busqueda=hint_busqueda)
+        except BaseException as exc:  # se relanza en el hilo del turno
+            resultado['error'] = exc
+
+    plazo = llm_cliente.plazo_turno_local()
+    hilo = threading.Thread(target=consultar, daemon=True, name='rag_consulta')
+    hilo.start()
+    hilo.join(plazo)
+    if hilo.is_alive():
+        raise llm_cliente.PlazoVencido(f'plazo de {plazo} s vencido (rag)')
+    if 'error' in resultado:
+        raise resultado['error']
+    return resultado['datos']
+
+
 def _consultar_rag(message: str, hint_busqueda: str | None, contexto: str | None,
                    tema: set | None = None) -> str:
+    from . import circuito_modelo
     try:
         chatbot = _get_chatbot()
-        if contexto:
-            result = chatbot.consultar(message, hint_busqueda=hint_busqueda, contexto=contexto)
-        else:
-            result = chatbot.consultar(message, hint_busqueda=hint_busqueda)
+        result = _consultar_con_plazo(chatbot, message, hint_busqueda, contexto)
+        circuito_modelo.registrar(None, None)
         traza_turno.marcar(traza_turno.LLM_LOCAL)
         # Límite duro de extensión: el modelo no siempre respeta el del prompt.
         texto = acortar_respuesta(result['respuesta'], detallada=pide_detalle(message))
@@ -147,5 +186,9 @@ def _consultar_rag(message: str, hint_busqueda: str | None, contexto: str | None
         # "$1.000.000 - $2.000.000" se leía como una resta: "entre ... y ...".
         return rangos_en_palabras(texto)
     except Exception as exc:
-        logger.error('Chatbot error: %s', exc, exc_info=True)
+        # G27 (B2/B8): el fallo cuenta para el cortacircuitos y queda en la traza.
+        motivo = llm_cliente._motivo_de_excepcion(exc)
+        circuito_modelo.registrar(None, motivo)
+        traza_turno.marcar_fallo(llm_cliente.motivo_detallado(motivo, llm_cliente.PROVEEDOR_LOCAL, 'rag'))
+        logger.error('Chatbot error: %s', exc, exc_info=not isinstance(exc, llm_cliente.PlazoVencido))
         return MENSAJE_NO_DISPONIBLE

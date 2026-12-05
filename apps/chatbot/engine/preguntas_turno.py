@@ -179,7 +179,9 @@ _NO = re.compile(
 
 
 def _norm(texto: str) -> str:
-    return lexico.normalizar(texto or "")
+    # G27 (B3): «cuanot», «preico»: las palabras críticas con tipeo corregido.
+    from . import tipeo_critico
+    return tipeo_critico.corregir(texto or "")
 
 
 def _manager():
@@ -556,10 +558,25 @@ def _responder_precio(sesion, texto: str, servicio: Optional[dict], insiste: boo
     elif medida.get("tipo") in ("lado", "metros_sueltos"):
         oferta = (f"Una cosa: ¿esos {medida['valor']:g} metros son de ancho, de largo o el área total? Con eso "
                   f"dejo lista tu solicitud de {nombre}.")
+    elif _medidas_anotadas(sesion):
+        # G27 (B4): ya dio las medidas (por superficie): no se le vuelven a pedir.
+        oferta = (f"Ya tengo tus medidas aproximadas ({_medidas_anotadas(sesion)}): toca *{ETIQUETA_COTIZAR_TEMA}* "
+                  "y dejo lista tu solicitud.")
     else:
         oferta = PRECIO_OFERTA.format(dato=DATO_UTIL.get(servicio.get("unidad") or "otro", DATO_UTIL["otro"]),
                                       servicio=nombre)
     return _resp(f"{respuesta} {oferta}", [idea_primero._op(ETIQUETA_COTIZAR_TEMA, SENT_COTIZAR_TEMA)])
+
+
+def _medidas_anotadas(sesion) -> str:
+    """G27 (B4): las medidas de la ficha en palabras normalizadas ("" si no hay)."""
+    from . import detalles_obra, medidas_obra
+    detalles = detalles_obra.de_capa(getattr(sesion, "capa", None))
+    if detalles.get("medidas"):
+        return medidas_obra.frase(detalles["medidas"])
+    if detalles.get("m2"):
+        return f"unos {float(detalles['m2']):g} m²".replace(".", ",")
+    return ""
 
 
 def _responder_por_que(sesion, campo: str) -> dict:

@@ -193,7 +193,8 @@ def _con_modelo(sesion, capa: dict, texto: str, previo: str) -> Optional[str]:
     ent = em.entender(texto, estado, capa=capa, nombres=nombres)
     n3 = capa.setdefault("n3", {})
     if ent is None:
-        traza_turno.marcar_respaldo(n3.pop("fallo", None) or "no_disponible")
+        traza_turno.marcar_respaldo(em.motivo_detallado(n3))  # G27 (B8)
+        n3.pop("fallo", None)
         return None
     frase = (ent.respuesta or "").strip()
     datos = list((estado.get("DATOS_EMPRESA") or {}).get("datos") or [])

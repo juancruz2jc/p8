@@ -343,7 +343,9 @@ class RotacionTests(_Base, TestCase):
         self.assertTrue(r.json()["reply"])
         m = ChatMessage.objects.filter(role="assistant").latest("id")
         # 4d: sin cupo en ningún modelo = modelo no disponible -> respaldo (cupo).
-        self.assertEqual((m.origen, m.motivo_descarte, m.tokens_contados), ("respaldo", "cupo", None))
+        # G27 (B8): el motivo dice también proveedor y fase.
+        self.assertEqual((m.origen, m.motivo_descarte, m.tokens_contados),
+                         ("respaldo", "cupo:nube:entendimiento", None))
 
     def test_todos_con_limite_excedido_pausan_la_nube(self):
         cliente = self.simulado(*[em.LimiteExcedido(diario=True)] * 3)

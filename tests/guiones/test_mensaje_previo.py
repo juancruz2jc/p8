@@ -37,6 +37,11 @@ G24 = LLEGAR_AGREGAR + [D1, D2, D3, D1B, "¿y hacen trabajos en Timbío?", "¿cu
 SOBRE_PREVIO = (D2, D3, D1B)
 
 
+def _motivo(turno: dict) -> str:
+    """G27 (B8): «timeout:local:entendimiento» -> «timeout»."""
+    return (turno.get("motivo") or "").split(":", 1)[0]
+
+
 def _ultima_pregunta(texto: str) -> str:
     preguntas = re.findall(r"¿[^?¿]*\?", texto or "")
     return preguntas[-1] if preguntas else ""
@@ -83,14 +88,14 @@ class G24Tests(TestCase):
         no_limpios = [t for t in turnos if t["cliente"] not in LLEGAR_AGREGAR]
         con_llamada = [t for t in turnos if t["llamadas"]]
         self.assertLessEqual(len(con_llamada), 2, [t["cliente"] for t in con_llamada])
-        despues = no_limpios[no_limpios.index(next(t for t in no_limpios if t["motivo"] == "timeout")) + 1:]
+        despues = no_limpios[no_limpios.index(next(t for t in no_limpios if _motivo(t) == "timeout")) + 1:]
         abiertos = [t for t in despues if t["llamadas"] == 0]
         self.assertTrue(abiertos)
         for t in abiertos:
             self.assertLess(t["segundos"], motor.ESPERA_FALSA, t["cliente"])
-        self.assertIn("circuito_abierto", [t["motivo"] for t in turnos])
+        self.assertIn("circuito_abierto", [_motivo(t) for t in turnos])
         for t in turnos:
-            if t["motivo"] in ("timeout", "circuito_abierto"):
+            if _motivo(t) in ("timeout", "circuito_abierto"):
                 self.assertEqual(t["origen"], "respaldo", t["cliente"])
 
     def test_g24_sin_modelo(self):
@@ -319,11 +324,13 @@ class CircuitoEnConversacionTests(TestCase):
                       "es que mi mamá vive sola y la casa necesita muchos arreglos, no sé por dónde empezar",
                       "me da pena preguntar pero no sé bien cómo funciona esto de cotizar con ustedes"):
                 cliente.di(m)
-        motivos = [t["motivo"] for t in cliente.turnos]
-        self.assertEqual(motivos[:2], ["timeout", "timeout"])
-        self.assertEqual(motivos[2], "circuito_abierto")
+        # G27 (B8): el motivo dice también proveedor y fase.
+        motivos = [t["motivo_detallado"] for t in cliente.turnos]
+        self.assertEqual(motivos[:2], ["timeout:local:entendimiento", "timeout:local:entendimiento"])
+        self.assertEqual(_motivo(cliente.turnos[2]), "circuito_abierto")
         self.assertEqual(modelo.llamadas, 2)
-        self.assertTrue(ChatMessage.objects.filter(motivo_descarte="circuito_abierto", origen="respaldo").exists())
+        self.assertTrue(ChatMessage.objects.filter(motivo_descarte__startswith="circuito_abierto",
+                                                   origen="respaldo").exists())
         from django.utils import timezone
         rango = tablero.Rango.semana(timezone.localdate())
         self.assertGreaterEqual(tablero.origenes(rango)["circuito"], 1)

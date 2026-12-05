@@ -265,11 +265,13 @@ def origenes(rango: Rango) -> dict:
         modelo=Count('pk', filter=Q(origen__in=ORIGENES_MODELO)),
         reglas=Count('pk', filter=Q(origen__in=ORIGENES_REGLAS) | Q(origen='')),
         respaldo=Count('pk', filter=Q(origen=ChatMessage.Origen.RESPALDO)),
-        excepciones=Count('pk', filter=Q(motivo_descarte=MOTIVO_EXCEPCION)),
-        # Parte 4: turnos en que el modelo se omitió por el cortacircuitos.
-        circuito=Count('pk', filter=Q(motivo_descarte='circuito_abierto')),
+        excepciones=Count('pk', filter=Q(motivo_descarte=MOTIVO_EXCEPCION) | Q(motivo_descarte__startswith=MOTIVO_EXCEPCION + ':')),
+        # Parte 4: turnos en que el modelo se omitió por el cortacircuitos (G27, B8: el
+        # motivo puede traer proveedor y fase, «circuito_abierto:local:entendimiento»).
+        circuito=Count('pk', filter=Q(motivo_descarte__startswith='circuito_abierto')),
     )
-    descartes = qs.exclude(motivo_descarte='').exclude(motivo_descarte=MOTIVO_EXCEPCION)
+    descartes = qs.exclude(motivo_descarte='').exclude(motivo_descarte=MOTIVO_EXCEPCION).exclude(
+        motivo_descarte__startswith=MOTIVO_EXCEPCION + ':')
     motivos = list(descartes.values('motivo_descarte').annotate(n=Count('pk')).order_by('-n', 'motivo_descarte'))
     tokens = qs.exclude(modelo_nube='').aggregate(
         llamadas=Count('pk'), contados=Sum('tokens_contados'), entrada=Sum('tokens_entrada'),

@@ -5,6 +5,9 @@
 # - activa la guarda de red (apps/core/guarda_red.py) para toda la corrida;
 # - una prueba que intentó llamar de verdad a la nube o a Ollama FALLA con un
 #   mensaje claro, aunque el código haya atrapado el error de conexión.
+# - G27 (A5): instala el RAG falso (apps/core/rag_falso.py) para que ninguna
+#   prueba cargue el modelo de embeddings real, y antes de cada prueba deja
+#   el cortacircuitos global cerrado (rag_falso.estado_limpio).
 # No cambia nada más (orden, base de pruebas, --durations, --parallel).
 # =============================================================================
 """Runner de pruebas con la guarda de red."""
@@ -28,6 +31,12 @@ def _con_guarda(base):
             self.addFailure(test, (AssertionError, AssertionError(texto), None))
             return True
 
+        def startTest(self, test):
+            # G27: cada prueba empieza con el cortacircuitos cerrado y el RAG falso.
+            from . import rag_falso
+            rag_falso.estado_limpio()
+            super().startTest(test)
+
         def addSuccess(self, test):
             if not self._fallo_de_guarda(test):
                 super().addSuccess(test)
@@ -47,6 +56,9 @@ class RunnerSinRed(DiscoverRunner):
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)
         guarda_red.activar()
+        # G27 (A5): el RAG real (embeddings + ChromaDB) nunca se carga en pruebas.
+        from . import rag_falso
+        rag_falso.instalar()
 
     def teardown_test_environment(self, **kwargs):
         guarda_red.desactivar()

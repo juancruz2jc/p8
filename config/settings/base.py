@@ -243,9 +243,24 @@ MODELO_CIRCUITO_FALLOS_GLOBAL = int(os.getenv('MODELO_CIRCUITO_FALLOS_GLOBAL', 4
 MODELO_CIRCUITO_VENTANA_MIN = float(os.getenv('MODELO_CIRCUITO_VENTANA_MIN', 5))
 MODELO_CIRCUITO_MIN_GLOBAL = float(os.getenv('MODELO_CIRCUITO_MIN_GLOBAL', 2))
 LLM_NUBE_MODELO_RESPALDO = os.getenv('LLM_NUBE_MODELO_RESPALDO', '')
-# Esfuerzo de razonamiento que se pide a la nube ("minimal", "low", "none"...,
-# según el proveedor). Vacío: no se envía el parámetro.
-LLM_NUBE_ESFUERZO = os.getenv('LLM_NUBE_ESFUERZO', '')
+# Esfuerzo de razonamiento que se pide a la nube a los modelos que razonan
+# (entendimiento_modelo.ajustes_modelo: gpt-oss, qwen3, deepseek-r1...). G26:
+# por defecto "low" (vacío dejaba razonar sin límite y agotar los tokens de
+# salida -> 400 json_validate_failed). "none" o "-" para no enviarlo.
+LLM_NUBE_ESFUERZO = os.getenv('LLM_NUBE_ESFUERZO', 'low')
+# Tope de tokens de salida del entendimiento en la nube (antes 180 fijo).
+LLM_NUBE_MAX_TOKENS = int(os.getenv('LLM_NUBE_MAX_TOKENS', 600))
+# Cómo ocultar el razonamiento (son excluyentes): "include_reasoning" (envía
+# include_reasoning=false; el de gpt-oss), "reasoning_format" (envía
+# reasoning_format="hidden"; qwen3, deepseek-r1) o "ninguno".
+LLM_NUBE_OCULTAR_RAZONAMIENTO = os.getenv('LLM_NUBE_OCULTAR_RAZONAMIENTO', 'include_reasoning')
+# Ajustes propios de un modelo (JSON): esfuerzo, max_tokens, ocultar, p. ej.
+# {"qwen/qwen3-32b": {"esfuerzo": "none", "ocultar": "reasoning_format"},
+#  "llama-3.1-8b-instant": {"esfuerzo": "-", "ocultar": "ninguno"}}.
+LLM_NUBE_AJUSTES_POR_MODELO = os.getenv('LLM_NUBE_AJUSTES_POR_MODELO', '')
+# Minutos que un modelo que devolvió 400 json_validate_failed queda como
+# «frágil» (la rotación lo salta).
+LLM_NUBE_FRAGIL_MIN = float(os.getenv('LLM_NUBE_FRAGIL_MIN', 5))
 # Plazo total de una llamada de entendimiento, llamadas máximas por
 # conversación y espera antes del reintento tras un "límite excedido".
 ENTENDIMIENTO_PLAZO_S = float(os.getenv('ENTENDIMIENTO_PLAZO_S', 4))

@@ -1,0 +1,885 @@
+{
+  "_meta": {
+    "descripcion": "BORRADORES de conocimiento para el chat (G27, C4). NADA de este archivo llega al chat ni al modelo: conocimiento_borradores.aprobadas() solo devuelve entradas con estado 'aprobado', y hoy no hay ninguna. Ver docs/validacion_conocimiento.md.",
+    "tipos": {
+      "general_de_obra": "contenido general de obra, sin cifras ni afirmaciones sobre p8; lo valida el arquitecto.",
+      "dato_p8": "dato propio de p8: SIN respuesta (no se inventa); la pregunta va al dueño."
+    },
+    "estados": {
+      "borrador": "no se usa",
+      "aprobado": "texto revisado; aun así hay que copiarlo a conocimiento_p8.json para que el chat lo use"
+    }
+  },
+  "entradas": [
+    {
+      "id": "humedad_causas",
+      "tema": "humedad",
+      "pregunta_tipo": "¿Por qué salen manchas de humedad en la pared?",
+      "palabras_clave": [
+        "humedad",
+        "manchas de humedad",
+        "pared humeda",
+        "moho",
+        "hongos en la pared",
+        "sale humedad"
+      ],
+      "respuesta_borrador": "La humedad suele venir del suelo (sube por capilaridad), de filtraciones de lluvia por fachadas o techos, o de tuberías con fugas. Antes de pintar hay que encontrar el origen; si no, la mancha vuelve.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "humedad_solucion",
+      "tema": "humedad",
+      "pregunta_tipo": "¿Cómo se arregla la humedad de una pared?",
+      "palabras_clave": [
+        "arreglar humedad",
+        "quitar humedad",
+        "solucionar humedad",
+        "tratar humedad",
+        "impermeabilizar pared"
+      ],
+      "respuesta_borrador": "Primero se corta el origen (fuga, filtración o humedad del suelo); luego se retira el material dañado, se deja secar, se aplica un tratamiento impermeabilizante y al final se resana y pinta.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "salitre",
+      "tema": "humedad",
+      "pregunta_tipo": "¿Qué es el salitre en la pared?",
+      "palabras_clave": [
+        "salitre",
+        "polvo blanco",
+        "pared se descascara",
+        "pintura se pela",
+        "se pela la pintura"
+      ],
+      "respuesta_borrador": "El salitre son sales que arrastra la humedad y quedan como polvo blanco; levantan la pintura y el estuco. Se trata cortando la humedad, retirando lo dañado y usando productos para muros húmedos.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "grietas_causas",
+      "tema": "estructura",
+      "pregunta_tipo": "¿Por qué se agrieta una pared?",
+      "palabras_clave": [
+        "grieta",
+        "grietas",
+        "fisura",
+        "fisuras",
+        "pared agrietada",
+        "se agrieta",
+        "rajadura"
+      ],
+      "respuesta_borrador": "Las fisuras finas suelen ser de retracción del pañete o del estuco. Las grietas que crecen, las diagonales o las que aparecen junto a puertas y ventanas pueden indicar asentamientos y conviene que las revise un técnico.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "grietas_graves",
+      "tema": "estructura",
+      "pregunta_tipo": "¿Cuándo una grieta es peligrosa?",
+      "palabras_clave": [
+        "grieta peligrosa",
+        "grieta grave",
+        "grieta grande",
+        "grieta estructural",
+        "se cae la pared"
+      ],
+      "respuesta_borrador": "Es señal de alerta si la grieta se abre con el tiempo, atraviesa el muro, va en diagonal, aparece en vigas o columnas, o si puertas y ventanas empiezan a trabarse. En esos casos se necesita revisión estructural.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "estuco_antes_pintar",
+      "tema": "pintura",
+      "pregunta_tipo": "¿Hay que estucar antes de pintar?",
+      "palabras_clave": [
+        "estucar antes de pintar",
+        "estuco antes de pintar",
+        "empaste antes de pintar",
+        "pintar sin estuco",
+        "pintar sobre pintura"
+      ],
+      "respuesta_borrador": "Si la pared está lisa y sana, se puede pintar directo tras limpiarla. Si tiene huecos, fisuras o textura irregular, se estuca o se resana antes para que la pintura quede pareja.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "pintura_exterior",
+      "tema": "pintura",
+      "pregunta_tipo": "¿Qué pintura sirve para fachadas?",
+      "palabras_clave": [
+        "pintura exterior",
+        "pintura para fachada",
+        "pintar fachada",
+        "pintura que aguante lluvia",
+        "pintura para exteriores"
+      ],
+      "respuesta_borrador": "Para exteriores se usa pintura para fachadas (acrílica o elastomérica) que resiste sol y lluvia. La de interiores se deteriora rápido afuera.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "pintura_humedos",
+      "tema": "pintura",
+      "pregunta_tipo": "¿Qué pintura usar en baños y cocinas?",
+      "palabras_clave": [
+        "pintura para bano",
+        "pintura para cocina",
+        "pintura lavable",
+        "pintura antihongos",
+        "pintura zonas humedas"
+      ],
+      "respuesta_borrador": "En baños y cocinas conviene pintura lavable con protección contra hongos, que resiste el vapor y la limpieza frecuente.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "pintura_tipos",
+      "tema": "pintura",
+      "pregunta_tipo": "¿Qué tipos de pintura hay?",
+      "palabras_clave": [
+        "tipos de pintura",
+        "vinilo",
+        "esmalte",
+        "pintura tipo",
+        "que pintura",
+        "clases de pintura"
+      ],
+      "respuesta_borrador": "Las más comunes son el vinilo (paredes interiores, por tipos según durabilidad), el esmalte (madera y metal, más resistente y brillante) y las pinturas para fachadas o zonas húmedas.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "porcelanato_vs_ceramica",
+      "tema": "pisos",
+      "pregunta_tipo": "¿Qué diferencia hay entre porcelanato y cerámica?",
+      "palabras_clave": [
+        "porcelanato",
+        "porcelanato o ceramica",
+        "diferencia porcelanato",
+        "ceramica o porcelanato"
+      ],
+      "respuesta_borrador": "El porcelanato es más denso, absorbe menos agua y resiste más el desgaste; la cerámica es más liviana y económica. Para zonas de mucho tráfico o exteriores suele recomendarse porcelanato.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "laminado_humedad",
+      "tema": "pisos",
+      "pregunta_tipo": "¿El piso laminado aguanta la humedad?",
+      "palabras_clave": [
+        "laminado",
+        "piso laminado",
+        "laminado humedad",
+        "laminado bano",
+        "piso flotante",
+        "vinilico"
+      ],
+      "respuesta_borrador": "El laminado tradicional no tolera bien el agua y no se recomienda en baños ni cocinas; el piso vinílico sí resiste mejor la humedad.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "piso_sobre_piso",
+      "tema": "pisos",
+      "pregunta_tipo": "¿Se puede poner piso nuevo encima del viejo?",
+      "palabras_clave": [
+        "piso encima",
+        "piso sobre piso",
+        "encima del piso viejo",
+        "sin quitar el piso",
+        "sobre la ceramica vieja"
+      ],
+      "respuesta_borrador": "A veces sí, si el piso actual está firme, nivelado y sin humedad, y la altura extra no afecta puertas ni desagües. Si hay piezas sueltas o huecas, lo correcto es retirarlo.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "drywall_que_es",
+      "tema": "remodelacion",
+      "pregunta_tipo": "¿Qué es el drywall?",
+      "palabras_clave": [
+        "drywall",
+        "que es drywall",
+        "dry wall",
+        "placa de yeso",
+        "muro liviano"
+      ],
+      "respuesta_borrador": "Es un sistema de placas de yeso sobre una estructura metálica liviana. Sirve para muros divisorios y cielos rasos; es rápido de instalar y deja poco escombro, pero no es para zonas mojadas sin placas especiales.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "superboard_que_es",
+      "tema": "remodelacion",
+      "pregunta_tipo": "¿Qué es el superboard?",
+      "palabras_clave": [
+        "superboard",
+        "fibrocemento",
+        "placa de fibrocemento"
+      ],
+      "respuesta_borrador": "Es una placa de fibrocemento: más resistente a la humedad y al golpe que el yeso, por eso se usa en exteriores, baños y fachadas livianas.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "panete_que_es",
+      "tema": "remodelacion",
+      "pregunta_tipo": "¿Qué es el pañete?",
+      "palabras_clave": [
+        "panete",
+        "pañete",
+        "que es panete",
+        "revoque",
+        "pañetar"
+      ],
+      "respuesta_borrador": "El pañete (o repello) es la capa de mortero que se aplica sobre el ladrillo para emparejar la pared. Sobre él va el estuco y luego la pintura.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "impermeabilizar_techo",
+      "tema": "cubiertas",
+      "pregunta_tipo": "¿Cómo se impermeabiliza una terraza o techo?",
+      "palabras_clave": [
+        "impermeabilizar",
+        "impermeabilizacion",
+        "terraza se filtra",
+        "placa se filtra",
+        "manto"
+      ],
+      "respuesta_borrador": "Se limpia la superficie, se reparan fisuras y se aplica un sistema impermeable (manto asfáltico, membrana líquida u otro según el uso). Lo importante es que el agua tenga pendiente para salir.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "goteras",
+      "tema": "cubiertas",
+      "pregunta_tipo": "¿Por qué hay goteras en el techo?",
+      "palabras_clave": [
+        "gotera",
+        "goteras",
+        "se moja el techo",
+        "entra agua por el techo",
+        "techo filtra"
+      ],
+      "respuesta_borrador": "Las goteras suelen venir de tejas rotas o corridas, uniones mal selladas, canales tapadas o sin pendiente. Se revisa la cubierta desde arriba para encontrar el punto exacto antes de reparar.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "tipos_teja",
+      "tema": "cubiertas",
+      "pregunta_tipo": "¿Qué tipos de teja hay?",
+      "palabras_clave": [
+        "tipos de teja",
+        "teja",
+        "tejas",
+        "teja de barro",
+        "teja termoacustica",
+        "teja de zinc"
+      ],
+      "respuesta_borrador": "Las más usadas son la de barro, la de fibrocemento, la metálica o termoacústica y la de PVC. Cambian en peso, aislamiento del ruido y del calor, y en la estructura que necesitan.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "obra_negra",
+      "tema": "construccion",
+      "pregunta_tipo": "¿Qué es obra negra?",
+      "palabras_clave": [
+        "obra negra",
+        "que es obra negra",
+        "en obra negra"
+      ],
+      "respuesta_borrador": "Se le dice obra negra a la estructura y los muros sin pañetes ni acabados: la casa levantada, pero sin terminar por dentro.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "cimentacion_que_es",
+      "tema": "construccion",
+      "pregunta_tipo": "¿Qué es la cimentación?",
+      "palabras_clave": [
+        "cimentacion",
+        "cimientos",
+        "zapata",
+        "zapatas",
+        "losa de cimentacion"
+      ],
+      "respuesta_borrador": "Es la base que reparte el peso de la casa sobre el suelo (zapatas, vigas de cimentación o losa). Su tipo depende del suelo y del tamaño de la obra; la define un ingeniero.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "vigas_columnas",
+      "tema": "construccion",
+      "pregunta_tipo": "¿Para qué sirven las vigas y columnas?",
+      "palabras_clave": [
+        "viga",
+        "vigas",
+        "columna",
+        "columnas",
+        "estructura de la casa"
+      ],
+      "respuesta_borrador": "Las columnas llevan el peso hacia la cimentación y las vigas lo reparten entre ellas; juntas forman la estructura que sostiene la casa y la protege en un sismo.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "sismo_resistente",
+      "tema": "construccion",
+      "pregunta_tipo": "¿La casa tiene que ser sismorresistente?",
+      "palabras_clave": [
+        "sismo",
+        "sismorresistente",
+        "terremoto",
+        "nsr",
+        "norma sismo"
+      ],
+      "respuesta_borrador": "En Colombia las construcciones deben cumplir la norma sismorresistente vigente (NSR). Eso define estructura, materiales y refuerzos; por eso se necesitan planos estructurales.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "licencia_que_es",
+      "tema": "tramites",
+      "pregunta_tipo": "¿Necesito licencia para construir o remodelar?",
+      "palabras_clave": [
+        "licencia",
+        "licencia de construccion",
+        "permiso",
+        "permiso de construccion",
+        "curaduria",
+        "planeacion"
+      ],
+      "respuesta_borrador": "Para construir, ampliar o modificar la estructura normalmente se necesita licencia de la curaduría o de planeación del municipio. Las reparaciones locativas menores pueden no necesitarla; depende del municipio.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "ampliar_segundo_piso",
+      "tema": "construccion",
+      "pregunta_tipo": "¿Puedo construir un segundo piso?",
+      "palabras_clave": [
+        "segundo piso",
+        "otro piso",
+        "ampliar hacia arriba",
+        "levantar otro piso",
+        "construir encima"
+      ],
+      "respuesta_borrador": "Depende de si la estructura y la cimentación actuales lo soportan; eso lo revisa un ingeniero. Además se necesita licencia de construcción del municipio.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "tuberia_senales",
+      "tema": "redes",
+      "pregunta_tipo": "¿Cómo sé si hay que cambiar la tubería?",
+      "palabras_clave": [
+        "tuberia vieja",
+        "fuga",
+        "fugas",
+        "se sale el agua",
+        "baja presion",
+        "agua sucia",
+        "tuberia galvanizada"
+      ],
+      "respuesta_borrador": "Las señales son fugas repetidas, manchas de humedad, poca presión, agua con óxido o tuberías antiguas de hierro galvanizado. Se revisa y se decide si basta un arreglo puntual o hay que cambiar el tramo.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "electrica_senales",
+      "tema": "redes",
+      "pregunta_tipo": "¿Cuándo hay que cambiar la instalación eléctrica?",
+      "palabras_clave": [
+        "instalacion electrica vieja",
+        "se saltan los tacos",
+        "breaker",
+        "corto",
+        "cables viejos",
+        "chispas",
+        "retie"
+      ],
+      "respuesta_borrador": "Si los tacos se disparan seguido, hay enchufes calientes, chispas o cables antiguos, conviene revisarla. En Colombia las instalaciones deben cumplir el RETIE.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "granito_vs_cuarzo",
+      "tema": "cocinas",
+      "pregunta_tipo": "¿Qué es mejor para el mesón, granito o cuarzo?",
+      "palabras_clave": [
+        "granito o cuarzo",
+        "cuarzo o granito",
+        "meson de granito",
+        "meson de cuarzo",
+        "mejor meson"
+      ],
+      "respuesta_borrador": "El granito es piedra natural, muy resistente al calor; el cuarzo es un material compuesto, más parejo de color y menos poroso. Los dos son buenos para cocina; cambia el gusto y el presupuesto.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "aluminio_vs_pvc",
+      "tema": "carpinteria",
+      "pregunta_tipo": "¿Ventanas de aluminio o de PVC?",
+      "palabras_clave": [
+        "aluminio o pvc",
+        "pvc o aluminio",
+        "ventana pvc",
+        "ventana de aluminio",
+        "mejor ventana"
+      ],
+      "respuesta_borrador": "El aluminio es liviano y durable; el PVC aísla mejor el ruido y el calor. La elección depende de qué tanto ruido o clima hay y del presupuesto.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "remodelar_por_etapas",
+      "tema": "proceso_obra",
+      "pregunta_tipo": "¿Se puede remodelar por partes?",
+      "palabras_clave": [
+        "por partes",
+        "por etapas",
+        "poco a poco",
+        "una parte ahora",
+        "primero una cosa"
+      ],
+      "respuesta_borrador": "Sí, es común hacerlo por etapas. Conviene empezar por lo que afecta a lo demás: redes, humedad y estructura antes que pisos y pintura, para no dañar acabados nuevos.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "vivir_durante_obra",
+      "tema": "proceso_obra",
+      "pregunta_tipo": "¿Puedo vivir en la casa durante la remodelación?",
+      "palabras_clave": [
+        "vivir en la casa",
+        "quedarme en la casa",
+        "mientras hacen la obra",
+        "durante la obra",
+        "con la familia"
+      ],
+      "respuesta_borrador": "Muchas veces sí, organizando por zonas. En obras de baño, cocina o pisos generales hay polvo, ruido y cortes de agua o luz por ratos; se coordina para afectar lo menos posible.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "preparar_casa",
+      "tema": "proceso_obra",
+      "pregunta_tipo": "¿Qué debo preparar antes de que empiece la obra?",
+      "palabras_clave": [
+        "preparar la casa",
+        "antes de la obra",
+        "que debo hacer antes",
+        "desocupar",
+        "mover los muebles"
+      ],
+      "respuesta_borrador": "En general: despejar y proteger la zona, guardar objetos frágiles, acordar por dónde entra el material y dónde se dejan las herramientas, y avisar a vecinos o administración si aplica.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "mantenimiento_fachada",
+      "tema": "mantenimiento",
+      "pregunta_tipo": "¿Cada cuánto se pinta una fachada?",
+      "palabras_clave": [
+        "cada cuanto pintar",
+        "mantenimiento fachada",
+        "cada cuanto se pinta",
+        "mantenimiento de la casa"
+      ],
+      "respuesta_borrador": "Depende del sol, la lluvia y la calidad de la pintura. Conviene revisarla periódicamente y repintar cuando pierde color, se descascara o empiezan manchas de humedad.",
+      "tipo": "general_de_obra",
+      "fuente": "conocimiento general de obra (borrador; lo valida el arquitecto)",
+      "estado": "borrador",
+      "valida": "arquitecto"
+    },
+    {
+      "id": "escombros_retiro",
+      "tema": "proceso_obra",
+      "pregunta_tipo": "¿Ustedes sacan los escombros?",
+      "palabras_clave": [
+        "escombros",
+        "sacan los escombros",
+        "retiro de escombros",
+        "basura de la obra",
+        "botar escombros"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿El retiro de escombros va incluido en la cotización o se cobra aparte? ¿Quién lo hace?"
+    },
+    {
+      "id": "limpieza_final",
+      "tema": "proceso_obra",
+      "pregunta_tipo": "¿Dejan limpio al terminar?",
+      "palabras_clave": [
+        "dejan limpio",
+        "limpieza final",
+        "aseo al terminar",
+        "limpian al final"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿Al terminar la obra se hace limpieza? ¿Qué incluye?"
+    },
+    {
+      "id": "tramite_licencias",
+      "tema": "tramites",
+      "pregunta_tipo": "¿Ustedes me ayudan con la licencia?",
+      "palabras_clave": [
+        "tramitan la licencia",
+        "ayudan con la licencia",
+        "sacan el permiso",
+        "gestion de licencia"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿P8 tramita licencias o solo orienta? ¿Tiene costo?"
+    },
+    {
+      "id": "planos_diseno",
+      "tema": "tramites",
+      "pregunta_tipo": "¿Hacen planos o diseño?",
+      "palabras_clave": [
+        "hacen planos",
+        "hacen diseno",
+        "disenan",
+        "arquitecto",
+        "planos de la casa",
+        "render"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿P8 hace planos arquitectónicos, estructurales o diseños/renders? ¿Con quién?"
+    },
+    {
+      "id": "contrato_escrito",
+      "tema": "confianza",
+      "pregunta_tipo": "¿Firman contrato?",
+      "palabras_clave": [
+        "contrato",
+        "firman contrato",
+        "por escrito",
+        "documento firmado"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿Se firma contrato u orden de trabajo? ¿Qué incluye?"
+    },
+    {
+      "id": "factura",
+      "tema": "pagos",
+      "pregunta_tipo": "¿Dan factura?",
+      "palabras_clave": [
+        "factura",
+        "facturan",
+        "factura electronica",
+        "cuenta de cobro",
+        "rut"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿Emiten factura electrónica o cuenta de cobro?"
+    },
+    {
+      "id": "seguridad_social",
+      "tema": "seguridad",
+      "pregunta_tipo": "¿Los trabajadores tienen ARL?",
+      "palabras_clave": [
+        "arl",
+        "seguridad social",
+        "trabajadores asegurados",
+        "seguro de los trabajadores"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿Todo el personal trabaja con ARL y seguridad social? ¿Se puede mostrar al cliente?"
+    },
+    {
+      "id": "personal_propio",
+      "tema": "confianza",
+      "pregunta_tipo": "¿El personal es de ustedes?",
+      "palabras_clave": [
+        "personal propio",
+        "subcontratan",
+        "trabajadores de ustedes",
+        "contratistas",
+        "quien hace el trabajo"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿El equipo es propio o se subcontrata parte del trabajo? ¿Quién supervisa?"
+    },
+    {
+      "id": "supervision_obra",
+      "tema": "proceso_obra",
+      "pregunta_tipo": "¿Quién supervisa la obra?",
+      "palabras_clave": [
+        "supervisa",
+        "supervision",
+        "quien revisa la obra",
+        "interventoria",
+        "residente de obra"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿Quién supervisa la obra y cada cuánto la visita?"
+    },
+    {
+      "id": "dias_trabajo",
+      "tema": "horario",
+      "pregunta_tipo": "¿Trabajan fines de semana?",
+      "palabras_clave": [
+        "fines de semana",
+        "sabados",
+        "domingos",
+        "festivos",
+        "horario de trabajo en obra"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿Qué días y horas trabaja el equipo en obra? ¿Sábados, domingos o festivos?"
+    },
+    {
+      "id": "urgencias",
+      "tema": "servicios",
+      "pregunta_tipo": "¿Atienden urgencias?",
+      "palabras_clave": [
+        "urgencia",
+        "urgente",
+        "emergencia",
+        "hoy mismo",
+        "lo antes posible"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿Atienden urgencias (fugas, goteras, daños)? ¿En cuánto tiempo y con qué costo de visita?"
+    },
+    {
+      "id": "adicionales",
+      "tema": "precio",
+      "pregunta_tipo": "¿Cómo se cobran los cambios durante la obra?",
+      "palabras_clave": [
+        "cambio durante la obra",
+        "cambios en la obra",
+        "adicional",
+        "adicionales",
+        "algo extra"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "Además de «se cotizan aparte», ¿cómo se aprueba un adicional (por escrito, por WhatsApp)?"
+    },
+    {
+      "id": "cancelar_obra",
+      "tema": "pagos",
+      "pregunta_tipo": "¿Qué pasa si cancelo la obra ya empezada?",
+      "palabras_clave": [
+        "cancelar la obra",
+        "cancelo",
+        "me arrepiento",
+        "suspender la obra",
+        "devolucion"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿Qué pasa con el anticipo y el trabajo hecho si el cliente cancela la obra empezada?"
+    },
+    {
+      "id": "avance_fotos",
+      "tema": "proceso_obra",
+      "pregunta_tipo": "¿Me mandan fotos del avance?",
+      "palabras_clave": [
+        "fotos del avance",
+        "avance de la obra",
+        "como va la obra",
+        "informe de avance",
+        "seguimiento"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿Se envían fotos o reportes de avance por WhatsApp durante la obra?"
+    },
+    {
+      "id": "redes_sociales",
+      "tema": "contacto",
+      "pregunta_tipo": "¿Tienen Instagram o Facebook?",
+      "palabras_clave": [
+        "instagram",
+        "facebook",
+        "redes sociales",
+        "pagina web",
+        "tiktok"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿Qué redes sociales oficiales tiene P8 y se pueden mostrar en el chat?"
+    },
+    {
+      "id": "compra_materiales",
+      "tema": "materiales",
+      "pregunta_tipo": "¿Ustedes consiguen mejores precios en materiales?",
+      "palabras_clave": [
+        "precio de materiales",
+        "descuento en materiales",
+        "donde compran",
+        "ferreteria",
+        "materiales mas baratos"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "Si P8 pone los materiales, ¿cómo se cotizan (precio de lista, con margen)? ¿Se muestran las facturas?"
+    },
+    {
+      "id": "garantia_reclamo",
+      "tema": "garantia",
+      "pregunta_tipo": "¿Cómo hago válida la garantía?",
+      "palabras_clave": [
+        "hacer valida la garantia",
+        "reclamar garantia",
+        "reclamo",
+        "algo quedo mal",
+        "como reclamo"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿Cuál es el proceso para reclamar la garantía (canal, tiempo de respuesta)?"
+    },
+    {
+      "id": "inicio_obra",
+      "tema": "plazos",
+      "pregunta_tipo": "¿Cuándo pueden empezar?",
+      "palabras_clave": [
+        "cuando empiezan",
+        "cuando pueden empezar",
+        "fecha de inicio",
+        "disponibilidad",
+        "que tan pronto"
+      ],
+      "respuesta_borrador": "",
+      "tipo": "dato_p8",
+      "fuente": "sin fuente: pregunta para el dueño",
+      "estado": "borrador",
+      "valida": "dueno",
+      "pregunta_dueno": "¿Con cuánta anticipación se agenda normalmente el inicio de obra después de aceptar?"
+    }
+  ]
+}

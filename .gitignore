@@ -52,3 +52,6 @@ scripts/resultados/
 
 # Salidas generadas por scripts/reproducir_conversaciones.py y bench_llm.py
 scripts/resultados/
+
+# Salidas de corridas de pruebas en la raíz
+salida_*.txt

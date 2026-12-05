@@ -78,6 +78,9 @@
 #   - Pregunta de la empresa de dos partes: pregunta_empresa (nivel 2). A
 #     mitad de un trabajo, una pregunta no borra la pregunta pendiente
 #     (pendiente_conservado) y sus botones siguen a la vista.
+# G26 (dic-2026): _anotar_detalles guarda los detalles de la obra antes del
+#   turno; estimado.py atiende «dame un estimado» con el trabajo anotado (antes
+#   del modelo) y invariantes.aplicar revisa I1–I4 justo antes de enviar.
 # Probar: python manage.py test apps.chatbot.test_intencion_turno
 #         tests.guiones.test_g25_reparacion
 # =============================================================================
@@ -97,7 +100,7 @@ from django.conf import settings
 
 from . import adapter, ayuda_turno, faq_aprobada, idea_primero, llm_cliente, preguntas_turno, traza_turno
 from . import contacto_persona, decision_modelo, entendimiento_modelo, meta_intencion, quejas
-from . import pregunta_empresa, reparacion
+from . import estimado, pregunta_empresa, reparacion
 from .rules import conversation_manager as cmod
 from .rules import idea_cliente
 from .rules import intencion_turno as it
@@ -283,7 +286,15 @@ def atender(session, message: str, procesar: Callable) -> dict:
     antes = ficha_historial.instantanea(previa)
     restaurable = ficha_historial.estado_restaurable(previa)
     llamadas_antes = int(((previa.capa or {}).get("n3") or {}).get("llamadas") or 0)
+    nuevos = _anotar_detalles(session, previa, message)
     resultado = _atender(session, message, procesar)
+    try:
+        # G26 (Parte 2, I5): las invariantes, justo antes de enviar, sea cual
+        # sea la capa que respondió (engine/invariantes.py).
+        from . import invariantes
+        resultado = invariantes.aplicar(session, message, resultado, nuevos)
+    except Exception:  # la guarda nunca rompe la respuesta
+        logger.exception("capa_intencion invariantes_fallo")
     try:
         _registrar_ficha_y_decision(session, message, antes, restaurable, llamadas_antes)
     except Exception:  # el registro nunca rompe la respuesta
@@ -292,6 +303,25 @@ def atender(session, message: str, procesar: Callable) -> dict:
 
 
 MAX_DECISIONES = 40
+
+
+def _anotar_detalles(session, previa, message: str) -> dict:
+    """G26 (Parte 3a): los detalles de la obra del mensaje (inmueble, pisos,
+    «toda la casa», m², estimado) quedan en la ficha ANTES del turno, así
+    ninguna capa los pierde. No en la toma de datos ni con botones."""
+    from . import detalles_obra
+    texto = (message or "").strip()
+    if not texto or texto.startswith("__") or previa.en_contacto or previa.finalizada:
+        return {}
+    try:
+        capa = dict(previa.capa or {})
+        nuevos = detalles_obra.actualizar(capa, texto)
+        if nuevos:
+            session.intake_state = {**(session.intake_state or {}), "capa": capa}
+        return nuevos
+    except Exception:
+        logger.exception("capa_intencion detalles_fallo")
+        return {}
 
 
 def _registrar_ficha_y_decision(session, message: str, antes: dict, restaurable: dict, llamadas_antes: int) -> None:
@@ -372,6 +402,22 @@ def _atender(session, message: str, procesar: Callable) -> dict:
             and contacto_persona.posterga_respuesta(texto)):
         intencion = it.Intencion(it.RESPUESTA_AL_PASO, regla="autorizacion_posterga")
         resultado = _turno_propio(session, sesion, message, lambda: contacto_persona.despedida_cotizacion(sesion))
+        return _despues(session, message, resultado, intencion, paso_antes, opciones, None)
+
+    # G27 (B5/B6): «explícame cada opción», «no sé qué es eso» frente a una
+    # pregunta con opciones: se explican las opciones (nunca la misma pregunta
+    # tal cual) con el botón «No sé, que lo defina el técnico», que avanza.
+    from . import explica_opciones
+    if texto == explica_opciones.SENT_TECNICO and (sesion.pregunta_pendiente or {}).get("tipo") == "elegir":
+        intencion = it.Intencion(it.RESPUESTA_AL_PASO, regla="explica_opciones_tecnico")
+        sesion.capa = capa
+        resultado = _turno_propio(session, sesion, message, lambda: explica_opciones.tecnico(sesion))
+        return _despues(session, message, resultado, intencion, paso_antes, opciones, None)
+    if not _es_boton(message, opciones, capa, cm) and explica_opciones.aplica(sesion, texto):
+        logger.info("capa_intencion nivel=1 explica_opciones paso=%s", paso_antes)
+        intencion = it.Intencion(it.PREGUNTA, regla="explica_opciones")
+        sesion.capa = capa
+        resultado = _turno_propio(session, sesion, message, lambda: explica_opciones.responder(sesion, capa, texto))
         return _despues(session, message, resultado, intencion, paso_antes, opciones, None)
 
     # Nivel 1 (docs/orden_decision_turno.md): meta-intenciones sin modelo,
@@ -468,8 +514,16 @@ def _atender(session, message: str, procesar: Callable) -> dict:
             and not sesion.en_contacto and not sesion.finalizada
             and not _es_boton(message, opciones, capa, cm) and pregunta_empresa.es_pregunta_empresa(texto)):
         empresa = pregunta_empresa.responder(sesion, capa, texto)
+    # G26 (Parte 3c): pidió un estimado con el trabajo ya anotado: respuesta
+    # honesta con el dato que falta, antes del modelo (sin cifras inventadas).
+    pide_estimado = False
+    if (limpio is None and texto not in (SENTINEL_CAPA_PERSONA, SENTINEL_CAPA_SEGUIR) and empresa is None
+            and not _es_boton(message, opciones, capa, cm) and estimado.aplica(sesion, capa, texto)):
+        pide_estimado = True
+        intencion = it.Intencion(it.PREGUNTA, regla="estimado_con_trabajo")
+        propio = lambda: estimado.responder(sesion, capa)  # noqa: E731
     if (limpio is None and texto not in (SENTINEL_CAPA_PERSONA, SENTINEL_CAPA_SEGUIR) and repeticiones < 2
-            and empresa is None
+            and empresa is None and not pide_estimado
             and not _es_boton(message, opciones, capa, cm) and entendimiento_modelo.activo()):
         # Entendimiento por modelo (nube): el modelo entiende y redacta una
         # frase; decision_modelo decide la acción, el paso y los datos. Si no
@@ -485,7 +539,7 @@ def _atender(session, message: str, procesar: Callable) -> dict:
                 router._guardar_sesion_fsm(session, sesion)
         else:
             router._guardar_sesion_fsm(session, sesion)
-    if por_modelo is not None or limpio:
+    if por_modelo is not None or limpio or pide_estimado:
         pass
     elif repeticiones:
         # Sin modelo (o falló), o segunda repetición: respaldo honesto.

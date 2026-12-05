@@ -141,7 +141,8 @@ class TestPlazosReales(SimpleTestCase):
         finally:
             servidor.cerrar()
 
-    def test_nube_lenta_pasa_al_local_sin_romper_el_turno(self):
+    def test_nube_lenta_no_rompe_el_turno_ni_cae_al_local(self):
+        # G26 (4d): con la nube elegida, nunca se pasa en silencio a Ollama.
         nube, local = _Servidor(espera_s=4), _Servidor(cuerpo={"message": {"content": "local ok"}})
         try:
             with override_settings(**{**NUBE, "LLM_NUBE_URL_BASE": nube.url, "OLLAMA_BASE_URL": local.url,
@@ -149,7 +150,8 @@ class TestPlazosReales(SimpleTestCase):
                 lc.cupo_nube.reiniciar()
                 inicio = time.monotonic()
                 r = lc.completar("s", "u", tarea="prueba", sistema_nube="fijo", mensaje_nube="hola")
-            self.assertEqual((r.texto, r.origen), ("local ok", traza_turno.LLM_LOCAL))
+            self.assertIsNone(r)
+            self.assertIsNone(getattr(local.http, "recibido", None), "el local no recibe nada")
             self.assertLess(time.monotonic() - inicio, 2.0)
         finally:
             nube.cerrar()
@@ -194,14 +196,13 @@ class TestCadenaDeRespaldo(SimpleTestCase):
         self.assertEqual(mensaje, "mi celular es [TELEFONO]", "a la nube solo el mensaje enmascarado")
 
     @override_settings(**NUBE)
-    def test_nube_falla_pasa_al_local(self):
-        traza = traza_turno.iniciar()
+    def test_nube_falla_no_pasa_al_local(self):
+        # G26 (4d): el modelo local solo con LLM_PROVEEDOR=local.
         with patch.object(lc, "llamar_nube", side_effect=lc.PlazoVencido("x")), \
                 patch.object(lc, "llamar_local", return_value="local") as local:
             r = self.completar()
-        self.assertEqual(traza_turno.terminar(traza), traza_turno.LLM_LOCAL)
-        self.assertEqual(r.origen, traza_turno.LLM_LOCAL)
-        self.assertEqual(local.call_args.args, ("sistema local", "usuario local"))
+        self.assertIsNone(r)
+        local.assert_not_called()
 
     @override_settings(**NUBE)
     def test_todo_falla_devuelve_none(self):
@@ -218,16 +219,20 @@ class TestCadenaDeRespaldo(SimpleTestCase):
 
     @override_settings(**NUBE)
     def test_tarea_sin_prompt_fijo_nunca_sale_a_la_nube(self):
-        with patch.object(lc, "llamar_nube") as nube, patch.object(lc, "llamar_local", return_value="x"):
+        with patch.object(lc, "llamar_nube") as nube, patch.object(lc, "llamar_local", return_value="x") as local:
             r = lc.completar("s", "u", tarea="idea")
         nube.assert_not_called()
-        self.assertEqual(r.origen, traza_turno.LLM_LOCAL)
+        local.assert_not_called()  # G26 (4d): tampoco al local con la nube elegida
+        self.assertIsNone(r)
 
     @override_settings(LLM_PROVEEDOR="nube", LLM_NUBE_CLAVE="")
-    def test_nube_sin_configurar_usa_el_local(self):
-        with patch.object(lc, "llamar_nube") as nube, patch.object(lc, "llamar_local", return_value="x"):
-            self.assertEqual(self.completar().origen, traza_turno.LLM_LOCAL)
+    def test_nube_sin_configurar_no_usa_el_local(self):
+        # G26 (4d): respaldo con motivo sin_clave; nunca Ollama.
+        with patch.object(lc, "llamar_nube") as nube, patch.object(lc, "llamar_local", return_value="x") as local:
+            self.assertIsNone(self.completar())
         nube.assert_not_called()
+        local.assert_not_called()
+        self.assertEqual(lc.motivo_configuracion(), "sin_clave")
 
     @override_settings(LLM_PROVEEDOR="local", **{k: v for k, v in NUBE.items() if k != "LLM_PROVEEDOR"})
     def test_local_no_usa_la_nube_aunque_este_configurada(self):
@@ -236,12 +241,13 @@ class TestCadenaDeRespaldo(SimpleTestCase):
         nube.assert_not_called()
 
     @override_settings(**{**NUBE, "LLM_NUBE_RPM_MAX": 3})
-    def test_cupo_por_minuto_manda_al_local_sin_esperar(self):
+    def test_cupo_por_minuto_no_espera_ni_cae_al_local(self):
         with patch.object(lc, "llamar_nube", return_value="n") as nube, \
-                patch.object(lc, "llamar_local", return_value="l"):
-            origenes = [self.completar().origen for _ in range(5)]
-        self.assertEqual(origenes, ["llm_nube"] * 3 + ["llm_local"] * 2)
+                patch.object(lc, "llamar_local", return_value="l") as local:
+            origenes = [getattr(self.completar(), "origen", None) for _ in range(5)]
+        self.assertEqual(origenes, ["llm_nube"] * 3 + [None] * 2)
         self.assertEqual(nube.call_count, 3)
+        local.assert_not_called()
 
     def test_ventana_de_un_minuto(self):
         reloj = [0.0]

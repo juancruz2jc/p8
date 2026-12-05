@@ -434,16 +434,18 @@ class TestNube(SimpleTestCase):
         self.assertNotIn("informacion_p8", enviado["usuario"])
         self.assertIn("anticorrosivo", r)
 
-    def test_429_cae_al_local_y_pausa_la_nube(self):
+    def test_429_pausa_la_nube_sin_caer_al_local(self):
+        # G26 (4d): con la nube elegida, el 429 no pasa en silencio a Ollama.
         error = httpx.HTTPStatusError("cupo", request=httpx.Request("POST", "https://nube.invalid"),
                                       response=httpx.Response(429))
         local = json.dumps({"intencion": P, "servicios": [], "datos": {}})
         with patch.object(llm_cliente, "llamar_nube", side_effect=error) as nube, \
-                patch.object(llm_cliente, "llamar_local", return_value=local):
+                patch.object(llm_cliente, "llamar_local", return_value=local) as llamada_local:
             r1 = it.ClasificadorIntencion(cliente_llm=it.ClienteLLMIntencion()).clasificar("mmm", it.ContextoPaso())
             r2 = it.ClasificadorIntencion(cliente_llm=it.ClienteLLMIntencion()).clasificar("mmm", it.ContextoPaso())
-        self.assertEqual((r1.intencion, r1.origen), (P, "llm_local"))
-        self.assertEqual(r2.origen, "llm_local")
+        self.assertNotEqual(r1.origen, "llm_local")
+        self.assertNotEqual(r2.origen, "llm_local")
+        llamada_local.assert_not_called()
         self.assertEqual(nube.call_count, 1, "tras el 429 la nube queda en pausa")
 
     def test_429_y_local_caido_quedan_en_reglas_con_aclaracion(self):

@@ -151,7 +151,22 @@ def terminar_detalle(token) -> tuple:
 
 
 MOTIVOS_RESPALDO = ("timeout", "no_disponible", "cupo", "excepcion", "circuito_abierto", "sin_dato",
-                    "descarte_validador")
+                    "descarte_validador", "frio", "sin_clave", "sin_configuracion")
+
+
+def es_motivo_respaldo(motivo: str) -> bool:
+    """G27 (B8): «timeout:local:entendimiento» o «excepcion:http_500» también
+    son motivos de respaldo (se mira la primera parte)."""
+    return bool(motivo) and str(motivo).split(":", 1)[0] in MOTIVOS_RESPALDO
+
+
+def marcar_fallo(motivo: str) -> None:
+    """G27 (B8): un modelo no respondió en este turno (sin cambiar el origen:
+    si las reglas resuelven, el turno sigue siendo de reglas). Como el
+    respaldo, el primer motivo del turno gana."""
+    descartes = _descartes.get()
+    if descartes is not None and motivo and not descartes:
+        descartes.append(motivo)
 
 
 def marcar_respaldo(motivo: str) -> None:

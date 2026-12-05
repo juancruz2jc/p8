@@ -59,15 +59,26 @@
 #   (ENTENDIMIENTO_LOCAL=True): instrucciones cortas, salida JSON, las mismas
 #   guardas, modelo LLM_LOCAL_MODELO y plazo LLM_LOCAL_TIMEOUT (12 s). Cliente
 #   reemplazable en pruebas con fijar_cliente_local().
-# - ARRANQUE EN FRÍO (dic-2026, G25): la primera llamada local tras más de
-#   keep_alive sin uso usa LLM_LOCAL_TIMEOUT_FRIO (40 s) y, si vence, NO
-#   cuenta para el cortacircuitos (n3["timeout_frio"]). precalentar_local()
+# - ARRANQUE EN FRÍO (G25, cambiado en G27 B1): con el modelo local frío
+#   (más de keep_alive sin uso) el TURNO NO LO ESPERA: respaldo (motivo
+#   «frio», no cuenta para el cortacircuitos) y calentar_en_segundo_plano()
+#   lo carga con LLM_LOCAL_TIMEOUT_FRIO (40 s) en un hilo. Un turno nunca
+#   espera más que LLM_LOCAL_TIMEOUT (12 s). Sin precalentamiento posible
+#   (pruebas, CHATBOT_PRECALENTAR_LOCAL apagado) se llama con 12 s y un
+#   plazo vencido en frío no cuenta. precalentar_local()
 #   lo carga al arrancar (apps.py, en un hilo) solo si debe_precalentar():
 #   LLM_PROVEEDOR=local, CHATBOT_PRECALENTAR_LOCAL y nunca en las pruebas. Un cliente simulado cuenta
 #   como caliente; reiniciar_frio() lo deja «recién arrancado».
 # - DATOS_EMPRESA: decision_modelo.estado_para_modelo agrega las 2 entradas
 #   aprobadas más parecidas de conocimiento_p8.json (parte dinámica).
 # - Pruebas: cliente simulado con fijar_cliente(); nunca la nube real.
+# G26 (dic-2026): 400 json_validate_failed, 429 y 5xx rotan al siguiente
+#   modelo (falla solo si se agotan todos); modelo frágil; ajustes_modelo
+#   (esfuerzo low, tope 600, ocultar razonamiento); llamadas fallidas en el
+#   presupuesto; nube sin configurar -> sin_clave / sin_configuracion.
+# G27 (B8): motivo_detallado(n3) -> «timeout:local:entendimiento» (proveedor
+#   en n3["fallo_proveedor"]).
+#   Validador: visita gratuita permitida si pregunta precio o proceso.
 # Probar: python manage.py test apps.chatbot.test_entendimiento_modelo
 # =============================================================================
 """Entendimiento del mensaje por el modelo de la nube, con salida validada."""
@@ -111,7 +122,13 @@ CAMPOS = (
 )
 MAX_PALABRAS = 50
 MAX_TOKENS_CONTEXTO = 1200
-MAX_TOKENS_SALIDA = 180
+MAX_TOKENS_SALIDA = 180          # modelo local (Ollama)
+MAX_TOKENS_NUBE = 600            # G26: la nube, por defecto (LLM_NUBE_MAX_TOKENS); antes 180
+_RAZONADORES = re.compile(r"(gpt-oss|qwen3|deepseek-r1|reasoning|\bo[134]\b|magistral)", re.I)
+# G26 (Parte 4b): errores HTTP que NO cuentan enseguida para el cortacircuitos:
+# se prueba el siguiente modelo de LLM_NUBE_MODELOS.
+ROTAN_HTTP = {429, 500, 502, 503, 504}
+_fragiles: dict = {}             # modelo -> time.monotonic() hasta cuando se salta
 CARACTERES_POR_TOKEN = 3.5
 UMBRAL_TOKENS = 0.9
 
@@ -158,7 +175,9 @@ def proveedor_activo() -> Optional[str]:
     if not bool(getattr(settings, "ENTENDIMIENTO_CON_MODELO", True)):
         return None
     proveedor = llm_cliente.proveedor()
-    if proveedor == llm_cliente.PROVEEDOR_NUBE and llm_cliente.nube_configurada():
+    if proveedor == llm_cliente.PROVEEDOR_NUBE:
+        # G26 (4d): aunque falte su configuración (entender() responde con el
+        # respaldo y el motivo sin_clave / sin_configuracion; nunca Ollama).
         return llm_cliente.PROVEEDOR_NUBE
     if proveedor == llm_cliente.PROVEEDOR_LOCAL and bool(getattr(settings, "ENTENDIMIENTO_LOCAL", True)):
         return llm_cliente.PROVEEDOR_LOCAL
@@ -424,12 +443,44 @@ def validar_salida(texto: Optional[str]) -> Optional[dict]:
 # ---------------------------------------------------------------------------
 # Cliente de la nube (reemplazable en pruebas)
 # ---------------------------------------------------------------------------
+def ajustes_modelo(modelo: str) -> dict:
+    """G26 (Parte 4b): esfuerzo, tope de salida y forma de ocultar el
+    razonamiento de un modelo (LLM_NUBE_AJUSTES_POR_MODELO pisa los valores
+    generales). El esfuerzo y el ocultar solo van a modelos que razonan
+    (_RAZONADORES) salvo que el ajuste propio los pida."""
+    propios = {}
+    crudo = _cfg("LLM_NUBE_AJUSTES_POR_MODELO", "")
+    try:
+        todos = json.loads(crudo) if isinstance(crudo, str) and crudo.strip() else (crudo or {})
+        propios = dict(todos.get(modelo) or {}) if isinstance(todos, dict) else {}
+    except (ValueError, TypeError, AttributeError):
+        logger.warning("entendimiento LLM_NUBE_AJUSTES_POR_MODELO no es un JSON válido")
+    razona = bool(_RAZONADORES.search(modelo or "")) or bool(propios)
+    esfuerzo = str(propios.get("esfuerzo", _cfg("LLM_NUBE_ESFUERZO", "low") if razona else "")).strip()
+    if esfuerzo.lower() in ("-", "ninguno", "no"):
+        esfuerzo = ""
+    ocultar = str(propios.get("ocultar", _cfg("LLM_NUBE_OCULTAR_RAZONAMIENTO", "include_reasoning")
+                              if razona else "ninguno")).strip().lower()
+    try:
+        tope = int(propios.get("max_tokens") or _cfg("LLM_NUBE_MAX_TOKENS", MAX_TOKENS_NUBE))
+    except (TypeError, ValueError):
+        tope = MAX_TOKENS_NUBE
+    extra = {}
+    if esfuerzo:
+        extra["reasoning_effort"] = esfuerzo
+    # Excluyentes: uno u otro, nunca los dos.
+    if ocultar == "include_reasoning":
+        extra["include_reasoning"] = False
+    elif ocultar == "reasoning_format":
+        extra["reasoning_format"] = "hidden"
+    return {"max_tokens": max(tope, 1), "extra": extra or None}
+
+
 class ClienteNube:
     """Una llamada a la nube (API de chat estándar) en modo JSON."""
 
     def llamar(self, sistema: str, usuario: str, *, modelo: str, plazo_s: float, max_tokens: int) -> RespuestaNube:
-        esfuerzo = str(_cfg("LLM_NUBE_ESFUERZO", "")).strip()
-        extra = {"reasoning_effort": esfuerzo} if esfuerzo else None
+        extra = ajustes_modelo(modelo)["extra"]
         try:
             llm_cliente.tomar_ultimo_uso()
             texto = llm_cliente.llamar_nube(sistema, usuario, modelo=modelo, plazo_s=plazo_s, json_salida=True,
@@ -532,11 +583,45 @@ def precalentar_local() -> bool:
         _cliente_local[0].llamar("Responde solo: {}", "{}", modelo=llm_cliente.modelo_local(),
                                  plazo_s=plazo_local_frio(), max_tokens=1)
     except Exception as exc:  # apagado o lento: la primera llamada real será «en frío»
-        logger.info("precalentar_local motivo=%s duracion_ms=%d", type(exc).__name__, _ms(inicio))
+        # G27 (A3): a nivel WARNING para que se vea en la consola de runserver.
+        logger.warning("Chatbot: NO se pudo precalentar el modelo local (%s, %d ms); los turnos usan el "
+                       "respaldo hasta que responda", type(exc).__name__, _ms(inicio))
         return False
     marcar_contacto_local()
-    logger.info("precalentar_local listo duracion_ms=%d", _ms(inicio))
+    logger.warning("Chatbot: modelo local precalentado en %d ms", _ms(inicio))
     return True
+
+
+_calentando = {"activo": False}
+
+
+def calentar_en_segundo_plano() -> bool:
+    """G27 (B1): precalentar_local() en un hilo, una sola vez a la vez. El
+    turno que lo pidió no espera (responde con el respaldo). True si arrancó."""
+    if not debe_precalentar():
+        return False
+    with _lock_frio:
+        if _calentando["activo"]:
+            return False
+        _calentando["activo"] = True
+
+    def calentar():
+        try:
+            precalentar_local()
+        finally:
+            with _lock_frio:
+                _calentando["activo"] = False
+
+    threading.Thread(target=calentar, daemon=True, name="calentar_modelo_local").start()
+    return True
+
+
+def motivo_detallado(n3: dict, fase: str = "entendimiento") -> str:
+    """G27 (B8): «timeout:local:entendimiento»: qué falló, qué proveedor y en
+    qué fase (para ChatMessage.motivo_descarte y el tablero)."""
+    motivo = n3.get("fallo") or n3.get("fallo_turno") or "no_disponible"
+    proveedor = n3.get("fallo_proveedor") or llm_cliente.proveedor()
+    return llm_cliente.motivo_detallado(motivo, proveedor, fase)
 
 
 def _motivo_circuito(n3: dict) -> Optional[str]:
@@ -550,6 +635,52 @@ def _motivo_circuito(n3: dict) -> Optional[str]:
 def _fallo(n3: dict, motivo: str) -> None:
     """Por qué el modelo no respondió este turno (lo lee decision_modelo)."""
     n3["fallo"] = motivo
+
+
+_CODIGO_SEGURO = re.compile(r"[^a-z0-9_]")
+
+
+def detalle_http(exc: Exception) -> Optional[dict]:
+    """{"http": 400, "code": "json_validate_failed"} de un error HTTP, con el
+    código ENMASCARADO (solo [a-z0-9_], 40 caracteres): nunca el mensaje ni
+    la generación fallida, que pueden traer texto del cliente."""
+    if not isinstance(exc, httpx.HTTPStatusError) or exc.response is None:
+        return None
+    codigo = ""
+    try:
+        cuerpo = exc.response.json()
+        error = cuerpo.get("error") if isinstance(cuerpo, dict) else None
+        codigo = str((error or {}).get("code") or (error or {}).get("type") or "") if isinstance(error, dict) else ""
+    except (ValueError, TypeError, AttributeError):
+        codigo = ""
+    return {"http": int(exc.response.status_code), "code": _CODIGO_SEGURO.sub("", codigo.lower())[:40]}
+
+
+def rota(detalle: Optional[dict]) -> bool:
+    """¿Este error pasa al siguiente modelo sin contar todavía como falla?"""
+    if not detalle:
+        return False
+    return detalle["http"] in ROTAN_HTTP or (detalle["http"] == 400 and detalle["code"] == "json_validate_failed")
+
+
+def marcar_fragil(modelo: str) -> None:
+    minutos = float(_cfg("LLM_NUBE_FRAGIL_MIN", 5))
+    _fragiles[modelo] = time.monotonic() + minutos * 60
+
+
+def es_fragil(modelo: str) -> bool:
+    hasta = _fragiles.get(modelo)
+    if hasta is None:
+        return False
+    if time.monotonic() >= hasta:
+        _fragiles.pop(modelo, None)
+        return False
+    return True
+
+
+def reiniciar_fragiles() -> None:
+    """Pruebas: ningún modelo frágil."""
+    _fragiles.clear()
 
 
 def _espera_limite() -> float:
@@ -577,8 +708,14 @@ def entender(texto: str, estado: dict, *, capa: Optional[dict] = None,
     n3 = _contador(capa)
     n3.pop("fallo", None)
     proveedor = proveedor_activo()
+    n3["fallo_proveedor"] = proveedor or llm_cliente.proveedor()  # B8: para motivo_detallado
     if proveedor is None:
         _fallo(n3, "no_disponible")
+        return None
+    if proveedor == llm_cliente.PROVEEDOR_NUBE and llm_cliente.motivo_configuracion():
+        motivo = llm_cliente.motivo_configuracion()
+        logger.warning("entendimiento proveedor=nube motivo=%s", motivo)
+        _fallo(n3, motivo)
         return None
     if circuito_modelo.abierto(n3):
         # Parte 4: tras fallos seguidos (o muchos en el sistema) no se espera
@@ -592,16 +729,27 @@ def entender(texto: str, estado: dict, *, capa: Optional[dict] = None,
         _fallo(n3, "cupo")
         return None
     if proveedor == llm_cliente.PROVEEDOR_LOCAL:
+        frio = llamada_en_frio()
+        if frio and debe_precalentar():
+            # G27 (B1): con el cliente delante nunca se espera la carga en frío
+            # (en C27, T5 esperó 40 s): respaldo en este turno y el modelo se
+            # calienta en segundo plano; no cuenta para el cortacircuitos.
+            calentar_en_segundo_plano()
+            logger.info("entendimiento proveedor=local motivo=frio (se calienta aparte)")
+            _fallo(n3, "frio")
+            n3["timeout_frio"] = int(n3.get("timeout_frio") or 0) + 1
+            return None
         sistema, usuario = armar_prompt(estado, texto, nombres, version="corta")
         with llm_cliente.ranura_modelo(llm_cliente.PROVEEDOR_LOCAL) as hay_ranura:
             if not hay_ranura:
                 logger.info("entendimiento motivo=ocupado proveedor=local")
                 _fallo(n3, "no_disponible")
                 return None
-            frio = llamada_en_frio()
             if frio:
                 marcar_contacto_local()  # la siguiente ya no es en frío
-            ent = _llamar_local(sistema, usuario, n3, plazo=plazo_local_frio() if frio else None)
+            # G27 (B1): siempre el plazo normal (LLM_LOCAL_TIMEOUT); el plazo en
+            # frío (LLM_LOCAL_TIMEOUT_FRIO) solo lo usa el calentamiento aparte.
+            ent = _llamar_local(sistema, usuario, n3)
             if ent is not None:
                 marcar_contacto_local()
             if ent is None and frio and n3.get("fallo") == "timeout":
@@ -691,16 +839,24 @@ def _llamar_rotando(sistema: str, usuario: str, prompt: int, n3: dict) -> Option
     reintento_corto = False
     con_limite = 0
     suma = presupuesto_nube.Uso()
+    errores_http = []
     for indice, modelo in enumerate(lista):
         origen = traza_turno.LLM_NUBE  # el segundo modelo también es «modelo» (Parte 8)
         etiqueta = "principal" if indice == 0 else f"respaldo{indice}"
+        if es_fragil(modelo) and indice < len(lista) - 1:
+            # G26: devolvió json_validate_failed hace poco; se salta (salvo
+            # que sea el último que queda).
+            logger.info("entendimiento modelo=%s motivo=fragil", etiqueta)
+            continue
+        ajustes = ajustes_modelo(modelo)
+        tope = ajustes["max_tokens"]
         while True:
             restante = plazo_total - (time.monotonic() - inicio)
             if restante <= 0.2:
                 logger.info("entendimiento motivo=plazo_vencido")
                 _fallo(n3, "timeout")
                 return None
-            estimados = presupuesto_nube.estimar_contados(modelo, prompt, MAX_TOKENS_SALIDA)
+            estimados = presupuesto_nube.estimar_contados(modelo, prompt, tope)
             reserva, motivo = presupuesto_nube.reservar(modelo, estimados)
             if reserva is None:
                 logger.info("entendimiento modelo=%s motivo=%s", etiqueta, motivo)
@@ -708,7 +864,7 @@ def _llamar_rotando(sistema: str, usuario: str, prompt: int, n3: dict) -> Option
             n3["llamadas"] = int(n3.get("llamadas") or 0) + 1
             try:
                 salida = _cliente[0].llamar(sistema, usuario, modelo=modelo, plazo_s=restante,
-                                            max_tokens=MAX_TOKENS_SALIDA)
+                                            max_tokens=tope)
             except LimiteExcedido as exc:
                 presupuesto_nube.soltar_tokens(reserva)
                 logger.warning("entendimiento modelo=%s motivo=%s", etiqueta,
@@ -725,6 +881,23 @@ def _llamar_rotando(sistema: str, usuario: str, prompt: int, n3: dict) -> Option
                 _fallo(n3, "timeout")
                 return None
             except Exception as exc:  # error del proveedor: respaldo, sin error visible
+                detalle = detalle_http(exc)
+                if detalle is not None:
+                    # G26 (Parte 4b): la llamada fallida también cuenta en el
+                    # presupuesto (la entrada, y la salida si generó algo).
+                    generada = tope if detalle["code"] == "json_validate_failed" else 0
+                    presupuesto_nube.registrar(reserva, presupuesto_nube.Uso(prompt, generada, 0, estimado=True))
+                    errores_http.append(detalle)
+                    n3["fallo_http"] = f"{detalle['http']}:{detalle['code']}" if detalle["code"] else str(
+                        detalle["http"])
+                    logger.warning("entendimiento modelo=%s motivo=http_%s code=%s duracion_ms=%d", etiqueta,
+                                   detalle["http"], detalle["code"] or "-", _ms(inicio))
+                    if detalle["code"] == "json_validate_failed":
+                        marcar_fragil(modelo)
+                    if rota(detalle):
+                        break  # siguiente modelo; cuenta como falla solo si se agotan todos
+                    _fallo(n3, "excepcion")
+                    return None
                 logger.warning("entendimiento motivo=%s duracion_ms=%d", type(exc).__name__, _ms(inicio))
                 _fallo(n3, "no_disponible" if isinstance(exc, (httpx.ConnectError, ConnectionError))
                        else "excepcion")
@@ -753,6 +926,13 @@ def _llamar_rotando(sistema: str, usuario: str, prompt: int, n3: dict) -> Option
     if con_limite and con_limite == len(lista):
         # Todos respondieron "límite excedido": la nube descansa un rato.
         llm_cliente._nube_pausada_hasta[0] = time.monotonic() + llm_cliente.NUBE_PAUSA_429_S
+    if errores_http:
+        # G26: se agotaron todos los modelos con errores que rotan: ahora sí
+        # cuenta como falla (motivo con el código HTTP enmascarado).
+        logger.info("entendimiento motivo=rotacion_agotada errores=%s",
+                    ",".join(f"{e['http']}:{e['code'] or '-'}" for e in errores_http))
+        _fallo(n3, "excepcion")
+        return None
     logger.info("entendimiento motivo=sin_modelo_con_cupo")
     _fallo(n3, "cupo")  # 4d: cupo agotado en todos los modelos = modelo no disponible
     return None
@@ -794,6 +974,17 @@ _GENERICAS_OFERTA = {
 _MARCADOR = re.compile(r"\[(NOMBRE|CELULAR|CORREO|DIRECCION|TELEFONO|DOCUMENTO|NUMERO)\]")
 _VISITA = re.compile(r"\bvisita\w*\b")
 INTENCIONES_CON_VISITA = {"pregunta_proceso", "pregunta_precio", "no_se", "por_que_dato", "ya_lo_dije"}
+# G26 (Parte 4a): el cliente pregunta por precio o por el proceso (con sus
+# palabras, sin depender de la etiqueta que puso el modelo).
+_PRECIO_O_PROCESO = re.compile(
+    r"\b(precio|precios|cuanto|cuesta|cuestan|vale|valen|valor|estimad\w*|aproximad\w*|cotiz\w*|presupuesto|"
+    r"cobran|proceso|pasos|como (es|funciona|trabajan|hacen))\b")
+# «La visita técnica es gratis» es un dato de la empresa (faq_aprobada).
+_VISITA_GRATIS = re.compile(r"\bvisita\w*(?: tecnica)?(?: es| sin costo|)? (gratis|gratuit\w*|sin costo)\b")
+
+
+def pregunta_precio_o_proceso(mensaje: str) -> bool:
+    return bool(_PRECIO_O_PROCESO.search(_norm(mensaje or "")))
 UMBRAL_PARECIDO = 0.8
 
 
@@ -838,7 +1029,11 @@ def motivo_guarda(respuesta: str, *, mensaje: str, aprobados: Iterable[str] = ()
     for lugar in lugares_nombrados(texto):
         if lugar not in LUGARES_SIEMPRE and lugar not in _norm(mensaje) and lugar not in texto_aprobado:
             return "lugar_no_aprobado"
-    if _GRATIS.search(norm) and not any(_GRATIS.search(_norm(a)) for a in aprobados):
+    if _GRATIS.search(norm) and not any(_GRATIS.search(_norm(a)) for a in aprobados) and not (
+            # G26 (4a): «la visita técnica es gratuita» cuando pregunta por
+            # precio o proceso (y no hay otro «gratis» en la frase).
+            pregunta_precio_o_proceso(mensaje) and _VISITA_GRATIS.search(norm)
+            and len(_GRATIS.findall(norm)) == len(_VISITA_GRATIS.findall(norm))):
         return "promesa"
     if motivo:  # legal, "no lo ofrecemos", datos de contacto, clientes del portafolio
         return motivo
@@ -854,7 +1049,7 @@ def motivo_guarda(respuesta: str, *, mensaje: str, aprobados: Iterable[str] = ()
             return "servicio_fuera_de_catalogo"
     # "Visita técnica" como respuesta general.
     if (_VISITA.search(norm) and intencion not in INTENCIONES_CON_VISITA and accion != "marcar_pendiente"
-            and not _VISITA.search(norm_mensaje)):
+            and not _VISITA.search(norm_mensaje) and not pregunta_precio_o_proceso(mensaje)):
         return "visita_fuera_de_lugar"
     # (v) parecida a lo último que leyó el cliente.
     for anterior in anteriores:

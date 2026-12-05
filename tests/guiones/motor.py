@@ -20,6 +20,11 @@
 # - Cliente.di() también devuelve la DECISIÓN del turno (capa["decision"]:
 #   nivel, intención, acción, si llamó al modelo y los cambios de la ficha) y
 #   la ficha resumida (ficha_historial), para afirmar cada turno.
+# - G26 (Parte 5b): cada turno de TODOS los guiones verifica las invariantes
+#   I1–I4 (verificar_invariantes): no pedir el trabajo ya anotado, no
+#   terminar con la misma pregunta que la anterior, ninguna disculpa seguida
+#   de una pregunta ya hecha y, a la segunda molestia seguida, una persona.
+#   Una violación hace fallar la prueba con el turno y la regla.
 # Correr: python manage.py test tests.guiones
 # =============================================================================
 import contextlib
@@ -155,12 +160,18 @@ class Cliente:
                   .order_by("-id").first())
         turno = {"cliente": texto, "clic": valor != texto, "reply": datos.get("reply") or "",
                  "botones": [o.get("label") for o in self.opciones], "origen": getattr(ultimo, "origen", None),
-                 "motivo": getattr(ultimo, "motivo_descarte", "") or "",
+                 # G27 (B8): el motivo guardado dice también proveedor y fase
+                 # («timeout:local:entendimiento»); «motivo» es la primera parte.
+                 "motivo": (getattr(ultimo, "motivo_descarte", "") or "").split(":", 1)[0],
+                 "motivo_detallado": getattr(ultimo, "motivo_descarte", "") or "",
                  "llamadas": self.modelo.llamadas - antes, "modo": datos.get("mode"),
                  "usuario_modelo": self.modelo.usuarios[-1] if self.modelo.llamadas > antes else None,
                  "segundos": time.monotonic() - inicio}
         turno.update(self.estado())
         self.turnos.append(turno)
+        violaciones = verificar_invariantes(self.turnos)
+        if violaciones:
+            self.test.fail("INVARIANTES: " + " | ".join(violaciones))
         return turno
 
 
@@ -175,11 +186,76 @@ class Cliente:
         capa = dict(sesion.capa or {})
         hasta = float((((capa.get("n3") or {}).get("circuito")) or {}).get("abierto_hasta") or 0)
         import time as _t
+        from apps.chatbot.engine import siguiente_pregunta
         return {"decision": dict(capa.get("decision") or {}),
+                "trabajo_en_curso": siguiente_pregunta.trabajo_anotado(sesion, capa),
+                "en_ficha": _en_ficha(sesion),
+                "pendiente_tipo": (sesion.pregunta_pendiente or {}).get("tipo"),
+                "persona_bloqueada": bool(capa.get("pidio_persona") or capa.get("rechazo_persona")
+                                          or sesion.finalizada),
                 "ficha": [i["id"] for i in ficha_historial.elementos(sesion, capa)],
                 "resumen": ficha_historial.resumen(sesion, capa),
                 "historial": ficha_historial.historial(capa),
                 "circuito_abierto": hasta > _t.time()}
+
+
+def _en_ficha(sesion) -> bool:
+    from apps.chatbot.engine import invariantes
+    return invariantes._contexto_ficha(sesion)
+
+
+def verificar_invariantes(turnos: list) -> list:
+    """G26 (5b): violaciones de I1–I4 en el ÚLTIMO turno de la conversación
+    (texto con el turno y la regla); [] si las cumple."""
+    from apps.chatbot.engine import invariantes as inv
+    if not turnos:
+        return []
+    n = len(turnos)
+    actual = turnos[-1]
+    reply = actual.get("reply") or ""
+    salida = []
+    m = inv.pregunta_final(reply)
+    q = inv.normalizar(m.group(0)) if m else ""
+    previas = []
+    for t in turnos[-1 - inv.MAX_PREGUNTAS:-1]:
+        mp = inv.pregunta_final(t.get("reply") or "")
+        if mp:
+            previas.append(inv.normalizar(mp.group(0)))
+    anterior = turnos[-2] if n > 1 else {}
+    mp = inv.pregunta_final(anterior.get("reply") or "")
+    q_anterior = inv.normalizar(mp.group(0)) if mp else ""
+    # I1: con el trabajo en curso antes y después del turno, no se pide.
+    # G27: salvo que el cliente acabe de rechazar las opciones («ninguno de
+    # esos»): pedirle que lo describa con sus palabras no es pedirlo de nuevo.
+    if q and anterior.get("trabajo_en_curso") and actual.get("trabajo_en_curso") \
+            and actual.get("pendiente_tipo") != inv.PENDIENTE_OTRA_COSA and inv.PIDE_CAMPO["trabajo"].search(q):
+        salida.append(f"I1 turno {n}: pide el trabajo ya anotado: {m.group(0)!r}")
+    # I2: no termina con la misma pregunta que la respuesta anterior.
+    decision = actual.get("decision") or {}
+    atascado = inv._reclama(actual.get("cliente") or "")
+    hay_botones = any(b and "persona" not in b.lower() and "contacten" not in b.lower()
+                      for b in actual.get("botones") or [])
+    # G27 (B6): la misma regla que invariantes.i2_aplica (preguntar algo o no
+    # entender solo exime si la respuesta explicó algo antes de la pregunta).
+    if q and q == q_anterior and not actual.get("clic") \
+            and inv.i2_aplica(actual.get("cliente") or "", reply, m.start(), decision,
+                              actual.get("en_ficha", True), hay_botones) \
+            and inv.OFRECE_PERSONA not in reply:
+        salida.append(f"I2 turno {n}: repite la pregunta anterior: {m.group(0)!r}")
+    # I3: disculpa seguida de una pregunta ya hecha.
+    if q and q in previas and inv.DISCULPA.search(inv.lexico.normalizar(reply[:m.start()])) \
+            and not actual.get("clic") and (atascado or previas.count(q) >= 2) \
+            and not any("persona" in (b or "").lower() for b in actual.get("botones") or []):
+        salida.append(f"I3 turno {n}: disculpa y repite: {m.group(0)!r}")
+    # I4: segunda molestia seguida -> se ofrece una persona.
+    if n > 1 and not actual.get("clic") and not anterior.get("clic") \
+            and inv.es_molestia(actual.get("cliente") or "") and inv.es_molestia(anterior.get("cliente") or "") \
+            and not actual.get("persona_bloqueada"):
+        con_persona = "persona" in reply.lower() or any("persona" in (b or "").lower() or "contacten" in (b or "")
+                                                         .lower() for b in actual.get("botones") or [])
+        if not con_persona:
+            salida.append(f"I4 turno {n}: segunda molestia seguida sin ofrecer una persona")
+    return salida
 
 
 def es_aprobado(texto: str) -> bool:

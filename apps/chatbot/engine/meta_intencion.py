@@ -25,6 +25,8 @@
 # Comentarios sobre el mensaje anterior del chat («no entiendo tu mensaje»,
 # «está mal redactado», «qué quisiste decir»): SOBRE_MENSAJE_PREVIO, que
 # responde mensaje_previo.py (disculpa + reformulación). Va antes de la queja.
+# G26 (dic-2026): reformulacion() consulta siguiente_pregunta: con el trabajo
+#   anotado nunca devuelve «¿Qué trabajo tienes en mente?».
 # Probar: python manage.py test apps.chatbot.test_meta_intencion
 #         python manage.py test tests.guiones.test_mensaje_previo
 # =============================================================================
@@ -124,7 +126,9 @@ def _corregir(norm: str) -> str:
 
 
 def normalizar(texto: str) -> str:
-    return _corregir(quejas.normalizar(texto or ""))
+    # G27 (B3): además, las palabras críticas («asesro», «perosna»).
+    from . import tipeo_critico
+    return _corregir(tipeo_critico.corregir_normalizado(quejas.normalizar(texto or "")))
 
 
 def pide_persona(texto: str) -> bool:
@@ -267,10 +271,14 @@ def cambia_a_cotizar(texto: str) -> bool:
 def reformulacion(sesion) -> str:
     """La pregunta del paso en una frase (sin texto legal): en la toma de
     datos, la pregunta corta del paso; si no hay, la explicación simple."""
-    from . import ayuda_turno, decision_modelo as dm
+    from . import ayuda_turno, decision_modelo as dm, siguiente_pregunta
     paso = ayuda_turno.tipo_paso(sesion)
     if paso == "autorizacion":
         return REFORMULA_AUTORIZACION
+    if dm.paso_de(sesion) == "inicio" and siguiente_pregunta.trabajo_anotado(sesion):
+        # G26 (Parte 1b): con el trabajo anotado, la pregunta que falta en la
+        # ficha; nunca «¿Qué trabajo tienes en mente?».
+        return siguiente_pregunta.pregunta_de_trabajo(sesion, None, dm.PREGUNTAS_CORTAS["inicio"][0])[0]
     # La pregunta corta del paso (toma de datos, inicio, agregar servicio);
     # en el árbol de servicios, la explicación simple (sus botones guían).
     corta = dm.PREGUNTAS_CORTAS.get(dm.paso_de(sesion))

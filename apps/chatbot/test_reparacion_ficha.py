@@ -191,7 +191,10 @@ class FrioTests(TestCase):
         capa = {}
         self.assertTrue(em.llamada_en_frio())
         self.assertIsNone(em.entender("texto", {}, capa=capa))
-        self.assertGreater(plazos[0], 12)  # el plazo en frío (40 s), no el de siempre
+        # G27 (B1): un turno nunca espera el plazo en frío (40 s): sin
+        # precalentamiento posible (pruebas) se llama con el de siempre (12 s)
+        # y el vencimiento en frío sigue sin contar.
+        self.assertEqual(plazos[0], 12)
         self.assertEqual(capa["n3"].get("timeout_frio"), 1)
         self.assertFalse(circuito_modelo.abierto(capa["n3"]))
         # Las dos siguientes ya no son en frío: cuentan y abren el circuito.

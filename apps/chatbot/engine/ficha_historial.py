@@ -18,6 +18,8 @@
 #   catálogo o del léxico; nunca la frase del cliente.
 # - candidatos(): lo que se puede quitar, para la corrección del cliente
 #   (reparacion.py decide si es claro o si hay que preguntar).
+# G26 (dic-2026): resumen() agrega « de dos pisos» a «tu casa» si la ficha
+#   (capa["detalles"]) lo tiene.
 # Probar: python manage.py test apps.chatbot.test_reparacion_ficha
 # =============================================================================
 """Historial de cambios de la ficha (con deshacer) y su resumen."""
@@ -227,6 +229,16 @@ def elementos(sesion, capa: dict) -> list:
     return salida
 
 
+def _pisos(capa: dict, lugar: str) -> str:
+    """G26: « (2 pisos)» si la ficha lo tiene y el lugar es la casa (sin eco)."""
+    from . import detalles_obra
+    detalles = detalles_obra.de_capa(capa)
+    if lugar == ESPACIOS.get("casa") and detalles.get("inmueble") in (None, "casa") and detalles.get("pisos"):
+        n = int(detalles["pisos"])
+        return f" ({n} {'piso' if n == 1 else 'pisos'})"
+    return ""
+
+
 def _lista(nombres: list) -> str:
     nombres = [n for n in nombres if n]
     if not nombres:
@@ -251,7 +263,7 @@ def resumen(sesion, capa: dict, sin: Optional[set] = None) -> str:
         # Todos en el mismo lugar (o sin lugar): el lugar una sola vez, al final.
         texto, lugar = _lista([n for n, _ in pares]), next(iter(lugares))
         if lugar and lexico.normalizar(lugar.split()[-1]) not in lexico.normalizar(texto):
-            texto = f"{texto} en {lugar}"
+            texto = f"{texto} en {lugar}{_pisos(capa, lugar)}"
         return texto
     return _lista([f"{n} en {l}" if l and lexico.normalizar(l.split()[-1]) not in lexico.normalizar(n) else n
                    for n, l in pares])

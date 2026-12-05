@@ -170,7 +170,7 @@ class ResumenIAView(RoleRequiredMixin, View):
         numeros = json.dumps(t.numeros_sin_datos_personales(t.calcular(rango)), ensure_ascii=False, default=str)
         respuesta = llm_cliente.completar(SISTEMA_RESUMEN, numeros, tarea='resumen_informe',
                                           sistema_nube=SISTEMA_RESUMEN, mensaje_nube=numeros, max_tokens=400,
-                                          temperatura=0.2, marcar_traza=False)
+                                          temperatura=0.2, marcar_traza=False, en_turno=False)
         if respuesta is None or not (respuesta.texto or '').strip():
             messages.error(request, 'No se pudo redactar el resumen en este momento. Intenta más tarde.')
             return redirect(destino)

@@ -1,0 +1,378 @@
+{
+  "_meta": {
+    "descripcion": "Explicación breve de cada opción de las preguntas del flujo (familias del léxico). Solo contenido GENERAL de obra: sin cifras, sin plazos y sin afirmaciones sobre p8. La usa apps/chatbot/engine/explica_opciones.py cuando el cliente pide que le expliquen las opciones.",
+    "como_editar": "La clave de cada opción es su etiqueta EXACTA en lexico_servicios.json. Máximo unas 15 palabras por opción. Al revisar una, cambia revision_arquitecto a 'aprobada'. Con alguna 'pendiente', manage.py check avisa en producción (chatbot.W002).",
+    "generado": "2026-12-05"
+  },
+  "familias": {
+    "pisos": {
+      "pregunta": "¿Qué tipo de piso quieres poner?",
+      "opciones": {
+        "Cerámica o baldosa": {
+          "texto": "piezas de barro esmaltado; resistentes y fáciles de limpiar.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Porcelanato": {
+          "texto": "parecido a la cerámica, pero más denso y duro; aguanta más el desgaste.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Laminado o vinílico": {
+          "texto": "tablas o láminas que imitan madera; se ponen sobre un piso firme.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Epóxico, antideslizante o concreto": {
+          "texto": "recubrimientos para garajes, bodegas o zonas que necesitan agarre.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "ceramica": {
+      "pregunta": "¿Cómo está la superficie donde va la cerámica?",
+      "opciones": {
+        "Buena: solo cambiar la cerámica": {
+          "texto": "la base está firme y pareja; solo se cambian las piezas.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Hay que rehacer el repello": {
+          "texto": "la base está dañada o dispareja y hay que emparejarla antes.",
+          "revision_arquitecto": "pendiente"
+        },
+        "En obra negra: desde cero": {
+          "texto": "todavía no hay acabado; se prepara todo desde la base.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Arreglos puntuales": {
+          "texto": "solo algunas piezas rotas o sueltas.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "paredes": {
+      "pregunta": "¿Qué le quieres hacer a las paredes?",
+      "opciones": {
+        "Pintarlas": {
+          "texto": "dar color y proteger la pared con pintura.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Estuco o resanes": {
+          "texto": "tapar grietas y huecos para dejar la pared lisa.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Repello o pañete": {
+          "texto": "capa de mortero que cubre el ladrillo y empareja el muro.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Muros nuevos livianos": {
+          "texto": "divisiones nuevas en drywall o similares, sin ladrillo.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "pintura": {
+      "pregunta": "¿Qué quieres pintar?",
+      "opciones": {
+        "Paredes por dentro": {
+          "texto": "los muros de adentro: habitaciones, sala y pasillos.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Fachada o exterior": {
+          "texto": "las paredes de afuera, que reciben sol y lluvia.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Techos o cielos": {
+          "texto": "la superficie de arriba de cada espacio.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "pintura_interior": {
+      "pregunta": "¿Las paredes necesitan empaste antes de pintar, o solo pintura?",
+      "opciones": {
+        "Empaste y pintura": {
+          "texto": "el empaste es una masilla que deja la pared lisa antes de pintar.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Solo pintura, dos manos": {
+          "texto": "la pared ya está lisa; se dan dos capas de pintura.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Solo una mano (fondeo)": {
+          "texto": "una sola capa (fondeo), para renovar o como base.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Tres manos o más": {
+          "texto": "para tapar colores oscuros o paredes muy manchadas.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "estuco": {
+      "pregunta": "¿Qué acabado de estuco buscas?",
+      "opciones": {
+        "Sencillo (una mano)": {
+          "texto": "una capa de estuco para emparejar la pared.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Doble mano": {
+          "texto": "dos capas, para un acabado más liso.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Acrílico": {
+          "texto": "estuco listo para usar, más resistente a la humedad.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Técnica decorativa": {
+          "texto": "acabados con textura o efectos decorativos.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "repello": {
+      "pregunta": "¿Qué tipo de repello necesitas?",
+      "opciones": {
+        "De relleno": {
+          "texto": "capa gruesa para emparejar muros muy disparejos.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Fino": {
+          "texto": "capa delgada que deja el muro listo para estuco o pintura.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Mortero para zonas húmedas": {
+          "texto": "mezcla que resiste el agua, para baños, cocinas o muros húmedos.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Lineales de relleno": {
+          "texto": "repello en filos, dinteles o franjas angostas.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "cielo_raso": {
+      "pregunta": "¿En qué material quieres el cielo raso?",
+      "opciones": {
+        "PVC": {
+          "texto": "láminas plásticas livianas, fáciles de limpiar y resistentes a la humedad.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Drywall o pañete": {
+          "texto": "placas de yeso o mortero; quedan lisas y se pueden pintar.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Superboard": {
+          "texto": "placas de fibrocemento, más resistentes al agua.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Policarbonato": {
+          "texto": "láminas traslúcidas que dejan pasar la luz.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "banos": {
+      "pregunta": "¿Qué quieres hacer en el baño?",
+      "opciones": {
+        "Remodelarlo completo": {
+          "texto": "cambiar enchapes, aparatos y tuberías del baño.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Cambiar aparatos": {
+          "texto": "sanitario, lavamanos o ducha, sin tocar el enchape.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Enchape o piso": {
+          "texto": "cambiar la cerámica de las paredes o del piso.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Cielo raso": {
+          "texto": "el techo interior del baño.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "aparatos_bano": {
+      "pregunta": "¿Qué aparatos quieres cambiar?",
+      "opciones": {
+        "Todos los del baño": {
+          "texto": "sanitario, lavamanos y ducha juntos.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Sanitario": {
+          "texto": "el inodoro.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Lavamanos": {
+          "texto": "el lavamanos con su llave.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Ducha o grifería": {
+          "texto": "la ducha, las llaves o el mezclador.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "cocina": {
+      "pregunta": "¿Qué quieres hacer en la cocina?",
+      "opciones": {
+        "Remodelarla completa": {
+          "texto": "muebles, mesón, enchapes y tuberías.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Mesón": {
+          "texto": "la superficie de trabajo de la cocina.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Muebles o gabinetes": {
+          "texto": "los muebles altos y bajos para guardar.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Enchape o piso": {
+          "texto": "la cerámica de las paredes o del piso.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "mesones": {
+      "pregunta": "¿En qué material quieres el mesón?",
+      "opciones": {
+        "Granito": {
+          "texto": "piedra natural, muy resistente al calor y a los golpes.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Cuarzo": {
+          "texto": "piedra fabricada, pareja y poco porosa.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Mármol o superficie sólida": {
+          "texto": "piedra clásica o material sintético sin uniones a la vista.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "plomeria": {
+      "pregunta": "¿Qué tubería es?",
+      "opciones": {
+        "Agua potable": {
+          "texto": "la tubería que trae el agua limpia.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Aguas negras o desagüe": {
+          "texto": "la tubería que saca el agua usada.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "electricidad": {
+      "pregunta": "¿Es para una obra nueva o un arreglo en un lugar ya construido?",
+      "opciones": {
+        "Obra nueva: acometida": {
+          "texto": "la conexión de la red pública al inmueble.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Obra nueva: tablero y circuitos": {
+          "texto": "el tablero de breakers y el cableado de adentro.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Arreglo en un lugar construido": {
+          "texto": "revisar o cambiar tomas, luces o cables que ya existen.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "puertas": {
+      "pregunta": "¿Qué tipo de puerta?",
+      "opciones": {
+        "Interior (madera o PVC)": {
+          "texto": "puertas de habitaciones y baños.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Metálica o de seguridad": {
+          "texto": "puertas de entrada o más resistentes.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "ventanas": {
+      "pregunta": "¿En qué material quieres la ventana?",
+      "opciones": {
+        "Aluminio": {
+          "texto": "marco liviano y durable, el más común.",
+          "revision_arquitecto": "pendiente"
+        },
+        "PVC": {
+          "texto": "marco plástico que aísla mejor el ruido y el frío.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "muebles": {
+      "pregunta": "",
+      "opciones": {
+        "Closets y muebles a medida": {
+          "texto": "muebles hechos a la medida del espacio.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "fachada": {
+      "pregunta": "¿Qué le quieres hacer a la fachada?",
+      "opciones": {
+        "Reparar, estucar y pintar": {
+          "texto": "arreglar grietas, emparejar y pintar la fachada.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Solo pintarla": {
+          "texto": "la fachada está bien y solo necesita pintura.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Enchaparla": {
+          "texto": "cubrirla con piedra, ladrillo o cerámica de fachada.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "rampas": {
+      "pregunta": "",
+      "opciones": {
+        "Rampas y accesos": {
+          "texto": "rampas y accesos para entrar sin escalones.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "demolicion": {
+      "pregunta": "¿Qué quieres demoler?",
+      "opciones": {
+        "Un piso de cerámica": {
+          "texto": "levantar el piso que hay hoy.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Paredes": {
+          "texto": "tumbar muros o divisiones.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    },
+    "construccion": {
+      "pregunta": "¿En qué parte de la obra necesitas ayuda?",
+      "opciones": {
+        "Preparar el terreno": {
+          "texto": "limpiar, nivelar y excavar el lote.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Cimentación": {
+          "texto": "la base de concreto que sostiene la obra.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Estructura, muros o placas": {
+          "texto": "columnas, vigas, muros y placas.",
+          "revision_arquitecto": "pendiente"
+        },
+        "Cubierta, redes o cierre": {
+          "texto": "techo, instalaciones y acabados para cerrar la obra.",
+          "revision_arquitecto": "pendiente"
+        }
+      }
+    }
+  }
+}

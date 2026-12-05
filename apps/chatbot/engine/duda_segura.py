@@ -285,12 +285,14 @@ def responder_o_respaldo(pregunta: str, contexto: Optional[str] = None, pistas: 
     """La duda por el modelo (ruta segura) o, si el modelo ya falló en este
     turno, no hay modelo o su frase no pasó el validador, sin_modelo()."""
     from . import circuito_modelo, traza_turno
-    if traza_turno.motivo_del_turno() in traza_turno.MOTIVOS_RESPALDO:
-        return sin_modelo(pregunta)  # el nivel 3 ya falló: no se llama otro modelo
+    if traza_turno.es_motivo_respaldo(traza_turno.motivo_del_turno()):
+        return sin_modelo(pregunta)  # un modelo ya falló en este turno: no se llama otro (B1)
     if circuito_modelo.abierto():
-        return sin_modelo(pregunta, motivo=circuito_modelo.MOTIVO)  # sin esperar el plazo
+        # Sin esperar el plazo (B8: qué proveedor y en qué fase).
+        return sin_modelo(pregunta, motivo=llm_cliente.motivo_detallado(circuito_modelo.MOTIVO,
+                                                                         llm_cliente.proveedor(), "duda_segura"))
+    # G27 (B2): completar() ya consulta y alimenta el cortacircuitos.
     respuesta = responder(pregunta, contexto=contexto, pistas=pistas, tema=tema)
-    circuito_modelo.registrar(None, "excepcion" if respuesta is None else None)
     if respuesta is None:
         return sin_modelo(pregunta)
     if respuesta == RESPUESTA_SEGURA:
