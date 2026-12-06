@@ -40,7 +40,7 @@ CAMPOS_GENERALES = ("ubicacion", "zona", "referencia", "plazo", "espacio", "nomb
 # o, antes del consentimiento, en la memoria de conductor_datos. El conductor
 # los LEE en cada turno (sincronizar) y NUNCA guarda una copia en la capa.
 CAMPOS_DEL_FLUJO = ("referencia", "nombre", "telefono", "correo", "consentimiento")
-CAMPOS_SOLICITUD = ("enviada", "visita_agendada", "visita_fecha", "persona_solicitada")
+CAMPOS_SOLICITUD = ("enviada", "visita_agendada", "visita_fecha", "visita_por_coordinar", "persona_solicitada")
 CAMPOS_CONTACTO = ("nombre", "telefono", "correo")
 
 # Trabajos que se miden en metros lineales, no en m².
@@ -176,11 +176,33 @@ def sincronizar(sesion, estado: dict) -> dict:
     solicitud = estado["solicitud"] = {}
     if getattr(sesion, "finalizada", False):
         solicitud["enviada"] = campo(True, CONFIRMADO, "flujo")
-        etiqueta = datos.get("horario_visita_etiqueta")
+        etiqueta = datos.get("horario_visita_etiqueta") if datos.get("horario_visita") else None
         if etiqueta:
             solicitud["visita_agendada"] = campo(True, CONFIRMADO, "flujo")
             solicitud["visita_fecha"] = campo(str(etiqueta), CONFIRMADO, "flujo")
+        else:
+            # Sin franja (ningún horario le sirvió o no había): por coordinar.
+            solicitud["visita_por_coordinar"] = campo(True, CONFIRMADO, "flujo")
+    from . import contacto_persona
+    if contacto_persona.registrado(getattr(sesion, "capa", None) or {}):
+        solicitud["persona_solicitada"] = campo(True, CONFIRMADO, "flujo")
     return estado
+
+
+def aprobados_del_estado(estado: dict) -> list:
+    """Lo que el estado de la solicitud afirma (cuenta como aprobado para el
+    validador: la fecha de la visita, «por coordinar», enviada, persona)."""
+    solicitud = estado.get("solicitud") or {}
+    textos = []
+    if sabido(solicitud.get("enviada")):
+        textos.append("Solicitud enviada.")
+    if sabido(solicitud.get("visita_fecha")):
+        textos.append(f"Visita técnica agendada para el {solicitud['visita_fecha']['valor']}.")
+    if sabido(solicitud.get("visita_por_coordinar")):
+        textos.append("Visita por coordinar: el equipo se pondrá en contacto para acordar el día.")
+    if sabido(solicitud.get("persona_solicitada")):
+        textos.append("Una persona del equipo contactará al cliente.")
+    return textos
 
 
 def espejo_detalles(capa: dict, estado: dict) -> None:
@@ -267,7 +289,10 @@ def para_modelo(estado: dict) -> dict:
                           "cantidad": valor(s.get("cantidad")), "medida": valor(s.get("medida"))})
     solicitud = {n: valor(estado["solicitud"].get(n)) for n in CAMPOS_SOLICITUD}
     pendiente = estado.get("pendiente")
+    # El nombre nunca sale: el modelo escribe la marca {nombre} y el código la
+    # reemplaza (conductor.con_nombre), como máximo en 1 de cada 3 respuestas.
+    nombre = "{nombre}" if sabido(estado["general"].get("nombre")) and estado.get("puede_usar_nombre") else None
     return {"modo": estado["modo"], "fase_datos": estado.get("fase_datos"), "servicios": servicios,
-            "general": general, "solicitud": solicitud,
+            "general": general, "solicitud": solicitud, "nombre_cliente": nombre,
             "pregunta_pendiente": (pendiente or {}).get("campo") if estado["modo"] == "recogiendo_solicitud" else None,
             "ya_sabido": sorted(n for n in ("servicio",) + CAMPOS_SERVICIO + CAMPOS_GENERALES if sabe(estado, n))}

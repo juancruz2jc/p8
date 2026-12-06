@@ -39,7 +39,7 @@ from apps.portal.models import ProjectInquiry
 from apps.quotations.telefono import formatear_telefono_whatsapp
 from apps.requests_mgmt.flujo import (
     CLAVES_PASOS, calcular_flujo, cita_activa, contexto_flujo, cotizaciones, siguiente_paso,
-    solicitudes_con_relaciones, titulo_paso,
+    solicitudes_con_relaciones, titulo_paso, visita_por_coordinar,
 )
 from apps.requests_mgmt.avisos import (
     AVISO_CORREO, AVISO_WHATSAPP, enviar_descarte_correo, mensaje_descarte, url_whatsapp_descarte,
@@ -77,7 +77,7 @@ class SolicitudListView(PanelViewMixin, ListView):
     def get_estado_filtro(self) -> str:
         # Filtrando por paso (desde las tarjetas del inicio) se buscan todas
         # las solicitudes detenidas en él, estén contactadas o no.
-        por_defecto = 'todas' if self.get_paso_filtro() else 'pendiente'
+        por_defecto = 'todas' if (self.get_paso_filtro() or self.get_visita_filtro()) else 'pendiente'
         estado = self.request.GET.get('estado', por_defecto)
         return estado if estado in dict(FILTROS_ESTADO) else por_defecto
 
@@ -90,6 +90,10 @@ class SolicitudListView(PanelViewMixin, ListView):
         if paso:
             # El paso se calcula en Python (ver flujo.py): se filtra por pk.
             pks = [s.pk for s in qs if (sig := siguiente_paso(calcular_flujo(s))) and sig.clave == paso]
+            qs = _solicitudes_con_relaciones().filter(pk__in=pks)
+        if self.get_visita_filtro():
+            # Visitas por coordinar (N14): sin fecha; se calcula en Python (flujo.py).
+            pks = [s.pk for s in qs if visita_por_coordinar(s)]
             qs = _solicitudes_con_relaciones().filter(pk__in=pks)
         if self.request.GET.get('urgencia') == 'critica':
             qs = qs.filter(urgencia_detectada=ProjectInquiry.Urgencia.CRITICA)
@@ -127,6 +131,9 @@ class SolicitudListView(PanelViewMixin, ListView):
             ),
         ).order_by('prioridad', 'estrategica_orden', '-puntaje_orden', '-fecha_creacion')
 
+    def get_visita_filtro(self) -> bool:
+        return self.request.GET.get('visita') == 'por_coordinar'
+
     def get_perfil_filtro(self) -> str:
         perfil = self.request.GET.get('perfil', '')
         return perfil if perfil in ProjectInquiry.PerfilCliente.values else ''
@@ -139,6 +146,10 @@ class SolicitudListView(PanelViewMixin, ListView):
         ctx = super().get_context_data(**kwargs)
         for solicitud in ctx['solicitudes']:
             solicitud.siguiente = siguiente_paso(calcular_flujo(solicitud))
+            solicitud.por_coordinar = visita_por_coordinar(solicitud)
+        ctx['visita_filtro'] = self.get_visita_filtro()
+        ctx['visitas_por_coordinar'] = sum(
+            1 for s in _solicitudes_con_relaciones().exclude(estado='descartado') if visita_por_coordinar(s))
         conteos = ProjectInquiry.objects.aggregate(
             pendiente=Count('pk', filter=Q(estado='pendiente')),
             contactado=Count('pk', filter=Q(estado='contactado')),

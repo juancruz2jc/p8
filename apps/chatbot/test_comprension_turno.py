@@ -127,8 +127,8 @@ class TestPreguntaAMitadDeFase3(_Base):
         servicios_antes = list(self.sesion.servicios_acumulados)
         r = self.di("¿la visita tiene costo?")
         self.assertEqual(r["estado"], "contacto")
-        # Ajuste (N1): la pregunta lleva "Paso X de N: " delante.
-        self.assertRegex(r["respuesta"], r"Retomando: Paso \d+ de \d+: " + re.escape(PREGUNTA["direccion"]))
+        # N14: sin «Paso X de N»; la pregunta pendiente se retoma tal cual.
+        self.assertRegex(r["respuesta"], r"Retomando: " + re.escape(PREGUNTA["direccion"]))
         self.assertEqual(self.campo, "direccion")
         self.assertNotIn("direccion", self.sesion.datos)
         self.assertEqual(self.sesion.reintentos_campo_actual, 0)
@@ -140,8 +140,8 @@ class TestPreguntaAMitadDeFase3(_Base):
         r = self.di("¿Ustedes trabajan con estructuras metálicas para segundo piso?")
         self.assertEqual(r["estado"], "pregunta_rag")
         self.assertEqual(r["pregunta_rag"], "¿Ustedes trabajan con estructuras metálicas para segundo piso?")
-        # Ajuste (N1): la pregunta lleva "Paso X de N: " delante.
-        self.assertRegex(r["respuesta"], r"Retomando: Paso \d+ de \d+: " + re.escape(PREGUNTA["direccion"]))
+        # N14: sin «Paso X de N»; la pregunta pendiente se retoma tal cual.
+        self.assertRegex(r["respuesta"], r"Retomando: " + re.escape(PREGUNTA["direccion"]))
 
     def test_boton_hacer_una_pregunta(self):
         self.varios("Popayán", "urbana")
@@ -149,8 +149,8 @@ class TestPreguntaAMitadDeFase3(_Base):
         self.assertEqual(r["respuesta"], MENSAJE_ESCRIBE_PREGUNTA)
         r = self.di("y si llueve el día de la obra qué pasa")
         self.assertIn(r["estado"], ("contacto", "pregunta_rag"))
-        # Ajuste (N1): la pregunta lleva "Paso X de N: " delante.
-        self.assertRegex(r["respuesta"], r"Retomando: Paso \d+ de \d+: " + re.escape(PREGUNTA["direccion"]))
+        # N14: sin «Paso X de N»; la pregunta pendiente se retoma tal cual.
+        self.assertRegex(r["respuesta"], r"Retomando: " + re.escape(PREGUNTA["direccion"]))
         self.assertNotIn("direccion", self.sesion.datos)
 
     def test_pregunta_en_el_arbol_no_cambia_el_paso(self):
@@ -457,7 +457,8 @@ class TestMunicipiosAlias(unittest.TestCase):
 class TestPreguntaViaHTTP(TestCase):
     """La respuesta del asesor RAG se antepone a la pregunta pendiente."""
 
-    @patch("apps.chatbot.engine.router.adapter.get_response", return_value="Respuesta simulada del asesor.")
+    @patch("apps.chatbot.engine.router.adapter.get_response",
+           return_value="Sí, trabajamos estructuras metálicas para un segundo piso.")
     def test_pregunta_en_fase3_por_la_api(self, _rag):
         session_id = ""
         data = {}
@@ -468,7 +469,8 @@ class TestPreguntaViaHTTP(TestCase):
                                  data=json.dumps({"message": paso, "display": paso, "session_id": session_id}))
             data = r.json()
             session_id = data["session_id"]
-        self.assertTrue(data["reply"].startswith("Respuesta simulada del asesor."))
-        # Ajuste (N1): la pregunta lleva "Paso X de N: " delante.
-        self.assertRegex(data["reply"], r"Retomando: Paso \d+ de \d+: " + re.escape(PREGUNTA["direccion"]))
+        self.assertTrue(data["reply"].startswith("Sí, trabajamos estructuras metálicas para un segundo piso."))
+        self.assertNotRegex(data["reply"], r"Paso \d+ de \d+")
+        # N14: sin «Paso X de N»; la pregunta pendiente se retoma tal cual.
+        self.assertRegex(data["reply"], r"Retomando: " + re.escape(PREGUNTA["direccion"]))
         self.assertEqual(data["mode"], "intake")

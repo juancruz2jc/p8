@@ -91,6 +91,32 @@ function addBubble(role, content) {
 
   container.appendChild(bubble);
   container.scrollTop = container.scrollHeight;
+  return bubble;
+}
+
+// Respuesta del asistente: el scroll deja a la vista el INICIO de la
+// respuesta (con el último mensaje del cliente arriba si cabe), no el final.
+// Si la respuesta (con sus botones) cabe entera, queda igual que antes: al
+// final. Los mensajes del cliente y el indicador «escribiendo» siguen yendo
+// al final (addBubble / showTyping).
+function mostrarInicioRespuesta(bubble) {
+  const container = getMessagesContainer();
+  if (!container || !bubble) return;
+  const alto = container.clientHeight;
+  const final = container.scrollHeight - alto;
+  const arriba = container.getBoundingClientRect().top - container.scrollTop;
+  const posicion = el => el.getBoundingClientRect().top - arriba;
+  const inicio = posicion(bubble);
+  if (container.scrollHeight - inicio <= alto) {
+    container.scrollTop = container.scrollHeight;  // cabe: como antes
+    return;
+  }
+  const anterior = bubble.previousElementSibling;
+  const desdeCliente = anterior && anterior.classList.contains('user')
+    ? posicion(anterior) : inicio;
+  // El mensaje del cliente arriba solo si con él todavía se ve el inicio de la respuesta.
+  const destino = (inicio - desdeCliente) < alto / 3 ? desdeCliente : inicio;
+  container.scrollTop = Math.max(0, Math.min(final, destino - 8));
 }
 
 function showTyping() {
@@ -912,7 +938,7 @@ async function sendChatMessage(message, displayText) {
     // la da el aviso superior de inteligencia artificial.
     chatState.mode = data.mode || chatState.mode;
 
-    addBubble('bot', data.reply);
+    const burbuja = addBubble('bot', data.reply);
     chatState.messages.push({ role: 'assistant', content: data.reply });
     saveSession();
 
@@ -921,6 +947,8 @@ async function sendChatMessage(message, displayText) {
     // No se persisten en sessionStorage: son un affordance del turno
     // actual, no parte del historial de la conversación.
     renderTurnControls(data);
+    // N14: una respuesta larga se muestra desde su inicio (ver la función).
+    mostrarInicioRespuesta(burbuja);
 
   } catch (err) {
     removeTyping();

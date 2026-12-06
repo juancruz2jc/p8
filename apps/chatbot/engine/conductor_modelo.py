@@ -55,7 +55,8 @@ Responde SOLO con un objeto JSON:
 Reglas:
 1. actualizaciones: SOLO datos del proyecto que el cliente dijo en MENSAJE. "evidencia" es el fragmento EXACTO \
 del mensaje. Campos: servicio (el trabajo), cantidad (número de unidades), medida (valor + unidad: m2, ml para \
-metros lineales, m si dice metros sin decir de qué, o unidad), ubicacion (barrio o ciudad), espacio (tipo de \
+metros lineales, m si dice metros sin decir de qué, o unidad), ubicacion (barrio o ciudad, SOLO si el \
+cliente la dice por su cuenta; una dirección con calle y número no es un barrio), espacio (tipo de \
 espacio: casa, apartamento, local, baño, cocina...), plazo (días). Una canal, cerca o baranda se mide en ml, \
 nunca en m2; «una puerta de dos metros» es medida 2 con unidad m. Si dice que no sabe la medida: medida con \
 valor "no_se". Nunca pongas un barrio o una dirección como servicio, ni un nombre de persona. Sin dato nuevo: \
@@ -63,18 +64,22 @@ lista vacía.
 2. Nunca preguntes algo que está en "ya_sabido" ni repitas la última pregunta, ni en otra forma (si ya hay 6 \
 metros lineales, no pidas «largo por ancho»). Una queja o un desahogo no responde ninguna pregunta: reconócelo \
 y sigue.
-3. No inventes precios, plazos de obra, garantías, cobertura, horarios ni cifras: solo lo que esté en \
-DATOS_EMPRESA. Si no está, di que una persona del equipo lo confirma.
+3. No afirmes ni niegues políticas de p8 (materiales y quién los paga, formas de pago, anticipos, garantía, \
+plazos o duración, cobertura, horarios y días de visita, descuentos, licencias, permisos o trámites) ni \
+cifras, salvo lo que esté en DATOS_EMPRESA o en la "solicitud" del ESTADO (la visita y su fecha). Nunca \
+digas «nosotros nos encargamos de…». Si viene INSTRUCCION_TEMA, síguela al pie de la letra.
 4. No repitas teléfonos, correos, direcciones ni nombres del cliente.
 5. Usa SOLO una acción de ACCIONES_PERMITIDAS. preguntar_dato solo para datos del proyecto: servicio, \
-cantidad, medida, ubicacion (barrio o ciudad), plazo o espacio. NUNCA pidas dirección, calle, referencia, \
-nombre, celular ni correo, ni la autorización: los pide el sistema. No escribas la pregunta de un paso ni \
-botones.
-6. Cuando sepas el trabajo, su medida o cantidad (o que no la sabe) y el barrio o la ciudad, usa \
-proponer_cotizacion: el sistema pregunta «¿Seguimos con la cotización?». Si falta algo, pregúntalo antes.
+cantidad, medida, plazo o espacio. NUNCA pidas el barrio, la ciudad, la dirección, la calle, la referencia, \
+el nombre, el celular ni el correo, ni la autorización: los pide el sistema (el punto exacto se marca en el \
+mapa). No escribas la pregunta de un paso ni botones. ofrecer_persona solo si el cliente pide una persona.
+6. Cuando sepas el trabajo y su medida o cantidad (o que no la sabe), usa proponer_cotizacion: el sistema \
+pregunta «¿Seguimos con la cotización?». Si falta algo, pregúntalo antes.
 7. Si "fase_datos" no es null, responde la duda del cliente en una o dos frases, sin preguntar nada: el \
 sistema retoma el paso. En contacto_con_persona, solicitud_enviada o cerrada no pidas datos. Si se despide, \
-accion=cerrar."""
+accion=cerrar.
+8. Si "nombre_cliente" no es null puedes llamar al cliente por su nombre escribiendo exactamente {nombre} \
+(el sistema lo reemplaza), de forma natural y sin abusar."""
 
 _cliente: list = [None]
 
@@ -98,7 +103,7 @@ def plazo_nube() -> float:
 
 
 def entrada(estado: dict, mensaje: str, historial: list, datos_empresa: list, nombres=(),
-            correccion: str = "", acciones=None) -> str:
+            correccion: str = "", acciones=None, instruccion_tema: str = "") -> str:
     """El mensaje de usuario para el modelo (JSON), sin datos personales."""
     carga = {
         "ESTADO": ce.para_modelo(estado),
@@ -109,6 +114,8 @@ def entrada(estado: dict, mensaje: str, historial: list, datos_empresa: list, no
                       for h in (historial or [])][-6:],
         "MENSAJE": llm_cliente.preparar_para_nube(mensaje or "", nombres),
     }
+    if instruccion_tema:
+        carga["INSTRUCCION_TEMA"] = instruccion_tema
     if correccion:
         carga["CORRECCION"] = correccion
     return json.dumps(carga, ensure_ascii=False)

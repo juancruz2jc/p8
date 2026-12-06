@@ -1482,9 +1482,9 @@ CONTENIDO
         conductor_modelo.py (mensaje de sistema y llamada),
         conductor_validador.py (rechazos y descartes).
       - Acciones del modelo: responder, preguntar_dato (solo datos del
-        proyecto: trabajo, cantidad, medida, barrio o ciudad, plazo, tipo de
-        espacio), ofrecer_persona, cerrar, proponer_cotizacion (con trabajo,
-        medida o cantidad y barrio o ciudad -> «¿Seguimos con la
+        proyecto: trabajo, cantidad, medida, plazo, tipo de espacio; N14:
+        sin barrio ni ciudad), ofrecer_persona, cerrar, proponer_cotizacion
+        (con trabajo y medida o cantidad -> «¿Seguimos con la
         cotización?»). Ya no existen pedir_consentimiento / pedir_ubicacion /
         pedir_contacto.
       - Pasos cerrados de la fase de datos: CAMPOS_SIN_PREGUNTAS en
@@ -1509,6 +1509,35 @@ CONTENIDO
         gunicorn con --timeout 60 o más.
       Pruebas: python manage.py test apps.chatbot.test_conductor --parallel 1
                python manage.py test tests.guiones.test_conductor_guiones --parallel 1
+  5.36 Correcciones N14 del modo conductor (dic-2026). Detalle en
+      docs/modo_conductor.md, «N14».
+      - Mínimos para cotizar: el trabajo y la medida o cantidad (o «no la
+        sé»). El barrio y la ciudad YA NO se preguntan; una dirección nunca
+        se toma como barrio (queda como referencia tentativa).
+      - Políticas (materiales, pagos, garantía, plazos, cobertura, horarios,
+        descuentos, licencias): solo con una entrada APROBADA de
+        conocimiento_p8.json; si no, «Eso lo define el equipo de p8 en la
+        visita técnica…». Materiales: siempre las dos modalidades
+        (conductor_config.RESPUESTA_MATERIALES). Temas y respaldo en
+        engine/conductor_politicas.py.
+      - Precio sin medidas: respuesta guiada + «Seguir con la cotización» /
+        «Hablar con una persona» (engine/conductor_persona.py).
+      - Persona: máximo una oferta cada 5 turnos (VENTANA_PERSONA) y solo si
+        la pidió, por el precio, a la 2.ª queja o al 2.º fallo.
+      - Visita sin fecha: botón «Ningún horario me sirve» -> la solicitud
+        queda «por coordinar». En el panel: botón «Visitas por coordinar»
+        (con contador) en Solicitudes; la fecha se fija con «Agendar visita».
+      - Días de visita en UN lugar: conversation_manager.DIAS_VISITA (por
+        confirmar con el dueño; ver la hoja de validación en el doc).
+      - Sin «Paso X de Y». Consentimiento corto (TEXTO_AUTORIZACION); el
+        detalle está en la Política de privacidad.
+      - Nombre: «Gracias, Ana.» tras el paso del nombre; el modelo usa la
+        marca {nombre} y el código la cambia (máximo 1 de cada 3 respuestas).
+      - Despedidas según el estado (solo preguntó / sin enviar / enviada /
+        persona). Rechazos: un texto por motivo (conductor.texto_por_motivo).
+      Pruebas: python manage.py test apps.chatbot.test_conductor_n14 --parallel 1
+               python manage.py test tests.guiones.test_conductor_n14 --parallel 1
+               python manage.py test apps.requests_mgmt.test_visita_por_coordinar --parallel 1
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q

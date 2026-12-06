@@ -41,6 +41,21 @@ el nombre del cliente.
 </div>
 {% endif %}
 
+<!-- Visitas por coordinar (N14): solicitudes sin fecha de visita -->
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  {% if visita_filtro %}
+  <p class="text-sm text-dark rounded-xl px-4 py-2" style="background:#FFF7ED; border:1px solid #FED7AA;">
+    Mostrando las <strong>visitas por coordinar</strong>: abre cada solicitud y toca «Agendar visita» para fijar la fecha.
+  </p>
+  <a href="{% url 'admin_panel:solicitudes' %}" class="text-sm text-primary font-600 hover:underline whitespace-nowrap">Quitar este filtro</a>
+  {% else %}
+  <a href="?visita=por_coordinar" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-600 border bg-white text-gray-700 border-gray-200 hover:border-gray-400">
+    <i data-lucide="calendar-clock" class="w-4 h-4" aria-hidden="true"></i> Visitas por coordinar
+    <span class="text-xs px-1.5 rounded-full bg-gray-100">{{ visitas_por_coordinar }}</span>
+  </a>
+  {% endif %}
+</div>
+
 <!-- Filtros por estado (pestañas) -->
 <nav aria-label="Filtrar por estado" class="flex flex-wrap gap-2 mb-4">
   {% for f in filtros_estado %}
@@ -137,6 +152,7 @@ el nombre del cliente.
           <a href="{% url 'admin_panel:solicitud_detalle' s.pk %}" class="inline-flex items-center gap-1 text-xs font-700 text-primary hover:underline">
             {{ s.siguiente.titulo }} <i data-lucide="arrow-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
           </a>
+          {% if s.por_coordinar %}<span class="block mt-1 text-xs font-600 text-orange-700">Visita por coordinar</span>{% endif %}
           {% else %}
           <span class="inline-flex items-center gap-1 text-xs font-700 text-green-700"><i data-lucide="check-circle" class="w-3.5 h-3.5" aria-hidden="true"></i> Completada</span>
           {% endif %}

@@ -9,13 +9,16 @@
 #     descartan (motivo en `descartadas`) sin reintento.
 #   - respuesta: se RECHAZA (y se reintenta una vez) si trae datos de la
 #     empresa no aprobados (cifras que no salen del mensaje, del estado ni de
-#     DATOS_EMPRESA; garantía, horario o cobertura sin respaldo), eco de
+#     DATOS_EMPRESA; una política comercial sin entrada aprobada que la
+#     respalde: conductor_politicas, N14), materiales con una sola modalidad,
+#     o no da la respuesta segura a un tema sin respaldo, eco de
 #     datos personales, una pregunta repetida (I2) o por un dato ya sabido
 #     (I1), una pregunta de datos en un modo sin pendiente, o una acción
 #     desconocida.
 #   - queja: un mensaje que es SOLO queja (meta_intencion.queja) no avanza
 #     ningún paso: todas sus actualizaciones se descartan.
-# Los motivos son códigos cortos, sin datos personales (van a la traza).
+# Los motivos son códigos cortos, sin datos personales (van a la traza);
+# Revision.fragmentos guarda el fragmento que activó cada rechazo (al log).
 # correccion(motivos): el texto que se le explica al modelo en el reintento.
 # Probar: python manage.py test apps.chatbot.test_conductor
 # =============================================================================
@@ -47,13 +50,16 @@ SIN_CONSENTIMIENTO = "contacto_sin_consentimiento"
 SOLO_REGLAS = "campo_solo_reglas"
 QUEJA_NO_AVANZA = "queja_no_avanza"
 FALTAN_MINIMOS = "cotizacion_sin_minimos"
+POLITICA_SIN_RESPALDO = "politica_sin_respaldo"
+MATERIALES_UNA_MODALIDAD = "materiales_una_modalidad"
+DIRECCION_NO_ES_BARRIO = "direccion_no_es_barrio"
 # Normalizaciones (no rechazan: se auditan como descarte y la respuesta sigue).
 ACCION_NORMALIZADA = "accion_normalizada"
 PREGUNTA_DEL_FLUJO = "pregunta_del_flujo"
 
-# Estos datos los piden las reglas en la fase de datos, nunca el modelo
-# (el barrio o la ciudad SÍ los puede preguntar: son datos del proyecto).
-CAMPOS_DEL_FLUJO = ("direccion", "zona", "referencia", "nombre", "telefono", "correo")
+# Estos datos los piden las reglas en la fase de datos, nunca el modelo. N14:
+# el barrio o la ciudad tampoco se preguntan (se anotan si el cliente los dice).
+CAMPOS_DEL_FLUJO = ("ubicacion", "direccion", "zona", "referencia", "nombre", "telefono", "correo")
 # Acciones que el modelo escribe con otro nombre (las de la ronda anterior,
 # pedir_*, ahora son proponer_cotizacion).
 SINONIMOS_ACCION = {
@@ -66,20 +72,24 @@ SINONIMOS_ACCION = {
     "pedir_ubicacion": "proponer_cotizacion", "proponer_solicitud": "proponer_cotizacion",
     "aceptar_y_avanzar": "responder", "responder_y_retomar": "responder", "confirmar": "responder",
 }
-# Mínimos de proponer_cotizacion: el trabajo, la medida o la cantidad (o que
-# no la sabe) y el barrio o la ciudad.
-NOMBRE_MINIMO = {"servicio": "el tipo de trabajo", "medida": "la medida o la cantidad",
-                 "ubicacion": "el barrio o la ciudad"}
+# Mínimos de proponer_cotizacion (N14): el trabajo y la medida o la cantidad
+# (o que no la sabe: «pendiente de visita»). El barrio o la ciudad, no.
+NOMBRE_MINIMO = {"servicio": "el tipo de trabajo", "medida": "la medida o la cantidad"}
 
 EXPLICACIONES = {
     SIN_JSON: "La salida no era un objeto JSON válido. Responde SOLO con el objeto JSON pedido.",
     ACCION_INVALIDA: "La acción no está en ACCIONES_PERMITIDAS, o usaste preguntar_dato con un campo que no es "
-                     "del proyecto (solo servicio, cantidad, medida, ubicacion, plazo o espacio; nunca dirección, "
-                     "referencia, nombre, celular ni correo).",
+                     "del proyecto (solo servicio, cantidad, medida, plazo o espacio; nunca el barrio, la ciudad, "
+                     "la dirección, la referencia, el nombre, el celular ni el correo).",
     FALTAN_MINIMOS: "Para proponer_cotizacion falta un dato mínimo. Pregúntalo con preguntar_dato.",
     SIN_RESPUESTA: "Falta el texto de «respuesta» o es demasiado largo (máximo 3 frases).",
-    DATO_NO_APROBADO: "Afirmaste un precio, plazo, garantía, horario, cobertura o cifra que no está en "
-                      "DATOS_EMPRESA. Quítalo y di que una persona del equipo lo confirma.",
+    DATO_NO_APROBADO: "Afirmaste o negaste un precio, plazo, garantía, horario, cobertura, forma de pago, "
+                      "material, descuento, licencia o cifra que no está en DATOS_EMPRESA ni en el estado de la "
+                      "solicitud. Quítalo.",
+    POLITICA_SIN_RESPALDO: "No hay dato aprobado sobre lo que preguntó: responde con la frase indicada, sin "
+                           "afirmar ni negar nada.",
+    MATERIALES_UNA_MODALIDAD: "Sobre materiales solo puedes decir que hay dos modalidades: solo mano de obra, o "
+                              "mano de obra más materiales.",
     ECO_PERSONAL: "Repetiste un dato personal del cliente (teléfono, correo, dirección o nombre). Quítalo.",
     PREGUNTA_REPETIDA: "Tu pregunta es la misma que la anterior. No la repitas: reconoce lo dicho y sigue.",
     DATO_YA_SABIDO: "Preguntaste por un dato que ya está en «ya_sabido». No lo preguntes.",
@@ -87,13 +97,11 @@ EXPLICACIONES = {
 }
 
 _CIFRA_PRECIO = re.compile(r"\$\s?\d|\d{1,3}(?:\.\d{3})+|\b\d+\s*(?:mil|millones?|pesos)\b", re.IGNORECASE)
-# Afirmaciones de la empresa que exigen un dato aprobado.
-_AFIRMACIONES = {
-    "garantia": re.compile(r"garant"),
-    "horario": re.compile(r"\bhorario|\batendemos de\b|\babrimos\b|\bde lunes a\b|\b\d{1,2}\s*(?:a\.?\s?m|p\.?\s?m)"),
-    "cobertura": re.compile(r"\bcobertura\b|\bcubrimos\b|\bllegamos a\b|\btrabajamos en (?:todo|toda|todos)"),
-    "plazo_obra": re.compile(r"\b(?:tarda|demora|dura|se hace en|queda list[oa] en)\w*\s+(?:unos?\s+)?\d+\s*(?:dias|semanas|meses)"),
-}
+# Las afirmaciones de la empresa que exigen un dato aprobado viven en
+# conductor_politicas.AFIRMA (garantía, horario, cobertura, plazo, pagos,
+# materiales, descuentos, licencias y trámites).
+_ES_DIRECCION = re.compile(r"\b(?:calle|carrera|cra|cll|avenida|av|diagonal|transversal|manzana|mz|kr|cl)\b"
+                          r"\s*\.?\s*\d|\b(?:numero|no\.?|#)\s*\d+\s*-?\s*\d*|\[direccion\]")
 _MARCAS = re.compile(r"\[(?:TELEFONO|CORREO|DIRECCION|DOCUMENTO|NUMERO|NOMBRE)\]")
 
 # Palabras con las que una pregunta pide cada dato (para I1 y los modos).
@@ -127,6 +135,7 @@ class Revision:
     actualizaciones: list = field(default_factory=list)
     faltan: list = field(default_factory=list)        # mínimos de proponer_cotizacion
     accion: str = ""                                  # la acción propuesta (para el registro)
+    fragmentos: dict = field(default_factory=dict)    # motivo -> fragmento que lo activó (al log)
 
 
 def norm(texto: str) -> str:
@@ -157,15 +166,14 @@ def quitar_pregunta_final(texto: str) -> str:
 
 
 def faltan_minimos(estado: dict, nuevos=()) -> list:
-    """Los mínimos de proponer_cotizacion que faltan (servicio, medida, ubicacion)."""
+    """Los mínimos de proponer_cotizacion que faltan (servicio, medida). Una
+    medida «no sé» (pendiente de visita) cuenta como dada."""
     nuevos = set(nuevos)
     faltan = []
     if "servicio" not in nuevos and not ce.sabe(estado, "servicio"):
         faltan.append("servicio")
     if not ({"medida", "cantidad"} & nuevos) and not (ce.sabe(estado, "medida") or ce.sabe(estado, "cantidad")):
         faltan.append("medida")
-    if "ubicacion" not in nuevos and not ce.sabe(estado, "ubicacion"):
-        faltan.append("ubicacion")
     return faltan
 
 
@@ -221,6 +229,10 @@ def tipar(act: dict, estado: dict) -> tuple:
         return {"valor": v, "unidad": unidad}, None
     if nombre in ("ubicacion", "referencia"):
         texto = str(valor or "").strip()
+        if nombre == "ubicacion" and (_ES_DIRECCION.search(norm(texto)) or "[direccion]" in texto.lower()):
+            # «calle 17E bis número 45» no es un barrio: es una referencia
+            # (conductor_datos la retiene; se confirma en la toma de datos).
+            return None, DIRECCION_NO_ES_BARRIO
         tope = 80 if nombre == "ubicacion" else 120
         if not 2 <= len(texto) <= tope or re.search(r"\d{7,}", texto):
             return None, TIPO_INVALIDO
@@ -311,32 +323,54 @@ def validar(salida: Optional[str], estado: dict, mensaje: str, contexto: dict) -
         elif faltan:
             accion, campo_pedido = "preguntar_dato", faltan[0]
             descartadas.append(ACCION_NORMALIZADA)
+    fragmentos = {}
     if respuesta:
-        motivos += _revisar_respuesta(respuesta, accion, campo_pedido, estado, mensaje, contexto, aplicables)
+        motivos_respuesta, fragmentos = _revisar_respuesta(respuesta, accion, campo_pedido, estado, mensaje,
+                                                           contexto, aplicables)
+        motivos += motivos_respuesta
     if motivos:
         return Revision(False, motivos=sorted(set(motivos)), descartadas=descartadas, actualizaciones=aplicables,
-                        faltan=faltan, accion=propuesta)
+                        faltan=faltan, accion=propuesta, fragmentos=fragmentos)
     plan = {"accion": accion, "campo": campo_pedido, "respuesta": respuesta}
     return Revision(True, plan=plan, descartadas=descartadas, actualizaciones=aplicables, faltan=faltan,
                     accion=propuesta)
 
 
 def _revisar_respuesta(respuesta: str, accion: str, campo_pedido: Optional[str], estado: dict, mensaje: str,
-                       contexto: dict, aplicables: list) -> list:
+                       contexto: dict, aplicables: list) -> tuple:
+    """(motivos, {motivo: fragmento que lo activó})."""
+    from . import conductor_politicas as pol
     from . import llm_cliente, validador_asesor
-    motivos = []
+    motivos, fragmentos = [], {}
     n = norm(respuesta)
-    aprobados = " ".join(contexto.get("datos_empresa") or [])
+    # Lo aprobado: DATOS_EMPRESA y el estado de la solicitud (la visita y su
+    # fecha, por coordinar, enviada, persona solicitada).
+    aprobados = " ".join(list(contexto.get("datos_empresa") or []) + list(contexto.get("aprobados_estado") or []))
     # Cifras: solo las del mensaje, el estado o los datos aprobados.
     permitidos = [mensaje, aprobados, str(ce.para_modelo(estado))] + list(contexto.get("cifras_extra") or [])
-    if validador_asesor.cifras_inventadas(respuesta, permitidos) or (
-            _CIFRA_PRECIO.search(respuesta) and not _CIFRA_PRECIO.search(aprobados)):
+    inventadas = validador_asesor.cifras_inventadas(respuesta, permitidos)
+    precio = _CIFRA_PRECIO.search(respuesta)
+    if inventadas or (precio and not _CIFRA_PRECIO.search(aprobados)):
         motivos.append(DATO_NO_APROBADO)
+        fragmentos[DATO_NO_APROBADO] = precio.group(0) if precio else " ".join(sorted(map(str, inventadas)))[:40]
     n_aprobados = norm(aprobados)
-    for regex in _AFIRMACIONES.values():
-        if regex.search(n) and not regex.search(n_aprobados):
+    tema = contexto.get("tema")
+    for nombre, fragmento in pol.afirmaciones(n):
+        if nombre == "materiales":
+            # Repetir una frase aprobada (p. ej. la de la garantía) no es inventar.
+            if not pol.ambas_modalidades(n) and not pol.en_frase_aprobada(n, fragmento, n_aprobados):
+                motivos.append(MATERIALES_UNA_MODALIDAD)
+                fragmentos[MATERIALES_UNA_MODALIDAD] = fragmento
+        elif not pol.AFIRMA[nombre].search(n_aprobados):
             motivos.append(DATO_NO_APROBADO)
-            break
+            fragmentos.setdefault(DATO_NO_APROBADO, fragmento)
+    # Entrada: el cliente preguntó por un tema de política.
+    if tema == "materiales" and not pol.ambas_modalidades(n):
+        motivos.append(MATERIALES_UNA_MODALIDAD)
+        fragmentos.setdefault(MATERIALES_UNA_MODALIDAD, n[:60])
+    elif tema and tema != "materiales" and contexto.get("tema_sin_respaldo") and pol.NUCLEO_SEGURA not in n:
+        motivos.append(POLITICA_SIN_RESPALDO)
+        fragmentos[POLITICA_SIN_RESPALDO] = n[:60]
     # Eco de datos personales (en crudo o la marca de enmascarado).
     nombres = [x for x in (contexto.get("nombres") or []) if x and len(x) >= 3]
     if (llm_cliente._TELEFONO.search(respuesta) or llm_cliente._CORREO.search(respuesta)
@@ -360,7 +394,7 @@ def _revisar_respuesta(respuesta: str, accion: str, campo_pedido: Optional[str],
     if modo in (modos.CONTACTO, modos.ENVIADA, modos.CERRADA) and (
             accion in ("preguntar_dato", "proponer_cotizacion") or (preguntados & set(PIDE_CAMPO))):
         motivos.append(PREGUNTA_SIN_PENDIENTE)
-    return motivos
+    return motivos, fragmentos
 
 
 def correccion(motivos: list, acciones=None, faltan=None) -> str:

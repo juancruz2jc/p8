@@ -286,7 +286,7 @@ def atender(session, message: str, procesar: Callable) -> dict:
     from . import ficha_historial, router
     traza_turno.abrir_decision()
     from . import conductor
-    conductor.fijar_regla(None)
+    conductor.abrir_turno()
     if conductor.activo():
         # Antes de la autorización, el nombre, el celular, el correo y la
         # dirección del mensaje se quedan SOLO en memoria (conductor_datos):
@@ -1083,7 +1083,8 @@ def _sin_cierre_repetido(sesion, capa: dict, reply: str, libre: bool, intencion,
     return reply
 
 
-LEGAL_FRAGMENTO = "Antes de pedirte tus datos"
+# N14: el consentimiento corto (y su variante para hablar con una persona).
+LEGAL_FRAGMENTO = "te pediré datos personales"
 # Pasos cuya pregunta de retoma se puede omitir (los botones del paso siguen a
 # la vista); en los de dato, el cliente necesita saber qué se le pide.
 PASOS_CIERRE_OPCIONAL = ("inicio", "arbol", "agregar_servicio", "tras_solicitud")

@@ -333,12 +333,20 @@ class TestTextosLegalesConLaNube(TestCase):
         return cm.procesar_mensaje(sesion, SENTINEL_IR_COTIZACION)["respuesta"]
 
     def test_autorizacion(self):
-        self.assertIn(AVISO_NUBE_AUTORIZACION, self.autorizacion(True))
+        # N14: un solo texto corto con y sin nube (menciona la inteligencia
+        # artificial y remite a la Política); el detalle de la nube («fuera de
+        # Colombia», «sin tus datos de contacto») va en la Política, sección 6.
         self.assertIn("fuera de Colombia", AVISO_NUBE_AUTORIZACION)
         self.assertIn("sin tus datos de contacto", AVISO_NUBE_AUTORIZACION)
-        sin_nube = self.autorizacion(False)
-        self.assertNotIn(AVISO_NUBE_AUTORIZACION, sin_nube)
-        self.assertNotIn("inteligencia artificial", sin_nube)
+        con_nube, sin_nube = self.autorizacion(True), self.autorizacion(False)
+        for texto in (con_nube, sin_nube):
+            self.assertNotIn(AVISO_NUBE_AUTORIZACION, texto)
+            self.assertIn("También usamos inteligencia artificial en esta conversación.", texto)
+            self.assertIn("[Política de privacidad](/politica-privacidad/)", texto)
+        with self.settings(LLM_PROVEEDOR="nube"):
+            r = self.client.get("/politica-privacidad/")
+        self.assertContains(r, "fuera de Colombia")
+        self.assertContains(r, "Inteligencia artificial y servicios externos")
 
     def test_el_router_lo_activa_solo_con_nube(self):
         from apps.chatbot.engine import router

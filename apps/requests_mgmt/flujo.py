@@ -66,6 +66,17 @@ def cita_activa(inquiry):
     return max(activas, key=lambda c: c.pk) if activas else None
 
 
+def visita_por_coordinar(inquiry) -> bool:
+    """Visita «por coordinar» (N14): la solicitud no está descartada y su cita
+    activa no tiene fecha (el cliente dijo que ningún horario le servía, no
+    había franjas o no eligió), o no tiene cita. Se fija con «Agendar visita»
+    (admin_panel:solicitud_agendar -> cita_editar)."""
+    if inquiry.estado == 'descartado':
+        return False
+    cita = cita_activa(inquiry)
+    return cita is None or (cita.fecha_hora is None and cita.estado != 'confirmada')
+
+
 def cotizaciones(inquiry) -> list:
     resultado = []
     for apu in inquiry.apus.all():

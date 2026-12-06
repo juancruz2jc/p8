@@ -158,23 +158,23 @@ class ValidadorRespuestaTests(SimpleTestCase):
         self.assertEqual(set(cmod.ACCIONES),
                          {"responder", "preguntar_dato", "ofrecer_persona", "cerrar", "proponer_cotizacion"})
         self.assertEqual(set(cmod.CAMPOS_PREGUNTABLES),
-                         {"servicio", "cantidad", "medida", "ubicacion", "plazo", "espacio"})
+                         {"servicio", "cantidad", "medida", "plazo", "espacio"})
         # En la fase de datos el modelo solo responde (el paso lo retoma la regla).
         self.assertEqual(cfg.acciones_permitidas(modos.EXPLORANDO, True), ("responder", "ofrecer_persona", "cerrar"))
         r = _validar(salida("Claro.", "preguntar_dato", "medida"), acciones=cfg.acciones_permitidas("x", True))
         self.assertIn(vd.ACCION_INVALIDA, r.motivos)
 
-    def test_el_modelo_pregunta_barrio_o_ciudad_pero_no_contacto_ni_referencia(self):
+    def test_el_modelo_no_pregunta_barrio_ciudad_contacto_ni_referencia(self):
         # Conversación real (5-dic): pidió referencia y nombre antes de la
-        # autorización. El barrio o la ciudad SÍ son datos del proyecto (N13).
+        # autorización. N14: el barrio o la ciudad tampoco se preguntan (se
+        # anotan solo si el cliente los dice; el punto va en el mapa).
         estado = _estado()
         ce.agregar_servicio(estado, "arreglar el canal", ce.DICHO, "canal")
-        r = _validar(salida("¡Perfecto!", "preguntar_dato", "ubicacion"), estado)
-        self.assertTrue(r.ok, r.motivos)
         r = _validar(salida("¡Perfecto! ¿En qué barrio o ciudad está la propiedad?"), estado)
         self.assertTrue(r.ok, r.motivos)
-        self.assertIn("barrio", r.plan["respuesta"])
-        for campo in ("telefono", "nombre", "correo", "referencia", "direccion"):
+        self.assertNotIn("barrio", r.plan["respuesta"])
+        self.assertIn(vd.PREGUNTA_DEL_FLUJO, r.descartadas)
+        for campo in ("ubicacion", "telefono", "nombre", "correo", "referencia", "direccion"):
             with self.subTest(campo=campo):
                 r = _validar(salida("Perfecto.", "preguntar_dato", campo), estado)
                 self.assertEqual(r.motivos, [vd.ACCION_INVALIDA])
@@ -193,27 +193,32 @@ class ValidadorRespuestaTests(SimpleTestCase):
         estado = _estado()
         r = _validar(salida("Listo.", "proponer_cotizacion"), estado)
         self.assertEqual(r.motivos, [vd.FALTAN_MINIMOS])
-        self.assertEqual(r.faltan, ["servicio", "medida", "ubicacion"])
+        # N14: el trabajo y la medida o la cantidad; el barrio o la ciudad, no.
+        self.assertEqual(r.faltan, ["servicio", "medida"])
         correccion = vd.correccion(r.motivos, cfg.ACCIONES, r.faltan)
-        self.assertIn("el barrio o la ciudad", correccion)
+        self.assertNotIn("barrio", correccion)
         self.assertIn("proponer_cotizacion", correccion)
         s = ce.agregar_servicio(estado, "arreglar el canal", ce.DICHO, "canal")
-        s["medida"] = ce.campo({"valor": 6.0, "unidad": "ml"}, ce.DICHO, "6 metros")
         r = _validar(salida("Listo.", "proponer_cotizacion"), estado)
-        self.assertEqual(r.faltan, ["ubicacion"])
+        self.assertEqual(r.faltan, ["medida"])
         # En el último intento, sin mínimos: se pregunta el que falta.
         r = _validar(salida("Listo.", "proponer_cotizacion"), estado, ultimo_intento=True)
-        self.assertEqual((r.plan["accion"], r.plan["campo"]), ("preguntar_dato", "ubicacion"))
-        # Con la ciudad en ESTE mensaje: válido.
-        r = _validar(salida("Listo.", "proponer_cotizacion", "", [act("ubicacion", "Popayán", "en Popayán")]),
-                     estado, mensaje="es en Popayán")
+        self.assertEqual((r.plan["accion"], r.plan["campo"]), ("preguntar_dato", "medida"))
+        # Con la medida, sin barrio ni ciudad: válido.
+        s["medida"] = ce.campo({"valor": 6.0, "unidad": "ml"}, ce.DICHO, "6 metros")
+        r = _validar(salida("Listo.", "proponer_cotizacion"), estado)
         self.assertTrue(r.ok, r.motivos)
-        # «No sé la medida» cuenta como respondida.
+        self.assertNotIn("ubicacion", ce.para_modelo(estado)["ya_sabido"])
+        # «No sé la medida» (pendiente de visita) cuenta como respondida.
         estado2 = _estado()
         s2 = ce.agregar_servicio(estado2, "repellar", ce.DICHO, "repellar")
         s2["medida"] = ce.campo({"valor": None, "unidad": None, "pendiente_visita": True}, ce.DICHO, "no se")
-        estado2["general"]["ubicacion"] = ce.campo("Popayán", ce.DICHO, "popayan")
         self.assertTrue(_validar(salida("Listo.", "proponer_cotizacion"), estado2).ok)
+        # Una cantidad también basta.
+        estado3 = _estado()
+        s3 = ce.agregar_servicio(estado3, "cambiar puertas", ce.DICHO, "puertas")
+        s3["cantidad"] = ce.campo(3, ce.DICHO, "3 puertas")
+        self.assertTrue(_validar(salida("Listo.", "proponer_cotizacion"), estado3).ok)
 
     def test_un_lugar_o_un_nombre_nunca_es_el_servicio(self):
         for valor, evidencia, mensaje in (("barrio alfonso lopez", "barrio alfonso lopez", "barrio alfonso lopez"),
@@ -287,8 +292,10 @@ class ValidadorRespuestaTests(SimpleTestCase):
                 self.assertIn(vd.PREGUNTA_SIN_PENDIENTE, r.motivos)
                 r = _validar(salida("Claro. ¿Más o menos cuánto mide?"), _estado(modo))
                 self.assertIn(vd.PREGUNTA_SIN_PENDIENTE, r.motivos)
+                # N14: una pregunta por el barrio o la ciudad la quita el validador.
                 r = _validar(salida("Claro. ¿En qué barrio o ciudad es la obra?"), _estado(modo))
-                self.assertIn(vd.PREGUNTA_SIN_PENDIENTE, r.motivos)
+                self.assertIn(vd.PREGUNTA_DEL_FLUJO, r.descartadas)
+                self.assertNotIn("barrio", r.plan["respuesta"])
                 r = _validar(salida("Claro.", "proponer_cotizacion"), _estado(modo))
                 self.assertIn(vd.PREGUNTA_SIN_PENDIENTE, r.motivos)
 
@@ -517,7 +524,8 @@ class TurnoConductorTests(TestCase):
             c = motor.Cliente(self, modelo)
             t = c.di(PINTAR)
         self.assertEqual(falso.llamadas, 2)
-        self.assertEqual(t["reply"], cfg.RED_SEGURIDAD)
+        # N14: un texto por motivo («no te entendí» solo si falló la comprensión).
+        self.assertEqual(t["reply"], cfg.DATO_SIN_CONFIRMAR)
         motivos = {r["motivo"] for r in _estado_cliente(c)["rechazos"]}
         self.assertIn(vd.DATO_NO_APROBADO, motivos)
 
@@ -527,7 +535,7 @@ class TurnoConductorTests(TestCase):
             c = motor.Cliente(self, modelo)
             t = c.di(PINTAR)
         self.assertEqual(falso.llamadas, 2)  # un intento y un reintento
-        self.assertEqual(t["reply"], cfg.RED_SEGURIDAD)
+        self.assertEqual(t["reply"], cfg.RED_MODELO_CAIDO)
 
     def test_i1_no_pide_lo_que_ya_sabe(self):
         pide_servicio = salida("Bien. ¿Qué trabajo quieres hacer?")
@@ -584,7 +592,7 @@ class RedDeSeguridadTests(TestCase):
         with motor.entorno("ninguno") as modelo, activo(guion):
             c = motor.Cliente(self, modelo)
             t = c.di("barrio alfonso lopez")
-            self.assertEqual(t["reply"], cfg.RED_SEGURIDAD)
+            self.assertEqual(t["reply"], cfg.RED_MODELO_CAIDO)
             # Ningún manejador lo leyó como trabajo, idea ni paso.
             sesion = router._cargar_sesion_fsm(ChatSession.objects.get(session_id=c.session_id))
             self.assertEqual(sesion.servicios_acumulados, [])

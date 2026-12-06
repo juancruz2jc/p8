@@ -114,6 +114,12 @@ from .nlp_engine import clasificar_intencion, Intencion
 # trabajo en alturas, afiliación a ARL, ni términos de pago — eso se
 # gestiona en el proceso administrativo, después de la visita técnica. Si
 # se amplía esta lista en el futuro, mantener esa restricción.
+# Días y horario de visita: UN SOLO LUGAR para los textos del paso de agenda.
+# DATO POR CONFIRMAR con el dueño (docs/modo_conductor.md, «Hoja de validación
+# del dueño»); la regla real de franjas está en apps/agenda/disponibilidad.py.
+DIAS_VISITA = "los lunes, de 8 a. m. a 6 p. m."
+TEXTO_DIAS_VISITA = f"Agendamos visitas {DIAS_VISITA}"
+
 CAMPOS_CONTACTO = [
     # El PERFIL del cliente ya NO se pregunta (un cliente leyó "¿cuál de estas
     # opciones te describe mejor?" como discriminación: "¿si soy maestro me
@@ -163,7 +169,7 @@ CAMPOS_CONTACTO = [
     # escribe la fecha. Sin `agenda` (tests de lógica pura) el paso se omite.
     ("horario_visita",
      "Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. "
-     "Agendamos visitas los lunes, de 8 a. m. a 6 p. m."),
+     + TEXTO_DIAS_VISITA),
 ]
 
 # "Contar mi idea con mis palabras" (ver `idea_cliente.py` y `_procesar_idea`).
@@ -263,6 +269,21 @@ CAMPO_UBICACION = "ubicacion"
 # (una sola vez, _texto_autorizacion_datos) y el aviso superior del widget
 # (apps/chatbot/context_processors.py). Debe decir lo mismo que la sección 6
 # de templates/portal/privacy_policy.html. El texto final lo valida el asesor.
+# Autorización de datos (N14, punto 11): texto corto, borrador a validar por el
+# asesor. Ver ConversationManager._texto_autorizacion_datos.
+TEXTO_AUTORIZACION = (
+    "Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) "
+    "para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia "
+    "artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios "
+    "externos están en nuestra [Política de privacidad]({url}) (Ley 1581 de 2012). ¿Autorizas el tratamiento "
+    "de tus datos personales para estos fines?"
+)
+TEXTO_AUTORIZACION_PERSONA = (
+    "Para que una persona del equipo te contacte te pediré datos personales (tu nombre y un celular o un "
+    "correo). También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus "
+    "datos y de los servicios externos están en nuestra [Política de privacidad]({url}) (Ley 1581 de 2012). "
+    "¿Autorizas el tratamiento de tus datos personales para estos fines?"
+)
 AVISO_NUBE_AUTORIZACION = (
     "Usamos inteligencia artificial. Algunos mensajes (sin tus datos de contacto) pueden procesarse en un "
     "servicio externo ubicado fuera de Colombia."
@@ -312,6 +333,15 @@ MENSAJE_CELULAR_OBLIGATORIO = (
 
 # Paso "ubicacion" (punto en el mapa).
 SENTINEL_SIN_MAPA = "__sin_mapa__"
+# «Ningún horario me sirve» en el paso de agenda (N14): la solicitud se
+# registra con la visita «por coordinar» (sin fecha) y no vuelven los horarios.
+SENTINEL_SIN_HORARIO = "__sin_horario__"
+ETIQUETA_SIN_HORARIO = "Ningún horario me sirve"
+SIN_HORARIO_REGEX = re.compile(
+    r"\b(?:no puedo (?:en )?ningun\w*|ningun\w* (?:horario |dia |de esos )?me sirve|no me sirve ningun\w*|"
+    r"otro dia|otra fecha|no puedo (?:ese|los|el) (?:dia|lunes)|no puedo los lunes|ningun horario)\b")
+MENSAJE_SIN_HORARIO = ("Listo, registré tu solicitud sin fecha de visita. El equipo se pondrá en contacto "
+                       "contigo para acordarla.")
 SENTINEL_OTRO_MUNICIPIO = "__otro_municipio__"
 ETIQUETA_SIN_MAPA = "No puedo usar el mapa"
 MENSAJE_UBICACION_INVALIDA = (
@@ -692,7 +722,7 @@ MAX_REINTENTOS = 2  # tras 2 intentos fallidos en un campo, se salta con gracia.
 # un compromiso de agenda con el cliente).
 MENSAJE_HORARIO_USAR_MENU = (
     "Para agendar la visita, elige el día y la hora en el menú de abajo. "
-    "Solo agendamos visitas los lunes, de 8 a. m. a 6 p. m."
+    f"Solo agendamos visitas {DIAS_VISITA}"
 )
 MENSAJE_HORARIO_OCUPADO = (
     "Ese horario se acaba de ocupar. Por favor elige otro de los que siguen disponibles."
@@ -1510,6 +1540,8 @@ class ConversationManager:
         propias = list(_opciones_para_campo(campo) or [])
         if campo == CAMPO_UBICACION:
             propias = [{"label": ETIQUETA_SIN_MAPA, "value": SENTINEL_SIN_MAPA}]
+        if campo == CAMPO_HORARIO_VISITA:
+            propias = [{"label": ETIQUETA_SIN_HORARIO, "value": SENTINEL_SIN_HORARIO}]
         return propias + [_opcion_volver()]
 
     def _selector_contacto(self, campo: str, sesion: Optional[SesionChat] = None) -> Optional[dict]:
@@ -1560,14 +1592,9 @@ class ConversationManager:
         return self._paso_de(sesion, campo) + dict(CAMPOS_CONTACTO)[campo]
 
     def _paso_de(self, sesion: SesionChat, campo: str) -> str:
-        """"Paso X de N: " al pedir un dato de la toma de datos (no al
-        corregirlo en el resumen)."""
-        if not sesion.en_contacto or sesion.en_resumen or sesion.correccion:
-            return ""
-        claves = [c[0] for c in self._campos_contacto_efectivos(sesion)]
-        if campo not in claves:
-            return ""
-        return f"Paso {claves.index(campo) + 1} de {len(claves)}: "
+        """N14: sin numeración («Paso X de N») en la toma de datos; se deja la
+        función para quien la llame (devuelve siempre "")."""
+        return ""
 
     def _avanzar_arbol(self, sesion: SesionChat, mensaje_usuario: str) -> dict:
         valor = (mensaje_usuario or "").strip()
@@ -2677,21 +2704,16 @@ class ConversationManager:
     # Autorización de tratamiento de datos (Ley 1581 de 2012)
     # ------------------------------------------------------------------
     def _texto_autorizacion_datos(self) -> str:
-        aviso_nube = AVISO_NUBE_AUTORIZACION + " " if self.procesa_en_nube() else ""
-        return (
-            "Antes de pedirte tus datos: para registrar tu solicitud necesitamos la "
-            "ubicación de la obra (un punto en el mapa o la dirección que escribas, y una "
-            "referencia para llegar), los detalles de tu proyecto, tu nombre, celular y "
-            "correo. Los usaremos para contactarte, ubicar y agendar tu visita técnica, "
-            "preparar tu cotización y, con lo que nos cuentes en esta conversación, "
-            "clasificar tu solicitud para priorizar su atención, según nuestra "
-            f"[Política de privacidad]({self.url_politica}) "
-            "(Ley 1581 de 2012). El mapa usa OpenStreetMap, un servicio externo ubicado "
-            "fuera de Colombia: al ver el mapa recibe tu dirección IP y la zona que "
-            "consultas, y para obtener una dirección aproximada le enviamos solo las "
-            "coordenadas del punto, nunca tu nombre ni tus datos de contacto. " + aviso_nube
-            + "¿Autorizas el tratamiento de tus datos personales para estos fines?"
-        )
+        # N14: texto corto (borrador, a validar por el asesor). El detalle
+        # (OpenStreetMap y el envío de coordenadas, servicios externos fuera de
+        # Colombia, clasificación para priorizar la atención y el procesamiento
+        # de mensajes sin datos de contacto) está en la Política de privacidad
+        # (templates/portal/privacy_policy.html, secciones 4 a 6).
+        return TEXTO_AUTORIZACION.format(url=self.url_politica)
+
+    def texto_autorizacion_persona(self) -> str:
+        """El mismo texto corto, para el camino de «hablar con una persona»."""
+        return TEXTO_AUTORIZACION_PERSONA.format(url=self.url_politica)
 
     def _opciones_autorizacion_datos(self) -> list:
         return [
@@ -2804,6 +2826,11 @@ class ConversationManager:
         """Modo conductor: el paso ya tiene su dato (dicho antes, fuera de
         orden o retenido hasta la autorización): no se pregunta."""
         datos = sesion.datos
+        if campo in ("email", "celular") and datos.get(f"{campo}_no_tiene"):
+            return True  # «no tengo correo» (o celular): no se vuelve a pedir
+        if campo == CAMPO_MUNICIPIO and not datos.get(campo) and datos.get("fuente_ubicacion") == "escrito":
+            # Camino «No puedo usar el mapa»: si ya dijo la ciudad, no se repregunta.
+            return self._municipio_dicho(sesion)
         if campo == CAMPO_UBICACION:
             return bool(datos.get("fuente_ubicacion"))
         if campo in ("ubicacion_zona", "referencia"):
@@ -2811,6 +2838,21 @@ class ConversationManager:
         if campo == CAMPO_HORARIO_VISITA:
             return False
         return bool(datos.get(campo))
+
+    def _municipio_dicho(self, sesion: SesionChat) -> bool:
+        """La ciudad que el cliente dijo en la conversación (ficha del
+        conductor), si es UN municipio de DIVIPOLA: se guarda y el paso se salta."""
+        from .. import conductor_estado
+        general = conductor_estado.de_capa(sesion.capa).get("general") or {}
+        dicho = (general.get("ubicacion") or {}).get("valor")
+        if not dicho or not isinstance(dicho, str):
+            return False
+        datos_municipio, _, _ = self._procesar_municipio(sesion, dicho, 0)
+        if datos_municipio is None:
+            sesion.municipio_candidatos = []
+            return False
+        self._guardar_campo(sesion, CAMPO_MUNICIPIO, datos_municipio)
+        return True
 
     def _saltar_conocidos(self, sesion: SesionChat, campos: list) -> None:
         while sesion.indice_contacto < len(campos) and self._campo_ya_dado(sesion, campos[sesion.indice_contacto][0]):
@@ -3234,6 +3276,8 @@ class ConversationManager:
 
         prefijo = prefijo_inicial + aviso_viaticos + aviso_urgencia
         if self._modo_conductor():
+            if campo_actual == "nombre" and sesion.datos.get("nombre") and not prefijo:
+                prefijo = f"Gracias, {sesion.datos['nombre'].split()[0]}. "
             self._saltar_conocidos(sesion, campos)
         # Antes de crear la solicitud (y antes del horario, que reserva la
         # franja en el mismo request que la crea): resumen para confirmar.
@@ -3939,6 +3983,13 @@ class ConversationManager:
         escrito a mano sí cuenta, y tras `MAX_REINTENTOS` se cierra la
         solicitud sin fecha (el admin la agenda desde el panel)."""
         valor = (mensaje_usuario or "").strip()
+        if valor == SENTINEL_SIN_HORARIO or SIN_HORARIO_REGEX.search(rv.normalizar(valor)):
+            # Ningún horario le sirve: visita por coordinar (sin fecha).
+            sesion.datos[CAMPO_HORARIO_VISITA] = None
+            sesion.datos["visita_por_coordinar"] = True
+            sesion.reintentos_campo_actual = 0
+            sesion.indice_contacto += 1
+            return self._finalizar_solicitud(sesion, "")
         reserva = self.agenda.reservable(valor)
         if reserva:
             sesion.datos[CAMPO_HORARIO_VISITA] = reserva["valor"]
@@ -3977,11 +4028,20 @@ class ConversationManager:
             if calificacion and calificacion["nivel"] == "Prioritario" else ""
         )
         etiqueta = sesion.datos.get("horario_visita_etiqueta") if sesion.datos.get(CAMPO_HORARIO_VISITA) else None
-        if etiqueta:
+        nombre = ((sesion.datos.get("nombre") or "").split() or [""])[0] if self._modo_conductor() else ""
+        if sesion.datos.get("visita_por_coordinar"):
+            cierre = MENSAJE_SIN_HORARIO + f"{preferente} ¡Gracias por confiar en p8!"
+        elif etiqueta:
             cierre = (
-                f"¡Listo! Registré tu solicitud y separé tu visita técnica para el "
-                f"{etiqueta[:1].lower()}{etiqueta[1:]}. Nuestro equipo te contactará "
+                f"¡Listo{', ' + nombre if nombre else ''}! Registré tu solicitud y separé tu visita técnica "
+                f"para el {etiqueta[:1].lower()}{etiqueta[1:]}. Nuestro equipo te contactará "
                 f"para confirmarla.{preferente} ¡Gracias por confiar en p8!"
+            )
+        elif nombre:
+            cierre = (
+                f"¡Listo, {nombre}! Registré tu solicitud correctamente. Nuestro equipo la "
+                "revisará y te contactaremos para agendar la visita técnica y "
+                f"confirmar los detalles.{preferente} ¡Gracias por confiar en p8!"
             )
         else:
             cierre = (

@@ -16,6 +16,12 @@ conversation_manager._texto_autorizacion_datos.
 Sección 6: con LLM_PROVEEDOR=nube (llm_en_nube) dice que algunos mensajes,
 sin datos de contacto, se procesan fuera de Colombia; debe coincidir con
 conversation_manager.AVISO_NUBE_AUTORIZACION.
+Desde N14 el consentimiento del chat es CORTO (conversation_manager.
+TEXTO_AUTORIZACION) y remite aquí: el mapa y OpenStreetMap (sección 4), la
+clasificación para priorizar (sección 5) y la inteligencia artificial, el
+procesamiento de mensajes sin datos de contacto y los servicios externos
+fuera de Colombia (sección 6, «Inteligencia artificial y servicios
+externos»). No quitar nada de eso sin revisar el texto del consentimiento.
 {% endcomment %}
 {% block title %}Política de Privacidad — p8 Construcción{% endblock %}
 {% block meta_description %}Política de tratamiento de datos personales de p8 Construcción & Remodelación (Ley 1581 de 2012): datos que recopilamos, finalidad, protección y cómo ejercer sus derechos como titular.{% endblock %}
@@ -73,7 +79,7 @@ conversation_manager.AVISO_NUBE_AUTORIZACION.
       <li>• Contactar al titular</li>
       <li>• Gestionar su solicitud de servicio, su visita técnica y su cotización</li>
       <li>• Ubicar la obra, organizar la visita técnica y calcular los costos de desplazamiento (viáticos)</li>
-      <li>• Clasificar la solicitud para priorizar su atención</li>
+      <li>• Clasificar la solicitud para priorizar su atención, con lo que nos cuentes en la conversación</li>
       <li>• Cumplir las obligaciones legales</li>
     </ul>
 
@@ -94,6 +100,14 @@ conversation_manager.AVISO_NUBE_AUTORIZACION.
     <p class="text-gray-600 text-sm leading-relaxed">
       Los datos se almacenan en la base de datos de la plataforma, con acceso restringido al administrador de la empresa. Se aplican medidas técnicas para protegerlos contra el acceso no autorizado, la pérdida o la alteración. {% if llm_en_nube %}Para entender algunos mensajes, el asistente puede enviarlos a un servicio externo de inteligencia artificial ubicado fuera de Colombia. Antes de enviarlos se ocultan los datos de contacto (nombre, celular, correo, documento de identidad y dirección), y no se envían el resto de la conversación, los datos de la solicitud ni los precios.{% else %}Las conversaciones con el asistente no se envían a servicios externos de inteligencia artificial.{% endif %}
     </p>
+
+    <h3 class="font-heading font-700 text-dark text-lg mt-6 mb-2">Inteligencia artificial y servicios externos</h3>
+    <ul class="text-gray-600 text-sm space-y-2 ml-4">
+      <li>• <strong>Uso de inteligencia artificial:</strong> el asistente del chat usa inteligencia artificial para entender tus mensajes y redactar sus respuestas sobre tu proyecto. Los datos de la solicitud (consentimiento, nombre, celular, correo y ubicación) los pide y los guarda el sistema con reglas fijas.</li>
+      <li>• <strong>Mensajes sin datos de contacto:</strong> antes de procesar un mensaje se ocultan los datos de contacto (nombre, celular, correo, documento de identidad y dirección); el modelo nunca recibe tu nombre ni tus datos de contacto.</li>
+      <li>• <strong>Servicios externos fuera de Colombia:</strong> cuando el procesamiento usa un servicio externo de inteligencia artificial, ese servicio puede estar ubicado fuera de Colombia y solo recibe los mensajes ya sin datos de contacto. El mapa usa OpenStreetMap, también fuera de Colombia, al que se envían solo las coordenadas del punto (ver la sección 4).</li>
+      <li>• <strong>Priorización:</strong> con lo que nos cuentes en la conversación se clasifica la solicitud para priorizar su atención (ver la sección 5).</li>
+    </ul>
 
     <h2 class="font-heading font-700 text-dark text-xl mt-8 mb-3">7. Derechos del titular</h2>
     <p class="text-gray-600 text-sm leading-relaxed mb-3">De conformidad con la Ley 1581 de 2012, el titular de los datos tiene derecho a:</p>

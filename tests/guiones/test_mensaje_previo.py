@@ -200,7 +200,7 @@ class MatrizSobreMensajePrevioTests(TestCase):
                     self.assertTrue(_es_disculpa(t["reply"]), ctx)
                     self.assertLessEqual(motor.palabras(t["reply"]), 45, ctx)
                     self.assertNotIn(mi.REFORMULA_AUTORIZACION, t["reply"], ctx)   # sin pedir autorización
-                    self.assertNotIn("Antes de pedirte tus datos", t["reply"], ctx)
+                    self.assertNotIn("te pediré datos personales", t["reply"], ctx)
                     self.assertNotIn("anotada", t["reply"], ctx)                    # no es «sin dato»
                     self.assertNotEqual(t["motivo"], "sin_dato", ctx)
                     self.assertEqual(eco(frase, t["reply"]), set(), ctx)

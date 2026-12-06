@@ -15,7 +15,8 @@
 # - CAMPOS_PREGUNTABLES: lo único que el modelo pregunta (datos del proyecto).
 # - ORDEN_DATOS: orden de la toma de datos en modo conductor
 #   (ConversationManager._campos_contacto_efectivos).
-# - Textos fijos de las reglas del conductor.
+# - Textos fijos de las reglas del conductor (N14: políticas sin respaldo,
+#   materiales, precio sin medidas, persona, despedidas, motivos de rechazo).
 # Probar: python manage.py test apps.chatbot.test_conductor --parallel 1
 # =============================================================================
 """Constantes del modo conductor (un solo lugar)."""
@@ -35,7 +36,9 @@ PROPONER_COTIZACION = "proponer_cotizacion"
 ACCIONES = (RESPONDER, PREGUNTAR_DATO, OFRECER_PERSONA, CERRAR, PROPONER_COTIZACION)
 
 # Datos del proyecto que el modelo puede preguntar con preguntar_dato.
-CAMPOS_PREGUNTABLES = ("servicio", "cantidad", "medida", "ubicacion", "plazo", "espacio")
+# N14: el barrio o la ciudad NO se preguntan (se anotan solo si el cliente los
+# dice; el punto exacto se marca en el mapa en la toma de datos).
+CAMPOS_PREGUNTABLES = ("servicio", "cantidad", "medida", "plazo", "espacio")
 
 # Por modo (conductor_modos) y en la fase de datos: fuera de ella el modelo
 # conduce; en la fase de datos solo responde (el paso lo retoma la regla).
@@ -88,7 +91,17 @@ POR_AHORA = {
     "ubicacion": "Por ahora, marca en el mapa el punto exacto de la obra y toca «Confirmar punto».",
 }
 POR_AHORA_MUNICIPIO = "Por ahora, confirma si la ubicación del punto es correcta."
-OFRECE_PERSONA = "Si prefieres, una persona del equipo te contacta: toca el botón de abajo."
+# Segundo desvío seguido en un paso cerrado (sin pregunta: no se repite).
+POR_AHORA_CORTO = {
+    "consentimiento": "Para seguir, toca «Acepto» o «No acepto».",
+    "ubicacion": "Para seguir, marca el punto en el mapa y toca «Confirmar punto», o toca «No puedo usar el mapa».",
+    "municipio": "Para seguir, confirma si la ubicación del punto es correcta.",
+}
+# N14, punto 7: sin «Si prefieres, una persona…» (sonaba a oferta de rutina).
+OFRECE_PERSONA = "Si lo necesitas, puedes hablar con una persona del equipo: toca el botón de abajo."
+# Una oferta de persona (botón) como máximo cada VENTANA_PERSONA turnos y
+# nunca en dos mensajes seguidos (N14, punto 7).
+VENTANA_PERSONA = 5
 RETOMA_RESUMEN = "¿Confirmas tus datos? Toca «Confirmar mis datos» o dime qué quieres corregir."
 SALIDA_EN_DATOS = ("Entendido, lo dejamos aquí. Tu solicitud todavía no se ha enviado; cuando quieras retomarla, "
                    "escríbeme.")
@@ -103,4 +116,75 @@ AVISO_MAPA = "Más adelante te pediré marcar el punto exacto en el mapa."
 RED_SEGURIDAD = "Disculpa, no te entendí bien, ¿me lo cuentas de otra forma?"
 RED_SEGURIDAD_SALUDO = "¡Hola! Cuéntame qué te gustaría arreglar, remodelar o construir."
 RED_SEGURIDAD_PERSONA = "Disculpa, se me está dificultando entenderte. " + OFRECE_PERSONA
+RED_MODELO_CAIDO = "Disculpa, tuve un problema para responderte. ¿Me lo escribes de nuevo en un momento?"
 DUDAS_SIN_MODELO = "Sobre lo que me preguntaste antes, una persona del equipo te lo responde al contactarte."
+
+# ---------------------------------------------------------------------------
+# N14: políticas de la empresa (conductor_politicas) y textos por motivo
+# ---------------------------------------------------------------------------
+# Sin entrada aprobada que lo respalde, la respuesta a un tema de política
+# comercial (materiales, pagos, anticipos, garantía, plazos, cobertura,
+# horarios, descuentos, licencias o trámites) es esta, sin afirmar ni negar.
+POLITICA_SEGURA = ("Eso lo define el equipo de p8 en la visita técnica y queda en la cotización; no quiero "
+                   "darte un dato que no esté confirmado.")
+# Dato de p8 (las dos modalidades de cotización): confirmado por el
+# desarrollador con 02_Politicas_y_Condiciones_P8.txt (sección 2) y la entrada
+# aprobada «materiales» de conocimiento_p8.json; PENDIENTE DE CONFIRMAR CON EL
+# DUEÑO (docs/modo_conductor.md, «Hoja de validación del dueño»).
+RESPUESTA_MATERIALES = ("En p8 puedes elegir cómo cotizamos: solo mano de obra, o mano de obra más materiales. "
+                        "Si es solo mano de obra, el precio no incluye los materiales. En la visita técnica "
+                        "definimos contigo cuál conviene y queda detallado en la cotización.")
+DATO_SIN_CONFIRMAR = "Ese detalle lo confirma el equipo de p8; prefiero no darte un dato que no esté confirmado."
+YA_ANOTADO = "Eso ya lo tengo anotado. Cuéntame si quieres agregar algo más de tu proyecto."
+
+# Precio sin medidas (o sin datos suficientes): respuesta guiada y dos botones.
+SENT_SEGUIR_COTIZACION = "__precio_seguir_cotizacion__"
+SENT_PERSONA_PRECIO = "__precio_hablar_persona__"
+PRECIO_GUIADO = ("El valor depende de las medidas y del estado de la obra, por eso lo definimos en la visita "
+                 "técnica, que es gratuita. ¿Cómo quieres seguir?")
+BOTONES_PRECIO = ({"label": "Seguir con la cotización", "value": SENT_SEGUIR_COTIZACION},
+                  {"label": "Hablar con una persona", "value": SENT_PERSONA_PRECIO})
+
+# Persona (camino del precio, conductor_persona): consentimiento corto, nombre,
+# teléfono y correo (basta uno de los dos) y la sugerencia de seguir.
+SENT_PERSONA_ACEPTO = "__persona_acepto__"
+SENT_PERSONA_NO_ACEPTO = "__persona_no_acepto__"
+SENT_PERSONA_NO_SEGUIR = "__persona_no_seguir__"
+PERSONA_PIDE_NOMBRE = "¿Cuál es tu nombre?"
+PERSONA_PIDE_TELEFONO = "Gracias, {nombre}. ¿A qué celular te pueden llamar? Si no tienes, escribe «no tengo»."
+PERSONA_PIDE_CORREO = "¿Y tu correo? Si no tienes, escribe «no tengo»."
+PERSONA_PIDE_UNO = ("Sin un teléfono o un correo el equipo no puede contactarte. Escríbeme tu celular o tu "
+                    "correo, el que prefieras.")
+PERSONA_NO_ACEPTA = "Entendido, no guardo ningún dato. Si cambias de opinión, aquí estoy."
+PERSONA_LISTO = ("Listo, {nombre}. Una persona del equipo de p8 te va a contactar. Si quieres, podemos seguir "
+                 "con la cotización para adelantar la visita técnica. ¿Seguimos?")
+BOTONES_PERSONA_SEGUIR = ({"label": "Sí, sigamos", "value": SENT_SEGUIR_SI},
+                          {"label": "No, gracias", "value": SENT_PERSONA_NO_SEGUIR})
+PERSONA_SIN_SEGUIR = "Listo. El equipo se pondrá en contacto contigo."
+PREGUNTA_FINALIZAR = "¿Tienes alguna otra pregunta o ya finalizamos?"
+SIGUE_PREGUNTANDO = "Claro, cuéntame."
+
+# Correo o teléfono no obligatorios (basta uno de los dos).
+SIN_CORREO = "Listo, sin correo. "
+SIN_TELEFONO = "Listo, sin celular. "
+
+# Visita: respuesta desde el estado de la solicitud.
+VISITA_CON_FECHA = "Tu visita técnica quedó para el {fecha}. El equipo te contactará para confirmarla."
+VISITA_POR_COORDINAR = ("Tu visita está por coordinar: el equipo se pondrá en contacto contigo para acordar el "
+                        "día.")
+VISITA_SIN_SOLICITUD = "Todavía no hemos agendado la visita: el día se elige al final de la solicitud."
+
+# Despedidas (N14, punto 8). {nombre} con coma delante si se sabe.
+DESPEDIDA_SOLO_PREGUNTO = "Con gusto. Si más adelante necesitas algo, aquí estoy."
+DESPEDIDA_SIN_ENVIAR = ("Con gusto{nombre}. Lo que me diste queda guardado; tu solicitud todavía no se ha "
+                        "enviado y, cuando quieras retomarla, me escribes.")
+DESPEDIDA_ENVIADA_FECHA = "¡Gracias{nombre}! Tu solicitud ya está registrada y tu visita quedó para el {fecha}."
+DESPEDIDA_ENVIADA_SIN_FECHA = ("¡Gracias{nombre}! Tu solicitud ya está registrada; el equipo se pondrá en "
+                               "contacto contigo para acordar la visita.")
+DESPEDIDA_PERSONA = "¡Gracias{nombre}! El equipo se pondrá en contacto contigo."
+
+# El nombre en las respuestas del modelo: escribe {nombre} y el código lo
+# reemplaza (el nombre real nunca sale hacia el modelo). Como máximo en una de
+# cada USO_NOMBRE respuestas.
+MARCA_NOMBRE = "{nombre}"
+USO_NOMBRE = 3

@@ -29,7 +29,7 @@ NUBE = dict(LLM_PROVEEDOR="nube", LLM_NUBE_URL_BASE="http://simulado.invalid", L
             LLM_NUBE_MODELO="modelo-simulado", LLM_NUBE_MODELO_RESPALDO="", ENTENDIMIENTO_CON_MODELO=True,
             LLM_NUBE_RPM_MAX=1000, LLM_NUBE_TPM_MAX=10 ** 9, ENTENDIMIENTO_MAX_LLAMADAS_SESION=1000,
             LLM_NUBE_TPD_MAX=10 ** 9, LLM_NUBE_RPD_MAX=10 ** 9, LLM_NUBE_MODELOS="")
-LEGAL = "Antes de pedirte tus datos"
+LEGAL = "te pediré datos personales"  # N14: consentimiento corto
 
 
 def J(intencion="otra", accion="aclarar", respuesta="Te sigo.", trabajo=None, campo=None, desconocidos=()):
@@ -543,10 +543,15 @@ class ReglasTests(TestCase):
         # Parte 6b: el aviso de la nube va UNA vez (texto legal completo); el
         # recordatorio corto es una línea, igual con cualquier proveedor.
         from apps.chatbot.engine import router
-        for proveedor, esta in (("local", False), ("ninguno", False), ("nube", True)):
+        # N14: el consentimiento corto menciona SIEMPRE la inteligencia artificial
+        # (texto exacto del dueño); el detalle de la nube está en la Política.
+        for proveedor in ("local", "ninguno", "nube"):
             with override_settings(LLM_PROVEEDOR=proveedor):
                 self.assertNotIn("inteligencia artificial", capa_intencion._autorizacion_corta())
-                self.assertEqual("inteligencia artificial" in router._manager._texto_autorizacion_datos(), esta)
+                texto = router._manager._texto_autorizacion_datos()
+                self.assertIn("inteligencia artificial", texto)
+                self.assertNotIn("fuera de Colombia", texto)
+                self.assertIn("Política de privacidad", texto)
 
     def test_la_ficha_no_guarda_quejas(self):
         for texto, esperado in (

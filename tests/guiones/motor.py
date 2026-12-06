@@ -193,8 +193,10 @@ class Cliente:
                 "trabajo_en_curso": siguiente_pregunta.trabajo_anotado(sesion, capa),
                 "en_ficha": _en_ficha(sesion),
                 "pendiente_tipo": (sesion.pregunta_pendiente or {}).get("tipo"),
+                # Modo conductor (N14, punto 7): tampoco si ya se ofreció una
+                # persona hace menos de conductor_config.VENTANA_PERSONA turnos.
                 "persona_bloqueada": bool(capa.get("pidio_persona") or capa.get("rechazo_persona")
-                                          or sesion.finalizada),
+                                          or sesion.finalizada or _persona_reciente(capa)),
                 "ficha": [i["id"] for i in ficha_historial.elementos(sesion, capa)],
                 "resumen": ficha_historial.resumen(sesion, capa),
                 "historial": ficha_historial.historial(capa),
@@ -258,6 +260,14 @@ def verificar_invariantes(turnos: list) -> list:
         if not con_persona:
             salida.append(f"I4 turno {n}: segunda molestia seguida sin ofrecer una persona")
     return salida
+
+
+def _persona_reciente(capa: dict) -> bool:
+    from django.conf import settings
+    if getattr(settings, "LLM_MODO", "reglas") != "conductor":
+        return False
+    from apps.chatbot.engine import conductor
+    return conductor.persona_reciente(capa)
 
 
 def es_aprobado(texto: str) -> bool:

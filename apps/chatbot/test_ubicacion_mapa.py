@@ -535,12 +535,16 @@ class TestTextosAjustados(TestCase):
         self.assertEqual(mun.selector()["placeholder"], "Busca tu municipio o centro poblado")
 
     def test_autorizacion_y_politica(self):
+        # N14: consentimiento corto; el detalle (clasificación, servicios
+        # externos fuera de Colombia, coordenadas sin datos de contacto) pasó
+        # a la Política de privacidad.
         texto = ConversationManager()._texto_autorizacion_datos()
-        for fragmento in ("con lo que nos cuentes en esta conversación", "clasificar tu solicitud para priorizar su atención",
-                          "fuera de Colombia", "nunca tu nombre ni tus datos de contacto",
+        for fragmento in ("la ubicación de la obra", "el uso del mapa y de servicios externos",
                           "[Política de privacidad](/politica-privacidad/)", "para estos fines?"):
             self.assertIn(fragmento, texto)
         r = self.client.get("/politica-privacidad/")
         for fragmento in ("Ubicación de la obra", "Perfil y priorización", "revocar en cualquier momento",
-                          "reglas fijas", "Nominatim", "312 319 8088", "CLL 13 NRO 11A 06"):
+                          "reglas fijas", "Nominatim", "312 319 8088", "CLL 13 NRO 11A 06",
+                          "con lo que nos cuentes en la conversación", "priorizar su atención", "fuera de Colombia",
+                          "nunca tu nombre ni tus datos de contacto", "OpenStreetMap"):
             self.assertContains(r, fragmento)

@@ -337,9 +337,9 @@ class TomaDeDatosTests(_ConChat):
         r = None
         for paso in _HASTA_CORREO:
             r = self.chat.di(paso)
-        self.assertRegex(r["reply"], r"Paso \d+ de \d+")
-        m = re.search(r"Paso (\d+) de (\d+)", r["reply"])
-        self.assertLessEqual(int(m.group(1)), int(m.group(2)))
+        # N14: ya no se muestra «Paso X de N»; el paso se pide directo.
+        self.assertNotRegex(r["reply"], r"Paso \d+ de \d+")
+        self.assertIn("correo", r["reply"])
 
     def test_sin_idea_no_pide_datos(self):
         r = self.chat.di("__ir_cotizacion__")

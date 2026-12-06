@@ -172,7 +172,7 @@ GUIONES = [
             {"di": "Quiero hablar con un asesor", "origen": "reglas"},
             {"di": CONTACTEN, "contiene": ["¿Me autorizas?"], "origen": "reglas"},
             {"di": "no sé qué es eso de los datos", "contiene": [mi.REFORMULA_AUTORIZACION],
-             "prohibido": ["Ley 1581", "Antes de pedirte tus datos"], "botones": ["Acepto", "No acepto"],
+             "prohibido": ["Ley 1581", "te pediré datos personales"], "botones": ["Acepto", "No acepto"],
              "origen": "reglas", "verificar": _contacto_abierto},
         ],
     },

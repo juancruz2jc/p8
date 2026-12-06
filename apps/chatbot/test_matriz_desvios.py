@@ -26,7 +26,7 @@ NUBE = dict(LLM_PROVEEDOR="nube", LLM_NUBE_URL_BASE="http://simulado.invalid", L
             LLM_NUBE_MODELO="modelo-simulado", LLM_NUBE_MODELO_RESPALDO="", ENTENDIMIENTO_CON_MODELO=True,
             LLM_NUBE_RPM_MAX=100000, LLM_NUBE_TPM_MAX=10 ** 9,
             LLM_NUBE_TPD_MAX=10 ** 9, LLM_NUBE_RPD_MAX=10 ** 9, LLM_NUBE_MODELOS="")  # los cupos tienen su propia prueba
-LEGAL = "Antes de pedirte tus datos"
+LEGAL = "te pediré datos personales"  # N14: consentimiento corto
 
 
 def _sin_red(*args, **kwargs):

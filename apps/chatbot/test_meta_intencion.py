@@ -98,7 +98,7 @@ PASOS = {
                        "no", "80 m2", "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com",
                        "__perfil__propietario_vivienda"],
 }
-LEGAL = "Antes de pedirte tus datos"
+LEGAL = "te pediré datos personales"  # N14: consentimiento corto
 
 
 def _sin_red(*args, **kwargs):

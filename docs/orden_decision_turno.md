@@ -1,6 +1,6 @@
 # Orden de decisión por turno del chat
 
-## Modo conductor (diciembre de 2026, Fase 1; reparto N13)
+## Modo conductor (diciembre de 2026, Fase 1; reparto N13, correcciones N14)
 
 Con `LLM_MODO=conductor` (por defecto en desarrollo) y un modelo disponible,
 el **modelo conduce el proyecto** y las **reglas conducen la fase de datos**
@@ -24,14 +24,32 @@ el **modelo conduce el proyecto** y las **reglas conducen la fase de datos**
      reglas del conductor;
    - todo lo demás, **incluido el saludo** → el modelo (`conductor.atender`):
      acciones `responder`, `preguntar_dato` (solo datos del proyecto),
-     `ofrecer_persona`, `cerrar`, `proponer_cotizacion` (con mínimos: trabajo,
-     medida o cantidad, barrio o ciudad → «¿Seguimos con la cotización?»).
-2. Si el modelo falla o el validador lo rechaza dos veces: **una frase
-   honesta** (`RED_SEGURIDAD`) y, a la segunda seguida, una persona. Ningún
-   manejador de los niveles de abajo interpreta ese texto.
+     `ofrecer_persona`, `cerrar`, `proponer_cotizacion` (con mínimos, N14:
+     trabajo y medida o cantidad → «¿Seguimos con la cotización?»; el barrio
+     o la ciudad no se preguntan).
+   - **N14, antes del modelo** (en este orden): el camino «Hablar con una
+     persona» del precio si está activo; los botones del precio (seguir /
+     persona) y de la persona (sí / no); la fase de datos; el cierre tras la
+     persona («¿Tienes alguna otra pregunta o ya finalizamos?»); «ok» justo
+     después de la respuesta guiada de precio → seguir; la despedida según
+     el estado («solo preguntaba», «gracias» con la solicitud enviada); con
+     la solicitud enviada, «¿para cuándo quedó la visita?» desde el estado;
+     y una pregunta de precio sin medidas → `PRECIO_GUIADO` con dos botones.
+   - En la fase de datos: «Ningún horario me sirve» (botón o escrito) →
+     visita por coordinar; «no tengo correo / celular» → se sigue (basta
+     uno); el pin del mapa va directo a las reglas, sin entendimiento.
+   - Políticas (materiales, pagos, garantía, plazos, cobertura, horarios,
+     descuentos, licencias): sin entrada aprobada, `POLITICA_SEGURA`;
+     materiales, siempre las dos modalidades (`conductor_politicas`).
+2. Si el modelo falla o el validador lo rechaza dos veces: **un texto según
+   el motivo** (`conductor.texto_por_motivo`; «no te entendí» solo si falló
+   la comprensión) y, al segundo fallo de comprensión seguido, una persona.
+   Ningún manejador de los niveles de abajo interpreta ese texto.
 3. Después de las invariantes (I1–I4), `conductor.despues` actualiza el modo,
    el historial y, al confirmar el resumen, responde con el modelo las dudas
-   guardadas en los pasos cerrados.
+   guardadas en los pasos cerrados. N14: la **guarda de ofertas de persona**
+   (`_guarda_persona`) deja como máximo una cada 5 turnos y solo en los casos
+   permitidos (la pidió, el precio, la segunda queja o el segundo fallo).
 
 Detalle, acciones por modo, `CAMPOS_SIN_PREGUNTAS`, esquema JSON, validador y
 cómo volver a «reglas» en un minuto (`LLM_MODO=reglas` en `.env` y reiniciar):

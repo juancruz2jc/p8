@@ -83,8 +83,24 @@ _PASOS = {
 }
 
 
+def es_oferta_persona(turno: dict) -> bool:
+    """¿El asistente ofrece hablar con una persona en este turno? (botón o frase)."""
+    from apps.chatbot.engine import conductor
+    reply = turno.get("reply") or ""
+    return (any("persona" in (b or "").lower() for b in turno.get("botones") or [])
+            or cfg.OFRECE_PERSONA in reply or bool(conductor._FRASE_PERSONA.search(reply)))
+
+
+def _pidio_persona(turno: dict) -> bool:
+    from apps.chatbot.engine import meta_intencion
+    cliente = turno.get("cliente") or ""
+    return "persona" in cliente.lower() or meta_intencion.pide_persona(cliente)
+
+
 class ClienteConductor(motor.Cliente):
-    """motor.Cliente + (j): la fase de datos no pregunta un dato ya completo."""
+    """motor.Cliente + (j): la fase de datos no pregunta un dato ya completo,
+    y (N14, c) en TODOS los guiones: como máximo una oferta de persona cada
+    VENTANA_PERSONA turnos, nunca dos seguidas (salvo que el cliente la pida)."""
 
     def __init__(self, test, modelo):
         super().__init__(test, modelo)
@@ -99,6 +115,12 @@ class ClienteConductor(motor.Cliente):
             pedido = pide.search(reply if paso == "mapa" else pregunta)
             if pedido and dado(antes) and "por ahora" not in reply:
                 self.repetidos.append(f"{paso}: «{turno['reply'][:120]}»")
+        self.test.assertEqual(self.repetidos, [], "pregunta por un dato ya completo" + transcripcion(self.turnos))
+        if es_oferta_persona(turno) and not _pidio_persona(turno):
+            previos = self.turnos[-cfg.VENTANA_PERSONA:-1]
+            otra = [t for t in previos if es_oferta_persona(t) and not _pidio_persona(t)]
+            self.test.assertEqual(otra, [], "dos ofertas de persona en menos de "
+                                  f"{cfg.VENTANA_PERSONA} turnos" + transcripcion(self.turnos))
         return turno
 
 
@@ -170,7 +192,7 @@ CANAL = {
     "son como 6 metros": salida("Perfecto, anoto la canal.", "responder", "",
                                 [act("medida", 6, "6 metros", unidad="m2")]),
     "son 6 metros de canal": salida(
-        "Perfecto, anoto unos 6 metros lineales de canal.", "preguntar_dato", "ubicacion",
+        "Perfecto, anoto unos 6 metros lineales de canal.", "responder", "",
         [act("medida", 6, "6 metros", unidad="ml")]),
     "ya te dije": salida(
         "Tienes razón, perdona: ya tengo la canal de unos 6 metros.", "responder", "",
@@ -189,6 +211,10 @@ class GuionCanalTests(Afirmaciones, TestCase):
             c = ClienteConductor(self, modelo)
             c.di("Hola")
             t = c.di("hola necesito saber cuanto cuesta arreglar la canal de mi casa")
+            # N14: el precio sin medidas recibe la respuesta guiada y dos botones.
+            self.assertEqual(t["reply"], cfg.PRECIO_GUIADO)
+            self.assertEqual(t["botones"], ["Seguir con la cotización", "Hablar con una persona"])
+            t = c.di("Seguir con la cotización")
             # Canal: la medida se pide en metros de largo, nunca en m².
             self.assertIn("metros de largo", t["reply"])
             self.assertNotIn("m²", t["reply"])
@@ -250,12 +276,9 @@ PUERTAS = {
     "nada de eso": salida(
         "Tienes razón, perdona: no te pregunto más por medidas ni por puertas o ventanas. Lo que quieres es el "
         "repello de las paredes de tu casa.", "responder"),
-    # Sin barrio ni ciudad, proponer la cotización no pasa los mínimos.
-    "bueno y ya te dije que es lo que quiiero": [
-        salida("Sí: el repello de las paredes de tu casa.", "proponer_cotizacion"),
-        salida("Sí: el repello de las paredes de tu casa.", "preguntar_dato", "ubicacion")],
-    "yo no quiero eso": salida(
-        "Entendido, no te lo vuelvo a ofrecer. Aquí sigo si quieres saber algo más del repello.", "responder"),
+    # N14: el trabajo y «no sé la medida» ya son los mínimos (sin barrio ni ciudad).
+    "bueno y ya te dije que es lo que quiiero": salida("Sí: el repello de las paredes de tu casa.",
+                                                     "proponer_cotizacion"),
 }
 
 
@@ -264,7 +287,8 @@ class GuionPuertasTests(Afirmaciones, TestCase):
         with motor.entorno("ninguno") as modelo, activo(PUERTAS) as falso:
             c = ClienteConductor(self, modelo)
             c.di("Hola")
-            c.di("quiero saber por cuanto me sale repellar las paredes de mi casa")
+            t = c.di("quiero saber por cuanto me sale repellar las paredes de mi casa")
+            self.assertEqual(t["reply"], cfg.PRECIO_GUIADO)
             c.di("no se las medidas")
             medida = ce.servicio_actual(_estado(c))["medida"]
             self.assertTrue(medida["valor"]["pendiente_visita"])
@@ -273,10 +297,14 @@ class GuionPuertasTests(Afirmaciones, TestCase):
                      "te pregunte nada de eso")
             self.assertNotIn("puertas", vd.pregunta_final(t["reply"]))
             t = c.di("bueno y ya te dije que es lo que quiiero")
-            self.assertIn(vd.FALTAN_MINIMOS, [r["motivo"] for r in _estado(c)["rechazos"]])
-            self.assertNotIn(cfg.PREGUNTA_SEGUIR, t["reply"])
-            self.assertIn("barrio o ciudad", t["reply"])
-            c.di("yo no quiero eso")
+            self.assertNotIn(vd.FALTAN_MINIMOS, [r["motivo"] for r in _estado(c)["rechazos"]])
+            self.assertIn(cfg.PREGUNTA_SEGUIR, t["reply"])
+            self.assertNotIn("barrio", t["reply"])
+            # Segunda molestia seguida, pero la persona ya se ofreció hace 3
+            # turnos (botón del precio): no se repite antes de VENTANA_PERSONA.
+            self.assertNotIn("persona", t["reply"].lower() + " ".join(t["botones"]).lower())
+            t = c.di("yo no quiero eso")
+            self.assertEqual(t["reply"], cfg.TEXTO_TODAVIA_NO)
             self.assertEqual(len(_estado(c)["servicios"]), 1, "una respuesta nunca duplica el servicio")
             # Pedir una persona: la escalera de contacto (reglas); después, sin bucle.
             persona = len(c.turnos)
@@ -303,7 +331,7 @@ REAL = {
     "de 6 metros de largo": [
         salida("¡Perfecto! ¿Tienes una referencia o el nombre de la calle?", "preguntar_dato", "referencia",
                [act("medida", 6, "6 metros de largo", unidad="ml")]),
-        salida("¡Perfecto! Anoto unos 6 metros de canal.", "preguntar_dato", "ubicacion",
+        salida("¡Perfecto! Anoto unos 6 metros de canal.", "responder", "",
                [act("medida", 6, "6 metros de largo", unidad="ml")])],
     "En popayan": salida("Listo, en Popayán.", "pedir_contacto", "",
                          [act("ubicacion", "Popayán", "popayan")]),
@@ -323,7 +351,7 @@ class GuionRealTests(Afirmaciones, TestCase):
             self.assertIn(vd.ACCION_INVALIDA, [r["motivo"] for r in _estado(c)["rechazos"]])
             self.assertEqual([r.get("accion") for r in _estado(c)["rechazos"]
                               if r["motivo"] == vd.ACCION_INVALIDA], ["preguntar_dato"])
-            self.assertIn("barrio o ciudad", t["reply"])
+            self.assertNotIn("barrio", t["reply"])  # N14: el barrio o la ciudad no se preguntan
             t = c.di("En popayan")
             self.assertTrue(t["reply"].endswith(cfg.PREGUNTA_SEGUIR))
             c.di("sí")
@@ -332,7 +360,9 @@ class GuionRealTests(Afirmaciones, TestCase):
             t = c.di("barrio alfonso lopez")
             self.assertIn(cfg.POR_AHORA["consentimiento"], t["reply"])
             t = c.di("Francia Cauca")
-            self.assertIn("persona", t["reply"])
+            # N14: segundo desvío (sin queja): sin persona y sin repetir la pregunta.
+            self.assertIn(cfg.POR_AHORA_CORTO["consentimiento"], t["reply"])
+            self.assertNotIn("persona", t["reply"])
             estado = _estado(c)
             self.assertEqual([s["tipo"]["valor"] for s in estado["servicios"]], ["arreglar el canal"])
             t = c.di("Acepto")
@@ -490,14 +520,14 @@ class GuionOfertaTests(Afirmaciones, TestCase):
 # ---------------------------------------------------------------------------
 VISITA = "¿cuánto demora la visita?"
 PREGUNTA_DATOS = "¿para qué quieren mis datos?"
-PREGUNTA_MAPA = "¿el técnico trae los materiales?"
+PREGUNTA_MAPA = "¿el técnico es de p8?"
 DUDAS = llm_cliente.preparar_para_nube(PREGUNTA_DATOS + " " + PREGUNTA_MAPA)
 EN_DATOS = {
     CANAL_POPAYAN: OFERTA[CANAL_POPAYAN],
     VISITA: salida("La visita toma más o menos una hora, según la obra.", "responder"),
     "¿y quién va a ir?": salida("Va un técnico del equipo de p8.", "responder"),
-    DUDAS: salida("Tus datos son solo para registrar y agendar la visita; los materiales los define el técnico "
-                  "contigo en la visita.", "responder"),
+    DUDAS: salida("Tus datos son solo para registrar y agendar la visita; el técnico es del equipo de p8.",
+                  "responder"),
 }
 
 
@@ -516,10 +546,12 @@ class GuionPreguntasEnDatosTests(Afirmaciones, TestCase):
             self.assertEqual(falso.mensajes[-1], VISITA)
             self.assertIn("una hora", t["reply"])
             self.assertIn("celular", t["reply"], "el paso se retoma")
-            # Segunda desviación en el mismo paso: no se retoma otra vez; una persona.
+            # Segunda desviación en el mismo paso: no se retoma otra vez y, sin
+            # queja, no se ofrece una persona (N14, punto 7; nunca en el teléfono).
             t = c.di("¿y quién va a ir?")
             self.assertNotIn("celular", t["reply"])
-            self.assertTrue(any("persona" in (b or "").lower() for b in t["botones"]))
+            self.assertFalse(any("persona" in (b or "").lower() for b in t["botones"]))
+            self.assertNotIn("persona", t["reply"])
             t = c.di(CELULAR)
             self.assertIn("correo", t["reply"])
             self.assertEqual(_sesion(c).datos["celular"], "+57" + CELULAR)

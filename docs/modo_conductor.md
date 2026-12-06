@@ -108,6 +108,94 @@ de la autorización ya respondida y se retomó «¿Autorizas…?» (fallo 3).
 El modelo conduce el proyecto; las reglas conducen la fase de datos. Ver
 «Reparto» más abajo.
 
+## Diagnóstico N14 (Paso 0)
+
+Escrito antes de tocar código, a partir de las pruebas en vivo de diciembre de 2026.
+
+### a) Qué dispara `conductor_dato_empresa_no_aprobado`
+
+El validador (`conductor_validador._revisar_respuesta`) lo marca con tres reglas:
+
+1. **Cifras inventadas** (`validador_asesor.cifras_inventadas`): un número de la respuesta que no está en el mensaje, en el estado (`para_modelo`) ni en los datos aprobados.
+2. **Precio** (`_CIFRA_PRECIO`: `$ 12`, `120.000`, `3 millones`, `50 mil pesos`) sin un precio en los datos aprobados.
+3. **Afirmaciones de la empresa** (`_AFIRMACIONES`) que no aparecen en los datos aprobados del turno:
+   - `garantia`: «garant…»;
+   - `horario`: «horario», «atendemos de», «abrimos», «de lunes a», o una hora («8 a. m.», «2 p. m.»);
+   - `cobertura`: «cobertura», «cubrimos», «llegamos a», «trabajamos en todo…»;
+   - `plazo_obra`: «tarda / demora / dura / queda listo en N días | semanas | meses».
+
+Lo que pasó en las pruebas en vivo:
+
+- **«¿para cuándo queda la visita?»**: el modelo respondió con el día y la hora de la visita agendada («… el lunes … a las 8 a. m.»).
+  - La hora activa `horario` (`\b\d{1,2}\s*(a.m|p.m)`).
+  - El día del mes no está en el estado, porque la solicitud solo llevaba `visita_fecha` cuando el cliente había elegido franja. Por eso también saltaba `cifras_inventadas`.
+  - Los datos de la propia solicitud no contaban como aprobados.
+- **«no puedo en ninguno de los horarios»**: la respuesta del modelo decía «horario» u «horarios» («Entiendo, ¿qué otro horario te sirve?»), así que activaba `horario`.
+  - El paso de agenda no tenía cómo registrar la solicitud sin fecha. El modelo intentaba proponer otro día y el validador lo rechazaba dos veces. Terminaba en «no te entendí».
+
+**Registro:** desde N14, cada rechazo deja en el log el fragmento que lo activó (`fragmento=«…»`, ya enmascarado con `quitar_datos_de_contacto`), además de la acción, el modo y el motivo.
+
+### b) Materiales: por qué el modelo afirmó «nosotros nos encargamos» y nada lo detuvo
+
+- **No hay filtro de salida para materiales.** `_AFIRMACIONES` cubría garantía, horario, cobertura y plazo; pagos, descuentos, licencias y trámites tampoco tenían patrón.
+- **No hay filtro de entrada.** `conocimiento.bloque_datos_empresa` solo agrega la entrada aprobada si el mensaje coincide con sus palabras clave. Las de `materiales` son «incluye materiales», «ponen los materiales», «solo mano de obra», «yo pongo los materiales», «quien compra los materiales» y «con materiales». «¿Qué materiales me toca comprar?» no coincide con ninguna, así que el modelo no recibió el dato y redactó de memoria.
+- **El texto viejo de las reglas dice algo distinto.** `rules/knowledge_base.py`, `FAQ_BASE#tipos_cotizacion`, dice: «…Mano de obra + materiales, donde nosotros gestionamos y suministramos todo». Es el origen probable del «nos encargamos».
+
+**Dónde está hoy el dato de las dos modalidades:**
+
+- `engine/data/conocimiento_p8.json`, entrada `materiales`, estado **aprobado**, fuente `02_Politicas_y_Condiciones_P8.txt`, sección 2. Texto: «Tú eliges: podemos cotizarte solo la mano de obra (tú consigues los materiales) o la mano de obra con los materiales incluidos.»
+- También en `faq_aprobada.json#materiales` y en `knowledge_base.FAQ_BASE#tipos_cotizacion`.
+- En el flujo de reglas: `ConversationManager` (`PREFERENCIA_SOLO_MANO_OBRA` / `PREFERENCIA_CON_MATERIALES`, «¿Prefieres que te cotice solo mano de obra…?»).
+- En `conocimiento_borradores.json` hay dos entradas `dato_p8` relacionadas, sin respuesta: `compra_materiales` (márgenes de los materiales) y `tramite_licencias`.
+
+**Entradas aprobadas por tema** (`conocimiento_p8.json`):
+
+| Tema | Entrada | Estado |
+|---|---|---|
+| Materiales y modalidad | `materiales` | aprobado |
+| Pagos y anticipos | `formas_pago` | **por confirmar** (sin respuesta) |
+| Garantía | `garantia` (3 meses sobre la mano de obra) | aprobado |
+| Plazos o duración de la obra | `duracion_obra` | **por confirmar**; solo `tiempo_cotizacion` (cuándo llega la cotización) está aprobado |
+| Cobertura | `cobertura_popayan`, `zona_rural`, `cobertura_viaticos` | aprobado |
+| Horarios y días de visita | `horario_visita` (lunes de 8 a. m. a 6 p. m.) | aprobado; `horario_atencion` **por confirmar** |
+| Descuentos | `precio_fijo` («no se hacen rebajas») | aprobado |
+| Licencias o permisos | `requisitos_construccion` (qué se necesita) | aprobado; quién tramita (`tramite_licencias`, borrador `dato_p8`) **sin respuesta** |
+
+### c) El paso del mapa llamaba a la nube
+
+- **El camino.** En modo conductor, el pin del mapa (`ubicacion:lat,lng`) es la regla `evento_mapa`. `conductor.decidir` lo devolvía como `_flujo("evento_mapa")` **sin `directo`**, así que el turno seguía por `capa_intencion` como si fuera texto libre.
+  - El pin no es un botón, y `dato_sin_relleno` no lo limpia.
+  - Con la nube activa, `entendimiento_modelo.activo()` es verdadero, y `decision_modelo.turno_con_modelo` → `necesita_modelo` devolvía `texto_libre`, porque `CAMPO_DE_PASO` no tiene el paso del mapa.
+  - Entonces `em.entender` llamaba a la nube con el plazo de `ENTENDIMIENTO_PLAZO_S` (4 s).
+- **El costo.** El entendimiento no hace falta: `_avanzar_ubicacion` resuelve el pin por reglas. Al agotar el plazo o fallar, el turno quedaba marcado como «Respaldo» y gastaba **hasta 4 s** (más el reintento corto de `_llamar_rotando` si el primer modelo daba límite).
+- **Dónde sigue vigente el plazo de 4 s** fuera del modo conductor:
+  - `config/settings/base.py:275` (`ENTENDIMIENTO_PLAZO_S`, 4 por defecto);
+  - lo lee `entendimiento_modelo._llamar_rotando` (`plazo_total`);
+  - se usa en el modo «reglas» con la nube (nivel 3 de `capa_intencion`, `decision_modelo.turno_con_modelo`) y en `mensaje_previo`.
+- **Desde N14,** en modo conductor el pin y las respuestas de la toma de datos van **directo** al flujo (`directo=True`), sin entendimiento.
+
+### d) Dónde se generan «Paso X de Y» y «retomamos donde quedamos»
+
+- **«Paso X de Y: »:**
+  - `ConversationManager._paso_de` (`rules/conversation_manager.py`), usado por `_pregunta_de` (cada pregunta de la toma de datos);
+  - `decision_modelo.py`, en la pregunta pendiente corta (`prefijo = cm._paso_de(...)`).
+- **«Aquí queda todo como lo dejaste; si vuelves a escribir, retomamos justo donde quedamos.»:** `ayuda_turno.DESPEDIDAS[1]`. La primera variante también promete retomar: «Lo que me contaste queda guardado… seguimos donde íbamos». Se usaba en cualquier despedida, aunque el cliente solo hubiera preguntado.
+- **«Retomamos donde quedamos. …»:** `ConversationManager` (al volver de una duda en el árbol). Es otro caso y se conserva.
+- **Días de visita** («Agendamos visitas los lunes, de 8 a. m. a 6 p. m.»):
+  - `rules/conversation_manager.py`: la explicación del paso de agenda y `MENSAJE_HORARIO_USAR_MENU` («Solo agendamos visitas los lunes…»);
+  - además, las entradas aprobadas `horario_visita` / `presencia_visita` y `knowledge_base.FAQ_BASE`;
+  - la regla real de la agenda está en `apps/agenda/disponibilidad.py`.
+
+### e) Panel: fecha de la visita y modalidad en el APU
+
+- **Fecha de la visita:** sí se puede fijar o cambiar.
+  - Desde el detalle de la solicitud, el botón del paso «Visita» hace POST a `admin_panel:solicitud_agendar` (`apps/requests_mgmt/views.py`, `SolicitudAgendarView`). Crea la cita si no hay una activa y lleva a `admin_panel:cita_editar` para elegir el lunes y la hora.
+  - Toda solicitud del chat ya crea una `Appointment` en estado «propuesta», con o sin fecha (`ChatMessageView._crear_cita_y_notificar`).
+- **Lo que faltaba:**
+  - distinguir en la lista las solicitudes con visita sin fecha;
+  - un filtro o contador de «visitas por coordinar». El filtro `?paso=visita` mezcla las que no tienen fecha con las que tienen fecha sin confirmar.
+- **APU y cotización:** **no** permiten elegir la modalidad (solo mano de obra / mano de obra más materiales). `apps/apu/models.py` y `apps/quotations/models.py` no tienen ese campo; el APU suma materiales, mano de obra y recargos. Solo la solicitud guarda los estimados del chat por modalidad (`precio_solo_mano_obra`, `precio_con_materiales`). Se reporta, sin implementarlo.
+
 ## Arquitectura
 
 ```
@@ -140,6 +228,8 @@ capa_intencion.atender
 | `apps/chatbot/engine/conductor_modos.py` | Modos y tabla de transiciones. |
 | `apps/chatbot/engine/conductor_modelo.py` | Mensaje de sistema, entrada JSON (con `ACCIONES_PERMITIDAS`), llamada con rotación y plazo. |
 | `apps/chatbot/engine/conductor_validador.py` | Validación de la salida del modelo y mínimos de `proponer_cotizacion`. |
+| `apps/chatbot/engine/conductor_politicas.py` | N14: temas de política comercial (pregunta del cliente y afirmaciones de la respuesta) y las entradas aprobadas que los respaldan. |
+| `apps/chatbot/engine/conductor_persona.py` | N14: «Hablar con una persona» desde la pregunta de precio (consentimiento corto, nombre, teléfono o correo, sugerir seguir). |
 | `apps/chatbot/engine/rules/conversation_manager.py` | En modo conductor: orden `ORDEN_DATOS`, salto de los pasos ya completos (`_saltar_conocidos`) y paso de lo retenido al aceptar. |
 
 ### Un solo estado
@@ -181,7 +271,7 @@ del flujo (`CAMPOS_DEL_FLUJO`): no puede quedar una copia vieja. Tras
 
 | Quién | Qué decide |
 |---|---|
-| **Modelo** | Toda la conversación libre, **también el saludo**: lo que cuenta el cliente, preguntas, quejas, matices. Pregunta datos del **proyecto** (`preguntar_dato`): trabajo, cantidad, medida, barrio o ciudad, plazo, tipo de espacio. Propone la cotización (`proponer_cotizacion`). En la fase de datos, responde las dudas de los pasos abiertos. |
+| **Modelo** | Toda la conversación libre, **también el saludo**: lo que cuenta el cliente, preguntas, quejas, matices. Pregunta datos del **proyecto** (`preguntar_dato`): trabajo, cantidad, medida, plazo, tipo de espacio (N14: **nunca** el barrio ni la ciudad; los anota solo si el cliente los dice). Propone la cotización (`proponer_cotizacion`). En la fase de datos, responde las dudas de los pasos abiertos. |
 | **Reglas del conductor** | «¿Seguimos con la cotización?» (Sí / Todavía no). Abrir la fase de datos con «Sí», con «quiero cotizar / agendar / ir a la cotización» (texto o botón). La fase de datos completa. Pasos cerrados. Retomar el paso una vez. Datos fuera de orden. Red de seguridad. |
 | **Lista cerrada** (`regla_del_turno`) | Botones, pin del mapa, franjas, pedir una persona, despedida, salida («no hablo más»), la escalera de contacto activa. El saludo ya **no** es regla: solo es el texto de la red de seguridad. |
 
@@ -190,10 +280,10 @@ del flujo (`CAMPOS_DEL_FLUJO`): no puede quedar una copia vieja. Tras
 | Acción | Cuándo | Qué agrega el código |
 |---|---|---|
 | `responder` | Siempre | Nada. |
-| `preguntar_dato` | Fuera de la fase de datos; campo en `CAMPOS_PREGUNTABLES` (servicio, cantidad, medida, ubicacion, plazo, espacio) | La pregunta canónica del dato. |
-| `ofrecer_persona` | Siempre que esté permitido | El botón de una persona. |
+| `preguntar_dato` | Fuera de la fase de datos; campo en `CAMPOS_PREGUNTABLES` (servicio, cantidad, medida, plazo, espacio; N14 quitó `ubicacion`) | La pregunta canónica del dato. |
+| `ofrecer_persona` | Solo si el cliente pidió una persona o se quejó (N14, punto 7) | El botón de una persona, sujeto a la guarda de ofertas. |
 | `cerrar` | Despedida | Modo `cerrada`. |
-| `proponer_cotizacion` | Con los mínimos: tipo de trabajo; medida o cantidad (o «no sé»); barrio o ciudad | «¿Seguimos con la cotización?» con Sí / Todavía no. |
+| `proponer_cotizacion` | Con los mínimos (N14): tipo de trabajo; medida o cantidad (o «no sé»). Sin barrio ni ciudad. | «¿Seguimos con la cotización?» con Sí / Todavía no. |
 
 Ya **no existen** `pedir_consentimiento`, `pedir_ubicacion` ni
 `pedir_contacto` (si el modelo los escribe, son sinónimos de
@@ -247,8 +337,13 @@ proyecto: no son pasos.
   datos; confirmarla en la visita».
 - Con «No acepto» se borran. Un reinicio del proceso también los borra (se
   piden en su paso).
-- El barrio o la ciudad son datos del proyecto: se guardan, y se avisa **una
-  vez** que el punto exacto se marca después en el mapa (`AVISO_MAPA`).
+- El barrio o la ciudad, **si el cliente los dice**, se guardan, y se avisa
+  **una vez** que el punto exacto se marca después en el mapa
+  (`AVISO_MAPA`). N14: nunca se preguntan. Una dirección («calle 5 # 10-20»)
+  **no es un barrio**: el validador la rechaza como `ubicacion`
+  (`direccion_no_es_barrio`) y queda retenida como referencia tentativa, que
+  no se vuelve a pedir. Si la ciudad ya se sabe, el camino sin mapa salta el
+  municipio.
 
 ### Preguntas durante la fase de datos
 
@@ -258,7 +353,15 @@ proyecto: no son pasos.
 | **Cerrado** (`CAMPOS_SIN_PREGUNTAS`, por defecto consentimiento y mapa) | Respuesta fija y cálida: «Con gusto te respondo esa duda apenas confirmemos tus datos. Por ahora, [el paso]». La duda se guarda y el modelo la responde al confirmar el resumen. |
 
 - Una queja nunca avanza un paso.
-- Segunda desviación en el mismo paso: no se retoma; se ofrece una persona.
+- Segunda desviación en el mismo paso: no se retoma la pregunta entera; en un
+  paso cerrado va la versión corta (`POR_AHORA_CORTO`). N14: **no** se ofrece
+  una persona por desviarse; solo a la **segunda queja** seguida, y nunca en
+  el teléfono ni el correo.
+- «No tengo correo» (o celular): se guarda «sin correo» y se sigue; basta uno
+  de los dos. Sin ninguno, se explica que sin él no se puede contactar y se
+  pide uno. No se dice «te contactará por teléfono» a mitad del flujo.
+- El paso del mapa (pin) va **directo** a las reglas: sin entendimiento ni
+  llamada a la nube (N14, punto 13).
 - `CAMPOS_SIN_PREGUNTAS` está en `apps/chatbot/engine/conductor_config.py`.
   Para abrir el mapa a preguntas, quitar `"ubicacion"`; para cerrar el paso
   del teléfono, agregar `"telefono"`.
@@ -266,14 +369,147 @@ proyecto: no son pasos.
 ### Red de seguridad
 
 Si el modelo falla tras el reintento (plazo, caída o dos salidas rechazadas):
-**una** frase honesta (`RED_SEGURIDAD`: «Disculpa, no te entendí bien, ¿me lo
-cuentas de otra forma?»; ante un saludo, `RED_SEGURIDAD_SALUDO`). Ningún
-manejador de reglas interpreta ese texto (ni como trabajo, ni como idea, ni
-como paso). Dos fallos seguidos: se ofrece una persona. En un paso de la fase
+**una** frase según el **motivo** (N14, `conductor.texto_por_motivo`):
+
+| Motivo | Texto | ¿Fallo de comprensión? |
+|---|---|---|
+| `materiales_una_modalidad` (o tema materiales) | `RESPUESTA_MATERIALES` | no |
+| `politica_sin_respaldo` (o tema sin entrada aprobada) | `POLITICA_SEGURA` | no |
+| `dato_empresa_no_aprobado` | `DATO_SIN_CONFIRMAR` | no |
+| `pregunta_repetida`, `dato_ya_sabido` | `YA_ANOTADO` | no |
+| modelo caído / plazo | `RED_MODELO_CAIDO` | sí |
+| el resto | `RED_SEGURIDAD` («Disculpa, no te entendí bien…»; ante un saludo, `RED_SEGURIDAD_SALUDO`) | sí |
+
+«No te entendí» solo cuando de verdad falló la comprensión. Ningún manejador
+de reglas interpreta ese texto (ni como trabajo, ni como idea, ni como paso).
+Dos fallos de comprensión seguidos: se ofrece una persona. En un paso de la fase
 de datos, siguen a la vista los botones y el selector del paso.
 
 Sin proveedor (`LLM_PROVEEDOR=ninguno`), `conductor.activo()` es falso y todo
 el turno va por el flujo de siempre (como «reglas»).
+
+---
+
+## N14: correcciones tras las pruebas en vivo
+
+### Políticas de la empresa (prioridad máxima)
+
+Temas: materiales, pagos y anticipos, garantía, plazos de obra, cobertura,
+horarios y días de visita, descuentos, licencias y trámites, cifras. El
+modelo solo afirma o niega algo de esos temas si una entrada **aprobada** de
+`conocimiento_p8.json` lo respalda (`conductor_politicas.RESPALDO`) o si sale
+del estado de la solicitud (la visita y su fecha: `aprobados_del_estado`).
+
+- **Entrada** (`tema_de`): si el cliente pregunta por un tema, sus textos
+  aprobados van en `DATOS_EMPRESA` y la instrucción en `INSTRUCCION_TEMA`.
+  Sin entrada aprobada, el modelo debe responder exactamente
+  `POLITICA_SEGURA`: «Eso lo define el equipo de p8 en la visita técnica y
+  queda en la cotización; no quiero darte un dato que no esté confirmado.»
+- **Salida** (`afirmaciones`): lo que la respuesta afirma de esos temas sin
+  respaldo → `dato_empresa_no_aprobado`; «nosotros nos encargamos /
+  gestionamos / tramitamos» también. Repetir tal cual una frase aprobada no
+  cuenta (`en_frase_aprobada`). El registro guarda el fragmento que disparó
+  cada rechazo (`fragmento=«…»`, enmascarado).
+- **Materiales (5-bis)**: siempre las dos modalidades, texto exacto
+  `RESPUESTA_MATERIALES`: «En p8 puedes elegir cómo cotizamos: solo mano de
+  obra, o mano de obra más materiales. Si es solo mano de obra, el precio no
+  incluye los materiales. En la visita técnica definimos contigo cuál
+  conviene y queda detallado en la cotización.» Una respuesta con una sola
+  modalidad → `materiales_una_modalidad`. La entrada aprobada `materiales`
+  ya existía en `conocimiento_p8.json` (no se creó otra); el texto queda
+  pendiente de confirmar con el dueño.
+- El **APU y la cotización no tienen campo de modalidad** (solo mano de obra
+  / con materiales): se reporta, no se implementó.
+
+### Precio sin medidas
+
+Una pregunta de precio sin medida ni cantidad recibe `PRECIO_GUIADO` (sin
+cifras) y dos botones: **Seguir con la cotización** (pide el mínimo que
+falte o abre la toma de datos) y **Hablar con una persona**
+(`conductor_persona`). Un «ok», «sí» o «dale» justo después equivale a
+seguir: la respuesta guiada no se repite.
+
+Camino de la persona: consentimiento corto (variante de `TEXTO_AUTORIZACION`)
+→ nombre → teléfono → correo (basta uno de los dos; sin ninguno se explica y
+se pide uno) → queda registrado (alerta «pidió persona») y se sugiere seguir
+con la cotización. **Sí**: la toma de datos saltando lo ya guardado. **No**:
+«Listo. El equipo se pondrá en contacto contigo.» Después, un «gracias»,
+«ok» o «vale» recibe UNA pregunta: «¿Tienes alguna otra pregunta o ya
+finalizamos?»; un «no», la despedida.
+
+### Una persona como último recurso
+
+Una oferta de persona (botón o frase) solo en: el cliente la pidió, el
+camino del precio, la segunda queja o molestia seguidas, o el segundo fallo
+de comprensión seguido. Como máximo **una cada `VENTANA_PERSONA` (5)
+turnos** y nunca en dos mensajes seguidos; nunca pegada a una respuesta
+normal del modelo ni en los pasos de teléfono o correo. La guarda está en
+`conductor.despues` (`_guarda_persona`) y quita cualquier otra, venga de la
+capa que venga. El texto ya no es «Si prefieres, una persona…»
+(`OFRECE_PERSONA`); las frases de otras capas se cambian por esa.
+
+### Visita sin fecha («por coordinar»)
+
+En el paso del horario hay un botón **«Ningún horario me sirve»**, y se
+detecta escrito («no puedo en ninguno de los horarios»). La solicitud se
+registra con la visita **por coordinar** (`datos.visita_por_coordinar`) y
+el mensaje «Listo, registré tu solicitud sin fecha de visita. El equipo se
+pondrá en contacto contigo para acordarla.» Los horarios no se vuelven a
+mostrar. «Agendamos visitas los lunes…» sale de un solo lugar
+(`conversation_manager.DIAS_VISITA`, marcado como dato por confirmar).
+
+Panel: en «Solicitudes» un botón **Visitas por coordinar** con su contador
+y filtro (`?visita=por_coordinar`; `flujo.visita_por_coordinar`), una
+etiqueta en la fila y en el detalle; la fecha se fija con «Agendar visita»
+→ el formulario de la cita.
+
+### Preguntas a mitad del flujo y tras enviar
+
+El estado de la solicitud va en la entrada del modelo y cuenta como
+aprobado. «¿Para cuándo quedó la visita?» con la solicitud enviada se
+responde desde el estado (`_texto_visita`), sin el modelo.
+
+### Despedidas según el estado
+
+| Estado | Texto |
+|---|---|
+| Solo preguntó («no, solo preguntaba, gracias») | `DESPEDIDA_SOLO_PREGUNTO`: «Con gusto. Si más adelante necesitas algo, aquí estoy.» |
+| Datos dados, sin enviar | `DESPEDIDA_SIN_ENVIAR` (quedan guardados; puede retomar) |
+| Enviada | `DESPEDIDA_ENVIADA_FECHA` / `_SIN_FECHA` (gracias y qué sigue) |
+| Persona solicitada | `DESPEDIDA_PERSONA` |
+
+Un «gracias» después del cierre no vuelve a lanzar opciones.
+
+### Nombre del cliente
+
+El nombre de pila tras el paso del nombre («Gracias, Ana.») y en los
+cierres. El modelo nunca recibe el nombre: si `nombre_cliente` no es null,
+escribe la marca `{nombre}` y el código la reemplaza, como máximo en una de
+cada `USO_NOMBRE` (3) respuestas; si no toca, la marca se quita.
+
+### Otros
+
+- Sin «Paso X de Y» (`conversation_manager._paso_de` devuelve "").
+- Consentimiento corto (texto exacto del dueño, `TEXTO_AUTORIZACION`) con
+  variante para la persona; el detalle (mapa y OpenStreetMap,
+  clasificación para priorizar, inteligencia artificial con mensajes sin
+  datos de contacto, servicios externos fuera de Colombia) pasó a la
+  Política de privacidad (secciones 4 a 6).
+- Widget (`static/js/chat.js`): al llegar una respuesta del asistente, el
+  scroll deja a la vista su **inicio** (`mostrarInicioRespuesta`); los
+  mensajes del cliente y el indicador «escribiendo» siguen al final.
+
+### Hoja de validación del dueño
+
+Datos que hoy usa el chat y que el dueño debe confirmar (cambiarlos en un
+solo lugar):
+
+| Dato | Dónde está |
+|---|---|
+| Las dos modalidades de cotización (solo mano de obra / mano de obra más materiales) | `conductor_config.RESPUESTA_MATERIALES` y la entrada `materiales` de `conocimiento_p8.json` |
+| Días y horarios de visita («los lunes, de 8 a. m. a 6 p. m.») | `conversation_manager.DIAS_VISITA` y la entrada `horario_visita` |
+| Anticipo y formas de pago | entrada `formas_pago` (hoy **por confirmar**: el chat responde `POLITICA_SEGURA`) |
+| Garantía (3 meses sobre la mano de obra) | entrada `garantia` |
 
 ---
 
@@ -411,7 +647,17 @@ correos. Los datos retenidos en memoria se pierden con el reinicio.
 ```bash
 python manage.py test apps.chatbot.test_conductor --parallel 1
 python manage.py test tests.guiones.test_conductor_guiones --parallel 1
+python manage.py test apps.chatbot.test_conductor_n14 tests.guiones.test_conductor_n14 --parallel 1
+python manage.py test apps.requests_mgmt.test_visita_por_coordinar --parallel 1
 ```
+
+- N14: `apps/chatbot/test_conductor_n14.py` (políticas, materiales, mínimos
+  sin barrio, dirección no es barrio, visita, ofertas de persona, texto por
+  motivo, marca `{nombre}`, «no tengo», consentimiento corto);
+  `tests/guiones/test_conductor_n14.py` (seis guiones con el modelo simulado
+  emitiendo respuestas defectuosas); `ClienteConductor` comprueba en TODOS
+  los guiones que la persona se ofrezca como máximo una vez cada
+  `VENTANA_PERSONA` turnos y que no se pregunte un dato completo.
 
 - `apps/chatbot/test_conductor.py`: modos, cada rechazo y descarte, acciones
   del modelo y por modo, mínimos de `proponer_cotizacion`, un lugar o un

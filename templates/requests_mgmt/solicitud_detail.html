@@ -344,7 +344,7 @@ apps/requests_mgmt/models.py.
       <h2 id="visita-titulo" class="font-heading font-700 text-dark mb-3">Visita técnica</h2>
       {% if cita %}
       <p class="text-sm text-dark font-600">{% if cita.fecha_hora %}{{ cita.fecha_hora|date:"l d/m/Y, H:i" }}{% else %}Sin fecha asignada{% endif %}</p>
-      <p class="text-sm {% if cita.estado == 'confirmada' %}text-green-700{% else %}text-amber-800{% endif %}">{% if cita.estado == 'confirmada' %}Confirmada{% elif cita.fecha_hora %}Por confirmar{% else %}Por agendar{% endif %}</p>
+      <p class="text-sm {% if cita.estado == 'confirmada' %}text-green-700{% else %}text-amber-800{% endif %}">{% if cita.estado == 'confirmada' %}Confirmada{% elif cita.fecha_hora %}Por confirmar{% else %}Visita por coordinar: el cliente no eligió fecha. Ábrela para fijarla.{% endif %}</p>
       {% if cita.ubicacion %}<p class="text-sm text-gray-700 mt-1"><span class="text-gray-600">Dirección de la visita:</span> {{ cita.ubicacion }}</p>{% endif %}
       {% if cita.preferencia_horario_cliente %}<p class="text-xs text-gray-700 mt-2"><strong>El cliente prefiere:</strong> {{ cita.preferencia_horario_cliente }}</p>{% endif %}
       {% if request.user|puede:'cita_editar' %}<a href="{% url 'admin_panel:cita_editar' cita.pk %}" class="inline-block mt-3 text-sm text-primary font-600 hover:underline">Abrir cita</a>{% endif %}
