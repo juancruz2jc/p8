@@ -1,27 +1,29 @@
 # =============================================================================
 # GUÍA DE MANTENIMIENTO — apps/chatbot/engine/conductor.py
 # -----------------------------------------------------------------------------
-# MODO CONDUCTOR (LLM_MODO="conductor"; docs/modo_conductor.md). El modelo
-# entiende y conversa en TODO el texto libre; el código decide solo lo
-# concreto (LISTA CERRADA, regla_del_turno) y valida lo que el modelo propone
-# (conductor_validador). Las reglas y plantillas de siempre son la RED DE
-# SEGURIDAD: si el modelo falla, tarda o su salida no pasa el validador dos
-# veces, atender() devuelve None y el turno sigue por capa_intencion como en
-# modo «reglas» (con las invariantes I1–I4 de siempre al final).
-# - regla_del_turno(): eventos (botones, pin del mapa), formato (dato limpio
-#   del paso: teléfono, correo...), sí/no corto, saludo, despedida o salida,
-#   pedir una persona y el flujo de contacto activo. None = va al modelo.
-# - atender(): estado único (conductor_estado) + modelo (conductor_modelo) +
-#   validador, UN reintento con la corrección explicada; aplica las
-#   actualizaciones, mueve el modo (conductor_modos) y arma la respuesta: el
-#   texto del modelo + la pregunta obligatoria o los botones que exige la
-#   acción (los pone el código, nunca el modelo).
-# - despues(): en modo conductor, tras CUALQUIER turno (también los de
-#   reglas): modo según lo que pasó (persona, solicitud enviada, despedida),
-#   pendiente del flujo, historial corto y, en «contacto_con_persona»
-#   (terminado) y «cerrada», quita una pregunta de datos que resurja.
-# Rechazos: capa["conductor"]["rechazos"] (códigos, sin datos personales),
-# traza del turno (marcar_descarte) y el registro (logger).
+# MODO CONDUCTOR (LLM_MODO="conductor"; docs/modo_conductor.md, «Reparto»).
+# El MODELO conduce la conversación del proyecto (también el saludo): entiende,
+# responde, pregunta datos del proyecto y propone la cotización. Las REGLAS
+# conducen la FASE DE DATOS (conductor_datos; orden en conductor_config):
+# consentimiento → nombre → teléfono → correo → mapa → resumen → envío.
+# - decidir(): el turno en modo conductor. Devuelve {"regla", "respuesta"}
+#   (la responde el conductor) o {"regla", "mensaje"} (sigue el flujo de
+#   siempre con ese texto: botones, pin del mapa, el dato del paso ya
+#   validado por formato, persona, despedida o salida).
+# - Oferta: proponer_cotizacion válido -> «¿Seguimos con la cotización?» con
+#   Sí / Todavía no (regla). «Sí» (o pedir cotizar o agendar) abre la fase de
+#   datos; «Todavía no» vuelve a conversar y no se insiste sin datos nuevos.
+# - Fase de datos: el texto que no responde el paso es un desvío. En un paso
+#   CERRADO (conductor_config.CAMPOS_SIN_PREGUNTAS) respuesta fija y la duda
+#   se guarda (la responde el modelo tras confirmar el resumen); en uno
+#   ABIERTO responde el modelo y el paso se retoma UNA vez. Al segundo desvío
+#   en el mismo paso, se ofrece una persona.
+# - Red de seguridad: si el modelo falla tras el reintento, UNA frase honesta
+#   (conductor_config.RED_SEGURIDAD), sin manejadores que interpreten el texto;
+#   a la segunda seguida, una persona.
+# - despues(): tras CUALQUIER turno: modo, historial, dudas tras el resumen.
+# Rechazos: capa["conductor"]["rechazos"] y el registro (acción propuesta,
+# modo y motivo; sin datos personales).
 # Probar: python manage.py test apps.chatbot.test_conductor tests.guiones.test_conductor_guiones
 # =============================================================================
 """Modo conductor: el modelo conversa, el código decide lo concreto y valida."""
@@ -33,6 +35,8 @@ from typing import Optional
 
 from django.conf import settings
 
+from . import conductor_config as cfg
+from . import conductor_datos as cd
 from . import conductor_estado as ce
 from . import conductor_modelo as cmod
 from . import conductor_modos as modos
@@ -53,6 +57,7 @@ PREGUNTAS = {
     "zona": "¿Es zona urbana o rural?",
     "referencia": "¿Alguna referencia para llegar?",
     "plazo": "¿Para cuándo te gustaría tenerlo listo?",
+    "espacio": "¿En qué espacio es: casa, apartamento, local...?",
 }
 PREGUNTA_MEDIDA_LINEAL = "¿Más o menos cuántos metros de largo son? Si no lo sabes, lo medimos en la visita."
 
@@ -86,6 +91,8 @@ def regla_fijada() -> Optional[str]:
 
 
 def activo() -> bool:
+    """Modo conductor con un modelo disponible. Sin proveedor, el modo
+    conductor se comporta como «reglas» (el flujo de siempre)."""
     return getattr(settings, "LLM_MODO", "reglas") == "conductor" and cmod.disponible()
 
 
@@ -126,9 +133,7 @@ def regla_del_turno(sesion, capa: dict, texto: str, *, es_boton: bool, limpio: b
         return "salida"
     if ayuda_turno.es_despedida(crudo) or (rv.es_despedida(crudo) and palabras <= 5):
         return "despedida"
-    if rv.es_saludo(crudo) and palabras <= 4:
-        return "saludo"
-    return None
+    return None  # el saludo también lo responde el modelo
 
 
 # ---------------------------------------------------------------------------
@@ -140,22 +145,27 @@ def _pregunta_de(estado: dict, campo: Optional[str]) -> str:
     return PREGUNTAS.get(campo or "", "")
 
 
-def _registrar_rechazos(estado: dict, motivos: list, tipo: str) -> None:
+def _registrar_rechazos(estado: dict, motivos: list, tipo: str, accion: str = "") -> None:
+    """Traza, registro (acción propuesta, modo, motivo; sin datos personales) y estado."""
     for motivo in motivos:
         traza_turno.marcar_descarte(f"conductor_{motivo}")
-        logger.info("conductor rechazo=%s tipo=%s", motivo, tipo)
+        logger.info("conductor rechazo=%s tipo=%s accion=%s modo=%s fase=%s", motivo, tipo, accion or "-",
+                    estado.get("modo"), estado.get("fase_datos") or "-")
     estado["rechazos"] = (list(estado.get("rechazos") or []) + [
-        {"turno": estado.get("turnos", 0), "tipo": tipo, "motivo": m} for m in motivos])[-MAX_RECHAZOS:]
+        {"turno": estado.get("turnos", 0), "tipo": tipo, "motivo": m, **({"accion": accion} if accion else {})}
+        for m in motivos])[-MAX_RECHAZOS:]
 
 
-def atender(session, sesion, capa: dict, texto: str, opciones: Optional[list], paso_texto: str) -> Optional[dict]:
-    """{"respuesta", "options"} del turno, o None (sigue la red de seguridad)."""
-    from . import conocimiento, contacto_persona, detalles_obra, meta_intencion
-    estado = ce.sincronizar(sesion, ce.de_capa(capa))
-    if estado["modo"] in (modos.CONTACTO, modos.CERRADA) and not contacto_persona.activo(capa):
-        # Texto libre nuevo tras el contacto o la despedida: se vuelve a explorar.
-        modos.aplicar(estado, modos.TEMA_NUEVO)
-    nombres = [v for v in [(getattr(sesion, "datos", None) or {}).get("nombre")] if v]
+def _acciones(estado: dict) -> tuple:
+    return cfg.acciones_permitidas(estado.get("modo"), bool(estado.get("fase_datos")))
+
+
+def _consultar(sesion, capa: dict, estado: dict, texto: str):
+    """El modelo + el validador, con UN reintento con la corrección. La
+    revisión válida, o None (falló el modelo o dos salidas rechazadas)."""
+    from . import conocimiento, detalles_obra, meta_intencion
+    nombres = [v for v in [(getattr(sesion, "datos", None) or {}).get("nombre"), cd.retenidos().get("nombre")] if v]
+    acciones = _acciones(estado)
     contexto = {
         "datos_empresa": conocimiento.bloque_datos_empresa(texto),
         "ultima_pregunta": vd.pregunta_final(capa.get("ultima") or ""),
@@ -163,29 +173,48 @@ def atender(session, sesion, capa: dict, texto: str, opciones: Optional[list], p
         # Cifras calculadas por el código desde el mensaje (60 m² = 4 x 15).
         "cifras_extra": [str(detalles_obra.de_capa(capa))],
         "nombres": nombres,
+        "acciones": acciones,
+        "fase_datos": estado.get("fase_datos"),
         "pregunta_para": lambda accion, campo: _pregunta_de(estado, campo) if accion == "preguntar_dato" else "",
     }
-    usuario = cmod.entrada(estado, texto, estado.get("historial"), contexto["datos_empresa"], nombres)
-    revision = None
+    usuario = cmod.entrada(estado, texto, estado.get("historial"), contexto["datos_empresa"], nombres,
+                           acciones=acciones)
     for intento in range(2):
         salida, fallo = cmod.llamar(usuario, intentos=2 if intento == 0 else 1)
         if salida is None:
             _registrar_rechazos(estado, [f"modelo_{fallo}"], "modelo")
-            _rechazos_turno.set(list(estado["rechazos"]))
             return None
+        contexto["ultimo_intento"] = intento == 1
         revision = vd.validar(salida, estado, texto, contexto)
         if revision.descartadas:
-            _registrar_rechazos(estado, revision.descartadas, "actualizacion")
+            _registrar_rechazos(estado, revision.descartadas, "actualizacion", revision.accion)
         if revision.ok:
-            break
-        _registrar_rechazos(estado, revision.motivos, "respuesta")
+            return revision
+        _registrar_rechazos(estado, revision.motivos, "respuesta", revision.accion)
         if intento == 0:
             usuario = cmod.entrada(estado, texto, estado.get("historial"), contexto["datos_empresa"], nombres,
-                                   correccion=vd.correccion(revision.motivos))
-    if revision is None or not revision.ok:
-        _rechazos_turno.set(list(estado["rechazos"]))
-        logger.info("conductor red_de_seguridad motivos=%s", ",".join(revision.motivos if revision else []))
+                                   correccion=vd.correccion(revision.motivos, acciones, revision.faltan),
+                                   acciones=acciones)
+    logger.info("conductor red_de_seguridad modo=%s", estado.get("modo"))
+    return None
+
+
+def atender(session, sesion, capa: dict, texto: str, opciones: Optional[list], paso_texto: str) -> Optional[dict]:
+    """El turno del modelo fuera de la fase de datos: {"respuesta", "options",
+    "selector"}, o None si el modelo falló (la red de seguridad la pone decidir)."""
+    estado = ce.sincronizar(sesion, ce.de_capa(capa))
+    estado["fase_datos"] = None
+    if estado["modo"] in (modos.CONTACTO, modos.CERRADA):
+        from . import contacto_persona
+        if not contacto_persona.activo(capa):
+            # Texto libre nuevo tras el contacto o la despedida: se vuelve a explorar.
+            modos.aplicar(estado, modos.TEMA_NUEVO)
+    revision = _consultar(sesion, capa, estado, texto)
+    if revision is None:
+        ce.guardar(capa, estado)
+        sesion.capa = capa
         return None
+    estado["fallos_seguidos"] = 0
     respuesta = _aplicar(sesion, capa, estado, revision, opciones, paso_texto)
     traza_turno.marcar_decision(3, "conductor", revision.plan["accion"],
                                 campos=[a["campo"] for a in revision.actualizaciones])
@@ -193,7 +222,8 @@ def atender(session, sesion, capa: dict, texto: str, opciones: Optional[list], p
 
 
 def _aplicar_actualizaciones(sesion, estado: dict, actualizaciones: list) -> set:
-    from .rules import regex_validators as rv
+    """Datos del proyecto en la ficha (dichos). Una referencia va a su campo
+    del flujo (o, sin autorización, solo a la memoria de conductor_datos)."""
     llenos = set()
     for act in actualizaciones:
         nombre, valor, evidencia = act["campo"], act["valor"], act["evidencia"]
@@ -206,33 +236,43 @@ def _aplicar_actualizaciones(sesion, estado: dict, actualizaciones: list) -> set
                 _registrar_rechazos(estado, ["sin_servicio"], "actualizacion")
                 continue
             destino[nombre] = ce.campo(valor, ce.DICHO, evidencia)
+        elif nombre == "referencia":
+            if ce.sabido(estado["general"].get("consentimiento")):
+                sesion.datos.setdefault("referencia", valor + cd.NOTA_REFERENCIA)
+            else:
+                cd.retener(referencia=valor)
         else:
             estado["general"][nombre] = ce.campo(valor, ce.DICHO, evidencia)
-            if nombre in ce.CAMPOS_CONTACTO:
-                # Con autorización: también en los datos del flujo (validados).
-                datos = dict(getattr(sesion, "datos", None) or {})
-                clave = {"nombre": "nombre", "telefono": "celular", "correo": "email"}[nombre]
-                if not datos.get(clave):
-                    datos[clave] = rv.extraer_celular(valor) if nombre == "telefono" else valor
-                    sesion.datos = datos
         llenos.add(nombre)
     return llenos
 
 
+def _firma(estado: dict) -> str:
+    """Lo que se sabe del proyecto: si cambia, hay información nueva."""
+    import json
+    servicios = [[s["clave"], (s.get("medida") or {}).get("valor"), (s.get("cantidad") or {}).get("valor")]
+                 for s in estado["servicios"]]
+    general = {n: (estado["general"].get(n) or {}).get("valor") for n in ("ubicacion", "plazo", "espacio")}
+    return json.dumps([servicios, general], sort_keys=True, default=str)
+
+
 def _aplicar(sesion, capa: dict, estado: dict, revision, opciones: Optional[list], paso_texto: str) -> dict:
-    from . import meta_intencion, preguntas_turno
+    from . import meta_intencion
     plan = revision.plan
     llenos = _aplicar_actualizaciones(sesion, estado, revision.actualizaciones)
-    if (llenos & {"servicio"}) and estado["modo"] in (modos.CONTACTO, modos.ENVIADA, modos.CERRADA) \
-            and not getattr(sesion, "en_contacto", False):
+    if (llenos & {"servicio"}) and estado["modo"] in (modos.CONTACTO, modos.ENVIADA, modos.CERRADA):
         modos.aplicar(estado, modos.TEMA_NUEVO)
     ce.espejo_detalles(capa, estado)
     ce.espejo_idea(sesion, estado)
-    if "servicio" in llenos and (getattr(sesion, "pregunta_pendiente", None) or {}).get("tipo") == "abierta":
-        sesion.pregunta_pendiente = None  # «¿Qué trabajo tienes en mente?» ya quedó respondida
     partes = [plan["respuesta"]]
     botones = None
-    # La pregunta pendiente: se llenó, o se retoma UNA vez, o se suelta.
+    # El barrio, la ciudad o una referencia dichos antes de tiempo: se avisa
+    # UNA vez que el punto exacto se marca en el mapa más adelante.
+    if ("ubicacion" in llenos or "referencia" in llenos or cd.retenidos().get("referencia")) \
+            and not estado.get("aviso_mapa") and not ce.sabido(estado["general"].get("consentimiento")):
+        partes.append(cfg.AVISO_MAPA)
+        estado["aviso_mapa"] = True
+    # La pregunta pendiente del modelo: se llenó, o se retoma UNA vez, o se suelta.
     pendiente = estado.get("pendiente") if estado["modo"] == modos.RECOGIENDO else None
     retomar = ""
     if pendiente:
@@ -256,51 +296,270 @@ def _aplicar(sesion, capa: dict, estado: dict, revision, opciones: Optional[list
     elif accion == "ofrecer_persona":
         if not capa.get("pidio_persona"):
             botones = [meta_intencion.boton_persona()]
-    elif accion in ("pedir_consentimiento", "pedir_ubicacion", "pedir_contacto"):
-        en_flujo = bool(getattr(sesion, "en_contacto", False) or getattr(sesion, "en_arbol", False))
-        if en_flujo and opciones:
-            botones = opciones  # el paso obligatorio del flujo, con sus botones
-        elif en_flujo and paso_texto and not vd.misma_pregunta(vd.pregunta_final(paso_texto) or vd.norm(paso_texto),
-                                                               vd.pregunta_final(capa.get("ultima") or "")):
-            partes.append(paso_texto)
+    elif accion == "proponer_cotizacion":
+        oferta = estado.get("oferta") or {}
+        if oferta.get("estado") == "rechazada" and oferta.get("firma") == _firma(estado):
+            # «Todavía no» y nada nuevo del proyecto: no se insiste.
+            _registrar_rechazos(estado, ["oferta_sin_novedad"], "actualizacion", accion)
         else:
-            actual = ce.servicio_actual(estado)
-            if actual is not None:
-                tipo = actual["tipo"]["valor"]
-                contexto = dict(capa.get("contexto") or {})
-                contexto["servicio_actual"] = {"nombre": tipo, "texto": ce.texto_servicio(actual), "clave": None,
-                                               "unidad": "ml" if actual.get("lineal") else "m2"}
-                capa["contexto"] = contexto  # lo lee preguntas_turno.servicio_actual al tocar el botón
-                botones = [{"label": preguntas_turno.ETIQUETA_COTIZAR_TEMA, "value": preguntas_turno.SENT_COTIZAR_TEMA}]
-            else:
-                partes.append(PREGUNTAS["servicio"])
-        if estado["modo"] == modos.EXPLORANDO:
-            modos.aplicar(estado, modos.PIDE_DATO)
-            estado["pendiente"] = {"campo": "solicitud", "texto": "", "retomas": 1}
+            partes[0] = vd.quitar_pregunta_final(plan["respuesta"]) or plan["respuesta"]
+            partes.append(cfg.PREGUNTA_SEGUIR)
+            botones = [dict(b) for b in cfg.BOTONES_SEGUIR]
+            estado["oferta"] = {"estado": "pendiente", "firma": _firma(estado), "turno": estado.get("turnos", 0)}
+            estado["pendiente"] = None
         retomar = ""
     elif accion == "cerrar":
         modos.aplicar(estado, modos.DESPEDIDA)
         retomar = ""
-    if retomar and not vd.misma_pregunta(vd.pregunta_final(retomar) or vd.norm(retomar), vd.pregunta_final(capa.get("ultima") or "")):
+    if retomar and not vd.misma_pregunta(vd.pregunta_final(retomar) or vd.norm(retomar),
+                                         vd.pregunta_final(capa.get("ultima") or "")):
         partes.append(retomar)
-    elif retomar and opciones:
-        botones = botones or opciones  # sin repetir la pregunta: quedan sus botones
-    # Respuesta del modelo en un paso del flujo: quedan los botones y el
-    # selector (mapa o franjas) del paso, sin repetir su pregunta.
-    en_flujo = bool(getattr(sesion, "en_contacto", False) or getattr(sesion, "en_arbol", False))
-    if botones is None and opciones and en_flujo and accion != "cerrar":
-        botones = opciones
-    selector = None
-    if en_flujo and accion != "cerrar":
-        from . import router
-        try:
-            selector = router._manager.selector_estado_actual(sesion)
-        except Exception:
-            logger.exception("conductor selector_fallo")
     ce.guardar(capa, estado)
     sesion.capa = capa
     respuesta = " ".join(p.strip() for p in partes if p and p.strip())
-    return {"respuesta": respuesta, "options": botones, "selector": selector}
+    return {"respuesta": respuesta, "options": botones, "selector": None}
+
+
+# ---------------------------------------------------------------------------
+# Decisión del turno en modo conductor (reglas del conductor + modelo)
+# ---------------------------------------------------------------------------
+_TODAVIA_NO = re.compile(r"^(?:no,?\s+)?(?:todavia|aun|aún)\s+no\b|^(?:mas tarde|despues|luego|ahora no|"
+                         r"otro dia|mejor despues|no por ahora|por ahora no)\b")
+_PIDE_COTIZAR = re.compile(r"\b(?:cotiz\w*|agend\w*|ir a la cotizacion|programar la visita|"
+                           r"(?:quiero|pedir|sacar) (?:la )?(?:visita|cita))\b")
+
+
+def _propio(regla: str, respuesta: dict) -> dict:
+    return {"regla": regla, "respuesta": respuesta}
+
+
+def _flujo(regla: str, mensaje: Optional[str] = None, directo: bool = False) -> dict:
+    return {"regla": regla, "mensaje": mensaje, "directo": directo}
+
+
+def _sin_volver(opciones: Optional[list]) -> Optional[list]:
+    from .rules import servicios_catalogo as catalogo
+    if not opciones:
+        return opciones
+    return [o for o in opciones if o.get("value") != catalogo.SENTINEL_VOLVER] or None
+
+
+def _selector(sesion) -> Optional[dict]:
+    from . import router
+    try:
+        return router._manager.selector_estado_actual(sesion)
+    except Exception:
+        logger.exception("conductor selector_fallo")
+        return None
+
+
+def _guardar(sesion, capa: dict, estado: dict) -> None:
+    ce.guardar(capa, estado)
+    sesion.capa = capa
+
+
+def decidir(session, sesion, capa: dict, texto: str, opciones: Optional[list], paso_texto: str, *,
+            es_boton: bool, limpio: bool) -> dict:
+    """Qué pasa en este turno (ver la guía del archivo)."""
+    from . import preguntas_turno
+    from .rules import conversation_manager as cmg
+    crudo = (texto or "").strip()
+    estado = ce.sincronizar(sesion, ce.de_capa(capa))
+    paso = cd.paso_fase(sesion)
+    if crudo == cfg.SENT_SEGUIR_SI:
+        return _propio("seguir_si", iniciar_fase_datos(sesion, capa, estado))
+    if crudo == cfg.SENT_SEGUIR_NO:
+        return _propio("seguir_no", _todavia_no(sesion, capa, estado))
+    if crudo in (preguntas_turno.SENT_COTIZAR_TEMA, cmg.SENTINEL_IR_COTIZACION) and paso is None \
+            and ce.sabe(estado, "servicio") and not getattr(sesion, "finalizada", False):
+        return _propio("cotizar", iniciar_fase_datos(sesion, capa, estado))
+    if paso is not None:
+        return _decidir_fase(session, sesion, capa, estado, paso, crudo, opciones, paso_texto, es_boton, limpio)
+    regla = regla_del_turno(sesion, capa, crudo, es_boton=es_boton, limpio=limpio)
+    if regla is not None:
+        return _flujo(regla)
+    from .rules import regex_validators as rv
+    oferta = estado.get("oferta") or {}
+    norm = rv.normalizar(crudo)
+    if oferta.get("estado") == "pendiente" and int(oferta.get("turno", -9)) == int(estado.get("turnos") or 0) - 1:
+        if _TODAVIA_NO.search(norm) or preguntas_turno.si_o_no(crudo) == "no":
+            return _propio("seguir_no", _todavia_no(sesion, capa, estado))
+        if preguntas_turno.si_o_no(crudo) == "si":
+            return _propio("seguir_si", iniciar_fase_datos(sesion, capa, estado))
+    if _PIDE_COTIZAR.search(norm) and not cd.es_pregunta(crudo) and ce.sabe(estado, "servicio") \
+            and not getattr(sesion, "finalizada", False):
+        return _propio("cotizar", iniciar_fase_datos(sesion, capa, estado))
+    respuesta = atender(session, sesion, capa, crudo, opciones, paso_texto)
+    if respuesta is not None:
+        return _propio(None, respuesta)
+    return _propio("red_de_seguridad", red_de_seguridad(sesion, capa, crudo))
+
+
+def red_de_seguridad(sesion, capa: dict, texto: str, extra: Optional[dict] = None) -> dict:
+    """El modelo falló tras el reintento: UNA frase honesta; a la segunda
+    seguida, una persona. Ningún manejador interpreta el texto libre."""
+    from . import meta_intencion
+    from .rules import regex_validators as rv
+    estado = ce.sincronizar(sesion, ce.de_capa(capa))
+    fallos = int(estado.get("fallos_seguidos") or 0) + 1
+    estado["fallos_seguidos"] = fallos
+    botones = list((extra or {}).get("options") or []) or None
+    if fallos >= 2 and not capa.get("pidio_persona"):
+        texto_red = cfg.RED_SEGURIDAD_PERSONA
+        botones = (botones or []) + [meta_intencion.boton_persona()]
+    elif rv.es_saludo(texto) and len(rv.normalizar(texto).split()) <= 4:
+        texto_red = cfg.RED_SEGURIDAD_SALUDO
+    else:
+        texto_red = cfg.RED_SEGURIDAD
+    _guardar(sesion, capa, estado)
+    return {"respuesta": texto_red, "options": botones, "selector": (extra or {}).get("selector")}
+
+
+def _todavia_no(sesion, capa: dict, estado: dict) -> dict:
+    estado["oferta"] = {"estado": "rechazada", "firma": _firma(estado), "turno": estado.get("turnos", 0)}
+    estado["pendiente"] = None
+    if estado["modo"] == modos.RECOGIENDO:
+        modos.aplicar(estado, modos.DESVIO_REPETIDO)
+    _guardar(sesion, capa, estado)
+    return {"respuesta": cfg.TEXTO_TODAVIA_NO, "options": None, "selector": None}
+
+
+def _servicios_a_la_solicitud(sesion, estado: dict) -> None:
+    """Los trabajos de la ficha del conductor, como servicios de la solicitud
+    (sin precio: se cotizan en la visita)."""
+    acumulados = sesion.servicios_acumulados
+    for s in estado["servicios"]:
+        if any(x.get("conductor_clave") == s["clave"] for x in acumulados):
+            continue
+        nombre = ce.texto_servicio(s)
+        cantidad = s.get("cantidad")
+        if ce.sabido(cantidad):
+            nombre += f" ({cantidad['valor']} unidades)"
+        medida = s.get("medida") or {}
+        numero = 1 + sum(1 for x in acumulados if x.get("personalizado"))
+        acumulados.append({
+            "servicio_id": f"personalizado-{numero}", "documento_fuente": "", "nombre": nombre[:1].upper() + nombre[1:],
+            "categoria": None, "roles": [], "unidad_cobro": None, "precio_solo_mano_obra": None,
+            "precio_con_materiales": None, "incluido_sin_costo": False, "area_o_longitud": None,
+            "precio_total_solo_mano_obra": None, "precio_total_con_materiales": None, "preferencia_precio": None,
+            "personalizado": True, "descripcion_cliente": nombre, "conductor_clave": s["clave"],
+            **({"area_pendiente": True} if ce.sabido(medida) and medida["valor"].get("pendiente_visita") else {}),
+        })
+
+
+def iniciar_fase_datos(sesion, capa: dict, estado: dict) -> dict:
+    """«Sí» a la cotización (o pidió cotizar): la fase de datos por reglas,
+    con el consentimiento primero (una sola vez)."""
+    from . import router
+    from .rules import conversation_manager as cmg
+    cm = router._manager
+    estado["oferta"] = {"estado": "aceptada", "firma": _firma(estado), "turno": estado.get("turnos", 0)}
+    estado["pendiente"] = None
+    estado["desvio"] = None
+    if getattr(sesion, "en_contacto", False):
+        _guardar(sesion, capa, estado)
+        texto, opciones, selector = _paso_vigente(sesion)
+        return {"respuesta": cfg.INICIO_DATOS + (texto or ""), "options": opciones, "selector": selector}
+    _servicios_a_la_solicitud(sesion, estado)
+    sesion.idea = None
+    sesion.pregunta_pendiente = None
+    if ce.sabido(estado["general"].get("consentimiento")):
+        resultado = cm._cerrar_fase1_e_iniciar_contacto(sesion)
+        _guardar(sesion, capa, estado)
+        return {"respuesta": cfg.INICIO_DATOS + resultado["respuesta"], "options": resultado.get("options"),
+                "selector": resultado.get("selector")}
+    sesion.en_arbol = True
+    sesion.arbol_paso = "autorizacion_datos"
+    _guardar(sesion, capa, estado)
+    opciones = [{"label": "Acepto", "value": cmg.SENTINEL_ACEPTO_DATOS},
+                {"label": "No acepto", "value": cmg.SENTINEL_NO_ACEPTO_DATOS}]
+    return {"respuesta": cfg.INICIO_DATOS + cm._texto_autorizacion_datos(), "options": opciones, "selector": None}
+
+
+def _paso_vigente(sesion) -> tuple:
+    """(texto corto del paso, opciones, selector) para retomarlo."""
+    from . import capa_intencion
+    paso = cd.paso_fase(sesion)
+    texto, opciones, selector = capa_intencion.paso_actual(sesion)
+    if paso == "consentimiento":
+        texto = cfg.RETOMA_CONSENTIMIENTO
+    elif paso == "resumen":
+        texto = cfg.RETOMA_RESUMEN
+    elif paso == "horario":
+        texto = cfg.RETOMA_HORARIO
+    return texto, _sin_volver(opciones), selector or _selector(sesion)
+
+
+def _decidir_fase(session, sesion, capa: dict, estado: dict, paso: str, crudo: str, opciones, paso_texto: str,
+                  es_boton: bool, limpio: bool) -> dict:
+    """La fase de datos: las reglas resuelven la respuesta del paso; el resto
+    es un desvío (paso cerrado: respuesta fija; abierto: el modelo + retomar)."""
+    from . import meta_intencion
+    from .rules import regex_validators as rv
+    regla = regla_del_turno(sesion, capa, crudo, es_boton=es_boton, limpio=False)
+    if regla == "salida":
+        # «No hablo más» en la toma de datos: se respeta, sin repetir el paso.
+        _guardar(sesion, capa, estado)
+        return _propio("salida", {"respuesta": cfg.SALIDA_EN_DATOS, "options": None, "selector": None})
+    if regla in ("evento", "evento_mapa", "contacto_persona", "persona", "despedida"):
+        return _flujo(regla)
+    valor = cd.valor_del_paso(sesion, paso, crudo)
+    guardados = cd.fuera_de_orden(sesion, paso, crudo)
+    if valor is not None:
+        return _flujo("formato", valor, directo=True)
+    if limpio or (paso in ("consentimiento", "municipio", "resumen", "correccion")
+                  and rv.respuesta_corta(crudo)):
+        return _flujo("formato", directo=True)
+    if paso == "correccion":
+        return _flujo("formato", directo=True)  # «Corregir un dato»: lo resuelve el flujo
+    if guardados:
+        texto, opciones_paso, selector = _paso_vigente(sesion)
+        _guardar(sesion, capa, estado)
+        return _propio("fuera_de_orden", {"respuesta": cd.nota_guardados(guardados) + (texto or ""),
+                                          "options": opciones_paso, "selector": selector})
+    # Desvío: una pregunta, una queja u otra cosa en este paso.
+    from . import capa_intencion
+    clave = capa_intencion.clave_paso(sesion)
+    previo = estado.get("desvio") or {}
+    n = int(previo.get("n") or 0) + 1 if previo.get("paso") == clave else 1
+    estado["desvio"] = {"paso": clave, "n": n}
+    queja = meta_intencion.queja(crudo) is not None
+    pregunta = cd.es_pregunta(crudo)
+    texto_paso, opciones_paso, selector = _paso_vigente(sesion)
+    persona = [] if capa.get("pidio_persona") else [meta_intencion.boton_persona()]
+    if cd.es_cerrado(paso):
+        if pregunta and not queja:
+            estado["dudas"] = (list(estado.get("dudas") or []) + [cd.enmascarar(crudo)[:200]])[-3:]
+        inicio = cfg.QUEJA_PASO if queja else (cfg.DUDA_DESPUES if pregunta else "")
+        if n >= 2:
+            respuesta = " ".join(p for p in (inicio, cfg.OFRECE_PERSONA) if p)
+            botones = (opciones_paso or []) + persona
+        else:
+            por_ahora = cfg.POR_AHORA_MUNICIPIO if paso == "municipio" else cfg.POR_AHORA.get(paso, texto_paso or "")
+            respuesta = " ".join(p for p in (inicio, por_ahora) if p)
+            botones = opciones_paso
+        _guardar(sesion, capa, estado)
+        return _propio("paso_cerrado", {"respuesta": respuesta, "options": botones or None, "selector": selector})
+    # Paso abierto: responde el modelo y el paso se retoma UNA vez.
+    estado["fase_datos"] = paso
+    revision = _consultar(sesion, capa, estado, crudo)
+    if revision is None:
+        red = red_de_seguridad(sesion, capa, crudo, {"options": opciones_paso, "selector": selector})
+        return _propio("red_de_seguridad", red)
+    estado["fallos_seguidos"] = 0
+    _aplicar_actualizaciones(sesion, estado, revision.actualizaciones)
+    partes = [revision.plan["respuesta"]]
+    botones = list(opciones_paso or [])
+    if n >= 2 or revision.plan["accion"] == "ofrecer_persona":
+        if n >= 2:
+            partes.append(cfg.OFRECE_PERSONA)
+        botones += persona
+    elif texto_paso:
+        partes.append(texto_paso)
+    _guardar(sesion, capa, estado)
+    traza_turno.marcar_decision(3, "conductor", "responder_en_paso", campos=[])
+    return _propio(None, {"respuesta": " ".join(p.strip() for p in partes if p and p.strip()),
+                          "options": botones or None, "selector": selector})
 
 
 # ---------------------------------------------------------------------------
@@ -331,14 +590,15 @@ def despues(session, texto: str, regla: Optional[str], resultado: dict) -> dict:
     if regla in ("despedida", "salida") or getattr(sesion, "conversacion_cerrada", False):
         modos.aplicar(estado, modos.DESPEDIDA)
     pregunta = vd.pregunta_final(reply)
-    if regla is not None and estado["modo"] in (modos.EXPLORANDO, modos.RECOGIENDO) \
-            and (getattr(sesion, "en_contacto", False) or getattr(sesion, "en_arbol", False)):
-        # El paso del flujo preguntó: esa es la pendiente (se retoma una vez).
-        # Si el paso no pregunta (el mapa), no queda una pregunta vieja (la
-        # autorización ya respondida); sus botones y el mapa siguen a la vista.
-        modos.aplicar(estado, modos.PIDE_DATO)
-        estado["pendiente"] = ({"campo": "flujo", "texto": _ultima_oracion_pregunta(reply), "retomas": 0}
-                               if pregunta else None)
+    if getattr(sesion, "en_contacto", False) or getattr(sesion, "en_arbol", False):
+        # En la fase de datos el paso lo retoman las reglas (conductor_datos):
+        # ninguna pregunta del flujo queda como pendiente del modelo.
+        estado["pendiente"] = None
+    if estado.get("dudas") and getattr(sesion, "resumen_confirmado", False):
+        # Las dudas de los pasos cerrados, tras confirmar el resumen.
+        respuesta_dudas = _responder_dudas(sesion, capa, estado)
+        reply = respuesta_dudas + "\n\n" + reply if reply else respuesta_dudas
+        resultado = {**resultado, "reply": reply}
     if (modo_previo in (modos.CERRADA, modos.CONTACTO) and estado["modo"] == modo_previo
             and not contacto_persona.activo(capa) and regla in REGLAS_SIN_REABRIR):
         # «ok», «gracias», «sí» tras despedirse o tras el contacto con una
@@ -364,6 +624,20 @@ def despues(session, texto: str, regla: Optional[str], resultado: dict) -> dict:
     sesion.capa = capa
     router._guardar_sesion_fsm(session, sesion)
     return resultado
+
+
+def _responder_dudas(sesion, capa: dict, estado: dict) -> str:
+    """El modelo responde las dudas guardadas en los pasos cerrados (sin
+    preguntar nada); si falla, una persona las responde al contactarlo."""
+    dudas = list(estado.get("dudas") or [])
+    estado["dudas"] = []
+    estado["fase_datos"] = "dudas"
+    revision = _consultar(sesion, capa, estado, " ".join(dudas))
+    estado["fase_datos"] = None
+    if revision is None:
+        return cfg.DUDAS_SIN_MODELO
+    texto = vd.quitar_pregunta_final(revision.plan["respuesta"]) or revision.plan["respuesta"]
+    return "Sobre tu duda: " + texto
 
 
 def _ultima_oracion_pregunta(texto: str) -> str:

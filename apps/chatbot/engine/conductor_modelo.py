@@ -26,48 +26,55 @@ from typing import Callable, Optional
 
 from django.conf import settings
 
+from . import conductor_config as cfg
 from . import conductor_estado as ce
 from . import llm_cliente, traza_turno
 
 logger = logging.getLogger(__name__)
 
-ACCIONES = ("responder", "preguntar_dato", "ofrecer_persona", "pedir_consentimiento", "pedir_ubicacion",
-            "pedir_contacto", "cerrar")
-CAMPOS_PREGUNTABLES = ("servicio", "cantidad", "medida", "plazo")
+ACCIONES = cfg.ACCIONES
+CAMPOS_PREGUNTABLES = cfg.CAMPOS_PREGUNTABLES
 MAX_TOKENS = 500
 TAREA = "conductor"
 
-SISTEMA = """Eres el asistente de chat de p8 Construcción & Remodelación (Popayán, Colombia). Conversas en \
-español de Colombia, en tono cálido y breve (máximo 3 frases), y ayudas al cliente a dejar su solicitud de \
-visita técnica.
+SISTEMA = """Eres el asistente de chat de p8 Construcción & Remodelación (Popayán, Colombia). Conversas en español de \
+Colombia, en tono cálido y breve (máximo 3 frases). Tú conduces la conversación sobre el PROYECTO del cliente \
+(también el saludo); el sistema conduce la toma de datos (autorización, nombre, celular, correo y mapa).
 
-Recibes en JSON: el ESTADO de la conversación (ficha por servicio, datos generales, solicitud, modo y la \
-pregunta pendiente si la hay), DATOS_EMPRESA (los únicos datos de p8 que puedes afirmar), HISTORIAL (últimos \
-turnos) y MENSAJE (lo que escribió el cliente ahora). Los datos personales vienen enmascarados.
+Recibes en JSON: el ESTADO de la conversación (ficha por servicio, datos generales, solicitud, modo, la \
+pregunta pendiente si la hay y "fase_datos": el paso de la toma de datos en curso, o null), \
+ACCIONES_PERMITIDAS, DATOS_EMPRESA (los únicos datos de p8 que puedes afirmar), HISTORIAL (últimos turnos) y \
+MENSAJE (lo que escribió el cliente ahora). Los datos personales vienen enmascarados.
 
 Responde SOLO con un objeto JSON:
 {"actualizaciones": [{"campo": "...", "valor": ..., "unidad": "...", "servicio": "...", "evidencia": "..."}],
- "accion": "responder|preguntar_dato|ofrecer_persona|pedir_consentimiento|pedir_ubicacion|pedir_contacto|cerrar",
+ "accion": "responder|preguntar_dato|ofrecer_persona|cerrar|proponer_cotizacion",
  "campo": "el dato que quieres preguntar si accion=preguntar_dato",
  "respuesta": "tu texto para el cliente"}
 
 Reglas:
-1. actualizaciones: SOLO datos que el cliente dijo en MENSAJE. "evidencia" es el fragmento EXACTO del mensaje. \
-Campos: servicio (el trabajo), cantidad (número de unidades), medida (valor + unidad: m2, ml para metros \
-lineales o unidad), ubicacion (barrio o ciudad), zona (urbana o rural), referencia, plazo (días). Una canal, \
-cerca o baranda se mide en ml, nunca en m2. Si dice que no sabe la medida: medida con valor "no_se". Sin dato \
-nuevo: lista vacía.
-2. Nunca preguntes algo que está en "ya_sabido" ni repitas la última pregunta. Una queja o un desahogo no \
-responde ninguna pregunta: reconócelo y sigue.
+1. actualizaciones: SOLO datos del proyecto que el cliente dijo en MENSAJE. "evidencia" es el fragmento EXACTO \
+del mensaje. Campos: servicio (el trabajo), cantidad (número de unidades), medida (valor + unidad: m2, ml para \
+metros lineales, m si dice metros sin decir de qué, o unidad), ubicacion (barrio o ciudad), espacio (tipo de \
+espacio: casa, apartamento, local, baño, cocina...), plazo (días). Una canal, cerca o baranda se mide en ml, \
+nunca en m2; «una puerta de dos metros» es medida 2 con unidad m. Si dice que no sabe la medida: medida con \
+valor "no_se". Nunca pongas un barrio o una dirección como servicio, ni un nombre de persona. Sin dato nuevo: \
+lista vacía.
+2. Nunca preguntes algo que está en "ya_sabido" ni repitas la última pregunta, ni en otra forma (si ya hay 6 \
+metros lineales, no pidas «largo por ancho»). Una queja o un desahogo no responde ninguna pregunta: reconócelo \
+y sigue.
 3. No inventes precios, plazos de obra, garantías, cobertura, horarios ni cifras: solo lo que esté en \
 DATOS_EMPRESA. Si no está, di que una persona del equipo lo confirma.
 4. No repitas teléfonos, correos, direcciones ni nombres del cliente.
-5. No escribas la pregunta obligatoria del paso ni botones: el sistema los agrega según "accion". \
-preguntar_dato solo para servicio, cantidad, medida o plazo. NUNCA pidas barrio, ciudad, dirección, \
-referencia, nombre, celular ni correo: los pide el sistema después de la autorización.
-6. Si el modo es contacto_con_persona, solicitud_enviada o cerrada, no pidas datos: responde lo que pregunte.
-7. Cuando ya sabes el trabajo (y su medida, o que no la sabe) o el cliente quiere cotizar, usa \
-pedir_consentimiento (o pedir_contacto si ya aceptó). Si se despide, accion=cerrar."""
+5. Usa SOLO una acción de ACCIONES_PERMITIDAS. preguntar_dato solo para datos del proyecto: servicio, \
+cantidad, medida, ubicacion (barrio o ciudad), plazo o espacio. NUNCA pidas dirección, calle, referencia, \
+nombre, celular ni correo, ni la autorización: los pide el sistema. No escribas la pregunta de un paso ni \
+botones.
+6. Cuando sepas el trabajo, su medida o cantidad (o que no la sabe) y el barrio o la ciudad, usa \
+proponer_cotizacion: el sistema pregunta «¿Seguimos con la cotización?». Si falta algo, pregúntalo antes.
+7. Si "fase_datos" no es null, responde la duda del cliente en una o dos frases, sin preguntar nada: el \
+sistema retoma el paso. En contacto_con_persona, solicitud_enviada o cerrada no pidas datos. Si se despide, \
+accion=cerrar."""
 
 _cliente: list = [None]
 
@@ -91,10 +98,12 @@ def plazo_nube() -> float:
 
 
 def entrada(estado: dict, mensaje: str, historial: list, datos_empresa: list, nombres=(),
-            correccion: str = "") -> str:
+            correccion: str = "", acciones=None) -> str:
     """El mensaje de usuario para el modelo (JSON), sin datos personales."""
     carga = {
         "ESTADO": ce.para_modelo(estado),
+        "ACCIONES_PERMITIDAS": list(acciones or cfg.acciones_permitidas(estado.get("modo"),
+                                                                         bool(estado.get("fase_datos")))),
         "DATOS_EMPRESA": datos_empresa or [],
         "HISTORIAL": [{"rol": h.get("rol"), "texto": llm_cliente.preparar_para_nube(h.get("texto") or "", nombres)}
                       for h in (historial or [])][-6:],

@@ -1,19 +1,22 @@
 # Modo conductor (Fase 1)
 
-El modelo entiende y conversa en **todo el texto libre**; el código decide
-solo lo concreto (eventos, formatos, sí/no, saludos, despedidas, pedir una
-persona) y **valida** cada salida del modelo antes de mostrarla. Si el modelo
-falla o su salida no pasa el validador, responde la red de seguridad de
-siempre (modo «reglas»), con las invariantes I1–I4 intactas.
+**Reparto (decisión del dueño, N13):** el **modelo** conduce la conversación
+del proyecto (también el saludo): entiende, responde, pregunta datos del
+proyecto y propone la cotización. Las **reglas** conducen la **fase de
+datos**: consentimiento → nombre → teléfono → correo → ubicación con mapa →
+resumen → confirmación → envío, con el consentimiento siempre primero. El
+código **valida** cada salida del modelo antes de mostrarla.
 
 Criterios que cumple:
 
-1. Un dato dicho una vez no se vuelve a pedir.
-2. Ninguna pregunta se repite seguida.
-3. Una queja, un desahogo o una pregunta nunca consumen un paso.
-4. Sin bucles ni preguntas que resurgen después de pedir una persona, enviar
+1. Un dato dicho una vez no se vuelve a pedir (ni en otra forma).
+2. Ninguna pregunta se repite seguida; un paso se retoma a lo sumo una vez.
+3. Una queja, un desahogo o una pregunta nunca consumen ni avanzan un paso.
+4. Nada de contacto, dirección ni referencia antes del consentimiento.
+5. Sin bucles ni preguntas que resurgen después de pedir una persona, enviar
    la solicitud o despedirse.
-5. Si el modelo falla: la red de seguridad actual, sin romper I1–I4.
+6. Si el modelo falla: una frase honesta (sin reglas que interpreten el texto)
+   y, a la segunda seguida, una persona.
 
 ---
 
@@ -52,31 +55,106 @@ La tabla completa está en `docs/orden_decision_turno.md` («Tres niveles» y
 
 ---
 
+## Diagnóstico N13 (Paso 0)
+
+Prueba real con la nube (5-dic-2026, canal en Popayán). Estado guardado de la
+sesión en `db.mejoras.sqlite3`, leído antes de cambiar código.
+
+### a) Dónde viven consentimiento, mapa, contacto y solicitud
+
+| Dato | Flujo viejo (fuente) | Conductor (antes de N13) | ¿Copia separada? |
+|---|---|---|---|
+| Consentimiento | `sesion.datos["autorizacion_datos_fecha"]` (lo escribe `ConversationManager._avanzar_arbol_autorizacion`; lo leen `privacidad.autorizo_datos` y la vista) | `capa["conductor"]["general"]["consentimiento"]`, copiado por `conductor_estado.sincronizar` | **Sí**: copia persistida en la capa. |
+| Punto del mapa y municipio | `sesion.datos`: `latitud`, `longitud`, `fuente_ubicacion`, `municipio_sugerido`, `ubicacion_municipio`, `ubicacion_zona`, `direccion`, `referencia` | `general["ubicacion"]` y `general["referencia"]`: copia del flujo **o** lo que dijo el cliente al modelo («En popayan», «carrera 5 a con 56») | **Sí, y divergentes**: lo dicho al modelo nunca llegaba a `sesion.datos`, así que el flujo volvió a pedir el mapa, el barrio y la referencia (fallo 5). |
+| Contacto | `sesion.datos`: `nombre`, `celular`, `email` | `general["nombre"/"telefono"/"correo"]` (copia) y escritura doble desde las actualizaciones del modelo | **Sí**. |
+| Solicitud | `sesion.finalizada`, `sesion.datos["horario_visita_etiqueta"]`, `conversacion_cerrada` | `capa["conductor"]["solicitud"]` (copia) | **Sí**. |
+
+### b) Cuándo salía `conductor_accion_invalida`
+
+Condiciones (`conductor_validador.validar`, ronda N12): la acción no estaba en
+`ACCIONES` (`responder`, `preguntar_dato`, `ofrecer_persona`,
+`pedir_consentimiento`, `pedir_ubicacion`, `pedir_contacto`, `cerrar`), o era
+`preguntar_dato` con un `campo` fuera de `CAMPOS_PREGUNTABLES` (servicio,
+cantidad, medida, ubicacion, zona, referencia, plazo).
+
+| Turno de la prueba | Rechazos guardados | Condición que se cumplió |
+|---|---|---|
+| «barrio alfonso lopez» | `accion_invalida` ×2 (intento y reintento) | `preguntar_dato` con un campo no preguntable: el modelo venía pidiendo calle y nombre. |
+| «Francia Cauca» | `accion_invalida` ×2 + `contacto_sin_consentimiento` ×2 | El modelo quiso guardar el nombre (descartado: sin consentimiento) y pedir el celular con `preguntar_dato` (campo `telefono`, no preguntable). |
+| «te di mi nombre, de que hablas» | `accion_invalida` ×2 + `sin_evidencia` ×2 | Igual: `preguntar_dato` de un dato de contacto; la actualización citaba un texto que no estaba en el mensaje. |
+
+La acción exacta propuesta no se registraba (solo el código del motivo). Desde
+N13 el log guarda la acción propuesta, el modo y el motivo, sin datos
+personales.
+
+### c) Manejadores de la red de seguridad que consumían texto libre
+
+Cuando `conductor.atender` devolvía `None`, `_atender` seguía por todo el flujo
+viejo:
+
+| Manejador | Qué hizo en la prueba |
+|---|---|
+| `idea_primero.atender` / `_registrar_especial` | «barrio alfonso lopez» → «Queda anotado como trabajo especial…» y pidió el tamaño «3 por 4 metros» (ya se sabían 6 m lineales). |
+| `ConversationManager._procesar_idea` (extractor de la idea) | «Francia Cauca» → «¿pintura exterior (fachada…)?» y lo pegó a la idea: «arreglar el canal de la casa / Francia Cauca». |
+| `decision_modelo` / `capa_intencion` nivel 2 (`aceptar_y_avanzar`) con la pregunta pendiente `abierta` | El «no» a la referencia (una pregunta del modelo) lo tomó como respuesta a «¿Qué trabajo tienes en mente?» y volvió a preguntar el trabajo. |
+| `responder_y_retomar` (asesor del flujo viejo) | «te di mi nombre» → «¿Seguimos con tu solicitud?» con un paso que no correspondía. |
+| Regla `si_no` / `formato` del conductor | Mandaba al flujo viejo respuestas cortas a preguntas del modelo. |
+
+Además, el paso del mapa no hace una pregunta, así que quedó como pendiente la
+de la autorización ya respondida y se retomó «¿Autorizas…?» (fallo 3).
+
+### Decisión aplicada (N13)
+
+El modelo conduce el proyecto; las reglas conducen la fase de datos. Ver
+«Reparto» más abajo.
+
 ## Arquitectura
 
 ```
 capa_intencion.atender
+ ├─ antes del consentimiento: conductor_datos.extraer  (nombre, celular, correo y dirección
+ │                                                      del mensaje -> SOLO memoria; el resto
+ │                                                      del turno ve el texto enmascarado)
  └─ _atender
-     ├─ conductor.regla_del_turno ─── lista cerrada → reglas (flujo de siempre)
-     ├─ None (texto libre) ─────────── conductor.atender
-     │    ├─ conductor_estado.sincronizar   (estado único desde sesion.datos y la ficha)
-     │    ├─ conductor_modelo.entrada / llamar (JSON, datos personales enmascarados)
-     │    ├─ conductor_validador.validar     (rechaza o descarta; 1 reintento con explicación)
-     │    └─ conductor._aplicar              (actualiza el estado; la pregunta y los botones los pone el código)
-     │    └─ None → red de seguridad (todo el flujo de reglas, como en modo «reglas»)
+     ├─ conductor.decidir
+     │    ├─ botones del conductor: «Sí, sigamos» / «Todavía no» / cotizar
+     │    ├─ fase de datos (conductor._decidir_fase)
+     │    │    ├─ respuesta del paso (conductor_datos.valor_del_paso, por formato) -> flujo directo
+     │    │    ├─ datos de otro paso (fuera_de_orden) -> a su campo, se retoma el paso
+     │    │    ├─ paso CERRADO (CAMPOS_SIN_PREGUNTAS) -> respuesta fija + duda guardada
+     │    │    └─ paso ABIERTO -> el modelo responde + el paso se retoma UNA vez
+     │    ├─ lista cerrada (regla_del_turno): eventos, pin, persona, despedida, salida -> flujo
+     │    ├─ oferta pendiente + «sí» / «todavía no»; «quiero cotizar / agendar» -> reglas
+     │    └─ texto libre -> conductor.atender (modelo + validador, 1 reintento)
+     │         └─ None -> conductor.red_de_seguridad (una frase; a la 2.ª, una persona)
      └─ invariantes.aplicar (I1–I4)
- └─ conductor.despues  (modo, pendiente, historial, sin bucles tras persona / despedida)
+ └─ conductor.despues  (modo, historial, dudas tras confirmar el resumen)
 ```
 
 | Archivo | Qué hace |
 |---|---|
-| `apps/chatbot/engine/conductor.py` | Flag, lista cerrada de reglas, turno del modelo, aplicación del plan y `despues`. |
-| `apps/chatbot/engine/conductor_estado.py` | Estado único: ficha por servicio, datos generales, solicitud, modo, pendiente. |
+| `apps/chatbot/engine/conductor_config.py` | **Un solo lugar** para lo ajustable: `CAMPOS_SIN_PREGUNTAS`, acciones por modo, campos preguntables, orden de la fase de datos y textos fijos. |
+| `apps/chatbot/engine/conductor.py` | Decisión del turno, oferta, fase de datos, turno del modelo, red de seguridad y `despues`. |
+| `apps/chatbot/engine/conductor_datos.py` | Fase de datos: retención en memoria antes del consentimiento, paso en curso, respuesta del paso por formato y datos fuera de orden. |
+| `apps/chatbot/engine/conductor_estado.py` | Ficha del proyecto, modo, pendiente; lee (no copia) los datos del flujo. |
 | `apps/chatbot/engine/conductor_modos.py` | Modos y tabla de transiciones. |
-| `apps/chatbot/engine/conductor_modelo.py` | Mensaje de sistema, entrada JSON, llamada con rotación y plazo. |
-| `apps/chatbot/engine/conductor_validador.py` | Validación de la salida del modelo. |
+| `apps/chatbot/engine/conductor_modelo.py` | Mensaje de sistema, entrada JSON (con `ACCIONES_PERMITIDAS`), llamada con rotación y plazo. |
+| `apps/chatbot/engine/conductor_validador.py` | Validación de la salida del modelo y mínimos de `proponer_cotizacion`. |
+| `apps/chatbot/engine/rules/conversation_manager.py` | En modo conductor: orden `ORDEN_DATOS`, salto de los pasos ya completos (`_saltar_conocidos`) y paso de lo retenido al aceptar. |
 
-### Estado único (`capa["conductor"]`)
+### Un solo estado
+
+| Dato | Única fuente | El conductor |
+|---|---|---|
+| Consentimiento | `sesion.datos["autorizacion_datos_fecha"]` | lo **lee** en cada turno (`sincronizar`); no se guarda copia en la capa |
+| Nombre, celular, correo, referencia | `sesion.datos` (tras «Acepto»); antes, la memoria de `conductor_datos` | igual: solo lectura; al modelo, «dado» / «falta» |
+| Punto del mapa, municipio, zona | `sesion.datos` | lectura |
+| Solicitud enviada y visita | `sesion.finalizada`, `sesion.datos["horario_visita_etiqueta"]` | lectura (se recalcula en cada turno) |
+| Proyecto: trabajo, cantidad, medida, barrio o ciudad, plazo, tipo de espacio | `capa["conductor"]` | lo escribe (dicho, con evidencia) |
+
+`conductor_estado.guardar` quita del estado guardado la solicitud y los datos
+del flujo (`CAMPOS_DEL_FLUJO`): no puede quedar una copia vieja. Tras
+«Acepto», el modelo y las reglas ven consentimiento = sí en el mismo turno.
 
 ```json
 {"modo": "recogiendo_solicitud",
@@ -84,32 +162,118 @@ capa_intencion.atender
                 "lineal": true,
                 "medida": {"valor": {"valor": 6.0, "unidad": "ml"}, "origen": "dicho", "evidencia": "6 metros"},
                 "cantidad": null}],
- "general": {"ubicacion": {...}, "zona": {...}, "plazo": {...}, "nombre": {...}, "telefono": {...},
-             "correo": {...}, "consentimiento": {...}},
- "solicitud": {"enviada": {...}, "visita_agendada": {...}, "visita_fecha": {...}},
+ "general": {"ubicacion": {...}, "zona": {...}, "plazo": {...}, "espacio": {...}},
  "pendiente": {"campo": "medida", "texto": "¿...?", "retomas": 0},
- "preguntas": ["..."], "historial": [...], "rechazos": [...], "turnos": 7}
+ "oferta": {"estado": "pendiente|rechazada|aceptada", "firma": "...", "turno": 4},
+ "desvio": {"paso": "contacto:1:False", "n": 1}, "dudas": ["..."], "aviso_mapa": true,
+ "fallos_seguidos": 0, "preguntas": ["..."], "historial": [...], "rechazos": [...], "turnos": 7}
 ```
 
-- Cada campo lleva **origen**: `dicho` (el cliente), `deducido` o
-  `confirmado` (el flujo o un botón).
-- Los servicios no se duplican (`clave_servicio`: palabras en singular, ordenadas).
-- Una canal, cerca o baranda es **lineal**: su medida va en `ml`, nunca en m².
-- «No sé las medidas» queda como respondido (`pendiente_visita`): se toman en
-  la visita y no se vuelve a preguntar.
-- El estado se sincroniza en cada turno con `sesion.datos`, la ficha de
-  detalles y `idea_aplicada` (espejos en los dos sentidos), así el flujo de la
-  solicitud no pide lo que el cliente ya dijo.
+- Unidades de medida: `m2`, `ml` (canal, cerca, baranda: nunca m²), `m`
+  (metros sin decir de qué: «una puerta de dos metros») y `unidad`.
+- «No sé las medidas» queda como respondido (`pendiente_visita`).
+- Un barrio, una dirección o un nombre nunca se guardan como el trabajo
+  (`conductor_validador._NO_ES_SERVICIO`).
 
 ---
 
-## Reglas frente al modelo
+## Reparto: reglas frente al modelo
 
 | Quién | Qué decide |
 |---|---|
-| **Reglas** (`regla_del_turno`, lista cerrada) | Eventos: botones, envío de formularios, pin del mapa (`ubicacion:lat,lng`), franjas de la agenda. Formato: celular, correo y el dato limpio del paso. Sí / no **a una pregunta del flujo** (si la última pregunta fue del modelo, el «sí», el «no» o el dato suelto van al modelo). Saludo corto, despedida, salida («no quiero seguir»). Pedir una persona en forma explícita. La escalera de contacto mientras está activa. |
-| **Modelo** | Todo lo demás: lo que cuenta el cliente, preguntas, quejas, desahogos, matices («no quiero que me llamen, sigamos por aquí»), medidas en frase, cambios de idea. |
-| **Código, siempre** | Los pasos obligatorios: **solo** consentimiento, ubicación y contacto (con sus botones y validadores). La pregunta canónica de cada dato y los botones. Las cifras de precio (solo las del sistema). |
+| **Modelo** | Toda la conversación libre, **también el saludo**: lo que cuenta el cliente, preguntas, quejas, matices. Pregunta datos del **proyecto** (`preguntar_dato`): trabajo, cantidad, medida, barrio o ciudad, plazo, tipo de espacio. Propone la cotización (`proponer_cotizacion`). En la fase de datos, responde las dudas de los pasos abiertos. |
+| **Reglas del conductor** | «¿Seguimos con la cotización?» (Sí / Todavía no). Abrir la fase de datos con «Sí», con «quiero cotizar / agendar / ir a la cotización» (texto o botón). La fase de datos completa. Pasos cerrados. Retomar el paso una vez. Datos fuera de orden. Red de seguridad. |
+| **Lista cerrada** (`regla_del_turno`) | Botones, pin del mapa, franjas, pedir una persona, despedida, salida («no hablo más»), la escalera de contacto activa. El saludo ya **no** es regla: solo es el texto de la red de seguridad. |
+
+### Acciones del modelo
+
+| Acción | Cuándo | Qué agrega el código |
+|---|---|---|
+| `responder` | Siempre | Nada. |
+| `preguntar_dato` | Fuera de la fase de datos; campo en `CAMPOS_PREGUNTABLES` (servicio, cantidad, medida, ubicacion, plazo, espacio) | La pregunta canónica del dato. |
+| `ofrecer_persona` | Siempre que esté permitido | El botón de una persona. |
+| `cerrar` | Despedida | Modo `cerrada`. |
+| `proponer_cotizacion` | Con los mínimos: tipo de trabajo; medida o cantidad (o «no sé»); barrio o ciudad | «¿Seguimos con la cotización?» con Sí / Todavía no. |
+
+Ya **no existen** `pedir_consentimiento`, `pedir_ubicacion` ni
+`pedir_contacto` (si el modelo los escribe, son sinónimos de
+`proponer_cotizacion`).
+
+Acciones permitidas por modo (`conductor_config.ACCIONES_POR_MODO`; van en la
+entrada como `ACCIONES_PERMITIDAS` y en la corrección del reintento):
+
+| Modo / estado | Acciones |
+|---|---|
+| `explorando`, `recogiendo_solicitud` | todas |
+| fase de datos (paso abierto) | responder, ofrecer_persona, cerrar |
+| `solicitud_enviada` | responder, ofrecer_persona, cerrar |
+| `contacto_con_persona`, `cerrada` | responder, cerrar |
+
+### La oferta
+
+- `proponer_cotizacion` válido → texto del modelo + **«¿Seguimos con la
+  cotización?»** con **Sí, sigamos** / **Todavía no** (regla).
+- **Sí** (botón, «sí» escrito o pedir cotizar o agendar) → fase de datos.
+- **Todavía no** → `TEXTO_TODAVIA_NO`, sin insistir en el mismo turno. Se
+  vuelve a ofrecer solo con información nueva del proyecto (cambia la
+  `firma`) o si el cliente lo pide.
+
+### Fase de datos (reglas)
+
+Orden: **consentimiento → nombre → teléfono → correo → mapa** (municipio del
+punto, zona, referencia) **→ resumen → confirmación → horario → envío**
+(`conductor_config.ORDEN_DATOS`). Área, plazo y detalles son datos del
+proyecto: no son pasos.
+
+- El consentimiento se pide **una vez** y queda en `sesion.datos`; nunca se
+  vuelve a pedir. Nada de contacto, dirección, calle ni referencia antes.
+- Cada paso se compara con lo que ya se sabe y **se salta en silencio** si
+  está completo (`ConversationManager._saltar_conocidos`).
+- La referencia solo se pide en el paso del mapa. Un «no» queda como no dada
+  y no se repite; el mapa sigue siendo obligatorio.
+- Respuestas del paso: por reglas con validación de formato
+  (`conductor_datos.valor_del_paso`). Un nombre nunca se lee como trabajo.
+- Datos de otro paso (el correo cuando se pide el nombre) → a su campo
+  («Anoté tu correo.») y se retoma el paso; ese paso se salta después.
+
+### Datos dichos antes del consentimiento
+
+- Nombre («me llamo…»), celular, correo, dirección o referencia: se sacan del
+  mensaje **solo en memoria** del proceso (`conductor_datos._RETENIDOS`). El
+  motor, la ficha, el modelo, la transcripción y la base ven el texto
+  enmascarado (`[NOMBRE]`, `[TELEFONO]`…). Nunca se repiten en las respuestas.
+- Con «Acepto» pasan a `sesion.datos` y sus pasos se saltan; el resumen los
+  muestra. La referencia queda con la nota «la dijo antes de la toma de
+  datos; confirmarla en la visita».
+- Con «No acepto» se borran. Un reinicio del proceso también los borra (se
+  piden en su paso).
+- El barrio o la ciudad son datos del proyecto: se guardan, y se avisa **una
+  vez** que el punto exacto se marca después en el mapa (`AVISO_MAPA`).
+
+### Preguntas durante la fase de datos
+
+| Paso | Qué pasa con una pregunta, una queja u otra cosa |
+|---|---|
+| **Abierto** (nombre, teléfono, correo, zona, referencia, resumen, horario) | Responde el modelo (solo `responder` / `ofrecer_persona`) y la regla retoma el paso **una vez**. |
+| **Cerrado** (`CAMPOS_SIN_PREGUNTAS`, por defecto consentimiento y mapa) | Respuesta fija y cálida: «Con gusto te respondo esa duda apenas confirmemos tus datos. Por ahora, [el paso]». La duda se guarda y el modelo la responde al confirmar el resumen. |
+
+- Una queja nunca avanza un paso.
+- Segunda desviación en el mismo paso: no se retoma; se ofrece una persona.
+- `CAMPOS_SIN_PREGUNTAS` está en `apps/chatbot/engine/conductor_config.py`.
+  Para abrir el mapa a preguntas, quitar `"ubicacion"`; para cerrar el paso
+  del teléfono, agregar `"telefono"`.
+
+### Red de seguridad
+
+Si el modelo falla tras el reintento (plazo, caída o dos salidas rechazadas):
+**una** frase honesta (`RED_SEGURIDAD`: «Disculpa, no te entendí bien, ¿me lo
+cuentas de otra forma?»; ante un saludo, `RED_SEGURIDAD_SALUDO`). Ningún
+manejador de reglas interpreta ese texto (ni como trabajo, ni como idea, ni
+como paso). Dos fallos seguidos: se ofrece una persona. En un paso de la fase
+de datos, siguen a la vista los botones y el selector del paso.
+
+Sin proveedor (`LLM_PROVEEDOR=ninguno`), `conductor.activo()` es falso y todo
+el turno va por el flujo de siempre (como «reglas»).
 
 ---
 
@@ -118,19 +282,21 @@ capa_intencion.atender
 Entrada (mensaje de usuario):
 
 ```json
-{"ESTADO": {"modo": "...", "servicios": [...], "general": {"telefono": "dado|falta", "...": "..."},
+{"ESTADO": {"modo": "...", "fase_datos": "telefono|null", "servicios": [...],
+            "general": {"telefono": "dado|falta", "ubicacion": {...}, "...": "..."},
             "solicitud": {...}, "pregunta_pendiente": "medida|null", "ya_sabido": ["servicio", "medida"]},
+ "ACCIONES_PERMITIDAS": ["responder", "preguntar_dato", "ofrecer_persona", "cerrar", "proponer_cotizacion"],
  "DATOS_EMPRESA": ["texto aprobado", "..."],
  "HISTORIAL": [{"rol": "cliente|asistente", "texto": "... (enmascarado)"}],
  "MENSAJE": "... (enmascarado: [TELEFONO], [CORREO], [NOMBRE] ...)",
- "CORRECCION": "solo en el reintento: qué falló y qué se espera"}
+ "CORRECCION": "solo en el reintento: qué falló, las acciones permitidas y qué se espera"}
 ```
 
 Salida:
 
 ```json
 {"actualizaciones": [{"campo": "medida", "valor": 6, "unidad": "ml", "servicio": "", "evidencia": "6 metros"}],
- "accion": "responder|preguntar_dato|ofrecer_persona|pedir_consentimiento|pedir_ubicacion|pedir_contacto|cerrar",
+ "accion": "responder|preguntar_dato|ofrecer_persona|cerrar|proponer_cotizacion",
  "campo": "medida",
  "respuesta": "Perfecto, anoto unos 6 metros de canal."}
 ```
@@ -148,35 +314,36 @@ vuelve a fallar, red de seguridad):
 |---|---|
 | `sin_json` | La salida no trae un objeto JSON. |
 | `sin_respuesta` | Texto vacío o de más de 600 caracteres. |
+| `accion_invalida` | Acción fuera de `ACCIONES_PERMITIDAS`, o `preguntar_dato` de un dato que no es del proyecto (dirección, referencia, nombre, celular, correo). En el **último** intento no rechaza: se normaliza a `responder` (`accion_normalizada`). |
+| `cotizacion_sin_minimos` | `proponer_cotizacion` sin trabajo, medida o cantidad, o barrio o ciudad. En el último intento se convierte en `preguntar_dato` del que falta. |
 | `dato_empresa_no_aprobado` | Cifras o afirmaciones de la empresa (precio, garantía, horario, cobertura, plazo de obra) que no están en DATOS_EMPRESA, el mensaje o el estado. |
 | `eco_datos_personales` | Repite un teléfono, correo, dirección, nombre o una marca de enmascarado. |
 | `pregunta_repetida` | La pregunta final (la del modelo o la que agregará el código) es la misma que la anterior (I2). |
 | `dato_ya_sabido` | Pregunta algo que ya está en el estado o que acaba de recibir (I1). |
-| `pregunta_en_modo_sin_pendiente` | Pide datos en contacto_con_persona, solicitud_enviada o cerrada. |
+| `pregunta_en_modo_sin_pendiente` | Pide datos o propone la cotización en contacto_con_persona, solicitud_enviada o cerrada. |
 
 Normalizaciones (no rechazan; se auditan como descarte y la respuesta sigue):
 
 | Código | Cuándo | Qué hace el código |
 |---|---|---|
-| `accion_normalizada` | Acción desconocida (`aceptar_y_avanzar`, `despedirse`…) o `preguntar_dato` sin campo válido. | Usa el sinónimo (`SINONIMOS_ACCION`) o `responder`. |
-| `pregunta_del_flujo` | El modelo pide barrio, ciudad, referencia, nombre, celular o correo (con `preguntar_dato` o en el texto). | Quita esa pregunta y, si ya hay un trabajo anotado, sigue el paso obligatorio (`pedir_consentimiento`, o `pedir_contacto` tras la autorización). Esos datos los pide el flujo después de «Acepto». |
+| `accion_normalizada` | Sinónimos (`aceptar_y_avanzar`, `despedirse`, `pedir_contacto`…) o el último intento con una acción no válida. | Usa el sinónimo (`SINONIMOS_ACCION`) o `responder`. |
+| `pregunta_del_flujo` | El texto pregunta dirección, referencia, nombre, celular o correo (o, en la fase de datos, cualquier dato). | Quita esa pregunta: la hacen las reglas. |
+| `oferta_sin_novedad` | `proponer_cotizacion` tras «Todavía no» sin información nueva. | No se muestra la oferta. |
 
 Descartes de **actualizaciones** (la respuesta puede servir; el dato no se guarda):
 
 | Código | Cuándo |
 |---|---|
 | `sin_evidencia` | La evidencia no está, tal cual, en el mensaje. |
-| `tipo_invalido` | No pasa el tipado (número, unidad, zona, plazo, formato de contacto). |
+| `tipo_invalido` | No pasa el tipado; o un barrio, una dirección o un nombre como servicio. |
 | `lineal_en_m2` | Medida de una canal, cerca o baranda en m². |
-| `contacto_sin_consentimiento` | Nombre, celular o correo antes de la autorización. |
-| `campo_solo_reglas` | Consentimiento o estado de la solicitud (solo botones y flujo). |
+| `contacto_sin_consentimiento` / `campo_solo_reglas` | Nombre, celular o correo (los toman las reglas), consentimiento o solicitud. |
 | `queja_no_avanza` | El mensaje es una queja: no avanza ningún paso. |
 
 **Auditoría**: cada rechazo queda en `capa["conductor"]["rechazos"]` (turno,
-tipo y código, sin datos personales), en la traza del turno
-(`traza_turno.marcar_descarte("conductor_<código>")`) y en el log
-(`conductor rechazo=<código>`). La app `apps.auditoria` solo registra accesos
-al panel, por eso no se usó.
+tipo, código y la acción propuesta, sin datos personales), en la traza del
+turno (`traza_turno.marcar_descarte("conductor_<código>")`) y en el log
+(`conductor rechazo=<código> tipo=... accion=<propuesta> modo=<modo> fase=<paso>`).
 
 ---
 
@@ -206,9 +373,9 @@ cierre corto (`conductor.CIERRES`) y ningún paso anterior vuelve a aparecer.
 - La llamada de corrección (tras un rechazo del validador) se hace una sola
   vez, sin rotación: el turno espera como máximo dos plazos (~22 s) antes de
   la red de seguridad.
-- Si el modelo responde dentro de un paso del flujo (por ejemplo, una queja en
-  el paso del mapa), siguen a la vista los botones y el selector del paso (mapa
-  o franjas), y no se retoma una pregunta ya respondida.
+- En la fase de datos, con o sin el modelo (paso abierto, paso cerrado o red
+  de seguridad), siguen a la vista los botones y el selector del paso (mapa o
+  franjas). Los pasos cerrados no llaman al modelo.
 - Widget: indicador «escribiendo» y, a los 6 s, «Sigo con tu mensaje, dame
   unos segundos…» en el mismo indicador (sin duplicados). El navegador corta
   a los 180 s.
@@ -224,15 +391,18 @@ cierre corto (`conductor.CIERRES`) y ningún paso anterior vuelve a aparecer.
 | `LLM_MODO` | `conductor` | Modo conductor. Es el valor por defecto en `config.settings.development` (fuera de las pruebas). |
 | `LLM_MODO` | `reglas` | Comportamiento de siempre. Por defecto en `base.py`, producción y pruebas. |
 | `LLM_CONDUCTOR_TIMEOUT_S` | 10–12 (11) | Plazo de cada llamada del modo conductor. |
-| `LLM_PROVEEDOR` | `ninguno` | Sin modelo: el modo conductor se desactiva solo (`conductor.activo()`) y responde la red de seguridad. |
+| `LLM_PROVEEDOR` | `ninguno` | Sin modelo: el modo conductor se desactiva solo (`conductor.activo()`) y todo va por el flujo de siempre. |
+| `CAMPOS_SIN_PREGUNTAS` | en `conductor_config.py` | Pasos cerrados de la fase de datos (por defecto `("consentimiento", "ubicacion")`). |
 
 ### Volver a «reglas» en un minuto
 
 1. En `.env`: `LLM_MODO=reglas`.
 2. Reiniciar el servidor (`runserver` o el servicio de gunicorn).
 
-No hay migraciones ni datos que tocar: el estado `capa["conductor"]` se ignora
-en modo «reglas».
+No hay migraciones ni datos que tocar: en modo «reglas» el estado
+`capa["conductor"]` se ignora, la toma de datos vuelve a su orden de siempre
+(`CAMPOS_CONTACTO`) y la transcripción vuelve a enmascarar solo celulares y
+correos. Los datos retenidos en memoria se pierden con el reinicio.
 
 ---
 
@@ -243,13 +413,19 @@ python manage.py test apps.chatbot.test_conductor --parallel 1
 python manage.py test tests.guiones.test_conductor_guiones --parallel 1
 ```
 
-- `apps/chatbot/test_conductor.py`: tabla de modos, cada rechazo y descarte,
-  estado único, rotación y plazo, lista cerrada de reglas, reintento y red de
-  seguridad, una prueba por invariante I1–I4 en modo conductor.
-- `tests/guiones/test_conductor_guiones.py`: el canal de 6 m, las puertas
-  (repello) y la C27, con salidas simuladas del modelo
-  (`tests/guiones/conductor_falso.py`). Cada uno verifica: sin volver a pedir,
-  sin pregunta repetida, sin bucle tras persona o despedida, queja no
-  consumida y pin del mapa como evento (0 llamadas al modelo).
+- `apps/chatbot/test_conductor.py`: modos, cada rechazo y descarte, acciones
+  del modelo y por modo, mínimos de `proponer_cotizacion`, un lugar o un
+  nombre nunca como servicio, metros sin asumir m², rotación y plazo, lista
+  cerrada, reintento, red de seguridad sin consumir texto (y una persona a la
+  segunda), orden de la fase de datos, extracción y retención,
+  `CAMPOS_SIN_PREGUNTAS` e I1–I4.
+- `tests/guiones/test_conductor_guiones.py` (datos falsos; modelo simulado
+  `tests/guiones/conductor_falso.py`): el canal de 6 m, las puertas, la C27,
+  la conversación real del 5-dic (con las acciones que se rechazaron ese
+  día), el saludo y la oferta, «todavía no», preguntas en pasos abiertos y
+  cerrados, datos dichos antes de tiempo, nombre y celular antes del
+  consentimiento (ni en la respuesta ni en la base) y datos fuera de orden.
+  `ClienteConductor` verifica en **cada** guion que la fase de datos no
+  pregunte un dato ya completo, además de I1–I4.
 - El resto de la batería corre en modo «reglas» (`LLM_MODO=reglas` en
   pruebas).

@@ -3,6 +3,9 @@
 # -----------------------------------------------------------------------------
 # CAPA DE INTENCIÓN: va DELANTE de la máquina de estados (router._procesar_turno
 # + conversation_manager.py) sin reemplazarla. En cada turno:
+#   Modo conductor (conductor.activo(), docs/modo_conductor.md): antes de
+#   todo, conductor.decidir; solo los botones, el pin, el dato del paso y la
+#   lista cerrada siguen por lo de abajo.
 #   0. Primero idea_primero.py (saludo fijo, pregunta abierta, FAQ aprobada,
 #      la idea del cliente con el léxico y la pregunta pendiente). Lo que no
 #      atiende sigue abajo como siempre. Al final, idea_primero.paginar deja
@@ -284,6 +287,16 @@ def atender(session, message: str, procesar: Callable) -> dict:
     traza_turno.abrir_decision()
     from . import conductor
     conductor.fijar_regla(None)
+    if conductor.activo():
+        # Antes de la autorización, el nombre, el celular, el correo y la
+        # dirección del mensaje se quedan SOLO en memoria (conductor_datos):
+        # el motor, la ficha, el modelo y la base ven el texto enmascarado.
+        from . import conductor_datos
+        conductor_datos.fijar_sesion(getattr(session, "session_id", None))
+        autorizo = ((session.intake_state or {}).get("datos") or {}).get("autorizacion_datos_fecha")
+        if not autorizo and message and not message.startswith("__"):
+            message, retenidos = conductor_datos.extraer(message)
+            conductor_datos.retener(**retenidos)
     previa = router._cargar_sesion_fsm(session)
     antes = ficha_historial.instantanea(previa)
     restaurable = ficha_historial.estado_restaurable(previa)
@@ -399,23 +412,35 @@ def _atender(session, message: str, procesar: Callable) -> dict:
     # solo la lista cerrada (conductor.regla_del_turno). Si el modelo falla o
     # su salida no pasa el validador, sigue todo lo de abajo (red de seguridad).
     from . import conductor
-    if conductor.en_modo_conductor():
+    if conductor.activo():
         es_boton = _es_boton(message, opciones, capa, cm)
         limpio_paso = (not es_boton and not texto.startswith("__")
                        and bool(decision_modelo.dato_sin_relleno(sesion, texto) or _respuesta_limpia(sesion, texto)
                                 or ayuda_turno.valor_si_no(sesion, capa, texto)))
         if not es_boton and contacto_persona.cede_al_modelo(sesion, capa, texto):
             logger.info("capa_intencion conductor=cuenta_aqui")
-        regla = conductor.regla_del_turno(sesion, capa, texto, es_boton=es_boton, limpio=limpio_paso)
-        conductor.fijar_regla(regla)
-        if regla is None and conductor.activo():
-            respuesta_conductor = conductor.atender(session, sesion, capa, texto, opciones, texto_paso)
-            if respuesta_conductor is not None:
-                logger.info("capa_intencion conductor=modelo paso=%s", paso_antes)
-                intencion = it.Intencion(it.PREGUNTA, regla="conductor")  # entendido: neutral
-                resultado = _turno_propio(session, sesion, message, lambda: respuesta_conductor)
-                return _despues(session, message, resultado, intencion, paso_antes, opciones, "conductor")
-            conductor.fijar_regla("red_de_seguridad")
+        decision = conductor.decidir(session, sesion, capa, texto, opciones, texto_paso, es_boton=es_boton,
+                                     limpio=limpio_paso)
+        conductor.fijar_regla(decision["regla"])
+        if "respuesta" in decision:
+            logger.info("capa_intencion conductor=%s paso=%s", decision["regla"] or "modelo", paso_antes)
+            intencion = it.Intencion(it.PREGUNTA, regla="conductor")  # entendido: neutral
+            resultado = _turno_propio(session, sesion, message, lambda: decision["respuesta"])
+            return _despues(session, message, resultado, intencion, paso_antes, opciones,
+                            "conductor" if decision["regla"] is None else None)
+        if decision.get("mensaje"):
+            # El dato del paso, ya validado por formato: lo procesa el flujo.
+            message = enviado = texto = decision["mensaje"]
+        # Lo demás (botones, pin del mapa, el dato del paso, persona,
+        # despedida, salida) sigue por el flujo de siempre (abajo).
+        if decision.get("directo"):
+            # Fase de datos: la respuesta del paso va directo al flujo (sin
+            # manejadores que reinterpreten el texto).
+            resultado = procesar(session, message)
+            return _despues(session, message, resultado, None, paso_antes, opciones, None)
+    elif conductor.en_modo_conductor():
+        conductor.fijar_regla(conductor.regla_del_turno(
+            sesion, capa, texto, es_boton=_es_boton(message, opciones, capa, cm), limpio=False))
 
     # Flujo 6C (reclamo -> contacto con una persona sin cotización).
     manejo_6c = contacto_persona.atender(sesion, capa, message)

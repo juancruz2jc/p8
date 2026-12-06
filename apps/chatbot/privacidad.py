@@ -3,6 +3,8 @@
 # -----------------------------------------------------------------------------
 # Oculta celulares/correos escritos ANTES de aceptar la autorización de
 # datos (Ley 1581). Si cambias el paso de autorización, revisa esto.
+# En modo conductor también el nombre («me llamo...») y la dirección
+# (conductor_datos.enmascarar; los valores quedan solo en memoria).
 # =============================================================================
 """
 privacidad.py
@@ -25,6 +27,12 @@ def texto_para_transcripcion(session, texto: str) -> str:
     """El texto tal cual tras la autorización; enmascarado antes."""
     if not texto or autorizo_datos(session):
         return texto
+    from .engine import conductor
+    if conductor.activo():
+        # Modo conductor: también el nombre («me llamo...») y la dirección
+        # (quedan solo en memoria hasta la autorización; conductor_datos).
+        from .engine import conductor_datos
+        texto = conductor_datos.enmascarar(texto)
     return quitar_datos_de_contacto(texto)
 
 

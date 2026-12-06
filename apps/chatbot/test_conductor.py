@@ -17,6 +17,8 @@ import httpx
 from django.test import SimpleTestCase, TestCase, override_settings
 
 from apps.chatbot.engine import circuito_modelo, conductor, llm_cliente
+from apps.chatbot.engine import conductor_config as cfg
+from apps.chatbot.engine import conductor_datos as cd
 from apps.chatbot.engine import conductor_estado as ce
 from apps.chatbot.engine import conductor_modelo as cmod
 from apps.chatbot.engine import conductor_modos as modos
@@ -137,36 +139,101 @@ class ValidadorRespuestaTests(SimpleTestCase):
     def test_sin_json(self):
         self.assertEqual(_validar("No es JSON").motivos, [vd.SIN_JSON])
 
-    def test_accion_desconocida_se_normaliza(self):
+    def test_accion_no_permitida_se_corrige_y_al_final_se_normaliza(self):
         r = _validar(salida("Hola.", "inventada"))
+        self.assertFalse(r.ok)
+        self.assertEqual(r.motivos, [vd.ACCION_INVALIDA])
+        r = _validar(salida("Hola.", "inventada"), ultimo_intento=True)
         self.assertTrue(r.ok)
         self.assertEqual(r.plan["accion"], "responder")
         self.assertIn(vd.ACCION_NORMALIZADA, r.descartadas)
-        r = _validar(salida("Listo.", "aceptar_y_avanzar"))
-        self.assertEqual(r.plan["accion"], "responder")
-        r = _validar(salida("Chao.", "despedirse"))
-        self.assertEqual(r.plan["accion"], "cerrar")
+        self.assertEqual(_validar(salida("Listo.", "aceptar_y_avanzar")).plan["accion"], "responder")
+        self.assertEqual(_validar(salida("Chao.", "despedirse")).plan["accion"], "cerrar")
+        # Las acciones de la ronda anterior (pedir_*) ya no existen: son proponer_cotizacion.
+        for vieja in ("pedir_consentimiento", "pedir_ubicacion", "pedir_contacto"):
+            self.assertNotIn(vieja, cmod.ACCIONES)
+            self.assertEqual(vd.SINONIMOS_ACCION[vieja], "proponer_cotizacion")
 
-    def test_datos_del_flujo_no_los_pide_el_modelo(self):
-        # Conversación real (5-dic): pidió barrio, referencia y nombre antes de
-        # la autorización. Con un trabajo anotado, sigue el paso obligatorio.
+    def test_acciones_del_modelo(self):
+        self.assertEqual(set(cmod.ACCIONES),
+                         {"responder", "preguntar_dato", "ofrecer_persona", "cerrar", "proponer_cotizacion"})
+        self.assertEqual(set(cmod.CAMPOS_PREGUNTABLES),
+                         {"servicio", "cantidad", "medida", "ubicacion", "plazo", "espacio"})
+        # En la fase de datos el modelo solo responde (el paso lo retoma la regla).
+        self.assertEqual(cfg.acciones_permitidas(modos.EXPLORANDO, True), ("responder", "ofrecer_persona", "cerrar"))
+        r = _validar(salida("Claro.", "preguntar_dato", "medida"), acciones=cfg.acciones_permitidas("x", True))
+        self.assertIn(vd.ACCION_INVALIDA, r.motivos)
+
+    def test_el_modelo_pregunta_barrio_o_ciudad_pero_no_contacto_ni_referencia(self):
+        # Conversación real (5-dic): pidió referencia y nombre antes de la
+        # autorización. El barrio o la ciudad SÍ son datos del proyecto (N13).
         estado = _estado()
         ce.agregar_servicio(estado, "arreglar el canal", ce.DICHO, "canal")
-        r = _validar(salida("Perfecto.", "preguntar_dato", "telefono"), estado)
+        r = _validar(salida("¡Perfecto!", "preguntar_dato", "ubicacion"), estado)
         self.assertTrue(r.ok, r.motivos)
-        self.assertEqual(r.plan["accion"], "pedir_consentimiento")
-        self.assertIn(vd.PREGUNTA_DEL_FLUJO, r.descartadas)
-        for texto in ("¡Perfecto! ¿En qué barrio o ciudad está la propiedad?",
-                      "Gracias. ¿Tienes alguna referencia cercana, como una calle?",
-                      "Listo. ¿Me dejas tu nombre y número para que el técnico te contacte?"):
+        r = _validar(salida("¡Perfecto! ¿En qué barrio o ciudad está la propiedad?"), estado)
+        self.assertTrue(r.ok, r.motivos)
+        self.assertIn("barrio", r.plan["respuesta"])
+        for campo in ("telefono", "nombre", "correo", "referencia", "direccion"):
+            with self.subTest(campo=campo):
+                r = _validar(salida("Perfecto.", "preguntar_dato", campo), estado)
+                self.assertEqual(r.motivos, [vd.ACCION_INVALIDA])
+                r = _validar(salida("Perfecto.", "preguntar_dato", campo), estado, ultimo_intento=True)
+                self.assertEqual(r.plan["accion"], "responder")
+        for texto in ("Gracias. ¿Tienes alguna referencia cercana, como una calle?",
+                      "Listo. ¿Me dejas tu nombre y número para que el técnico te contacte?",
+                      "Bien. ¿Cuál es la dirección exacta?"):
             with self.subTest(texto=texto):
                 r = _validar(salida(texto), estado)
                 self.assertTrue(r.ok, r.motivos)
                 self.assertNotIn("?", r.plan["respuesta"])
-                self.assertEqual(r.plan["accion"], "pedir_consentimiento")
-        # Sin trabajo anotado todavía: solo se quita la pregunta.
-        r = _validar(salida("Claro. ¿En qué barrio es?"))
-        self.assertEqual(r.plan, {"accion": "responder", "campo": None, "respuesta": "Claro."})
+                self.assertIn(vd.PREGUNTA_DEL_FLUJO, r.descartadas)
+
+    def test_proponer_cotizacion_exige_los_minimos(self):
+        estado = _estado()
+        r = _validar(salida("Listo.", "proponer_cotizacion"), estado)
+        self.assertEqual(r.motivos, [vd.FALTAN_MINIMOS])
+        self.assertEqual(r.faltan, ["servicio", "medida", "ubicacion"])
+        correccion = vd.correccion(r.motivos, cfg.ACCIONES, r.faltan)
+        self.assertIn("el barrio o la ciudad", correccion)
+        self.assertIn("proponer_cotizacion", correccion)
+        s = ce.agregar_servicio(estado, "arreglar el canal", ce.DICHO, "canal")
+        s["medida"] = ce.campo({"valor": 6.0, "unidad": "ml"}, ce.DICHO, "6 metros")
+        r = _validar(salida("Listo.", "proponer_cotizacion"), estado)
+        self.assertEqual(r.faltan, ["ubicacion"])
+        # En el último intento, sin mínimos: se pregunta el que falta.
+        r = _validar(salida("Listo.", "proponer_cotizacion"), estado, ultimo_intento=True)
+        self.assertEqual((r.plan["accion"], r.plan["campo"]), ("preguntar_dato", "ubicacion"))
+        # Con la ciudad en ESTE mensaje: válido.
+        r = _validar(salida("Listo.", "proponer_cotizacion", "", [act("ubicacion", "Popayán", "en Popayán")]),
+                     estado, mensaje="es en Popayán")
+        self.assertTrue(r.ok, r.motivos)
+        # «No sé la medida» cuenta como respondida.
+        estado2 = _estado()
+        s2 = ce.agregar_servicio(estado2, "repellar", ce.DICHO, "repellar")
+        s2["medida"] = ce.campo({"valor": None, "unidad": None, "pendiente_visita": True}, ce.DICHO, "no se")
+        estado2["general"]["ubicacion"] = ce.campo("Popayán", ce.DICHO, "popayan")
+        self.assertTrue(_validar(salida("Listo.", "proponer_cotizacion"), estado2).ok)
+
+    def test_un_lugar_o_un_nombre_nunca_es_el_servicio(self):
+        for valor, evidencia, mensaje in (("barrio alfonso lopez", "barrio alfonso lopez", "barrio alfonso lopez"),
+                                          ("me llamo Ana", "me llamo Ana", "me llamo Ana")):
+            with self.subTest(valor=valor):
+                r = _validar(salida("Listo.", actualizaciones=[act("servicio", valor, evidencia)]), mensaje=mensaje)
+                self.assertEqual(r.actualizaciones, [])
+                self.assertIn(vd.TIPO_INVALIDO, r.descartadas)
+        estado = _estado()
+        estado["general"]["ubicacion"] = ce.campo("Francia Cauca", ce.DICHO, "Francia Cauca")
+        r = _validar(salida("Listo.", actualizaciones=[act("servicio", "Francia Cauca", "Francia Cauca")]), estado,
+                     mensaje="Francia Cauca")
+        self.assertEqual(r.actualizaciones, [])
+
+    def test_medida_en_metros_sin_asumir_m2(self):
+        estado = _estado()
+        ce.agregar_servicio(estado, "arreglar la puerta", ce.DICHO, "puerta")
+        r = _validar(salida("Listo.", actualizaciones=[act("medida", 2, "dos metros", unidad="m")]), estado,
+                     mensaje="es de dos metros")
+        self.assertEqual(r.actualizaciones[0]["valor"], {"valor": 2.0, "unidad": "m"})
 
     def test_sin_respuesta(self):
         self.assertIn(vd.SIN_RESPUESTA, _validar(salida("")).motivos)
@@ -221,7 +288,9 @@ class ValidadorRespuestaTests(SimpleTestCase):
                 r = _validar(salida("Claro. ¿Más o menos cuánto mide?"), _estado(modo))
                 self.assertIn(vd.PREGUNTA_SIN_PENDIENTE, r.motivos)
                 r = _validar(salida("Claro. ¿En qué barrio o ciudad es la obra?"), _estado(modo))
-                self.assertEqual(r.plan["respuesta"], "Claro.")  # se quita; no se pide en este modo
+                self.assertIn(vd.PREGUNTA_SIN_PENDIENTE, r.motivos)
+                r = _validar(salida("Claro.", "proponer_cotizacion"), _estado(modo))
+                self.assertIn(vd.PREGUNTA_SIN_PENDIENTE, r.motivos)
 
     def test_correccion_explica_cada_motivo(self):
         texto = vd.correccion([vd.PREGUNTA_REPETIDA, vd.DATO_NO_APROBADO])
@@ -397,7 +466,8 @@ class ReglasTests(TestCase):
         self.assertEqual(self.regla("no"), "si_no")
         self.assertEqual(self.regla("quiero hablar con una persona"), "persona")
         self.assertEqual(self.regla("chao, gracias"), "despedida")
-        self.assertEqual(self.regla("Hola"), "saludo")
+        # El saludo lo responde el modelo (la regla del saludo solo es red de seguridad).
+        self.assertIsNone(self.regla("Hola"))
 
     def test_respuesta_corta_a_una_pregunta_del_modelo_va_al_modelo(self):
         capa = {"decision": {"intencion": "conductor"}}
@@ -447,9 +517,7 @@ class TurnoConductorTests(TestCase):
             c = motor.Cliente(self, modelo)
             t = c.di(PINTAR)
         self.assertEqual(falso.llamadas, 2)
-        self.assertTrue(t["reply"])
-        self.assertNotIn("400", t["reply"])
-        self.assertNotIn("500", t["reply"])
+        self.assertEqual(t["reply"], cfg.RED_SEGURIDAD)
         motivos = {r["motivo"] for r in _estado_cliente(c)["rechazos"]}
         self.assertIn(vd.DATO_NO_APROBADO, motivos)
 
@@ -459,7 +527,7 @@ class TurnoConductorTests(TestCase):
             c = motor.Cliente(self, modelo)
             t = c.di(PINTAR)
         self.assertEqual(falso.llamadas, 2)  # un intento y un reintento
-        self.assertTrue(t["reply"])
+        self.assertEqual(t["reply"], cfg.RED_SEGURIDAD)
 
     def test_i1_no_pide_lo_que_ya_sabe(self):
         pide_servicio = salida("Bien. ¿Qué trabajo quieres hacer?")
@@ -507,3 +575,78 @@ class TurnoConductorTests(TestCase):
         con_persona = "persona" in t["reply"].lower() or any("persona" in (b or "").lower()
                                                               for b in t["botones"])
         self.assertTrue(con_persona, t)
+
+
+class RedDeSeguridadTests(TestCase):
+    def test_no_consume_el_texto_y_a_la_segunda_ofrece_una_persona(self):
+        caido = llm_cliente.PlazoVencido("plazo")
+        guion = {"barrio alfonso lopez": caido, "Francia Cauca": caido}
+        with motor.entorno("ninguno") as modelo, activo(guion):
+            c = motor.Cliente(self, modelo)
+            t = c.di("barrio alfonso lopez")
+            self.assertEqual(t["reply"], cfg.RED_SEGURIDAD)
+            # Ningún manejador lo leyó como trabajo, idea ni paso.
+            sesion = router._cargar_sesion_fsm(ChatSession.objects.get(session_id=c.session_id))
+            self.assertEqual(sesion.servicios_acumulados, [])
+            self.assertFalse(sesion.idea or sesion.idea_aplicada)
+            self.assertFalse(sesion.en_arbol or sesion.en_contacto)
+            self.assertEqual(_estado_cliente(c)["servicios"], [])
+            t = c.di("Francia Cauca")
+            self.assertIn("persona", t["reply"])
+            self.assertTrue(any("persona" in (b or "").lower() for b in t["botones"]))
+
+    def test_saludo_con_el_modelo_caido(self):
+        with motor.entorno("ninguno") as modelo, activo({"Hola": llm_cliente.PlazoVencido("plazo")}):
+            t = motor.Cliente(self, modelo).di("Hola")
+        self.assertEqual(t["reply"], cfg.RED_SEGURIDAD_SALUDO)
+
+
+class FaseDatosTests(TestCase):
+    def setUp(self):
+        cd.reiniciar()
+        self.addCleanup(cd.reiniciar)
+
+    def test_orden_consentimiento_nombre_telefono_correo_mapa(self):
+        sesion = router._cargar_sesion_fsm(ChatSession.objects.create())
+        with activo({}):
+            campos = [c for c, _ in router._manager._campos_contacto_efectivos(sesion)]
+        self.assertEqual(campos[:4], ["nombre", "celular", "email", "ubicacion"])
+        for dato in ("area_m2", "plazo_dias", "observaciones", "perfil_cliente"):
+            self.assertNotIn(dato, campos)
+        # En modo «reglas» el orden de siempre no cambia.
+        campos = [c for c, _ in router._manager._campos_contacto_efectivos(sesion)]
+        self.assertEqual(campos[0], "ubicacion")
+
+    def test_extraer_y_enmascarar_antes_del_consentimiento(self):
+        texto, datos = cd.extraer("vivo en Villa Camila, me llamo Ana y mi celular es 3001112233")
+        self.assertEqual(datos, {"nombre": "Ana", "celular": "+573001112233"})
+        self.assertNotIn("Ana", texto)
+        self.assertNotIn("3001112233", texto)
+        self.assertIn("Villa Camila", texto)
+        _, datos = cd.extraer("queda en la Carrera 9 # 4-35")
+        self.assertEqual(datos, {"referencia": "Carrera 9 # 4-35"})
+
+    def test_valor_del_paso_por_formato(self):
+        self.assertEqual(cd.valor_del_paso(None, "nombre", "me llamo Ana Ruiz"), "Ana Ruiz")
+        self.assertIsNone(cd.valor_del_paso(None, "nombre", "ana@ejemplo.com"))
+        self.assertIsNone(cd.valor_del_paso(None, "nombre", "no tengo correo"))
+        self.assertIsNone(cd.valor_del_paso(None, "telefono", "¿cuánto demora la visita?"))
+        self.assertEqual(cd.valor_del_paso(None, "telefono", "es el 300 111 2233"), "+573001112233")
+        self.assertEqual(cd.valor_del_paso(None, "correo", "ana@ejemplo.com"), "ana@ejemplo.com")
+        self.assertEqual(cd.valor_del_paso(None, "referencia", "no"), "no")
+
+    def test_campos_sin_preguntas_controla_los_pasos_cerrados(self):
+        self.assertTrue(cd.es_cerrado("consentimiento"))
+        self.assertTrue(cd.es_cerrado("ubicacion"))
+        self.assertTrue(cd.es_cerrado("municipio"))  # la confirmación del punto va con el mapa
+        self.assertFalse(cd.es_cerrado("telefono"))
+        with mock.patch.object(cfg, "CAMPOS_SIN_PREGUNTAS", ("consentimiento", "telefono")):
+            self.assertTrue(cd.es_cerrado("telefono"))
+            self.assertFalse(cd.es_cerrado("ubicacion"))
+
+    def test_retenidos_solo_en_memoria_y_se_descartan(self):
+        cd.fijar_sesion("conversacion-falsa")
+        cd.retener(nombre="Ana", celular="+573001112233")
+        self.assertEqual(cd.retenidos()["nombre"], "Ana")
+        cd.descartar()
+        self.assertEqual(cd.retenidos(), {})

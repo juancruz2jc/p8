@@ -30,11 +30,16 @@ from typing import Optional
 CLAVE = "conductor"
 DICHO, DEDUCIDO, CONFIRMADO = "dicho", "deducido", "confirmado"
 ORIGENES = (DICHO, DEDUCIDO, CONFIRMADO)
-UNIDADES = ("m2", "ml", "unidad")
+UNIDADES = ("m2", "ml", "m", "unidad")
 
 # Campos de un servicio y campos generales (los únicos que se pueden cambiar).
 CAMPOS_SERVICIO = ("cantidad", "medida")
-CAMPOS_GENERALES = ("ubicacion", "zona", "referencia", "plazo", "nombre", "telefono", "correo", "consentimiento")
+CAMPOS_GENERALES = ("ubicacion", "zona", "referencia", "plazo", "espacio", "nombre", "telefono", "correo",
+                    "consentimiento")
+# UN SOLO ESTADO: estos datos viven en el flujo (sesion.datos, sesion.finalizada)
+# o, antes del consentimiento, en la memoria de conductor_datos. El conductor
+# los LEE en cada turno (sincronizar) y NUNCA guarda una copia en la capa.
+CAMPOS_DEL_FLUJO = ("referencia", "nombre", "telefono", "correo", "consentimiento")
 CAMPOS_SOLICITUD = ("enviada", "visita_agendada", "visita_fecha", "persona_solicitada")
 CAMPOS_CONTACTO = ("nombre", "telefono", "correo")
 
@@ -77,7 +82,10 @@ def de_capa(capa: Optional[dict]) -> dict:
 
 
 def guardar(capa: dict, estado: dict) -> None:
-    capa[CLAVE] = estado
+    """Guarda el estado SIN las copias de los datos del flujo (un solo estado)."""
+    guardado = {k: v for k, v in estado.items() if k not in ("solicitud", "fase_datos")}
+    guardado["general"] = {k: v for k, v in (estado.get("general") or {}).items() if k not in CAMPOS_DEL_FLUJO}
+    capa[CLAVE] = guardado
 
 
 def campo(valor, origen: str, evidencia: str = "") -> dict:
@@ -127,17 +135,27 @@ def sabe(estado: dict, nombre: str) -> bool:
 def sincronizar(sesion, estado: dict) -> dict:
     """Trae al estado lo que el flujo y la ficha de detalles ya confirmaron."""
     from . import detalles_obra
+    from . import conductor_datos
     datos = getattr(sesion, "datos", None) or {}
     general = estado["general"]
-    lectura = {
-        "ubicacion": datos.get("ubicacion_municipio") or datos.get("municipio") or datos.get("direccion"),
-        "zona": datos.get("ubicacion_zona"),
-        "referencia": datos.get("referencia"),
-        "plazo": datos.get("plazo_dias"),
-        "nombre": datos.get("nombre"),
-        "telefono": datos.get("celular"),
-        "correo": datos.get("email"),
+    # Datos del flujo: SIEMPRE desde su única fuente (nunca una copia vieja).
+    retenidos = conductor_datos.retenidos()
+    fuente = {
+        "referencia": datos.get("referencia") or retenidos.get("referencia"),
+        "nombre": datos.get("nombre") or retenidos.get("nombre"),
+        "telefono": datos.get("celular") or retenidos.get("celular"),
+        "correo": datos.get("email") or retenidos.get("email"),
         "consentimiento": bool(datos.get("autorizacion_datos_fecha")) or None,
+    }
+    for nombre, valor in fuente.items():
+        if valor in (None, "", []):
+            general.pop(nombre, None)
+        else:
+            general[nombre] = campo(valor, CONFIRMADO, "flujo")
+    lectura = {
+        "ubicacion": datos.get("ubicacion_municipio") or datos.get("municipio"),
+        "zona": datos.get("ubicacion_zona"),
+        "plazo": datos.get("plazo_dias"),
     }
     for nombre, valor in lectura.items():
         if valor not in (None, "", []) and not sabido(general.get(nombre)):
@@ -155,7 +173,7 @@ def sincronizar(sesion, estado: dict) -> dict:
                                      "detalles")
         elif detalles.get("m2") and not actual.get("lineal"):
             actual["medida"] = campo({"valor": float(detalles["m2"]), "unidad": "m2"}, DICHO, "detalles")
-    solicitud = estado["solicitud"]
+    solicitud = estado["solicitud"] = {}
     if getattr(sesion, "finalizada", False):
         solicitud["enviada"] = campo(True, CONFIRMADO, "flujo")
         etiqueta = datos.get("horario_visita_etiqueta")
@@ -201,7 +219,7 @@ def espejo_idea(sesion, estado: dict) -> None:
         if len(servicios) == 1 and not servicios[0].get("area_pendiente") \
                 and servicios[0].get("area_o_longitud") is None:
             servicios[0]["area_pendiente"] = True
-    elif sabido(medida) and not idea.get("area"):
+    elif sabido(medida) and medida["valor"].get("unidad") == "m2" and not idea.get("area"):
         idea["area"] = float(medida["valor"]["valor"])
         cambio = True
     if sabido(plazo) and isinstance(plazo["valor"], (int, float)) and not idea.get("plazo_dias"):
@@ -220,7 +238,7 @@ def texto_servicio(servicio_: dict) -> str:
     if not sabido(medida) or medida["valor"].get("pendiente_visita"):
         return tipo
     valor, unidad = medida["valor"]["valor"], medida["valor"]["unidad"]
-    nombre = {"m2": "m²", "ml": "metros de largo", "unidad": "unidades"}[unidad]
+    nombre = {"m2": "m²", "ml": "metros de largo", "m": "metros", "unidad": "unidades"}[unidad]
     return f"{tipo} de unos {float(valor):g} {nombre}".replace(".", ",")
 
 
@@ -249,6 +267,7 @@ def para_modelo(estado: dict) -> dict:
                           "cantidad": valor(s.get("cantidad")), "medida": valor(s.get("medida"))})
     solicitud = {n: valor(estado["solicitud"].get(n)) for n in CAMPOS_SOLICITUD}
     pendiente = estado.get("pendiente")
-    return {"modo": estado["modo"], "servicios": servicios, "general": general, "solicitud": solicitud,
+    return {"modo": estado["modo"], "fase_datos": estado.get("fase_datos"), "servicios": servicios,
+            "general": general, "solicitud": solicitud,
             "pregunta_pendiente": (pendiente or {}).get("campo") if estado["modo"] == "recogiendo_solicitud" else None,
             "ya_sabido": sorted(n for n in ("servicio",) + CAMPOS_SERVICIO + CAMPOS_GENERALES if sabe(estado, n))}

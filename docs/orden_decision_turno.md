@@ -1,26 +1,42 @@
 # Orden de decisión por turno del chat
 
-## Modo conductor (diciembre de 2026, Fase 1)
+## Modo conductor (diciembre de 2026, Fase 1; reparto N13)
 
-Con `LLM_MODO=conductor` (por defecto en desarrollo) el orden cambia al
-principio de `capa_intencion._atender`, después de leer la opción escrita:
+Con `LLM_MODO=conductor` (por defecto en desarrollo) y un modelo disponible,
+el **modelo conduce el proyecto** y las **reglas conducen la fase de datos**
+(consentimiento → nombre → teléfono → correo → mapa → resumen → envío).
 
-1. `conductor.regla_del_turno` decide si el turno es de la **lista cerrada**
-   (evento, pin del mapa, formato, sí/no, persona, salida, despedida, saludo,
-   escalera de contacto activa). Si lo es, sigue todo lo de abajo, igual que
-   en modo «reglas».
-2. Si no (texto libre), `conductor.atender` llama al modelo con el estado
-   único y valida la salida; si pasa, esa es la respuesta del turno (nivel 3,
-   acción `conductor`).
-3. Si el modelo falla o el validador lo rechaza dos veces, sigue todo lo de
-   abajo (red de seguridad): niveles 1 a 3 y el respaldo cálido.
-4. Después de las invariantes (I1–I4), `conductor.despues` actualiza el modo
-   y evita que una pregunta de datos reaparezca tras pedir una persona,
-   enviar la solicitud o despedirse.
+0. Al entrar (`capa_intencion.atender`), **antes del consentimiento**: el
+   nombre, el celular, el correo y la dirección del mensaje se guardan solo
+   en memoria (`conductor_datos`) y todo el turno ve el texto enmascarado.
+1. En `capa_intencion._atender`, tras leer la opción escrita,
+   `conductor.decidir`:
+   - botones del conductor: «Sí, sigamos» abre la fase de datos; «Todavía no»
+     vuelve a conversar; «Cotizar» con un trabajo anotado abre la fase de datos;
+   - **fase de datos**: la respuesta del paso validada por formato va directo
+     al flujo; datos de otro paso van a su campo; una pregunta o queja en un
+     paso **cerrado** (`conductor_config.CAMPOS_SIN_PREGUNTAS`) recibe la
+     respuesta fija; en un paso **abierto** responde el modelo y la regla
+     retoma el paso una vez; al segundo desvío, una persona;
+   - **lista cerrada** (`regla_del_turno`): eventos, pin del mapa, persona,
+     despedida, salida, escalera de contacto activa → el flujo de abajo;
+   - oferta pendiente + «sí» / «todavía no», o «quiero cotizar / agendar» →
+     reglas del conductor;
+   - todo lo demás, **incluido el saludo** → el modelo (`conductor.atender`):
+     acciones `responder`, `preguntar_dato` (solo datos del proyecto),
+     `ofrecer_persona`, `cerrar`, `proponer_cotizacion` (con mínimos: trabajo,
+     medida o cantidad, barrio o ciudad → «¿Seguimos con la cotización?»).
+2. Si el modelo falla o el validador lo rechaza dos veces: **una frase
+   honesta** (`RED_SEGURIDAD`) y, a la segunda seguida, una persona. Ningún
+   manejador de los niveles de abajo interpreta ese texto.
+3. Después de las invariantes (I1–I4), `conductor.despues` actualiza el modo,
+   el historial y, al confirmar el resumen, responde con el modelo las dudas
+   guardadas en los pasos cerrados.
 
-Detalle, esquema JSON, validador y cómo volver a «reglas»:
-`docs/modo_conductor.md`. Con `LLM_MODO=reglas` todo lo que sigue aplica
-sin cambios.
+Detalle, acciones por modo, `CAMPOS_SIN_PREGUNTAS`, esquema JSON, validador y
+cómo volver a «reglas» en un minuto (`LLM_MODO=reglas` en `.env` y reiniciar):
+`docs/modo_conductor.md`. Con `LLM_MODO=reglas`, o sin proveedor de modelo,
+todo lo que sigue aplica sin cambios.
 
 ## Principio rector (diciembre de 2026)
 

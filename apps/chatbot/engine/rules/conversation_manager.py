@@ -5,6 +5,10 @@
 # MOTOR DE REGLAS (máquina de estados) del chatbot: árbol de servicios
 # (Fase 1), autorización de datos, captura de datos (Fase 3), resumen, cierre y
 # dudas finales. Aquí están casi TODOS los textos que ve el cliente.
+# - Modo conductor (conductor.activo()): la toma de datos va en el orden de
+#   conductor_config.ORDEN_DATOS (nombre, celular, correo, mapa), sin área,
+#   plazo ni detalles, y salta los pasos ya completos (_saltar_conocidos);
+#   al aceptar, conductor_datos.al_aceptar pasa lo retenido a sesion.datos.
 # - Cambiar una pregunta de datos: CAMPOS_CONTACTO (orden = orden en que se
 #   pregunta). Campo NUEVO: agrégalo ahí + su validación en
 #   regex_validators.validar_y_normalizar + ETIQUETAS_CAMPO + en
@@ -2706,11 +2710,19 @@ class ConversationManager:
         if valor == SENTINEL_ACEPTO_DATOS or frase in FRASES_ACEPTO_DATOS:
             self._apilar_estado(sesion)
             sesion.datos = {"autorizacion_datos_fecha": datetime.now(timezone.utc).isoformat()}
+            if self._modo_conductor():
+                # Lo que dijo antes de autorizar (solo en memoria) pasa a sus
+                # campos: esos pasos se saltan (conductor_datos).
+                from .. import conductor_datos
+                conductor_datos.al_aceptar(sesion)
             resultado = self._cerrar_fase1_e_iniciar_contacto(sesion)
             resultado["respuesta"] = "¡Gracias! " + resultado["respuesta"]
             return resultado
         if valor == SENTINEL_NO_ACEPTO_DATOS or frase in FRASES_NO_ACEPTO_DATOS:
             sesion.en_arbol = False
+            if self._modo_conductor():
+                from .. import conductor_datos
+                conductor_datos.descartar()  # lo retenido antes de autorizar se borra
             contacto = (
                 f"por [WhatsApp]({self.url_whatsapp})" if self.url_whatsapp else "por WhatsApp"
             )
@@ -2750,6 +2762,13 @@ class ConversationManager:
         la pregunta se mantiene, igual que si el servicio es por unidad/
         paquete (no se preguntó área para la cotización)."""
         campos = CAMPOS_CONTACTO
+        if self._modo_conductor():
+            # Modo conductor: nombre, celular, correo y luego el mapa
+            # (conductor_config.ORDEN_DATOS). Área, plazo y detalles son datos
+            # del proyecto: los recoge la conversación y van al resumen.
+            from .. import conductor_config
+            por_campo = dict(CAMPOS_CONTACTO)
+            campos = [(c, por_campo[c]) for c in conductor_config.ORDEN_DATOS if c in por_campo]
         servicios = sesion.servicios_acumulados
         if len(servicios) == 1 and (servicios[0].get("area_o_longitud") is not None
                                     or servicios[0].get("area_pendiente")):
@@ -2775,6 +2794,27 @@ class ConversationManager:
         if ya_respondidos:
             campos = [c for c in campos if c[0] not in ya_respondidos]
         return campos
+
+    @staticmethod
+    def _modo_conductor() -> bool:
+        from .. import conductor
+        return conductor.activo()
+
+    def _campo_ya_dado(self, sesion: SesionChat, campo: str) -> bool:
+        """Modo conductor: el paso ya tiene su dato (dicho antes, fuera de
+        orden o retenido hasta la autorización): no se pregunta."""
+        datos = sesion.datos
+        if campo == CAMPO_UBICACION:
+            return bool(datos.get("fuente_ubicacion"))
+        if campo in ("ubicacion_zona", "referencia"):
+            return campo in datos  # un «no» a la referencia también cuenta
+        if campo == CAMPO_HORARIO_VISITA:
+            return False
+        return bool(datos.get(campo))
+
+    def _saltar_conocidos(self, sesion: SesionChat, campos: list) -> None:
+        while sesion.indice_contacto < len(campos) and self._campo_ya_dado(sesion, campos[sesion.indice_contacto][0]):
+            sesion.indice_contacto += 1
 
     @staticmethod
     def _datos_de_idea(sesion: SesionChat) -> dict:
@@ -2885,6 +2925,9 @@ class ConversationManager:
         if "observaciones" in self._datos_de_idea(sesion):
             sesion.datos["urgencia_detectada"] = rv.detectar_urgencia(sesion.datos["observaciones"])
 
+        if self._modo_conductor():
+            # Sin volver a pedir lo que ya se sabe (el primer paso pendiente).
+            return self._continuar_tras_campo(sesion, "", "")
         # El resumen de servicios ya se mostró en el paso de autorización de
         # datos, justo antes de este (ver `_avanzar_arbol_agregar_servicio`).
         primer_campo, primera_pregunta = self._campos_contacto_efectivos(sesion)[0]
@@ -3190,6 +3233,8 @@ class ConversationManager:
                 aviso_urgencia = "Entiendo que esto es urgente — lo marcaremos como prioritario.\n\n"
 
         prefijo = prefijo_inicial + aviso_viaticos + aviso_urgencia
+        if self._modo_conductor():
+            self._saltar_conocidos(sesion, campos)
         # Antes de crear la solicitud (y antes del horario, que reserva la
         # franja en el mismo request que la crea): resumen para confirmar.
         fin_de_datos = (sesion.indice_contacto >= len(campos)

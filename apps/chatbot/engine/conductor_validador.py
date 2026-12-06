@@ -46,25 +46,37 @@ LINEAL_EN_M2 = "medida_lineal_en_m2"
 SIN_CONSENTIMIENTO = "contacto_sin_consentimiento"
 SOLO_REGLAS = "campo_solo_reglas"
 QUEJA_NO_AVANZA = "queja_no_avanza"
+FALTAN_MINIMOS = "cotizacion_sin_minimos"
 # Normalizaciones (no rechazan: se auditan como descarte y la respuesta sigue).
 ACCION_NORMALIZADA = "accion_normalizada"
 PREGUNTA_DEL_FLUJO = "pregunta_del_flujo"
 
-# Estos datos los pide el flujo (después de la autorización), nunca el modelo.
-CAMPOS_DEL_FLUJO = ("ubicacion", "zona", "referencia", "nombre", "telefono", "correo")
-# Acciones que el modelo escribe con otro nombre.
+# Estos datos los piden las reglas en la fase de datos, nunca el modelo
+# (el barrio o la ciudad SÍ los puede preguntar: son datos del proyecto).
+CAMPOS_DEL_FLUJO = ("direccion", "zona", "referencia", "nombre", "telefono", "correo")
+# Acciones que el modelo escribe con otro nombre (las de la ronda anterior,
+# pedir_*, ahora son proponer_cotizacion).
 SINONIMOS_ACCION = {
     "pedir_dato": "preguntar_dato", "preguntar": "preguntar_dato", "pregunta": "preguntar_dato",
     "ofrecer_contacto": "ofrecer_persona", "escalar": "ofrecer_persona", "pedir_persona": "ofrecer_persona",
     "despedirse": "cerrar", "despedida": "cerrar", "cerrar_conversacion": "cerrar",
-    "pedir_autorizacion": "pedir_consentimiento", "cotizar": "pedir_consentimiento",
-    "iniciar_solicitud": "pedir_consentimiento", "pedir_datos": "pedir_contacto",
+    "pedir_autorizacion": "proponer_cotizacion", "cotizar": "proponer_cotizacion",
+    "iniciar_solicitud": "proponer_cotizacion", "pedir_datos": "proponer_cotizacion",
+    "pedir_consentimiento": "proponer_cotizacion", "pedir_contacto": "proponer_cotizacion",
+    "pedir_ubicacion": "proponer_cotizacion", "proponer_solicitud": "proponer_cotizacion",
     "aceptar_y_avanzar": "responder", "responder_y_retomar": "responder", "confirmar": "responder",
 }
+# Mínimos de proponer_cotizacion: el trabajo, la medida o la cantidad (o que
+# no la sabe) y el barrio o la ciudad.
+NOMBRE_MINIMO = {"servicio": "el tipo de trabajo", "medida": "la medida o la cantidad",
+                 "ubicacion": "el barrio o la ciudad"}
 
 EXPLICACIONES = {
     SIN_JSON: "La salida no era un objeto JSON válido. Responde SOLO con el objeto JSON pedido.",
-    ACCION_INVALIDA: "La acción no es una de las permitidas o falta «campo» con preguntar_dato.",
+    ACCION_INVALIDA: "La acción no está en ACCIONES_PERMITIDAS, o usaste preguntar_dato con un campo que no es "
+                     "del proyecto (solo servicio, cantidad, medida, ubicacion, plazo o espacio; nunca dirección, "
+                     "referencia, nombre, celular ni correo).",
+    FALTAN_MINIMOS: "Para proponer_cotizacion falta un dato mínimo. Pregúntalo con preguntar_dato.",
     SIN_RESPUESTA: "Falta el texto de «respuesta» o es demasiado largo (máximo 3 frases).",
     DATO_NO_APROBADO: "Afirmaste un precio, plazo, garantía, horario, cobertura o cifra que no está en "
                       "DATOS_EMPRESA. Quítalo y di que una persona del equipo lo confirma.",
@@ -96,10 +108,14 @@ PIDE_CAMPO = {
     "cantidad": re.compile(r"cuant[oa]s (?:puertas|ventanas|unidades|piezas)|cantidad"),
     "zona": re.compile(r"urbana o rural"),
     "referencia": re.compile(r"referencia|nombre de la calle|punto (?:cercano|de interes)|como (?:llego|llegar)"),
+    "direccion": re.compile(r"direccion|\bcalle\b|\bcarrera\b|nomenclatura|punto exacto|en el mapa"),
+    "espacio": re.compile(r"tipo de espacio|que espacio|casa o (?:un )?apartamento|que tipo de (?:inmueble|lugar)"),
 }
 NO_SABE = ("no se", "no_se", "no sabe", "no lo se", "pendiente", "pendiente_visita")
-CAMPOS_MODELO = ("servicio", "cantidad", "medida", "ubicacion", "zona", "referencia", "plazo", "nombre",
-                 "telefono", "correo")
+CAMPOS_MODELO = ("servicio", "cantidad", "medida", "ubicacion", "zona", "referencia", "plazo", "espacio")
+# Un servicio que en realidad es un lugar o una persona (nunca es el trabajo).
+_NO_ES_SERVICIO = re.compile(r"\b(?:barrio|vereda|sector|urbanizacion|conjunto|vivo|me llamo|mi nombre|soy)\b|"
+                             r"\[(?:NOMBRE|DIRECCION|TELEFONO|CORREO)\]")
 
 
 @dataclass
@@ -109,6 +125,8 @@ class Revision:
     motivos: list = field(default_factory=list)       # rechazos de la respuesta (reintento)
     descartadas: list = field(default_factory=list)   # actualizaciones descartadas (sin reintento)
     actualizaciones: list = field(default_factory=list)
+    faltan: list = field(default_factory=list)        # mínimos de proponer_cotizacion
+    accion: str = ""                                  # la acción propuesta (para el registro)
 
 
 def norm(texto: str) -> str:
@@ -138,11 +156,17 @@ def quitar_pregunta_final(texto: str) -> str:
     return re.sub(r"\s+", " ", " ".join(lineas)).strip()
 
 
-def paso_del_flujo(estado: dict) -> str:
-    """La acción del paso obligatorio que sigue (la pone el código)."""
-    if not ce.servicio_actual(estado):
-        return "responder"
-    return "pedir_contacto" if ce.sabido(estado["general"].get("consentimiento")) else "pedir_consentimiento"
+def faltan_minimos(estado: dict, nuevos=()) -> list:
+    """Los mínimos de proponer_cotizacion que faltan (servicio, medida, ubicacion)."""
+    nuevos = set(nuevos)
+    faltan = []
+    if "servicio" not in nuevos and not ce.sabe(estado, "servicio"):
+        faltan.append("servicio")
+    if not ({"medida", "cantidad"} & nuevos) and not (ce.sabe(estado, "medida") or ce.sabe(estado, "cantidad")):
+        faltan.append("medida")
+    if "ubicacion" not in nuevos and not ce.sabe(estado, "ubicacion"):
+        faltan.append("ubicacion")
+    return faltan
 
 
 def misma_pregunta(a: str, b: str) -> bool:
@@ -170,7 +194,14 @@ def tipar(act: dict, estado: dict) -> tuple:
     nombre, valor = act.get("campo"), act.get("valor")
     if nombre == "servicio":
         texto = str(valor or "").strip()
+        lugar = ce.sabido(estado["general"].get("ubicacion")) and \
+            norm(texto) == norm(str(estado["general"]["ubicacion"]["valor"]))
+        if lugar or _NO_ES_SERVICIO.search(norm(texto)) or _NO_ES_SERVICIO.search(texto):
+            return None, TIPO_INVALIDO
         return (texto, None) if 2 <= len(texto) <= 60 else (None, TIPO_INVALIDO)
+    if nombre == "espacio":
+        texto = str(valor or "").strip()
+        return (texto, None) if 2 <= len(texto) <= 40 and not re.search(r"\d{3,}", texto) else (None, TIPO_INVALIDO)
     if nombre == "cantidad":
         v = _numero(valor)
         return (int(v), None) if v is not None and v == int(v) and 1 <= v <= 1000 else (None, TIPO_INVALIDO)
@@ -180,8 +211,8 @@ def tipar(act: dict, estado: dict) -> tuple:
             return {"valor": None, "unidad": None, "pendiente_visita": True}, None
         v = _numero(valor if not isinstance(valor, dict) else valor.get("valor"))
         unidad = (act.get("unidad") or (valor.get("unidad") if isinstance(valor, dict) else "") or "").lower()
-        unidad = {"m²": "m2", "metros cuadrados": "m2", "metros lineales": "ml", "m": "ml", "unidades": "unidad"}.get(
-            unidad, unidad)
+        unidad = {"m²": "m2", "metros cuadrados": "m2", "metros lineales": "ml", "metros": "m", "metro": "m",
+                  "unidades": "unidad"}.get(unidad, unidad)
         if v is None or not 0 < v < 100000 or unidad not in ce.UNIDADES:
             return None, TIPO_INVALIDO
         tipo = act.get("servicio") or ((ce.servicio_actual(estado) or {}).get("tipo") or {}).get("valor") or ""
@@ -201,12 +232,9 @@ def tipar(act: dict, estado: dict) -> tuple:
         v = _numero(valor)
         return (int(v), None) if v is not None and 1 <= v <= 1095 else (None, TIPO_INVALIDO)
     if nombre in ce.CAMPOS_CONTACTO:
-        if not ce.sabido(estado["general"].get("consentimiento")):
-            return None, SIN_CONSENTIMIENTO
-        texto = str(valor or "").strip()
-        bueno = {"telefono": rv.validar_celular, "correo": rv.validar_email,
-                 "nombre": lambda t: bool(re.fullmatch(r"[^\W\d_]+(?:[ '-][^\W\d_]+){0,4}", t)) and len(t) <= 60}
-        return (texto, None) if bueno[nombre](texto) else (None, TIPO_INVALIDO)
+        # Nombre, celular y correo los toman las reglas (con formato); antes
+        # del consentimiento, solo en memoria (conductor_datos).
+        return None, SIN_CONSENTIMIENTO if not ce.sabido(estado["general"].get("consentimiento")) else SOLO_REGLAS
     return None, SOLO_REGLAS  # consentimiento y solicitud: solo botones y el flujo
 
 
@@ -228,32 +256,37 @@ def validar(salida: Optional[str], estado: dict, mensaje: str, contexto: dict) -
     accion = str(datos.get("accion") or "responder").strip()
     campo_pedido = str(datos.get("campo") or "").strip() or None
     respuesta = re.sub(r"\s+", " ", str(datos.get("respuesta") or "")).strip()
-    # La acción la normaliza el código (no se rechaza la respuesta por esto).
+    # La acción: un sinónimo se normaliza; una acción no permitida en este modo
+    # (o preguntar_dato de un dato que no es del proyecto) se corrige con la
+    # lista de ACCIONES_PERMITIDAS y, en el último intento, se normaliza a
+    # «responder» (nunca se pierde una respuesta válida por esto).
     accion = SINONIMOS_ACCION.get(accion, accion)
-    abierto = estado.get("modo") in (modos.EXPLORANDO, modos.RECOGIENDO)
-    if accion == "preguntar_dato" and campo_pedido in CAMPOS_DEL_FLUJO:
-        accion, campo_pedido = (paso_del_flujo(estado) if abierto else "responder"), None
-        descartadas.append(PREGUNTA_DEL_FLUJO)
-    elif accion not in cmod.ACCIONES or (accion == "preguntar_dato"
-                                         and campo_pedido not in cmod.CAMPOS_PREGUNTABLES):
+    propuesta = accion
+    permitidas = tuple(contexto.get("acciones") or cmod.ACCIONES)
+    ultimo = bool(contexto.get("ultimo_intento"))
+    invalida = accion not in permitidas or (accion == "preguntar_dato"
+                                            and campo_pedido not in cmod.CAMPOS_PREGUNTABLES)
+    if invalida and not ultimo:
+        motivos.append(ACCION_INVALIDA)
+    elif invalida:
         accion, campo_pedido = "responder", None
         descartadas.append(ACCION_NORMALIZADA)
-    # Una pregunta del texto por ubicación, referencia o contacto: la hace el
-    # flujo tras la autorización. Se quita y, si hay trabajo, sigue el paso.
-    if campos_preguntados(pregunta_final(respuesta)) & set(CAMPOS_DEL_FLUJO):
+    # Una pregunta del texto por la dirección, la referencia o el contacto (o
+    # cualquier pregunta de datos en la fase de datos): la hacen las reglas.
+    vetados = set(PIDE_CAMPO) if contexto.get("fase_datos") else set(CAMPOS_DEL_FLUJO)
+    if campos_preguntados(pregunta_final(respuesta)) & vetados:
         sin_pregunta = quitar_pregunta_final(respuesta)
         if sin_pregunta:
             respuesta = sin_pregunta
             descartadas.append(PREGUNTA_DEL_FLUJO)
-            if accion == "responder" and abierto:
-                accion = paso_del_flujo(estado)
     if not respuesta or len(respuesta) > 600:
         motivos.append(SIN_RESPUESTA)
 
     # Actualizaciones: evidencia + tipado; una queja pura no avanza nada.
     lista = datos.get("actualizaciones") or []
     for act in lista if isinstance(lista, list) else []:
-        if not isinstance(act, dict) or act.get("campo") not in CAMPOS_MODELO + ("consentimiento",):
+        permitidos = CAMPOS_MODELO + ("consentimiento",) + ce.CAMPOS_CONTACTO
+        if not isinstance(act, dict) or act.get("campo") not in permitidos:
             descartadas.append(TIPO_INVALIDO if isinstance(act, dict) and act.get("campo") else SOLO_REGLAS)
             continue
         if contexto.get("es_queja"):
@@ -269,12 +302,23 @@ def validar(salida: Optional[str], estado: dict, mensaje: str, contexto: dict) -
         aplicables.append({"campo": act["campo"], "valor": valor, "servicio": act.get("servicio"),
                            "evidencia": str(act.get("evidencia"))[:80]})
 
+    # proponer_cotizacion: solo con los mínimos (contando lo de este mensaje).
+    faltan = []
+    if accion == "proponer_cotizacion":
+        faltan = faltan_minimos(estado, [a["campo"] for a in aplicables])
+        if faltan and not ultimo:
+            motivos.append(FALTAN_MINIMOS)
+        elif faltan:
+            accion, campo_pedido = "preguntar_dato", faltan[0]
+            descartadas.append(ACCION_NORMALIZADA)
     if respuesta:
         motivos += _revisar_respuesta(respuesta, accion, campo_pedido, estado, mensaje, contexto, aplicables)
     if motivos:
-        return Revision(False, motivos=sorted(set(motivos)), descartadas=descartadas, actualizaciones=aplicables)
+        return Revision(False, motivos=sorted(set(motivos)), descartadas=descartadas, actualizaciones=aplicables,
+                        faltan=faltan, accion=propuesta)
     plan = {"accion": accion, "campo": campo_pedido, "respuesta": respuesta}
-    return Revision(True, plan=plan, descartadas=descartadas, actualizaciones=aplicables)
+    return Revision(True, plan=plan, descartadas=descartadas, actualizaciones=aplicables, faltan=faltan,
+                    accion=propuesta)
 
 
 def _revisar_respuesta(respuesta: str, accion: str, campo_pedido: Optional[str], estado: dict, mensaje: str,
@@ -314,13 +358,17 @@ def _revisar_respuesta(respuesta: str, accion: str, campo_pedido: Optional[str],
         motivos.append(DATO_YA_SABIDO)
     modo = estado.get("modo")
     if modo in (modos.CONTACTO, modos.ENVIADA, modos.CERRADA) and (
-            accion in ("preguntar_dato", "pedir_consentimiento", "pedir_ubicacion", "pedir_contacto")
-            or (preguntados & set(PIDE_CAMPO))):
+            accion in ("preguntar_dato", "proponer_cotizacion") or (preguntados & set(PIDE_CAMPO))):
         motivos.append(PREGUNTA_SIN_PENDIENTE)
     return motivos
 
 
-def correccion(motivos: list) -> str:
-    """Lo que se le explica al modelo en el reintento: qué falló y qué se espera."""
+def correccion(motivos: list, acciones=None, faltan=None) -> str:
+    """Lo que se le explica al modelo en el reintento: qué falló, las acciones
+    permitidas en este modo y estado, y qué se espera."""
     partes = [EXPLICACIONES[m] for m in motivos if m in EXPLICACIONES]
+    if faltan:
+        partes.append("Falta: " + ", ".join(NOMBRE_MINIMO.get(f, f) for f in faltan) + ".")
+    if acciones:
+        partes.append("ACCIONES_PERMITIDAS ahora: " + ", ".join(acciones) + ".")
     return "Tu salida anterior fue rechazada. " + " ".join(partes) + " Devuelve el JSON corregido."
