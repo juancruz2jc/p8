@@ -92,9 +92,9 @@ FAQ_BASE = [
         "categoria": "politicas",
         "palabras_clave": ["solo mano de obra", "materiales propios", "tipos de cotizacion", "modalidades"],
         "respuesta": (
-            "Manejamos dos modalidades: (1) Solo mano de obra, si ya tienes o "
-            "consigues tus materiales, y (2) Mano de obra + materiales, donde "
-            "nosotros gestionamos y suministramos todo. Tú eliges la que prefieras."
+            "En p8 cotizamos en dos modalidades: solo mano de obra, o mano de obra "
+            "más materiales. Se define en la visita técnica y queda detallado en "
+            "la cotización."
         ),
     },
     {

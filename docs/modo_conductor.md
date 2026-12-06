@@ -139,7 +139,7 @@ Lo que pasó en las pruebas en vivo:
 
 - **No hay filtro de salida para materiales.** `_AFIRMACIONES` cubría garantía, horario, cobertura y plazo; pagos, descuentos, licencias y trámites tampoco tenían patrón.
 - **No hay filtro de entrada.** `conocimiento.bloque_datos_empresa` solo agrega la entrada aprobada si el mensaje coincide con sus palabras clave. Las de `materiales` son «incluye materiales», «ponen los materiales», «solo mano de obra», «yo pongo los materiales», «quien compra los materiales» y «con materiales». «¿Qué materiales me toca comprar?» no coincide con ninguna, así que el modelo no recibió el dato y redactó de memoria.
-- **El texto viejo de las reglas dice algo distinto.** `rules/knowledge_base.py`, `FAQ_BASE#tipos_cotizacion`, dice: «…Mano de obra + materiales, donde nosotros gestionamos y suministramos todo». Es el origen probable del «nos encargamos».
+- **El texto viejo de las reglas dice algo distinto.** `rules/knowledge_base.py`, `FAQ_BASE#tipos_cotizacion`, dice: «…Mano de obra + materiales, donde nosotros gestionamos y suministramos todo». Es el origen probable del «nos encargamos». **Corregido en N14b**: la FAQ y la sección 1 de `templates/portal/terms_conditions.html` dicen ahora que p8 cotiza en dos modalidades (solo mano de obra, o mano de obra más materiales), que se definen en la visita técnica y quedan detalladas en la cotización. Prueba: `apps/chatbot/test_conductor_n14.MaterialesEnAmbosModosTests` (modo reglas y modo conductor).
 
 **Dónde está hoy el dato de las dos modalidades:**
 

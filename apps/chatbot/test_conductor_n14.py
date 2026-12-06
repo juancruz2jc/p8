@@ -12,10 +12,11 @@
 import json
 from types import SimpleNamespace
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 
 from apps.chatbot.engine import conductor
 from apps.chatbot.engine import conductor_config as cfg
+from apps.chatbot.engine import conductor_datos as cd
 from apps.chatbot.engine import conductor_estado as ce
 from apps.chatbot.engine import conductor_modos as modos
 from apps.chatbot.engine import conductor_persona as cp
@@ -23,7 +24,8 @@ from apps.chatbot.engine import conductor_politicas as pol
 from apps.chatbot.engine import conductor_validador as vd
 from apps.chatbot.engine import meta_intencion
 from apps.chatbot.engine.rules import conversation_manager as cmg
-from tests.guiones.conductor_falso import salida
+from tests.guiones import motor
+from tests.guiones.conductor_falso import activo, salida
 
 
 def _estado(modo: str = modos.EXPLORANDO) -> dict:
@@ -254,3 +256,44 @@ class ConsentimientoTests(SimpleTestCase):
             "1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?"))
         self.assertIn("inteligencia artificial", cmg.TEXTO_AUTORIZACION_PERSONA)
         self.assertIn("Ley 1581 de 2012", cmg.TEXTO_AUTORIZACION_PERSONA)
+
+
+# ---------------------------------------------------------------------------
+# N14b: la FAQ «tipos_cotizacion» y las preguntas por materiales
+# ---------------------------------------------------------------------------
+PREGUNTAS_MATERIALES = ("¿qué incluye la cotización?", "¿ustedes ponen los materiales?",
+                        "¿qué materiales me toca comprar?")
+# Respuestas DEFECTUOSAS del modelo simulado: una sola modalidad.
+UNA_MODALIDAD = salida("La cotización incluye los materiales y la mano de obra; nosotros nos encargamos de todo.")
+
+
+def _una_sola_modalidad(texto: str) -> bool:
+    n = vd.norm(texto)
+    afirma = any(tema in ("materiales", "tramites") for tema, _ in pol.afirmaciones(n))
+    return (afirma and not pol.ambas_modalidades(n)) or "suministramos todo" in n
+
+
+class MaterialesEnAmbosModosTests(TestCase):
+    def test_la_faq_da_las_dos_modalidades(self):
+        from apps.chatbot.engine.rules import knowledge_base
+        faq = next(f for f in knowledge_base.FAQ_BASE if f["id"] == "tipos_cotizacion")
+        self.assertTrue(pol.ambas_modalidades(vd.norm(faq["respuesta"])))
+        self.assertNotIn("suministramos", faq["respuesta"])
+        self.assertIn("visita técnica", faq["respuesta"])
+
+    def test_modo_reglas(self):
+        for pregunta in PREGUNTAS_MATERIALES:
+            with self.subTest(pregunta=pregunta), motor.entorno("ninguno") as modelo:
+                t = motor.Cliente(self, modelo).di(pregunta)
+                self.assertFalse(_una_sola_modalidad(t["reply"]), t["reply"])
+
+    def test_modo_conductor(self):
+        cd.reiniciar()
+        self.addCleanup(cd.reiniciar)
+        for pregunta in PREGUNTAS_MATERIALES:
+            with self.subTest(pregunta=pregunta), motor.entorno("ninguno") as modelo, \
+                    activo({pregunta: UNA_MODALIDAD}) as falso:
+                t = motor.Cliente(self, modelo).di(pregunta)
+                self.assertGreaterEqual(falso.llamadas, 1, "la pregunta va al modelo")
+                self.assertFalse(_una_sola_modalidad(t["reply"]), t["reply"])
+                self.assertNotIn("nos encargamos", t["reply"])
