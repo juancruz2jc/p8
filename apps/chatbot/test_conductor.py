@@ -137,9 +137,36 @@ class ValidadorRespuestaTests(SimpleTestCase):
     def test_sin_json(self):
         self.assertEqual(_validar("No es JSON").motivos, [vd.SIN_JSON])
 
-    def test_accion_invalida(self):
-        self.assertIn(vd.ACCION_INVALIDA, _validar(salida("Hola.", "inventada")).motivos)
-        self.assertIn(vd.ACCION_INVALIDA, _validar(salida("Hola.", "preguntar_dato", "telefono")).motivos)
+    def test_accion_desconocida_se_normaliza(self):
+        r = _validar(salida("Hola.", "inventada"))
+        self.assertTrue(r.ok)
+        self.assertEqual(r.plan["accion"], "responder")
+        self.assertIn(vd.ACCION_NORMALIZADA, r.descartadas)
+        r = _validar(salida("Listo.", "aceptar_y_avanzar"))
+        self.assertEqual(r.plan["accion"], "responder")
+        r = _validar(salida("Chao.", "despedirse"))
+        self.assertEqual(r.plan["accion"], "cerrar")
+
+    def test_datos_del_flujo_no_los_pide_el_modelo(self):
+        # Conversación real (5-dic): pidió barrio, referencia y nombre antes de
+        # la autorización. Con un trabajo anotado, sigue el paso obligatorio.
+        estado = _estado()
+        ce.agregar_servicio(estado, "arreglar el canal", ce.DICHO, "canal")
+        r = _validar(salida("Perfecto.", "preguntar_dato", "telefono"), estado)
+        self.assertTrue(r.ok, r.motivos)
+        self.assertEqual(r.plan["accion"], "pedir_consentimiento")
+        self.assertIn(vd.PREGUNTA_DEL_FLUJO, r.descartadas)
+        for texto in ("¡Perfecto! ¿En qué barrio o ciudad está la propiedad?",
+                      "Gracias. ¿Tienes alguna referencia cercana, como una calle?",
+                      "Listo. ¿Me dejas tu nombre y número para que el técnico te contacte?"):
+            with self.subTest(texto=texto):
+                r = _validar(salida(texto), estado)
+                self.assertTrue(r.ok, r.motivos)
+                self.assertNotIn("?", r.plan["respuesta"])
+                self.assertEqual(r.plan["accion"], "pedir_consentimiento")
+        # Sin trabajo anotado todavía: solo se quita la pregunta.
+        r = _validar(salida("Claro. ¿En qué barrio es?"))
+        self.assertEqual(r.plan, {"accion": "responder", "campo": None, "respuesta": "Claro."})
 
     def test_sin_respuesta(self):
         self.assertIn(vd.SIN_RESPUESTA, _validar(salida("")).motivos)
@@ -191,8 +218,10 @@ class ValidadorRespuestaTests(SimpleTestCase):
             with self.subTest(modo=modo):
                 r = _validar(salida("Claro.", "preguntar_dato", "plazo"), _estado(modo))
                 self.assertIn(vd.PREGUNTA_SIN_PENDIENTE, r.motivos)
-                r = _validar(salida("Claro. ¿En qué barrio o ciudad es la obra?"), _estado(modo))
+                r = _validar(salida("Claro. ¿Más o menos cuánto mide?"), _estado(modo))
                 self.assertIn(vd.PREGUNTA_SIN_PENDIENTE, r.motivos)
+                r = _validar(salida("Claro. ¿En qué barrio o ciudad es la obra?"), _estado(modo))
+                self.assertEqual(r.plan["respuesta"], "Claro.")  # se quita; no se pide en este modo
 
     def test_correccion_explica_cada_motivo(self):
         texto = vd.correccion([vd.PREGUNTA_REPETIDA, vd.DATO_NO_APROBADO])
@@ -369,6 +398,17 @@ class ReglasTests(TestCase):
         self.assertEqual(self.regla("quiero hablar con una persona"), "persona")
         self.assertEqual(self.regla("chao, gracias"), "despedida")
         self.assertEqual(self.regla("Hola"), "saludo")
+
+    def test_respuesta_corta_a_una_pregunta_del_modelo_va_al_modelo(self):
+        capa = {"decision": {"intencion": "conductor"}}
+        self.assertIsNone(conductor.regla_del_turno(self.sesion, capa, "no", es_boton=False, limpio=False))
+        self.assertIsNone(conductor.regla_del_turno(self.sesion, capa, "barrio alfonso lopez", es_boton=False,
+                                                    limpio=True))
+        self.sesion.en_contacto = True  # pregunta del flujo: las reglas
+        self.assertEqual(conductor.regla_del_turno(self.sesion, capa, "no", es_boton=False, limpio=False), "si_no")
+
+    def test_no_hablo_mas_es_salida(self):
+        self.assertEqual(self.regla("no hablo mas"), "salida")
 
     def test_texto_libre_va_al_modelo(self):
         for texto in ("ya te dije que son 6 metros", "¿y eso incluye la pintura?",

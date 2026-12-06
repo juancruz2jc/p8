@@ -46,6 +46,21 @@ LINEAL_EN_M2 = "medida_lineal_en_m2"
 SIN_CONSENTIMIENTO = "contacto_sin_consentimiento"
 SOLO_REGLAS = "campo_solo_reglas"
 QUEJA_NO_AVANZA = "queja_no_avanza"
+# Normalizaciones (no rechazan: se auditan como descarte y la respuesta sigue).
+ACCION_NORMALIZADA = "accion_normalizada"
+PREGUNTA_DEL_FLUJO = "pregunta_del_flujo"
+
+# Estos datos los pide el flujo (después de la autorización), nunca el modelo.
+CAMPOS_DEL_FLUJO = ("ubicacion", "zona", "referencia", "nombre", "telefono", "correo")
+# Acciones que el modelo escribe con otro nombre.
+SINONIMOS_ACCION = {
+    "pedir_dato": "preguntar_dato", "preguntar": "preguntar_dato", "pregunta": "preguntar_dato",
+    "ofrecer_contacto": "ofrecer_persona", "escalar": "ofrecer_persona", "pedir_persona": "ofrecer_persona",
+    "despedirse": "cerrar", "despedida": "cerrar", "cerrar_conversacion": "cerrar",
+    "pedir_autorizacion": "pedir_consentimiento", "cotizar": "pedir_consentimiento",
+    "iniciar_solicitud": "pedir_consentimiento", "pedir_datos": "pedir_contacto",
+    "aceptar_y_avanzar": "responder", "responder_y_retomar": "responder", "confirmar": "responder",
+}
 
 EXPLICACIONES = {
     SIN_JSON: "La salida no era un objeto JSON válido. Responde SOLO con el objeto JSON pedido.",
@@ -75,12 +90,12 @@ PIDE_CAMPO = {
     "ubicacion": re.compile(r"ciudad|municipio|barrio|donde (?:queda|es|esta|seria)|ubicacion|en que parte"),
     "plazo": re.compile(r"para cuando|en cuanto tiempo|plazo|que fecha|cuando (?:quieres|necesitas|te gustaria)"),
     "nombre": re.compile(r"tu nombre|como te llamas"),
-    "telefono": re.compile(r"celular|telefono|numero de contacto"),
+    "telefono": re.compile(r"celular|telefono|numero de contacto|tu numero|whatsapp"),
     "correo": re.compile(r"correo|e-?mail"),
     "servicio": re.compile(r"que trabajo|que servicio|que necesitas hacer|que quieres hacer|que te gustaria hacer"),
     "cantidad": re.compile(r"cuant[oa]s (?:puertas|ventanas|unidades|piezas)|cantidad"),
     "zona": re.compile(r"urbana o rural"),
-    "referencia": re.compile(r"referencia para llegar"),
+    "referencia": re.compile(r"referencia|nombre de la calle|punto (?:cercano|de interes)|como (?:llego|llegar)"),
 }
 NO_SABE = ("no se", "no_se", "no sabe", "no lo se", "pendiente", "pendiente_visita")
 CAMPOS_MODELO = ("servicio", "cantidad", "medida", "ubicacion", "zona", "referencia", "plazo", "nombre",
@@ -109,6 +124,25 @@ def pregunta_final(texto: str) -> str:
         return ""
     oraciones = [o for o in re.split(r"(?<=[.!?])\s+", lineas[-1]) if "?" in o]
     return norm(oraciones[-1].replace("¿", " ")) if oraciones else ""
+
+
+def quitar_pregunta_final(texto: str) -> str:
+    """El texto sin su última oración con «?» ("" si no queda nada)."""
+    lineas = (texto or "").splitlines()
+    for i in range(len(lineas) - 1, -1, -1):
+        if "?" in lineas[i]:
+            oraciones = re.split(r"(?<=[.!?])\s+", lineas[i])
+            j = max(k for k, o in enumerate(oraciones) if "?" in o)
+            lineas[i] = " ".join(oraciones[:j] + oraciones[j + 1:]).rstrip(" ¿")
+            break
+    return re.sub(r"\s+", " ", " ".join(lineas)).strip()
+
+
+def paso_del_flujo(estado: dict) -> str:
+    """La acción del paso obligatorio que sigue (la pone el código)."""
+    if not ce.servicio_actual(estado):
+        return "responder"
+    return "pedir_contacto" if ce.sabido(estado["general"].get("consentimiento")) else "pedir_consentimiento"
 
 
 def misma_pregunta(a: str, b: str) -> bool:
@@ -194,8 +228,25 @@ def validar(salida: Optional[str], estado: dict, mensaje: str, contexto: dict) -
     accion = str(datos.get("accion") or "responder").strip()
     campo_pedido = str(datos.get("campo") or "").strip() or None
     respuesta = re.sub(r"\s+", " ", str(datos.get("respuesta") or "")).strip()
-    if accion not in cmod.ACCIONES or (accion == "preguntar_dato" and campo_pedido not in cmod.CAMPOS_PREGUNTABLES):
-        motivos.append(ACCION_INVALIDA)
+    # La acción la normaliza el código (no se rechaza la respuesta por esto).
+    accion = SINONIMOS_ACCION.get(accion, accion)
+    abierto = estado.get("modo") in (modos.EXPLORANDO, modos.RECOGIENDO)
+    if accion == "preguntar_dato" and campo_pedido in CAMPOS_DEL_FLUJO:
+        accion, campo_pedido = (paso_del_flujo(estado) if abierto else "responder"), None
+        descartadas.append(PREGUNTA_DEL_FLUJO)
+    elif accion not in cmod.ACCIONES or (accion == "preguntar_dato"
+                                         and campo_pedido not in cmod.CAMPOS_PREGUNTABLES):
+        accion, campo_pedido = "responder", None
+        descartadas.append(ACCION_NORMALIZADA)
+    # Una pregunta del texto por ubicación, referencia o contacto: la hace el
+    # flujo tras la autorización. Se quita y, si hay trabajo, sigue el paso.
+    if campos_preguntados(pregunta_final(respuesta)) & set(CAMPOS_DEL_FLUJO):
+        sin_pregunta = quitar_pregunta_final(respuesta)
+        if sin_pregunta:
+            respuesta = sin_pregunta
+            descartadas.append(PREGUNTA_DEL_FLUJO)
+            if accion == "responder" and abierto:
+                accion = paso_del_flujo(estado)
     if not respuesta or len(respuesta) > 600:
         motivos.append(SIN_RESPUESTA)
 

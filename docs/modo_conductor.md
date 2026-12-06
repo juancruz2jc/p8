@@ -107,7 +107,7 @@ capa_intencion.atender
 
 | Quién | Qué decide |
 |---|---|
-| **Reglas** (`regla_del_turno`, lista cerrada) | Eventos: botones, envío de formularios, pin del mapa (`ubicacion:lat,lng`), franjas de la agenda. Formato: celular, correo y el dato limpio del paso. Sí / no. Saludo corto, despedida, salida («no quiero seguir»). Pedir una persona en forma explícita. La escalera de contacto mientras está activa. |
+| **Reglas** (`regla_del_turno`, lista cerrada) | Eventos: botones, envío de formularios, pin del mapa (`ubicacion:lat,lng`), franjas de la agenda. Formato: celular, correo y el dato limpio del paso. Sí / no **a una pregunta del flujo** (si la última pregunta fue del modelo, el «sí», el «no» o el dato suelto van al modelo). Saludo corto, despedida, salida («no quiero seguir»). Pedir una persona en forma explícita. La escalera de contacto mientras está activa. |
 | **Modelo** | Todo lo demás: lo que cuenta el cliente, preguntas, quejas, desahogos, matices («no quiero que me llamen, sigamos por aquí»), medidas en frase, cambios de idea. |
 | **Código, siempre** | Los pasos obligatorios: **solo** consentimiento, ubicación y contacto (con sus botones y validadores). La pregunta canónica de cada dato y los botones. Las cifras de precio (solo las del sistema). |
 
@@ -147,13 +147,19 @@ vuelve a fallar, red de seguridad):
 | Código | Cuándo |
 |---|---|
 | `sin_json` | La salida no trae un objeto JSON. |
-| `accion_invalida` | Acción desconocida o `preguntar_dato` de un campo que no se pregunta así. |
 | `sin_respuesta` | Texto vacío o de más de 600 caracteres. |
 | `dato_empresa_no_aprobado` | Cifras o afirmaciones de la empresa (precio, garantía, horario, cobertura, plazo de obra) que no están en DATOS_EMPRESA, el mensaje o el estado. |
 | `eco_datos_personales` | Repite un teléfono, correo, dirección, nombre o una marca de enmascarado. |
 | `pregunta_repetida` | La pregunta final (la del modelo o la que agregará el código) es la misma que la anterior (I2). |
 | `dato_ya_sabido` | Pregunta algo que ya está en el estado o que acaba de recibir (I1). |
 | `pregunta_en_modo_sin_pendiente` | Pide datos en contacto_con_persona, solicitud_enviada o cerrada. |
+
+Normalizaciones (no rechazan; se auditan como descarte y la respuesta sigue):
+
+| Código | Cuándo | Qué hace el código |
+|---|---|---|
+| `accion_normalizada` | Acción desconocida (`aceptar_y_avanzar`, `despedirse`…) o `preguntar_dato` sin campo válido. | Usa el sinónimo (`SINONIMOS_ACCION`) o `responder`. |
+| `pregunta_del_flujo` | El modelo pide barrio, ciudad, referencia, nombre, celular o correo (con `preguntar_dato` o en el texto). | Quita esa pregunta y, si ya hay un trabajo anotado, sigue el paso obligatorio (`pedir_consentimiento`, o `pedir_contacto` tras la autorización). Esos datos los pide el flujo después de «Acepto». |
 
 Descartes de **actualizaciones** (la respuesta puede servir; el dato no se guarda):
 
@@ -200,6 +206,9 @@ cierre corto (`conductor.CIERRES`) y ningún paso anterior vuelve a aparecer.
 - La llamada de corrección (tras un rechazo del validador) se hace una sola
   vez, sin rotación: el turno espera como máximo dos plazos (~22 s) antes de
   la red de seguridad.
+- Si el modelo responde dentro de un paso del flujo (por ejemplo, una queja en
+  el paso del mapa), siguen a la vista los botones y el selector del paso (mapa
+  o franjas), y no se retoma una pregunta ya respondida.
 - Widget: indicador «escribiendo» y, a los 6 s, «Sigo con tu mensaje, dame
   unos segundos…» en el mismo indicador (sin duplicados). El navegador corta
   a los 180 s.

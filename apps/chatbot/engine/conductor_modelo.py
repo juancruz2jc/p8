@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 ACCIONES = ("responder", "preguntar_dato", "ofrecer_persona", "pedir_consentimiento", "pedir_ubicacion",
             "pedir_contacto", "cerrar")
-CAMPOS_PREGUNTABLES = ("servicio", "cantidad", "medida", "ubicacion", "zona", "referencia", "plazo")
+CAMPOS_PREGUNTABLES = ("servicio", "cantidad", "medida", "plazo")
 MAX_TOKENS = 500
 TAREA = "conductor"
 
@@ -62,10 +62,12 @@ responde ninguna pregunta: reconócelo y sigue.
 3. No inventes precios, plazos de obra, garantías, cobertura, horarios ni cifras: solo lo que esté en \
 DATOS_EMPRESA. Si no está, di que una persona del equipo lo confirma.
 4. No repitas teléfonos, correos, direcciones ni nombres del cliente.
-5. No escribas la pregunta obligatoria del paso ni botones: el sistema los agrega según "accion".
+5. No escribas la pregunta obligatoria del paso ni botones: el sistema los agrega según "accion". \
+preguntar_dato solo para servicio, cantidad, medida o plazo. NUNCA pidas barrio, ciudad, dirección, \
+referencia, nombre, celular ni correo: los pide el sistema después de la autorización.
 6. Si el modo es contacto_con_persona, solicitud_enviada o cerrada, no pidas datos: responde lo que pregunte.
-7. Si quiere dejar la solicitud usa pedir_consentimiento (o pedir_ubicacion / pedir_contacto si ya aceptó). \
-Si se despide, accion=cerrar."""
+7. Cuando ya sabes el trabajo (y su medida, o que no la sabe) o el cliente quiere cotizar, usa \
+pedir_consentimiento (o pedir_contacto si ya aceptó). Si se despide, accion=cerrar."""
 
 _cliente: list = [None]
 

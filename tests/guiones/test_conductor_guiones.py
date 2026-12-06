@@ -203,6 +203,50 @@ class GuionPuertasTests(Afirmaciones, TestCase):
 
 
 # ---------------------------------------------------------------------------
+# Guion 4: conversación real del 5-dic (canal en Popayán, nube)
+# ---------------------------------------------------------------------------
+REAL = {
+    "Quiero arreglar el canal de mi casa": salida(
+        "¡Claro! Te ayudo con el arreglo del canal.", "preguntar_dato", "medida",
+        [act("servicio", "arreglar el canal", "arreglar el canal")]),
+    # El modelo real pidió aquí el barrio: el código quita esa pregunta y
+    # sigue el paso obligatorio (la autorización, con el botón «Cotizar»).
+    "de 6 metros de largo": salida(
+        "¡Perfecto! ¿En qué barrio o ciudad está la propiedad?", "preguntar_dato", "ubicacion",
+        [act("medida", 6, "6 metros de largo", unidad="ml")]),
+    "no": salida("Listo, sin problema.", "pedir_consentimiento"),
+    "pero si ya te dije, no entiendo de que hablas": salida(
+        "Disculpa la confusión: solo falta que marques en el mapa dónde es la obra.", "responder"),
+}
+
+
+class GuionRealTests(Afirmaciones, TestCase):
+    def test_canal_en_popayan_sin_pedir_datos_antes_de_tiempo(self):
+        with motor.entorno("ninguno") as modelo, activo(REAL) as falso:
+            c = motor.Cliente(self, modelo)
+            c.di("hi")
+            c.di("Quiero arreglar el canal de mi casa")
+            t = c.di("de 6 metros de largo")
+            self.assertNotIn("barrio", t["reply"])
+            self.assertIn("Cotizar ese trabajo", t["botones"])
+            # «no» responde a la pregunta del modelo: lo entiende el modelo,
+            # sin «¿Qué trabajo tienes en mente?».
+            t = c.di("no")
+            self.assertEqual(falso.mensajes[-1], "no")
+            self.assertNotIn("trabajo tienes en mente", t["reply"])
+            c.di("Cotizar ese trabajo")
+            c.di("Ir a la cotización")
+            t = c.di("Acepto")
+            # En el paso del mapa el modelo responde, sin volver a pedir la
+            # autorización y con el mapa a la vista.
+            t = c.di("pero si ya te dije, no entiendo de que hablas")
+            self.assertNotIn("Autorizas", t["reply"])
+            self.assertTrue(c.selector, "el mapa del paso sigue a la vista")
+            self.sin_pregunta_repetida(c.turnos)
+            self.no_vuelve_a_pedir_medida(c.turnos, 2)
+
+
+# ---------------------------------------------------------------------------
 # Guion 3: C27 (tests/guiones/test_g27_conversacion.py)
 # ---------------------------------------------------------------------------
 C27 = {

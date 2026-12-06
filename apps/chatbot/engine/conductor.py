@@ -64,6 +64,7 @@ CIERRES = ("Con gusto. Si necesitas algo más, aquí estoy.",
 
 _PIN = re.compile(r"^\s*(?:ubicacion:\s*-?\d|📍)")
 _SALIDA = re.compile(r"\b(?:no quiero (?:hablar|seguir|conversar)(?: mas)?|ya no quiero (?:hablar|seguir)|"
+                     r"no (?:hablo|sigo|escribo|converso) mas|"
                      r"dejemos(?:lo)? (?:asi|hasta aqui)|no me escribas mas)\b")
 
 
@@ -106,9 +107,14 @@ def regla_del_turno(sesion, capa: dict, texto: str, *, es_boton: bool, limpio: b
         return "evento_mapa"
     if contacto_persona.activo(capa):
         return "contacto_persona"
-    if limpio:
+    # Un «sí», un «no» o un dato suelto responden a la última pregunta: si la
+    # hizo el modelo (fuera del flujo), los entiende el modelo; si la hizo el
+    # flujo, las reglas.
+    pregunto_modelo = ((capa.get("decision") or {}).get("intencion") == "conductor"
+                       and not getattr(sesion, "en_contacto", False) and not getattr(sesion, "en_arbol", False))
+    if limpio and not pregunto_modelo:
         return "formato"
-    if rv.respuesta_corta(crudo):
+    if rv.respuesta_corta(crudo) and not pregunto_modelo:
         return "si_no"
     norm = rv.normalizar(crudo)
     palabras = len(norm.split())
@@ -279,12 +285,22 @@ def _aplicar(sesion, capa: dict, estado: dict, revision, opciones: Optional[list
         partes.append(retomar)
     elif retomar and opciones:
         botones = botones or opciones  # sin repetir la pregunta: quedan sus botones
-    if botones is None and opciones and estado["modo"] == modos.RECOGIENDO and getattr(sesion, "en_arbol", False):
+    # Respuesta del modelo en un paso del flujo: quedan los botones y el
+    # selector (mapa o franjas) del paso, sin repetir su pregunta.
+    en_flujo = bool(getattr(sesion, "en_contacto", False) or getattr(sesion, "en_arbol", False))
+    if botones is None and opciones and en_flujo and accion != "cerrar":
         botones = opciones
+    selector = None
+    if en_flujo and accion != "cerrar":
+        from . import router
+        try:
+            selector = router._manager.selector_estado_actual(sesion)
+        except Exception:
+            logger.exception("conductor selector_fallo")
     ce.guardar(capa, estado)
     sesion.capa = capa
     respuesta = " ".join(p.strip() for p in partes if p and p.strip())
-    return {"respuesta": respuesta, "options": botones}
+    return {"respuesta": respuesta, "options": botones, "selector": selector}
 
 
 # ---------------------------------------------------------------------------
@@ -315,11 +331,14 @@ def despues(session, texto: str, regla: Optional[str], resultado: dict) -> dict:
     if regla in ("despedida", "salida") or getattr(sesion, "conversacion_cerrada", False):
         modos.aplicar(estado, modos.DESPEDIDA)
     pregunta = vd.pregunta_final(reply)
-    if regla is not None and pregunta and estado["modo"] in (modos.EXPLORANDO, modos.RECOGIENDO) \
+    if regla is not None and estado["modo"] in (modos.EXPLORANDO, modos.RECOGIENDO) \
             and (getattr(sesion, "en_contacto", False) or getattr(sesion, "en_arbol", False)):
         # El paso del flujo preguntó: esa es la pendiente (se retoma una vez).
+        # Si el paso no pregunta (el mapa), no queda una pregunta vieja (la
+        # autorización ya respondida); sus botones y el mapa siguen a la vista.
         modos.aplicar(estado, modos.PIDE_DATO)
-        estado["pendiente"] = {"campo": "flujo", "texto": _ultima_oracion_pregunta(reply), "retomas": 0}
+        estado["pendiente"] = ({"campo": "flujo", "texto": _ultima_oracion_pregunta(reply), "retomas": 0}
+                               if pregunta else None)
     if (modo_previo in (modos.CERRADA, modos.CONTACTO) and estado["modo"] == modo_previo
             and not contacto_persona.activo(capa) and regla in REGLAS_SIN_REABRIR):
         # «ok», «gracias», «sí» tras despedirse o tras el contacto con una

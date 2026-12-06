@@ -1484,6 +1484,12 @@ CONTENIDO
         agregar la palabra a _LINEALES en conductor_estado.py.
       - Si el modelo falla o el validador lo rechaza dos veces, responde la
         red de seguridad (el modo «reglas» de siempre).
+      - El modelo NUNCA pide barrio, referencia, nombre, celular ni correo:
+        si lo intenta, el validador quita esa pregunta y sigue la
+        autorización (CAMPOS_DEL_FLUJO). Una acción con otro nombre se
+        traduce (SINONIMOS_ACCION) en vez de rechazar la respuesta.
+      - Un «sí», un «no» o un dato suelto que responden a una pregunta del
+        modelo van al modelo; si la pregunta fue del flujo, a las reglas.
       - Volver a «reglas» en un minuto: LLM_MODO=reglas en .env y reiniciar.
       - Plazo: LLM_CONDUCTOR_TIMEOUT_S (11 s, entre 10 y 12). En producción,
         gunicorn con --timeout 60 o más.
