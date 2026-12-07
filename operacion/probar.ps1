@@ -31,6 +31,17 @@
                     -AsSecureString) en LLM_NUBE2_CLAVE; se borra al terminar.
     -Nube2UrlBase   URL base del segundo proveedor (por defecto la de Gemini).
     -RespaldoLocal  LLM_RESPALDO_LOCAL=1: el modelo local como ultimo recurso.
+  N40 (piloto):
+    - Sin -Nube2Modelos, el modo nube PREGUNTA si se agrega Gemini (s/N).
+      Con "s": modelo gemini-3.5-flash-lite, URL
+      https://generativelanguage.googleapis.com/v1beta/openai/,
+      LLM_NUBE2_ESFUERZO=low, LLM_NUBE2_JSON_MODO=prompt, y pide la clave
+      oculta. -SinGemini omite la pregunta.
+    - Topes por defecto (los de las baterias): LLM_NUBE_TPM_MAX=6500,
+      LLM_NUBE_TPD_MAX=180000, LLM_NUBE_RPM_MAX=25, LLM_NUBE_RPD_MAX=950
+      (los mismos que config/settings/base.py usa sin variables).
+    - El banner del arranque dice que proveedores, topes y plazos quedaron
+      activos.
     En modo nube corre ademas manage.py probar_proveedores. Nunca se
     muestran las claves.
 
@@ -46,7 +57,8 @@ param(
     [string]$Puerto = '8000',
     [string[]]$Nube2Modelos = @(),
     [string]$Nube2UrlBase = '',
-    [switch]$RespaldoLocal
+    [switch]$RespaldoLocal,
+    [switch]$SinGemini
 )
 
 $ErrorActionPreference = 'Stop'
@@ -108,8 +120,17 @@ try {
         if (-not $env:LLM_NUBE_CLAVE) { throw 'Modo nube: la clave esta vacia.' }
         $ClaveFijada = $true
 
+        # N40: sin -Nube2Modelos, se pregunta si se agrega Gemini (opcional).
+        if (-not $Nube2Modelos -and -not $SinGemini) {
+            $agregar = Read-Host 'Agregar Gemini como segundo proveedor? (s/N)'
+            if ($agregar -match '^\s*(s|si)\s*$') { $Nube2Modelos = 'gemini-3.5-flash-lite' }
+        }
+
         # N20: segundo proveedor (Gemini). La clave, igual: solo en memoria.
         if ($Nube2Modelos) {
+            if (-not $Nube2UrlBase) { $Nube2UrlBase = 'https://generativelanguage.googleapis.com/v1beta/openai/' }
+            $env:LLM_NUBE2_ESFUERZO = 'low'
+            $env:LLM_NUBE2_JSON_MODO = 'prompt'
             $lista2 = @($Nube2Modelos.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
             $env:LLM_NUBE2_MODELOS = ($lista2 -join ',')
             if ($Nube2UrlBase) { $env:LLM_NUBE2_URL_BASE = $Nube2UrlBase.Trim() }
@@ -135,10 +156,16 @@ try {
         Write-Host ("  URL base:           {0}" -f $env:LLM_NUBE_URL_BASE)
         Write-Host ("  Modelos:            {0}" -f $env:LLM_NUBE_MODELOS)
         Write-Host  '  Clave:              (en memoria de este proceso, no se muestra)'
-        if ($env:LLM_NUBE2_MODELOS) {
+        if ($env:LLM_NUBE2_MODELOS -and $env:LLM_NUBE2_CLAVE) {
             $url2 = if ($env:LLM_NUBE2_URL_BASE) { $env:LLM_NUBE2_URL_BASE } else { '(la de Gemini por defecto)' }
-            Write-Host ("  2o proveedor:       {0}  {1}" -f $url2, $env:LLM_NUBE2_MODELOS)
+            Write-Host ("  2o proveedor:       ACTIVO  {0}  {1}  (esfuerzo {2}, JSON {3})" -f $url2, $env:LLM_NUBE2_MODELOS, $env:LLM_NUBE2_ESFUERZO, $env:LLM_NUBE2_JSON_MODO)
+        } else {
+            Write-Host  '  2o proveedor:       APAGADO (sin Gemini)'
         }
+        Write-Host ("  Topes nube:         TPM {0}  TPD {1}  RPM {2}  RPD {3}  (por modelo)" -f $env:LLM_NUBE_TPM_MAX, $env:LLM_NUBE_TPD_MAX, $env:LLM_NUBE_RPM_MAX, $env:LLM_NUBE_RPD_MAX)
+        $plazoEnt = if ($env:ENTENDIMIENTO_PLAZO_S) { $env:ENTENDIMIENTO_PLAZO_S } else { '6 (defecto)' }
+        $plazoCond = if ($env:LLM_CONDUCTOR_TIMEOUT_S) { $env:LLM_CONDUCTOR_TIMEOUT_S } else { '11 (defecto)' }
+        Write-Host ("  Plazos:             nube {0} s por llamada; entendimiento {1} s; conductor {2} s" -f $env:LLM_TIMEOUT_NUBE_S, $plazoEnt, $plazoCond)
         Write-Host ("  Respaldo local:     {0}" -f $(if ($env:LLM_RESPALDO_LOCAL -eq '1') { 'si' } else { 'no' }))
     } elseif ($Modo -eq 'local') {
         Write-Host ("  Modelo local:       {0}  (plazo por turno {1} s)" -f $env:LLM_LOCAL_MODELO, $env:LLM_LOCAL_TIMEOUT)

@@ -114,6 +114,35 @@ Proveedor principal:
 - [ ] `LLM_PROVEEDOR`: `local`, `nube` o `ninguno`, según lo decidido. Con
   `nube`, la configuración y la clave de `LLM_NUBE_*` tienen que estar.
 
+### 3b. Valores recomendados para el piloto (N41, ~5 sesiones a la vez)
+
+Desde N41 TODAS las llamadas a la nube pasan por los cupos locales
+(`presupuesto_nube`): el entendimiento, las tareas cortas y también el
+conductor (Groq y Gemini). Al llegar a un tope no se llama: sigue el modelo
+siguiente, luego Gemini y al final las reglas (nunca un error al cliente).
+La tabla de capacidad simulada está en `tests/diagnostico/simular_capacidad.py`
+(sin red; supuestos al principio del archivo).
+
+| Variable | Valor para el piloto | Por qué |
+|---|---|---|
+| `LLM_MODO` | `conductor` | El modo probado en las baterías N30–N41. |
+| `LLM_PROVEEDOR` | `nube` | Groq como principal. |
+| `LLM_NUBE_MODELOS` | `openai/gpt-oss-20b,qwen/qwen3.8-27b,openai/gpt-oss-120b` | Cada modelo tiene su propio cupo en Groq: tres modelos ≈ tres veces la capacidad por minuto. El conductor los rota (el que no tiene cupo se salta sin gastar un intento). |
+| `LLM_NUBE_TPM_MAX` / `LLM_NUBE_TPD_MAX` | `6500` / `180000` | Por debajo de los límites del proveedor (los de las baterías). Subirlos solo si la cuenta de Groq permite más. |
+| `LLM_NUBE_RPM_MAX` / `LLM_NUBE_RPD_MAX` | `25` / `950` | Ídem. |
+| `LLM_NUBE_RESERVA_SALIDA` | `250` | Lo que se aparta de salida antes de llamar (N41). Antes se apartaba el techo entero (600) y el cupo por minuto se llenaba con salida que no llegaba; al volver se ajusta con el uso real. |
+| `LLM_NUBE_MAX_TOKENS` | `600` | Sigue siendo el techo de cada llamada (los modelos que razonan gastan parte). |
+| `ENTENDIMIENTO_PLAZO_S` | `6` | N41 (antes 4): con 4 s el entendimiento caía al respaldo con la nube algo lenta («timeout:nube:entendimiento» a 4,3 s en la prueba en vivo). |
+| `LLM_CONDUCTOR_TIMEOUT_S` / `LLM_TIMEOUT_NUBE_S` | `11` / `8` | Sin cambio. |
+| `LLM_NUBE2_MODELOS` | `gemini-3.5-flash-lite` | Segundo proveedor: absorbe lo que Groq no alcanza. |
+| `LLM_NUBE2_URL_BASE` | `https://generativelanguage.googleapis.com/v1beta/openai/` | La de Gemini compatible con OpenAI. |
+| `LLM_NUBE2_ESFUERZO` / `LLM_NUBE2_JSON_MODO` | `low` / `prompt` | Los de las baterías. |
+| `LLM_NUBE2_RPM_MAX` / `LLM_NUBE2_TPD_MAX` | `60` / `1500000` | N41: topes locales de Gemini (antes no tenía): un fallo en bucle no dispara costos. Al llegar, responden las reglas. |
+| `LLM_NUBE2_TPM_MAX` / `LLM_NUBE2_RPD_MAX` | (vacíos) | Sin tope salvo que se fijen. |
+
+Para probar a mano con estos valores: `.\operacion\probar.ps1 -Modo nube`
+(pregunta por Gemini y muestra en el banner los topes y plazos activos).
+
 ## 4. Archivos estáticos
 
 - [ ] `python manage.py collectstatic --noinput` (también lo corre
