@@ -88,6 +88,9 @@
 #   del modelo) y invariantes.aplicar revisa I1–I4 justo antes de enviar.
 # Probar: python manage.py test apps.chatbot.test_intencion_turno
 #         tests.guiones.test_g25_reparacion
+# N36: _variante repite el texto COMPLETO con una frase de apoyo delante
+# (nunca recorta listas, cifras ni la pregunta). _es_boton: una medida escrita
+# («30m2», «3x4») no es un botón (_MEDIDA_ESCRITA).
 # =============================================================================
 """
 capa_intencion.py
@@ -137,8 +140,8 @@ ACLARACIONES = (
     "«cambiar el piso del baño».",
     "Para ayudarte mejor, ¿me cuentas en qué parte de tu casa o local es el trabajo y qué te gustaría "
     "cambiar?",
-    "Creo que no te estoy entendiendo bien. Si quieres, cuéntame tu idea con tus palabras y yo la ubico "
-    "en nuestros servicios.",
+    "Creo que no te estoy entendiendo bien. ¿Me cuentas tu idea con tus palabras para ubicarla en "
+    "nuestros servicios?",  # N36 (Parte 5): con pregunta, como las otras
     # N18: con un trabajo ya elegido, nunca se vuelve a preguntar cuál es.
     "No estoy seguro de haberte entendido.",
 )
@@ -277,7 +280,14 @@ def _es_boton(texto: str, opciones: list, capa: dict, cm) -> bool:
     etiquetas = {o.get("label") for o in opciones or []}
     if valor in valores and valor not in etiquetas:
         return True
+    if _MEDIDA_ESCRITA.search(valor.lower()):
+        return False  # N36 (Parte 3): «30m2», «40 m²», «3x4» los escribió el cliente
     return cm.es_token_de_arbol(valor) or not re.search(r"[a-záéíóúñ]{2,}", valor.lower())
+
+
+# N36 (Parte 3): una medida escrita a mano no es un botón (antes «30m2» no tenía
+# dos letras seguidas y saltaba todas las reglas de medida).
+_MEDIDA_ESCRITA = re.compile(r"\d\s*(?:m2|m²|mts?2?|mt|metros?)(?![a-z0-9])|\d\s*(?:x|por)\s*\d")
 
 
 # ---------------------------------------------------------------------------
@@ -1479,21 +1489,17 @@ def _autorizacion_corta() -> str:
     return contacto_persona.RECUERDA_AUTORIZACION.format(url=_manager().url_politica)
 
 
+VARIANTE_APOYO = "Sigo aquí contigo."
+VARIANTE_APOYO_2 = "Te lo dejo de nuevo:"
+
+
 def _variante(reply: str, sesion, resultado: dict) -> str:
-    """Otra forma de decir lo mismo (el cliente ya leyó ese texto). Si el
-    texto traía una respuesta y luego el paso, la respuesta se conserva."""
-    partes = reply.split("\n\n", 1)
-    if len(partes) == 2 and resultado.get("options"):
-        return (partes[0] + "\n\nSigo aquí contigo: toca una de las opciones de abajo o escríbeme con tus "
-                "palabras lo que necesitas.")
-    if resultado.get("options"):
-        paso, _, _ = paso_actual(sesion)
-        return ("Sigo aquí contigo. Puedes tocar una de las opciones de abajo o contarme con tus palabras "
-                "qué necesitas." + (f"\n\n{paso}" if paso else ""))
-    # N18 (Parte 4.2): sin «Te lo repito en corto:»; lo esencial de la
-    # respuesta con una frase de apoyo.
-    primera = reply.split("\n")[0][:300]
-    salida = primera if primera != reply else "Sigo aquí contigo. " + primera
+    """Otra forma de decir lo mismo (el cliente ya leyó ese texto). N36 (Parte
+    5): nunca recorta el cuerpo: una frase de apoyo delante y el texto
+    COMPLETO (listas, cifras y la pregunta final). Antes se quedaba con la
+    primera línea («…tras la visita técnica:» sin la lista)."""
+    apoyo = VARIANTE_APOYO_2 if reply.startswith(VARIANTE_APOYO) else VARIANTE_APOYO
+    salida = f"{apoyo}\n\n{reply}" if "\n" in reply else f"{apoyo} {reply}"
     # N24: si hay un paso pendiente (p. ej. el nombre en la toma de datos),
     # la variante no lo pierde.
     from . import conductor_validador

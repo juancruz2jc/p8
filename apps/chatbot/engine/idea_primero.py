@@ -128,16 +128,16 @@ BIENVENIDAS = (
     "los servicios.",
 )
 PREGUNTAS_ABIERTAS = (
-    "¡Listo! Cuéntame con tus palabras qué quieres hacer. Por ejemplo: «arreglar las paredes y los baños "
-    "del apartamento» o «poner un mesón nuevo en la cocina».",
+    "¡Listo! ¿Qué quieres hacer? Cuéntamelo con tus palabras. Por ejemplo: «arreglar las paredes y los baños "
+    "del apartamento» o «poner un mesón nuevo en la cocina».",  # N36 (Parte 5): toda variante conserva la pregunta
     "Claro. ¿Qué trabajo tienes en mente? Escríbelo como se lo contarías a un maestro, por ejemplo: "
     "«cambiar el piso de la sala» o «pintar la casa por dentro».",
 )
 PIDE_MAS = (
     "Cuéntame un poco más: ¿qué parte de tu casa o negocio quieres arreglar, remodelar o construir? Por "
     "ejemplo, «el baño», «el piso de la sala» o «el techo».",
-    "Para ubicarte bien, dime qué trabajo quieres hacer y en qué parte; por ejemplo, «pintar las "
-    "paredes» o «cambiar la cerámica del baño».",
+    "Para ubicarte bien, ¿qué trabajo quieres hacer y en qué parte? Por ejemplo, «pintar las "
+    "paredes» o «cambiar la cerámica del baño».",  # N36 (Parte 5): toda variante conserva la pregunta
 )
 PIDE_TRABAJO_EN_ESPACIO = (
     "¿Qué te gustaría hacer ahí? Por ejemplo: pintar, cambiar los pisos o arreglar los baños.",
@@ -150,7 +150,7 @@ CONFIRMAR = (
 )
 ACUSE_ELEGIR = ("Entendido: {nombre}.", "Listo, {nombre}.", "Perfecto, vamos con {nombre}.")
 OTRA_COSA = (
-    "Claro. Cuéntame con otras palabras qué necesitas y lo anoto tal cual.",
+    "Claro. ¿Qué necesitas? Cuéntamelo con otras palabras y lo anoto tal cual.",  # N36 (Parte 5): toda variante conserva la pregunta
     "Sin problema. ¿Qué tienes en mente? Escríbelo como te salga y lo dejo anotado.",
 )
 REPREGUNTA_ELEGIR = (
@@ -172,7 +172,7 @@ RETOMAR_SIN_PASO = (
 )
 RETOMAR_MENU = (
     "¿Seguimos? Elige una opción o cuéntame qué necesitas.",
-    "Sigamos con tu cotización: elige una opción o escríbeme qué necesitas.",
+    "Sigamos con tu cotización: ¿eliges una opción o me escribes qué necesitas?",  # N36 (Parte 5): toda variante conserva la pregunta
 )
 NO_SE_MENU = (
     "Tranquilo, no tienes que saber el nombre del servicio.",

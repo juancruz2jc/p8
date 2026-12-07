@@ -211,10 +211,13 @@ class GuionCanalTests(Afirmaciones, TestCase):
             c = ClienteConductor(self, modelo)
             c.di("Hola")
             t = c.di("hola necesito saber cuanto cuesta arreglar la canal de mi casa")
-            # N14: el precio sin medidas recibe la respuesta guiada y dos botones.
-            self.assertEqual(t["reply"], cfg.PRECIO_GUIADO)
-            self.assertEqual(t["botones"], ["Seguir con la cotización", "Hablar con una persona"])
-            t = c.di("Seguir con la cotización")
+            # N37: el precio de ESE servicio (la canal no tiene rango: se cotiza
+            # en la visita). N38: el trabajo pedido queda anotado y el cierre
+            # es la pregunta del paso según el estado (la medida de la canal),
+            # nunca «¿Qué trabajo quieres hacer?».
+            self.assertTrue(t["reply"].startswith("El canal se cotiza en la visita técnica"), t["reply"])
+            self.assertNotIn("Qué trabajo", t["reply"])
+            self.assertEqual([s["clave"] for s in _estado(c)["servicios"]], ["canal"])
             # Canal: la medida se pide en metros de largo, nunca en m².
             self.assertIn("metros de largo", t["reply"])
             self.assertNotIn("m²", t["reply"])
@@ -369,7 +372,8 @@ class GuionRealTests(Afirmaciones, TestCase):
             self.assertIn(cfg.POR_AHORA_CORTO["consentimiento"], t["reply"])
             self.assertNotIn("persona", t["reply"])
             estado = _estado(c)
-            self.assertEqual([s["tipo"]["valor"] for s in estado["servicios"]], ["arreglar el canal"])
+            # N38: desde N30 la ficha guarda el id canónico («canal»), no la frase.
+            self.assertEqual([s["tipo"]["valor"] for s in estado["servicios"]], ["canal"])
             t = c.di("Acepto")
             self.assertIn("tu nombre", t["reply"])
             t = c.di(NOMBRE)
@@ -390,7 +394,8 @@ class GuionRealTests(Afirmaciones, TestCase):
             sesion = _sesion(c)
             # El nombre nunca es un servicio ni la idea; el barrio tampoco.
             self.assertEqual([s["nombre"] for s in sesion.servicios_acumulados],
-                             ["Arreglar el canal de unos 6 metros de largo"])
+                             # N38: id canónico (N30) y servicio libre (N37: no está en el catálogo).
+                             ["Canal de unos 6 metros de largo (por definir en la visita)"])
             self.assertNotIn("Ana", json.dumps(sesion.idea_aplicada or {}))
             self.assertNotIn("alfonso", json.dumps(sesion.servicios_acumulados).lower())
             # Sin contacto antes del consentimiento; consentimiento una vez;
@@ -552,10 +557,11 @@ class GuionPreguntasEnDatosTests(Afirmaciones, TestCase):
             self.assertEqual(falso.mensajes[-1], VISITA)
             self.assertIn("una hora", t["reply"])
             self.assertIn("celular", t["reply"], "el paso se retoma")
-            # Segunda desviación en el mismo paso: no se retoma otra vez y, sin
-            # queja, no se ofrece una persona (N14, punto 7; nunca en el teléfono).
+            # Segunda desviación en el mismo paso: N32 (Parte 3) la pregunta del
+            # paso va siempre al final; sin queja, no se ofrece una persona
+            # (N14, punto 7; nunca en el teléfono).
             t = c.di("¿y quién va a ir?")
-            self.assertNotIn("celular", t["reply"])
+            self.assertIn("celular", t["reply"])
             self.assertFalse(any("persona" in (b or "").lower() for b in t["botones"]))
             self.assertNotIn("persona", t["reply"])
             t = c.di(CELULAR)

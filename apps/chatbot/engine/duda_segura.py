@@ -68,7 +68,7 @@ RESPALDOS = (
     "Gracias por preguntarlo. Ese punto lo confirma el equipo, así no te digo nada errado; tu pregunta queda anotada.",
 )
 CIERRES = (
-    "Mientras tanto, cuéntame de tu obra.",
+    "Mientras tanto, ¿me cuentas de tu obra?",  # N36 (Parte 5): con pregunta, como las otras
     "Y cuéntame, ¿qué trabajo tienes en mente?",
     "Mientras tanto, ¿qué te gustaría hacer en tu obra?",
 )

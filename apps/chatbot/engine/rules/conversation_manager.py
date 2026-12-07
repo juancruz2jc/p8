@@ -34,6 +34,8 @@
 #   palabras y la pregunta están en perfiles.py. No toca el puntaje.
 # - TOMA DE DATOS: cada pregunta lleva "Paso X de N: " (_paso_de); no al
 #   corregir un dato desde el resumen.
+# - N33: la línea «Área» del resumen (_area_del_resumen) nombra los trabajos
+#   por medir sin «(por definir en la visita)» y con «y» entre los dos últimos.
 # Probar: python manage.py test apps.chatbot  y
 #         python -m pytest apps/chatbot/test_volver_arbol.py apps/chatbot/test_mejoras_conversacion.py
 #         apps/chatbot/test_respuestas_modelo.py
@@ -222,6 +224,7 @@ PREGUNTA_DUDAS_FINAL = (
 # técnica (no se insiste ni se cuentan como error). Valor: cómo se nombran.
 CAMPOS_PENDIENTES_VISITA = {"area_m2": "las medidas", "plazo_dias": "el plazo"}
 AREA_POR_MEDIR = "por medir en la visita"  # N31 (Parte 2): resumen, solicitud y panel
+MEDIDA_MENCIONADA_RESUMEN = " (el cliente mencionó unos {m2})"  # N39: solo el número normalizado
 
 
 def _notas_del_conductor(sesion) -> list:
@@ -230,6 +233,63 @@ def _notas_del_conductor(sesion) -> list:
     from .. import conductor_estado
     estado = (getattr(sesion, "capa", None) or {}).get(conductor_estado.CLAVE) or {}
     return [str(n) for n in estado.get("notas_solicitud") or []]
+
+
+def _estado_conductor(sesion) -> dict:
+    from .. import conductor_estado
+    return (getattr(sesion, "capa", None) or {}).get(conductor_estado.CLAVE) or {}
+
+
+def _nombre_sin_marcas(nombre: str) -> str:
+    """«Pintura de unos 30 m²» / «Rejas (por definir en la visita)» -> el trabajo."""
+    nombre = re.sub(r"\s*\(por definir en la visita\)", "", nombre or "")
+    return re.sub(r"\s+de unos \d.*$", "", nombre).strip()
+
+
+def servicios_de_la_solicitud(sesion) -> list:
+    """N40: los nombres de los servicios de la solicitud: los ya pasados a ella
+    y los de la ficha del conductor que aún no, sin repetir (por la clave sin
+    palabras de introducción: «Poner unas rejas» = «Rejas»)."""
+    from .. import conductor_estado as ce
+    nombres, claves = [], set()
+    for s in sesion.servicios_acumulados:
+        nombre = re.sub(r"\s*\(por definir en la visita\)", "", s.get("nombre") or "").strip()
+        clave = ce.clave_suelta(_nombre_sin_marcas(nombre))
+        if not nombre or clave in claves:
+            continue
+        claves.add(clave)
+        if s.get("conductor_clave"):
+            claves.add(ce.clave_suelta(s["conductor_clave"]))
+        nombres.append(nombre)
+    for s in _estado_conductor(sesion).get("servicios") or []:
+        if not ce.sabido(s.get("tipo")) or ce.clave_suelta(s.get("clave") or "") in claves:
+            continue
+        claves.add(ce.clave_suelta(s.get("clave") or ""))
+        nombres.append(str(s["tipo"]["valor"]))
+    return nombres
+
+
+def repite_servicio_listado(sesion, texto: str) -> bool:
+    """N40: ¿«Tu idea» / «Detalles» solo repiten un servicio ya listado
+    («poner unas rejas» con «Rejas» en la lista)?"""
+    from .. import conductor_estado as ce
+    clave = ce.clave_suelta(texto or "")
+    return bool(clave) and any(ce.clave_suelta(_nombre_sin_marcas(s.get("nombre") or "")) == clave
+                               for s in sesion.servicios_acumulados)
+
+
+def _medida_mencionada_m2(sesion) -> str:
+    """N39: «30 m²» (el número ya analizado por el conductor, con coma decimal)
+    si el cliente dijo una medida sin precisar de qué trabajo; si no, "".
+    Nunca lleva la frase del cliente: solo el número normalizado."""
+    from .. import conductor_estado
+    estado = (getattr(sesion, "capa", None) or {}).get(conductor_estado.CLAVE) or {}
+    valor = estado.get("medida_mencionada")
+    if not valor:
+        return ""
+    return f"{float(valor):g}".replace(".", ",") + " m²"
+
+
 NOTA_SIN_CANTIDAD = (  # N21: ventanas y mesones
     "_Como todavía no sabemos cuántos son, no puedo calcular un total: te dejo el "
     "precio de referencia por unidad, y el total lo calculamos con la cantidad que "
@@ -606,6 +666,18 @@ SERVICIOS_MATERIAL_APARTE = frozenset({
 NOTA_MATERIAL_APARTE = "\n_Este valor es solo de mano de obra: el material va aparte._"
 
 
+def reiniciar_completa(sesion: "SesionChat") -> None:
+    """N36 (Parte 4): «nueva»: cada campo del estado vuelve al de una sesión
+    recién creada (servicios, medidas, área por medir, precio, preguntas
+    pendientes, contadores, repeticiones, etapa, ofertas de persona y la
+    capa entera). Lo de cada turno lo vuelve a llenar el turno mismo."""
+    import copy
+    from ..router import _ESTADO_FIELDS
+    fresca = SesionChat()
+    for campo in _ESTADO_FIELDS:
+        setattr(sesion, campo, copy.deepcopy(getattr(fresca, campo)))
+
+
 @dataclass
 class SesionChat:
     """Estado de la conversación estructurada para una sesión de chat. Se
@@ -934,9 +1006,7 @@ class ConversationManager:
         """
         if sesion.finalizada:
             if normalizar_simple(mensaje_usuario) == "nueva":
-                self._resetear_sesion(sesion)
-                sesion.tema_sesion = None  # otra consulta: el tema anterior ya no aplica
-                sesion.necesidad = None
+                reiniciar_completa(sesion)  # N36 (Parte 4): igual que una sesión recién creada
                 return {
                     "respuesta": self.MENSAJE_BIENVENIDA,
                     "estado": "finalizado",
@@ -2769,10 +2839,15 @@ class ConversationManager:
         }
 
     def _texto_pregunta_agregar_servicio(self, sesion: SesionChat) -> str:
-        n = len(sesion.servicios_acumulados)
+        # N40: los de la solicitud y los de la ficha del conductor que aún no
+        # pasaron a ella (antes contaba solo la lista antigua: «1 servicio»
+        # con 3 en la ficha), sin repetir y nombrados.
+        nombres = servicios_de_la_solicitud(sesion)
+        n = len(nombres)
         plural = "servicio" if n == 1 else "servicios"
+        lista = f": {_enumerar([nombre[:1].lower() + nombre[1:] for nombre in nombres])}" if nombres else ""
         return (
-            f"Por ahora tienes {n} {plural} en tu solicitud. ¿Quieres agregar otro "
+            f"Por ahora tienes {n} {plural} en tu solicitud{lista}. ¿Quieres agregar otro "
             "servicio, o vamos a la cotización?"
         )
 
@@ -4016,11 +4091,14 @@ class ConversationManager:
             lineas.append("• Servicios: " + "; ".join(nombres))
         if "area_m2" not in datos and self._por_medir(sesion):
             lineas.append(f"• Área: {self._area_del_resumen(sesion, '')}")  # N31 (Parte 2)
-        if texto_tu_idea(sesion):
-            lineas.append("• " + texto_tu_idea(sesion))
+        partes_idea = [p for p in (getattr(sesion, "idea_texto", None) or []) if p]
+        if texto_tu_idea(sesion) and not all(repite_servicio_listado(sesion, p) for p in partes_idea):
+            lineas.append("• " + texto_tu_idea(sesion))  # N40: no si solo repite un servicio listado
         for campo, _ in CAMPOS_CONTACTO:
             if campo == CAMPO_HORARIO_VISITA or campo not in datos:
                 continue
+            if campo == "observaciones" and repite_servicio_listado(sesion, str(datos.get(campo) or "")):
+                continue  # N40: «Detalles: poner unas rejas» con «Rejas» ya en Servicios
             if campo == CAMPO_UBICACION:
                 if not en_mapa:
                     continue
@@ -4051,14 +4129,55 @@ class ConversationManager:
 
     def _area_del_resumen(self, sesion: SesionChat, valor: str) -> str:
         """N31 (Parte 2): «por medir en la visita» si todos los trabajos la
-        tienen pendiente; con unos medidos y otros no, cuáles faltan."""
+        tienen pendiente; con unos medidos y otros no, cuáles faltan. N39: con
+        la medida que el cliente no asignó, «(el cliente mencionó unos X m²)»."""
+        linea_area = self._area_del_resumen_base(sesion, valor)
+        m2 = _medida_mencionada_m2(sesion)
+        if not m2 or AREA_POR_MEDIR not in linea_area or "mencionó" in linea_area:
+            return linea_area
+        return linea_area + MEDIDA_MENCIONADA_RESUMEN.format(m2=m2)
+
+    @staticmethod
+    def _area_medida_del_conductor(sesion: SesionChat) -> tuple:
+        """N40: («30 m² para pintura y enchape de cerámica», ¿más de un trabajo
+        medido?): los trabajos con m² de la ficha del conductor, agrupados por
+        medida ("" si no hay)."""
+        from .. import conductor_estado as ce
+        grupos: dict = {}
+        for s in _estado_conductor(sesion).get("servicios") or []:
+            medida = s.get("medida")
+            if not ce.sabido(medida) or medida["valor"].get("pendiente_visita") \
+                    or medida["valor"].get("unidad") != "m2" or not ce.sabido(s.get("tipo")):
+                continue
+            nombre = str(s["tipo"]["valor"])
+            grupos.setdefault(f"{float(medida['valor']['valor']):g}".replace(".", ","), []).append(
+                nombre[:1].lower() + nombre[1:])
+        texto = ", ".join(f"{m2} m² para {_enumerar(nombres)}" for m2, nombres in grupos.items())
+        return texto, sum(len(n) for n in grupos.values()) > 1
+
+    def _area_del_resumen_base(self, sesion: SesionChat, valor: str) -> str:
         por_medir = self._por_medir(sesion)
         if not por_medir:
             return valor
+        if len(por_medir) < len(sesion.servicios_acumulados):
+            # N40: varios trabajos medidos por el conductor (pintura y enchape de
+            # 30 m²) y otros por medir: «30 m² para pintura y enchape de
+            # cerámica; por medir en la visita para Rejas» (el dato «área» del
+            # flujo, «30 m²», no dice de cuáles). Con uno solo medido, como antes.
+            medidos, varios = self._area_medida_del_conductor(sesion)
+            if medidos and (varios or not valor or valor == AREA_POR_MEDIR):
+                valor = medidos
         if len(por_medir) == len(sesion.servicios_acumulados) or not valor or valor == AREA_POR_MEDIR:
             return AREA_POR_MEDIR
-        nombres = "; ".join(s.get("nombre") or "" for s in por_medir)
-        return f"{valor}; {AREA_POR_MEDIR} para {nombres}"
+        # N33 (Parte 3): sin «(por definir en la visita)» (queda en la línea
+        # Servicios) y con «y» entre los dos últimos.
+        nombres = [re.sub(r"\s*\(por definir en la visita\)", "", s.get("nombre") or "").strip()
+                   for s in por_medir]
+        nombres = [n for n in nombres if n]
+        if not nombres:
+            return f"{valor}; {AREA_POR_MEDIR}"
+        lista =nombres[0] if len(nombres) == 1 else ", ".join(nombres[:-1]) + " y " + nombres[-1]
+        return f"{valor}; {AREA_POR_MEDIR} para {lista}"
 
     def _avanzar_resumen(self, sesion: SesionChat, valor: str) -> dict:
         frase = re.sub(r"[^\w\s]", "", rv.normalizar(valor)).strip()

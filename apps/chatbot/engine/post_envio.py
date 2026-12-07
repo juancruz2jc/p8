@@ -10,7 +10,10 @@
 #       revisar; si el equipo ya la revisó, queda como nota y se marca «con
 #       cambios del cliente»). Confirma «Listo, actualicé el área a X m²».
 #     * Nombre, celular, correo, ubicación y visita: TEXTO_DATOS_EQUIPO (no
-#       se cambian por el chat) y se ofrece dejar un comentario.
+#       se cambian por el chat) y se ofrece dejar un comentario. N32: la
+#       petición queda YA como nota («El cliente pidió corregir: correo»,
+#       cambios.pedir_correccion) y marca «con cambios del cliente», aunque
+#       después responda «no» al comentario.
 #     * «Quiero agregar algo / dejar un comentario»: PREGUNTA_COMENTARIO; el
 #       siguiente mensaje queda como nota de la solicitud.
 #     * «También quiero…» (otro trabajo): nota «También quiere: …» (SERVICIO_NOTA).
@@ -18,7 +21,9 @@
 #       flujo de siempre tras la solicitud (devuelve None).
 # - CERRADA (tras «eso es todo», «gracias, nada más», la despedida): ningún
 #   mensaje llama al modelo. Despedida o gracias: la despedida corta; «nueva»
-#   y los botones: el flujo de siempre; todo lo demás: TEXTO_CERRADA.
+#   y los botones: el flujo de siempre; N32: pedir una persona: PERSONA_CERRADA
+#   (el WhatsApp, como en el rechazo del consentimiento); fuera de tema: lo
+#   responde conductor._tras_envio_por_reglas; todo lo demás: TEXTO_CERRADA.
 # Estado del paso: estado_conductor["post_envio"] = {"paso": "medida"|"comentario"}.
 # Probar: python manage.py test apps.chatbot.test_post_envio tests.guiones.caminos --parallel 1
 # =============================================================================
@@ -48,6 +53,17 @@ PIDE_COMENTARIO = "Claro, escríbeme lo que quieres que sepa el equipo."
 COMENTARIO_GUARDADO = "Listo, le dejé tu comentario al equipo."
 SIN_COMENTARIO = "Listo. Si necesitas algo más, aquí estoy."
 CIERRE_ENVIADA = " ¿Te ayudo con algo más? Si no, ya terminamos."
+# N32 (Parte 4b): pedir una persona con la conversación cerrada.
+PERSONA_CERRADA = ("Tu solicitud ya está registrada y el equipo te contactará. Si quieres hablar ya con una persona, "
+                   "puedes escribirnos directamente {contacto}.")
+# N32 (Parte 5): el dato que pidió corregir, en la nota para el equipo.
+_DATO_A_CORREGIR = (
+    (re.compile(r"\b(?:correo|email|e-mail|mail)\b"), "correo"),
+    (re.compile(r"\b(?:celular|telefono|numero|whatsapp)\b"), "celular"),
+    (re.compile(r"\b(?:visita|cita|fecha|hora|horario|dia|reprogramar|aplazar|adelantar)\b"), "fecha de la visita"),
+    (re.compile(r"\b(?:direccion|ubicacion|punto|mapa|barrio|municipio)\b"), "dirección"),
+    (re.compile(r"\bnombre\b"), "nombre"),
+)
 SERVICIO_NOTA = "Listo, le dejé al equipo que también quieres «{trabajo}»; lo revisan contigo en la visita técnica."
 MAX_M2 = 100000
 
@@ -127,6 +143,28 @@ def _guardar_comentario(session, texto: str) -> str:
     return COMENTARIO_GUARDADO
 
 
+def dato_a_corregir(norm: str) -> str:
+    """N32 (Parte 5): «correo», «celular», «fecha de la visita», «dirección»
+    o «nombre» (el primero que nombre el mensaje); «datos» si no se sabe."""
+    for patron, dato in _DATO_A_CORREGIR:
+        if patron.search(norm or ""):
+            return dato
+    return "datos"
+
+
+def _persona_cerrada() -> str:
+    from . import router
+    url = getattr(router._manager, "url_whatsapp", "") or ""
+    return PERSONA_CERRADA.format(contacto=f"por [WhatsApp]({url})" if url else "por WhatsApp")
+
+
+def _pedir_correccion(session, dato: str) -> None:
+    from apps.requests_mgmt import cambios
+    solicitud = cambios.solicitud_de_sesion(session)
+    if solicitud is not None:
+        cambios.pedir_correccion(solicitud, dato)
+
+
 def atender(session, sesion, estado: dict, crudo: str, *, es_boton: bool, despedirse) -> Optional[dict]:
     """La respuesta de las reglas, o None (sigue el flujo de siempre tras la
     solicitud). `despedirse()`: la despedida corta del conductor."""
@@ -150,6 +188,9 @@ def atender(session, sesion, estado: dict, crudo: str, *, es_boton: bool, desped
         estado.pop("post_envio", None)
         if despedida:
             return despedirse()
+        from . import meta_intencion
+        if meta_intencion.pide_persona(crudo):
+            return _respuesta(_persona_cerrada())  # N32 (Parte 4b)
         return _respuesta(TEXTO_CERRADA)
     if paso == "medida":
         if _NO.match(norm):
@@ -175,6 +216,7 @@ def atender(session, sesion, estado: dict, crudo: str, *, es_boton: bool, desped
     if despedida:
         return None  # la despedida de siempre (cierra la conversación)
     if _CAMBIA_DATO.search(norm) and not _CAMBIA_MEDIDA.search(norm):
+        _pedir_correccion(session, dato_a_corregir(norm))  # N32 (Parte 5): la nota, ya
         estado["post_envio"] = {"paso": "comentario"}
         return _respuesta(f"{TEXTO_DATOS_EQUIPO} {PREGUNTA_COMENTARIO}")
     if _CAMBIA_MEDIDA.search(norm) or (rv.interpretar_medidas(crudo) or {}).get("tipo") == "area":

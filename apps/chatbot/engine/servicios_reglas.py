@@ -23,6 +23,9 @@
 # en el catálogo («una pérgola de madera») lo agrega conductor._agregar_servicio
 # como texto libre cuando el cliente dice «también / además».
 # Probar: python manage.py test tests.guiones.test_n30 --parallel 1
+# N37: canonico() no inventa el espacio del nombre de la familia («Mesón de
+# la cocina» -> «Mesón» si no lo dijo: _sin_espacio_no_dicho); detectar()
+# acepta el pedido justo antes del trabajo o heredado por «y».
 # =============================================================================
 """Servicios de la ficha por reglas (N30)."""
 
@@ -54,6 +57,10 @@ _EXTERIOR = re.compile(r"\b(?:fachada\w*|exterior\w*|por fuera|afuera|muro exter
 _M2 = re.compile(r"(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:m2|m²|mts2|mt2|metros? cuadrados?|metros?|mts?)\b")
 _CLITICO = re.compile(r"\b(\w{3,}(?:ar|er|ir))(?:la|lo|las|los|le|les)\b")
 _AGREGA = re.compile(r"\b(?:tambien|ademas|aparte|de paso)\b")
+# N40: introducciones de un pedido («tengo en mente», «estoy pensando en»,
+# «poner», «instalar»): el trabajo nombrado después es un pedido.
+_INTRODUCCION = re.compile(r"\b(?:tengo en mente|tengo pensado|estoy pensando en|pienso|pensaba|me gustaria|"
+                           r"quisiera|necesito|poner|ponerle|instalar|colocar|hacer|montar)\b")
 _QUITA = re.compile(r"\b(?:(?:mejor|ya|pensandolo bien,?)\s+no\s+(?:quiero|voy a|necesito|hagamos|haremos)|"
                     r"no quiero (?:el|la|lo de|los|las)?|olvida(?:te)?(?: de)?|quita(?:le|r)?|saca(?:r)?|"
                     r"elimina(?:r)?|cancela(?:r)?|borra(?:r)?|descarta(?:r)?)\b")
@@ -97,6 +104,20 @@ def _pintura(segmento: str, texto: str) -> str:
     return PINTURA
 
 
+_ESPACIO_DEL_NOMBRE = re.compile(r"^(.+?)\s+(?:de la|del|de los|de las)\s+(cocina|bano|baño|sala|cuarto|"
+                                 r"habitacion|habitación|patio|garaje|comedor|terraza)$", re.IGNORECASE)
+
+
+def _sin_espacio_no_dicho(nombre: str, texto: str) -> str:
+    """N37 (Parte 3): «Mesón de la cocina» solo si el cliente dijo la cocina;
+    si no, «Mesón» (nunca se inventa el espacio)."""
+    m = _ESPACIO_DEL_NOMBRE.match(nombre or "")
+    if not m:
+        return nombre
+    espacio = _norm(m.group(2))
+    return nombre if re.search(r"\b" + re.escape(espacio[:4]), _norm(texto)) else m.group(1)
+
+
 def canonico(trabajo: dict, texto: str) -> Optional[dict]:
     """{"id", "nombre", "consulta"} de un trabajo de idea_primero.entender, o
     None (texto libre o proyecto especial: no es del catálogo)."""
@@ -110,7 +131,8 @@ def canonico(trabajo: dict, texto: str) -> Optional[dict]:
         ident = f"familia:{familia}"
         if ident not in CANONICOS:
             fam = lexico.familia(familia) or {}
-            return {"id": ident, "nombre": _sin_articulo(fam.get("nombre") or familia), "consulta": segmento}
+            nombre = _sin_espacio_no_dicho(_sin_articulo(fam.get("nombre") or familia), texto)
+            return {"id": ident, "nombre": nombre, "consulta": segmento}
     else:
         return None
     nombre, consulta = CANONICOS[ident]
@@ -124,7 +146,7 @@ def pide_trabajo(texto: str) -> bool:
     from . import idea_primero
     norm = _CLITICO.sub(r"\1", _norm(texto))
     return bool(idea_primero._INTENCION.search(norm) or idea_primero._PEDIDO_EXPLICITO.search(norm)
-                or _AGREGA.search(norm))
+                or _AGREGA.search(norm) or _INTRODUCCION.search(norm))
 
 
 def detectar(texto: str, exigir_pedido: bool = True) -> list:
@@ -140,13 +162,24 @@ def detectar(texto: str, exigir_pedido: bool = True) -> list:
     except Exception:  # noqa: BLE001 — la detección nunca rompe el turno
         return []
     vistos, salida = set(), []
+    norm_texto, desde, anterior_pedido = _norm(texto), 0, False
     for trabajo in trabajos:
+        segmento = trabajo.get("texto") or ""
+        # N37: el pedido puede ir justo antes del trabajo («además quiero un
+        # mesón y unas rejas») o heredarse por «y» del trabajo anterior pedido.
+        inicio = norm_texto.find(_norm(segmento), desde) if segmento else -1
+        previo = norm_texto[desde:inicio] if inicio >= 0 else ""
+        if inicio >= 0:
+            desde = inicio + len(_norm(segmento))
+        pedido = pide_trabajo(segmento) or pide_trabajo(previo) or (
+            anterior_pedido and re.fullmatch(r"[\s,]*(?:y|e)?[\s,]*", previo or "") is not None)
+        anterior_pedido = pedido
         det = canonico(trabajo, texto)
         if det is None or det["id"] in vistos:
             continue
         # Varios trabajos: cada uno necesita su propio pedido («las paredes
         # miden 4 metros, también quisiera la fachada»: solo la fachada).
-        if exigir_pedido and len(trabajos) > 1 and not pide_trabajo(trabajo.get("texto") or ""):
+        if exigir_pedido and len(trabajos) > 1 and not pedido:
             continue
         vistos.add(det["id"])
         det["segmento"] = trabajo.get("texto") or ""

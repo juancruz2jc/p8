@@ -25,6 +25,9 @@
 # La toma de datos (en_contacto) y los pasos de un servicio del árbol no
 # cambian de pregunta (su dato hace falta): la oferta de persona va ANTES de
 # la pregunta del paso, que sigue cerrando la respuesta.
+# N32: I2, I3 e I4 no reescriben los turnos que el conductor ya resolvió en la
+# toma de datos (conductor.REGLAS_DATOS_PROPIAS: la guarda de molestia y el
+# precio), que traen su propia escalera de persona y la pregunta del paso.
 # El arnés tests/guiones/motor.verificar_invariantes repite estas reglas:
 # si cambias una aquí, cámbiala allá.
 # Estado: capa["invariantes"] = {"preguntas": [últimas 3], "molestia": n,
@@ -215,6 +218,11 @@ def _tiene_persona(opciones: Optional[list]) -> bool:
     return any(o.get("value") == SENTINEL_CAPA_PERSONA for o in opciones or [])
 
 
+def _resuelto_por_el_conductor() -> bool:
+    from . import conductor
+    return conductor.en_modo_conductor() and conductor.regla_fijada() in conductor.REGLAS_DATOS_PROPIAS
+
+
 def aplicar(session, message: str, resultado: dict, nuevos: Optional[dict] = None) -> dict:
     """La respuesta con las invariantes aplicadas (y el estado actualizado)."""
     from . import router
@@ -284,7 +292,11 @@ def aplicar(session, message: str, resultado: dict, nuevos: Optional[dict] = Non
     # I2 / I3: no terminar con la misma pregunta que la anterior; una
     # disculpa nunca va seguida de una pregunta ya hecha.
     m = pregunta_final(reply)
-    if m and previas:
+    # N32 (Parte 3): la guarda de molestia y el precio de la toma de datos ya
+    # los resolvió el conductor (con la pregunta del paso al final y la persona
+    # según su escalera): I2, I3 e I4 no los reescriben.
+    propio = _resuelto_por_el_conductor()
+    if m and previas and not propio:
         q = normalizar(m.group(0))
         # Si el cliente preguntó algo, responderlo y retomar el paso es avanzar
         # (no es un bucle): I2 no aplica; I3 sí. En la toma de datos y en un
@@ -370,7 +382,7 @@ def aplicar(session, message: str, resultado: dict, nuevos: Optional[dict] = Non
 
     # I4: a la segunda señal seguida de molestia, ofrecer una persona.
     molestia = int(estado.get("molestia") or 0) + 1 if es_molestia(texto, capa.get("decision")) else 0
-    if molestia >= 2 and not (capa.get("pidio_persona") or capa.get("rechazo_persona")) \
+    if molestia >= 2 and not propio and not (capa.get("pidio_persona") or capa.get("rechazo_persona")) \
             and not sesion.finalizada and not _tiene_persona(opciones):
         opciones = _con_persona(opciones, capa)
         if "persona" not in reply.lower():

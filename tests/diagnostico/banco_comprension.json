@@ -1,0 +1,3030 @@
+{
+ "_meta": {
+  "version": 1,
+  "fecha": "2026-12-07",
+  "origen": "N35",
+  "descripcion": "Banco de comprensión de un solo mensaje, escrito a mano a partir de cómo habla la gente (no de las reglas). Sin contexto de la conversación: una medida suelta queda «sin asignar» (servicio null).",
+  "mitades": "Dos listas separadas: «desarrollo» (para ajustar) y «reservada» (solo para medir; no ajustar reglas ni prompts mirándola). Los ids empiezan por D y R; una frase no puede estar en las dos.",
+  "servicios": "Ids canónicos = las familias de apps/chatbot/engine/data/lexico_servicios.json (lo que el texto libre puede nombrar; la variante «categoria:n» se elige después). La pintura exterior cuenta como «pintura» (alternativa: «fachada»).",
+  "ids_servicios": [
+   "pisos",
+   "ceramica",
+   "paredes",
+   "pintura",
+   "estuco",
+   "repello",
+   "cielo_raso",
+   "banos",
+   "aparatos_bano",
+   "cocina",
+   "mesones",
+   "plomeria",
+   "electricidad",
+   "puertas",
+   "ventanas",
+   "muebles",
+   "fachada",
+   "rampas",
+   "demolicion",
+   "construccion"
+  ],
+  "intenciones": {
+   "cotizar": "pide o describe un trabajo (también vago, sin servicio claro)",
+   "dar_medida": "solo da una medida",
+   "precio": "pregunta cuánto cuesta un trabajo o el total",
+   "persona": "pide hablar con una persona",
+   "frustracion": "solo se queja de la conversación (la bandera «frustracion» puede ir con otra intención)",
+   "quitar": "pide quitar un servicio",
+   "corregir": "corrige un dato (medida, contacto) o un servicio dicho antes",
+   "no_se": "no sabe la respuesta",
+   "avanzar": "acepta seguir",
+   "pregunta_empresa": "pregunta sobre la empresa (garantía, cobertura, visita, plazos)",
+   "fuera_de_tema": "algo ajeno a construcción y remodelación",
+   "saludo": "saludo o despedida sin pedido",
+   "ruido": "sin contenido útil"
+  },
+  "campos": "servicios: los que la frase nombra (pedidos o quitados); medidas: [{valor, servicio|null}] en m² o m; intencion: una de «intenciones»; frustracion: bool. «ambigua»: true si hay «alternativas» (cada una reemplaza solo los campos que trae).",
+  "como_editar": "Agregar frases al final de su mitad con el siguiente id libre; no mover frases entre mitades. Correr python manage.py test tests.diagnostico --parallel 1 tras editar."
+ },
+ "desarrollo": [
+  {
+   "id": "D001",
+   "categoria": "tipeo",
+   "texto": "kiero pintar la sala",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D002",
+   "categoria": "tipeo",
+   "texto": "nesecito enchapar el baño",
+   "esperado": {
+    "servicios": [
+     "ceramica"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "ceramica",
+      "banos"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D003",
+   "categoria": "tipeo",
+   "texto": "cuanto bale el metro de ceramica",
+   "esperado": {
+    "servicios": [
+     "ceramica"
+    ],
+    "medidas": [],
+    "intencion": "precio",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D004",
+   "categoria": "tipeo",
+   "texto": "quiero cambiar el pizo de la cosina",
+   "esperado": {
+    "servicios": [
+     "pisos"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "pisos",
+      "cocina"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D005",
+   "categoria": "tipeo",
+   "texto": "nececito pintar mi apartamento",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D006",
+   "categoria": "tipeo",
+   "texto": "me ayudan con el sielo raso del cuarto",
+   "esperado": {
+    "servicios": [
+     "cielo_raso"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D007",
+   "categoria": "tipeo",
+   "texto": "quiero estucar y pintar las paredes de la casa",
+   "esperado": {
+    "servicios": [
+     "estuco",
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "estuco",
+      "pintura",
+      "paredes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D008",
+   "categoria": "regional",
+   "texto": "quiero echarle una manito de pintura a la casita",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D009",
+   "categoria": "regional",
+   "texto": "toca resanar las paredes y darles una pintadita",
+   "esperado": {
+    "servicios": [
+     "estuco",
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "estuco",
+      "pintura",
+      "paredes"
+     ]
+    },
+    {
+     "servicios": [
+      "pintura"
+     ]
+    }
+   ],
+   "nota": "resanar = estuco o solo preparación de la pintura"
+  },
+  {
+   "id": "D010",
+   "categoria": "regional",
+   "texto": "el bañito esta todo feo, quiero cambiarle las baldosas",
+   "esperado": {
+    "servicios": [
+     "ceramica"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "ceramica",
+      "banos"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D011",
+   "categoria": "regional",
+   "texto": "necesito que me revoquen una tapia",
+   "esperado": {
+    "servicios": [
+     "repello"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "repello",
+      "paredes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D012",
+   "categoria": "regional",
+   "texto": "parce quiero tumbar una pared",
+   "esperado": {
+    "servicios": [
+     "demolicion"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "demolicion",
+      "paredes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D013",
+   "categoria": "regional",
+   "texto": "me cotizan un closecito para la pieza?",
+   "esperado": {
+    "servicios": [
+     "muebles"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "precio"
+    }
+   ]
+  },
+  {
+   "id": "D014",
+   "categoria": "regional",
+   "texto": "quiero poner piso en la piecita del fondo",
+   "esperado": {
+    "servicios": [
+     "pisos"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D015",
+   "categoria": "enclitico",
+   "texto": "Tengo una casa y quiero pintar y enchaparla",
+   "esperado": {
+    "servicios": [
+     "pintura",
+     "ceramica"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false,
+   "nota": "frase del recorrido manual que originó N35"
+  },
+  {
+   "id": "D016",
+   "categoria": "enclitico",
+   "texto": "la sala está muy fea, quiero pintarla",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D017",
+   "categoria": "enclitico",
+   "texto": "el piso del baño, quiero cambiarlo",
+   "esperado": {
+    "servicios": [
+     "pisos"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "pisos",
+      "banos"
+     ]
+    },
+    {
+     "servicios": [
+      "ceramica"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D018",
+   "categoria": "enclitico",
+   "texto": "las paredes están con humedad, hay que repellarlas",
+   "esperado": {
+    "servicios": [
+     "repello"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "repello",
+      "paredes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D019",
+   "categoria": "enclitico",
+   "texto": "esa pared hay que tumbarla",
+   "esperado": {
+    "servicios": [
+     "demolicion"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "demolicion",
+      "paredes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D020",
+   "categoria": "enclitico",
+   "texto": "el meson, quiero cambiarlo por uno de cuarzo",
+   "esperado": {
+    "servicios": [
+     "mesones"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D021",
+   "categoria": "multiple",
+   "texto": "quiero pintar la sala y cambiar el piso de la cocina",
+   "esperado": {
+    "servicios": [
+     "pintura",
+     "pisos"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "pintura",
+      "pisos",
+      "cocina"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D022",
+   "categoria": "multiple",
+   "texto": "necesito enchapar el baño, pintar las habitaciones y poner cielo raso en la sala",
+   "esperado": {
+    "servicios": [
+     "ceramica",
+     "pintura",
+     "cielo_raso"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "ceramica",
+      "pintura",
+      "cielo_raso",
+      "banos"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D023",
+   "categoria": "multiple",
+   "texto": "remodelar la cocina y el baño",
+   "esperado": {
+    "servicios": [
+     "cocina",
+     "banos"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D024",
+   "categoria": "multiple",
+   "texto": "cambiar puertas y ventanas",
+   "esperado": {
+    "servicios": [
+     "puertas",
+     "ventanas"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D025",
+   "categoria": "multiple",
+   "texto": "estuco y pintura para toda la casa",
+   "esperado": {
+    "servicios": [
+     "estuco",
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D026",
+   "categoria": "multiple",
+   "texto": "quiero arreglar la fachada y hacer una rampa para mi mamá",
+   "esperado": {
+    "servicios": [
+     "fachada",
+     "rampas"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D027",
+   "categoria": "multiple",
+   "texto": "cambiar el inodoro, el lavamanos y la ducha",
+   "esperado": {
+    "servicios": [
+     "aparatos_bano"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "aparatos_bano",
+      "banos"
+     ]
+    }
+   ],
+   "nota": "tres aparatos, una sola familia"
+  },
+  {
+   "id": "D028",
+   "categoria": "negacion",
+   "texto": "no quiero pintar, solo enchapar",
+   "esperado": {
+    "servicios": [
+     "ceramica"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "quitar"
+    }
+   ],
+   "nota": "si la pintura ya estaba en la lista, es quitarla"
+  },
+  {
+   "id": "D029",
+   "categoria": "negacion",
+   "texto": "no es el piso, son las paredes",
+   "esperado": {
+    "servicios": [
+     "paredes"
+    ],
+    "medidas": [],
+    "intencion": "corregir",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "cotizar"
+    }
+   ]
+  },
+  {
+   "id": "D030",
+   "categoria": "negacion",
+   "texto": "pintura no, lo que necesito es estuco",
+   "esperado": {
+    "servicios": [
+     "estuco"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "quitar"
+    },
+    {
+     "intencion": "corregir"
+    }
+   ]
+  },
+  {
+   "id": "D031",
+   "categoria": "negacion",
+   "texto": "no necesito cielo raso, solo el piso",
+   "esperado": {
+    "servicios": [
+     "pisos"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "quitar"
+    }
+   ]
+  },
+  {
+   "id": "D032",
+   "categoria": "negacion",
+   "texto": "no tengo baño que remodelar, es la cocina",
+   "esperado": {
+    "servicios": [
+     "cocina"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "corregir"
+    }
+   ]
+  },
+  {
+   "id": "D033",
+   "categoria": "correccion",
+   "texto": "perdon, me equivoque, son 35 metros no 30",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 35,
+      "servicio": null
+     }
+    ],
+    "intencion": "corregir",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D034",
+   "categoria": "correccion",
+   "texto": "corrijo: mi celular es 3104567890",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "corregir",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D035",
+   "categoria": "correccion",
+   "texto": "escribí mal el correo",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "corregir",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D036",
+   "categoria": "correccion",
+   "texto": "no eran 20 metros, eran 25",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 25,
+      "servicio": null
+     }
+    ],
+    "intencion": "corregir",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D037",
+   "categoria": "correccion",
+   "texto": "me confundí, es el baño de arriba no el de abajo",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "corregir",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "banos"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D038",
+   "categoria": "quitar",
+   "texto": "mejor quita la pintura",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "quitar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D039",
+   "categoria": "quitar",
+   "texto": "olvida lo del enchape",
+   "esperado": {
+    "servicios": [
+     "ceramica"
+    ],
+    "medidas": [],
+    "intencion": "quitar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D040",
+   "categoria": "quitar",
+   "texto": "ya no quiero el cielo raso",
+   "esperado": {
+    "servicios": [
+     "cielo_raso"
+    ],
+    "medidas": [],
+    "intencion": "quitar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D041",
+   "categoria": "quitar",
+   "texto": "saca las ventanas de la cotizacion",
+   "esperado": {
+    "servicios": [
+     "ventanas"
+    ],
+    "medidas": [],
+    "intencion": "quitar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D042",
+   "categoria": "quitar",
+   "texto": "cancela lo de la puerta, solo dejemos el piso",
+   "esperado": {
+    "servicios": [
+     "puertas",
+     "pisos"
+    ],
+    "medidas": [],
+    "intencion": "quitar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "puertas"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D043",
+   "categoria": "frustracion",
+   "texto": "ya te dije que quiero pintar y enchapar",
+   "esperado": {
+    "servicios": [
+     "pintura",
+     "ceramica"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": true
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "frustracion"
+    }
+   ]
+  },
+  {
+   "id": "D044",
+   "categoria": "frustracion",
+   "texto": "no me estas entendiendo",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "frustracion",
+    "frustracion": true
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D045",
+   "categoria": "frustracion",
+   "texto": "otra vez la misma pregunta??",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "frustracion",
+    "frustracion": true
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D046",
+   "categoria": "frustracion",
+   "texto": "que bot tan malo",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "frustracion",
+    "frustracion": true
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D047",
+   "categoria": "frustracion",
+   "texto": "ya te di el numero",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "frustracion",
+    "frustracion": true
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D048",
+   "categoria": "frustracion",
+   "texto": "30 metros, ya lo dije dos veces",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 30,
+      "servicio": null
+     }
+    ],
+    "intencion": "dar_medida",
+    "frustracion": true
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "frustracion"
+    }
+   ]
+  },
+  {
+   "id": "D049",
+   "categoria": "vaguedad",
+   "texto": "quiero arreglar mi casa",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D050",
+   "categoria": "vaguedad",
+   "texto": "necesito una remodelación",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D051",
+   "categoria": "vaguedad",
+   "texto": "la casa está muy deteriorada",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D052",
+   "categoria": "vaguedad",
+   "texto": "quiero dejar bonito el apartamento",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D053",
+   "categoria": "vaguedad",
+   "texto": "tengo un local y quiero adecuarlo",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D054",
+   "categoria": "medida",
+   "texto": "30m2",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 30,
+      "servicio": null
+     }
+    ],
+    "intencion": "dar_medida",
+    "frustracion": false
+   },
+   "ambigua": false,
+   "nota": "segundo mensaje del recorrido manual; sin contexto queda sin asignar"
+  },
+  {
+   "id": "D055",
+   "categoria": "medida",
+   "texto": "son como 40 metros cuadrados",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 40,
+      "servicio": null
+     }
+    ],
+    "intencion": "dar_medida",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D056",
+   "categoria": "medida",
+   "texto": "unos 25 metros",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 25,
+      "servicio": null
+     }
+    ],
+    "intencion": "dar_medida",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D057",
+   "categoria": "medida",
+   "texto": "la sala mide 4 por 5",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 20,
+      "servicio": null
+     }
+    ],
+    "intencion": "dar_medida",
+    "frustracion": false
+   },
+   "ambigua": false,
+   "nota": "4 × 5 = 20 m²"
+  },
+  {
+   "id": "D058",
+   "categoria": "medida",
+   "texto": "quiero pintar 60 m2 de paredes",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [
+     {
+      "valor": 60,
+      "servicio": "pintura"
+     }
+    ],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "pintura",
+      "paredes"
+     ],
+     "medidas": [
+      {
+       "valor": 60,
+       "servicio": "pintura"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D059",
+   "categoria": "medida",
+   "texto": "enchapar el baño, son 12 metros",
+   "esperado": {
+    "servicios": [
+     "ceramica"
+    ],
+    "medidas": [
+     {
+      "valor": 12,
+      "servicio": "ceramica"
+     }
+    ],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "ceramica",
+      "banos"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D060",
+   "categoria": "medida",
+   "texto": "pintar la sala de 40 m2 y enchapar la cocina de 15 m2",
+   "esperado": {
+    "servicios": [
+     "pintura",
+     "ceramica"
+    ],
+    "medidas": [
+     {
+      "valor": 40,
+      "servicio": "pintura"
+     },
+     {
+      "valor": 15,
+      "servicio": "ceramica"
+     }
+    ],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "pintura",
+      "ceramica",
+      "cocina"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D061",
+   "categoria": "medida",
+   "texto": "treinta metros cuadrados",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 30,
+      "servicio": null
+     }
+    ],
+    "intencion": "dar_medida",
+    "frustracion": false
+   },
+   "ambigua": false,
+   "nota": "número en letras"
+  },
+  {
+   "id": "D062",
+   "categoria": "precio",
+   "texto": "cuanto cuesta pintar una sala?",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "precio",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D063",
+   "categoria": "precio",
+   "texto": "q precio tiene el metro de porcelanato",
+   "esperado": {
+    "servicios": [
+     "pisos"
+    ],
+    "medidas": [],
+    "intencion": "precio",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "ceramica"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D064",
+   "categoria": "precio",
+   "texto": "y eso cuanto me sale?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "precio",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D065",
+   "categoria": "precio",
+   "texto": "cuanto vale?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "precio",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D066",
+   "categoria": "precio",
+   "texto": "me da un estimado de lo que costaría?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "precio",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D067",
+   "categoria": "precio",
+   "texto": "es muy caro enchapar un baño?",
+   "esperado": {
+    "servicios": [
+     "ceramica"
+    ],
+    "medidas": [],
+    "intencion": "precio",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "ceramica",
+      "banos"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D068",
+   "categoria": "persona",
+   "texto": "quiero hablar con una persona",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "persona",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D069",
+   "categoria": "persona",
+   "texto": "me pueden llamar?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "persona",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D070",
+   "categoria": "persona",
+   "texto": "pasame con un asesor",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "persona",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D071",
+   "categoria": "persona",
+   "texto": "prefiero que me llame alguien del equipo",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "persona",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D072",
+   "categoria": "persona",
+   "texto": "hay algun humano por ahi?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "persona",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D073",
+   "categoria": "fuera_de_tema",
+   "texto": "cuanto cuesta un computador?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "fuera_de_tema",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D074",
+   "categoria": "fuera_de_tema",
+   "texto": "quien gano el partido ayer",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "fuera_de_tema",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D075",
+   "categoria": "fuera_de_tema",
+   "texto": "venden cemento?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "fuera_de_tema",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "pregunta_empresa"
+    }
+   ]
+  },
+  {
+   "id": "D076",
+   "categoria": "fuera_de_tema",
+   "texto": "me recomiendas un buen restaurante en popayan",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "fuera_de_tema",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D077",
+   "categoria": "fuera_de_tema",
+   "texto": "cual es la capital de francia",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "fuera_de_tema",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D078",
+   "categoria": "ruido",
+   "texto": "hola",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "saludo",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D079",
+   "categoria": "ruido",
+   "texto": "jajaja",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "ruido",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D080",
+   "categoria": "ruido",
+   "texto": "?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "ruido",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D081",
+   "categoria": "ruido",
+   "texto": "asdfgh",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "ruido",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D082",
+   "categoria": "ruido",
+   "texto": "👍",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "ruido",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "avanzar"
+    }
+   ]
+  },
+  {
+   "id": "D083",
+   "categoria": "flujo",
+   "texto": "sí, sigamos",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "avanzar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D084",
+   "categoria": "flujo",
+   "texto": "dale",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "avanzar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D085",
+   "categoria": "flujo",
+   "texto": "no sé",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "no_se",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D086",
+   "categoria": "flujo",
+   "texto": "ni idea de cuantos metros son",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "no_se",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D087",
+   "categoria": "flujo",
+   "texto": "tienen garantia?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "pregunta_empresa",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "D088",
+   "categoria": "flujo",
+   "texto": "trabajan en Cali?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "pregunta_empresa",
+    "frustracion": false
+   },
+   "ambigua": false
+  }
+ ],
+ "reservada": [
+  {
+   "id": "R001",
+   "categoria": "tipeo",
+   "texto": "kiero arreglar el techo falso q se esta cayendo",
+   "esperado": {
+    "servicios": [
+     "cielo_raso"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R002",
+   "categoria": "tipeo",
+   "texto": "nesesito remodelar el bano completo",
+   "esperado": {
+    "servicios": [
+     "banos"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R003",
+   "categoria": "tipeo",
+   "texto": "cambiar la tuveria del agua",
+   "esperado": {
+    "servicios": [
+     "plomeria"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R004",
+   "categoria": "tipeo",
+   "texto": "pintar la fachda de la casa",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "fachada"
+     ]
+    },
+    {
+     "servicios": [
+      "pintura",
+      "fachada"
+     ]
+    }
+   ],
+   "nota": "pintura exterior: catálogo fachada_exteriores:8d"
+  },
+  {
+   "id": "R005",
+   "categoria": "tipeo",
+   "texto": "quiero ceramica pal piso de la sala",
+   "esperado": {
+    "servicios": [
+     "ceramica"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "pisos"
+     ]
+    },
+    {
+     "servicios": [
+      "pisos",
+      "ceramica"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R006",
+   "categoria": "tipeo",
+   "texto": "instalar un meson de granito en la cosina",
+   "esperado": {
+    "servicios": [
+     "mesones"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "mesones",
+      "cocina"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R007",
+   "categoria": "tipeo",
+   "texto": "ola buenas, quisiera cotisar una pintada",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R008",
+   "categoria": "regional",
+   "texto": "toca panetar la pared del patio",
+   "esperado": {
+    "servicios": [
+     "repello"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "repello",
+      "paredes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R009",
+   "categoria": "regional",
+   "texto": "quiero una ducha nueva en el bañito",
+   "esperado": {
+    "servicios": [
+     "aparatos_bano"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "aparatos_bano",
+      "banos"
+     ]
+    },
+    {
+     "servicios": [
+      "banos"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R010",
+   "categoria": "regional",
+   "texto": "hay un escape de agua en la cocina, me ayudan?",
+   "esperado": {
+    "servicios": [
+     "plomeria"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R011",
+   "categoria": "regional",
+   "texto": "quiero cambiarle las chapas a la puerta",
+   "esperado": {
+    "servicios": [
+     "puertas"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": []
+    }
+   ],
+   "nota": "chapa = cerradura; no hay servicio de cerraduras, lo más cercano es la puerta"
+  },
+  {
+   "id": "R012",
+   "categoria": "regional",
+   "texto": "quiero que me hagan una enchapadita en el lavadero",
+   "esperado": {
+    "servicios": [
+     "ceramica"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R013",
+   "categoria": "regional",
+   "texto": "pues vea, quiero arreglar el techito del corredor",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "cielo_raso"
+     ]
+    }
+   ],
+   "nota": "techo: cielo raso o cubierta; no se sabe"
+  },
+  {
+   "id": "R014",
+   "categoria": "regional",
+   "texto": "quiero pintar la casita por fuera",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "fachada"
+     ]
+    },
+    {
+     "servicios": [
+      "pintura",
+      "fachada"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R015",
+   "categoria": "enclitico",
+   "texto": "la cocina quiero remodelarla toda",
+   "esperado": {
+    "servicios": [
+     "cocina"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R016",
+   "categoria": "enclitico",
+   "texto": "las ventanas quiero cambiarlas por aluminio",
+   "esperado": {
+    "servicios": [
+     "ventanas"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R017",
+   "categoria": "enclitico",
+   "texto": "el cielo raso está manchado, toca pintarlo",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "cielo_raso"
+     ]
+    },
+    {
+     "servicios": [
+      "pintura",
+      "cielo_raso"
+     ]
+    }
+   ],
+   "nota": "catálogo: pintura y masilla de cielos"
+  },
+  {
+   "id": "R018",
+   "categoria": "enclitico",
+   "texto": "quiero estucarla y pintarla, la pared del comedor",
+   "esperado": {
+    "servicios": [
+     "estuco",
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "estuco",
+      "pintura",
+      "paredes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R019",
+   "categoria": "enclitico",
+   "texto": "el baño hay que enchaparlo todo",
+   "esperado": {
+    "servicios": [
+     "ceramica"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "ceramica",
+      "banos"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R020",
+   "categoria": "enclitico",
+   "texto": "la fachada quiero pintarla de blanco",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "fachada"
+     ]
+    },
+    {
+     "servicios": [
+      "pintura",
+      "fachada"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R021",
+   "categoria": "multiple",
+   "texto": "piso porcelanato en la sala y pintura en los cuartos",
+   "esperado": {
+    "servicios": [
+     "pisos",
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R022",
+   "categoria": "multiple",
+   "texto": "quiero tumbar un muro y despues repellar y pintar",
+   "esperado": {
+    "servicios": [
+     "demolicion",
+     "repello",
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "demolicion",
+      "repello",
+      "pintura",
+      "paredes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R023",
+   "categoria": "multiple",
+   "texto": "necesito cambiar la tuberia y el cableado de la casa",
+   "esperado": {
+    "servicios": [
+     "plomeria",
+     "electricidad"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R024",
+   "categoria": "multiple",
+   "texto": "meson de granito y muebles de cocina",
+   "esperado": {
+    "servicios": [
+     "mesones",
+     "muebles"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "mesones",
+      "muebles",
+      "cocina"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R025",
+   "categoria": "multiple",
+   "texto": "pintar y enchapar",
+   "esperado": {
+    "servicios": [
+     "pintura",
+     "ceramica"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R026",
+   "categoria": "multiple",
+   "texto": "cielo raso en pvc y piso laminado para el estudio",
+   "esperado": {
+    "servicios": [
+     "cielo_raso",
+     "pisos"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R027",
+   "categoria": "multiple",
+   "texto": "quiero construir una casa de dos pisos y despues pintarla",
+   "esperado": {
+    "servicios": [
+     "construccion",
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R028",
+   "categoria": "negacion",
+   "texto": "no quiero cambiar la ceramica, solo pintar",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "quitar"
+    }
+   ]
+  },
+  {
+   "id": "R029",
+   "categoria": "negacion",
+   "texto": "ni puertas ni ventanas, solo la fachada",
+   "esperado": {
+    "servicios": [
+     "fachada"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "quitar"
+    }
+   ]
+  },
+  {
+   "id": "R030",
+   "categoria": "negacion",
+   "texto": "no es pintura exterior, es por dentro",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "corregir",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R031",
+   "categoria": "negacion",
+   "texto": "no me interesa el meson, solo los gabinetes",
+   "esperado": {
+    "servicios": [
+     "muebles"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "quitar"
+    }
+   ]
+  },
+  {
+   "id": "R032",
+   "categoria": "negacion",
+   "texto": "nada de demolicion, solo repello",
+   "esperado": {
+    "servicios": [
+     "repello"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "quitar"
+    }
+   ]
+  },
+  {
+   "id": "R033",
+   "categoria": "correccion",
+   "texto": "quiero cambiar mi numero de telefono",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "corregir",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R034",
+   "categoria": "correccion",
+   "texto": "mi nombre está mal escrito, es Andrés con tilde",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "corregir",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R035",
+   "categoria": "correccion",
+   "texto": "puse mal la direccion",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "corregir",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R036",
+   "categoria": "correccion",
+   "texto": "en vez de pintura quiero estuco",
+   "esperado": {
+    "servicios": [
+     "estuco"
+    ],
+    "medidas": [],
+    "intencion": "corregir",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "cotizar"
+    },
+    {
+     "intencion": "quitar"
+    }
+   ]
+  },
+  {
+   "id": "R037",
+   "categoria": "correccion",
+   "texto": "lo de la sala eran 18 m2, no 80",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 18,
+      "servicio": null
+     }
+    ],
+    "intencion": "corregir",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R038",
+   "categoria": "quitar",
+   "texto": "pensandolo bien no voy a hacer lo de la cocina",
+   "esperado": {
+    "servicios": [
+     "cocina"
+    ],
+    "medidas": [],
+    "intencion": "quitar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R039",
+   "categoria": "quitar",
+   "texto": "quitale el meson",
+   "esperado": {
+    "servicios": [
+     "mesones"
+    ],
+    "medidas": [],
+    "intencion": "quitar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R040",
+   "categoria": "quitar",
+   "texto": "eliminemos la pintura exterior",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [],
+    "intencion": "quitar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "pintura",
+      "fachada"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R041",
+   "categoria": "quitar",
+   "texto": "borra el repello, eso ya lo hice yo",
+   "esperado": {
+    "servicios": [
+     "repello"
+    ],
+    "medidas": [],
+    "intencion": "quitar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R042",
+   "categoria": "quitar",
+   "texto": "descarta la demolicion",
+   "esperado": {
+    "servicios": [
+     "demolicion"
+    ],
+    "medidas": [],
+    "intencion": "quitar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R043",
+   "categoria": "frustracion",
+   "texto": "uff esto es muy complicado",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "frustracion",
+    "frustracion": true
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R044",
+   "categoria": "frustracion",
+   "texto": "me estas haciendo perder el tiempo",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "frustracion",
+    "frustracion": true
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R045",
+   "categoria": "frustracion",
+   "texto": "no entiendes nada",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "frustracion",
+    "frustracion": true
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R046",
+   "categoria": "frustracion",
+   "texto": "te acabo de decir que es la cocina",
+   "esperado": {
+    "servicios": [
+     "cocina"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": true
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "frustracion"
+    }
+   ]
+  },
+  {
+   "id": "R047",
+   "categoria": "frustracion",
+   "texto": "pff ya",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "frustracion",
+    "frustracion": true
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "ruido",
+     "frustracion": false
+    }
+   ]
+  },
+  {
+   "id": "R048",
+   "categoria": "frustracion",
+   "texto": "por que me preguntas lo mismo",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "frustracion",
+    "frustracion": true
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R049",
+   "categoria": "vaguedad",
+   "texto": "me pueden ayudar con unos arreglos?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R050",
+   "categoria": "vaguedad",
+   "texto": "quiero hacerle algo al baño",
+   "esperado": {
+    "servicios": [
+     "banos"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R051",
+   "categoria": "vaguedad",
+   "texto": "la cocina está muy vieja",
+   "esperado": {
+    "servicios": [
+     "cocina"
+    ],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": []
+    }
+   ]
+  },
+  {
+   "id": "R052",
+   "categoria": "vaguedad",
+   "texto": "necesito mejorar la casa para venderla",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R053",
+   "categoria": "vaguedad",
+   "texto": "hay unas grietas en la pared",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "paredes"
+     ]
+    },
+    {
+     "servicios": [
+      "repello"
+     ]
+    },
+    {
+     "servicios": [
+      "estuco"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "R054",
+   "categoria": "medida",
+   "texto": "como 50 mts",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 50,
+      "servicio": null
+     }
+    ],
+    "intencion": "dar_medida",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R055",
+   "categoria": "medida",
+   "texto": "el apartamento tiene 70 m2 y quiero pintarlo",
+   "esperado": {
+    "servicios": [
+     "pintura"
+    ],
+    "medidas": [
+     {
+      "valor": 70,
+      "servicio": "pintura"
+     }
+    ],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "medidas": [
+      {
+       "valor": 70,
+       "servicio": null
+      }
+     ]
+    }
+   ],
+   "nota": "70 m² es el inmueble, no necesariamente el área a pintar"
+  },
+  {
+   "id": "R056",
+   "categoria": "medida",
+   "texto": "cielo raso para 18 metros cuadrados",
+   "esperado": {
+    "servicios": [
+     "cielo_raso"
+    ],
+    "medidas": [
+     {
+      "valor": 18,
+      "servicio": "cielo_raso"
+     }
+    ],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R057",
+   "categoria": "medida",
+   "texto": "no se, unos 20 o 30 metros",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 30,
+      "servicio": null
+     }
+    ],
+    "intencion": "dar_medida",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "medidas": [
+      {
+       "valor": 20,
+       "servicio": null
+      }
+     ]
+    },
+    {
+     "medidas": [
+      {
+       "valor": 25,
+       "servicio": null
+      }
+     ]
+    },
+    {
+     "intencion": "no_se",
+     "medidas": []
+    }
+   ]
+  },
+  {
+   "id": "R058",
+   "categoria": "medida",
+   "texto": "3x4",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 12,
+      "servicio": null
+     }
+    ],
+    "intencion": "dar_medida",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R059",
+   "categoria": "medida",
+   "texto": "piso para 45m2",
+   "esperado": {
+    "servicios": [
+     "pisos"
+    ],
+    "medidas": [
+     {
+      "valor": 45,
+      "servicio": "pisos"
+     }
+    ],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R060",
+   "categoria": "medida",
+   "texto": "el muro mide 8 metros de largo",
+   "esperado": {
+    "servicios": [],
+    "medidas": [
+     {
+      "valor": 8,
+      "servicio": null
+     }
+    ],
+    "intencion": "dar_medida",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "servicios": [
+      "paredes"
+     ]
+    }
+   ],
+   "nota": "medida lineal"
+  },
+  {
+   "id": "R061",
+   "categoria": "medida",
+   "texto": "pintar y enchapar 30m2",
+   "esperado": {
+    "servicios": [
+     "pintura",
+     "ceramica"
+    ],
+    "medidas": [
+     {
+      "valor": 30,
+      "servicio": null
+     }
+    ],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "medidas": [
+      {
+       "valor": 30,
+       "servicio": "pintura"
+      }
+     ]
+    },
+    {
+     "medidas": [
+      {
+       "valor": 30,
+       "servicio": "ceramica"
+      }
+     ]
+    }
+   ],
+   "nota": "¿los 30 m² son de los dos?"
+  },
+  {
+   "id": "R062",
+   "categoria": "precio",
+   "texto": "a como el metro de estuco",
+   "esperado": {
+    "servicios": [
+     "estuco"
+    ],
+    "medidas": [],
+    "intencion": "precio",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R063",
+   "categoria": "precio",
+   "texto": "cuanto cobran por la visita?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "pregunta_empresa",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "precio"
+    }
+   ],
+   "nota": "la visita es gratuita: es una pregunta de la empresa"
+  },
+  {
+   "id": "R064",
+   "categoria": "precio",
+   "texto": "cuanto me sale todo?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "precio",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R065",
+   "categoria": "precio",
+   "texto": "que valor tiene cambiar una puerta",
+   "esperado": {
+    "servicios": [
+     "puertas"
+    ],
+    "medidas": [],
+    "intencion": "precio",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R066",
+   "categoria": "precio",
+   "texto": "tienen precios economicos?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "precio",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "pregunta_empresa"
+    }
+   ]
+  },
+  {
+   "id": "R067",
+   "categoria": "precio",
+   "texto": "valor aproximado para remodelar la cocina",
+   "esperado": {
+    "servicios": [
+     "cocina"
+    ],
+    "medidas": [],
+    "intencion": "precio",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R068",
+   "categoria": "persona",
+   "texto": "necesito hablar con el ingeniero",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "persona",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R069",
+   "categoria": "persona",
+   "texto": "me das un numero para llamar?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "persona",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "pregunta_empresa"
+    }
+   ]
+  },
+  {
+   "id": "R070",
+   "categoria": "persona",
+   "texto": "quiero que venga alguien a mirar",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "cotizar",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "persona"
+    }
+   ],
+   "nota": "pide la visita técnica"
+  },
+  {
+   "id": "R071",
+   "categoria": "persona",
+   "texto": "no quiero hablar con un robot",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "persona",
+    "frustracion": true
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "frustracion"
+    }
+   ]
+  },
+  {
+   "id": "R072",
+   "categoria": "persona",
+   "texto": "comuniqueme con un asesor por whatsapp",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "persona",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R073",
+   "categoria": "fuera_de_tema",
+   "texto": "arreglan carros?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "fuera_de_tema",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "pregunta_empresa"
+    }
+   ]
+  },
+  {
+   "id": "R074",
+   "categoria": "fuera_de_tema",
+   "texto": "necesito un abogado",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "fuera_de_tema",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R075",
+   "categoria": "fuera_de_tema",
+   "texto": "me ayudas con una tarea de matematicas",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "fuera_de_tema",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R076",
+   "categoria": "fuera_de_tema",
+   "texto": "cuanto vale un arriendo en popayan",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "fuera_de_tema",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R077",
+   "categoria": "fuera_de_tema",
+   "texto": "hacen trasteos?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "fuera_de_tema",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "pregunta_empresa"
+    }
+   ]
+  },
+  {
+   "id": "R078",
+   "categoria": "ruido",
+   "texto": "buenas tardes",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "saludo",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R079",
+   "categoria": "ruido",
+   "texto": "...",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "ruido",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R080",
+   "categoria": "ruido",
+   "texto": "hmm",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "ruido",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R081",
+   "categoria": "ruido",
+   "texto": "ok gracias",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "ruido",
+    "frustracion": false
+   },
+   "ambigua": true,
+   "alternativas": [
+    {
+     "intencion": "avanzar"
+    }
+   ]
+  },
+  {
+   "id": "R082",
+   "categoria": "ruido",
+   "texto": "xd",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "ruido",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R083",
+   "categoria": "flujo",
+   "texto": "listo, continuemos",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "avanzar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R084",
+   "categoria": "flujo",
+   "texto": "de una",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "avanzar",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R085",
+   "categoria": "flujo",
+   "texto": "no se cuanto mide",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "no_se",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R086",
+   "categoria": "flujo",
+   "texto": "no tengo idea",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "no_se",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R087",
+   "categoria": "flujo",
+   "texto": "la visita tiene costo?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "pregunta_empresa",
+    "frustracion": false
+   },
+   "ambigua": false
+  },
+  {
+   "id": "R088",
+   "categoria": "flujo",
+   "texto": "cuanto se demoran en hacer el trabajo?",
+   "esperado": {
+    "servicios": [],
+    "medidas": [],
+    "intencion": "pregunta_empresa",
+    "frustracion": false
+   },
+   "ambigua": false
+  }
+ ]
+}

@@ -23,6 +23,15 @@
 # N29: quitar_saludo quita también «¿En qué podemos ayudarte hoy?»;
 # sin_preguntas_duplicadas(texto): una sola pregunta por paso (nombre,
 # celular, correo, ubicación, «¿Seguimos…?»); la usa conductor.despues.
+# N37: RESPUESTA_VACIA (registro_modelo.es_vacia, sin reintento) y el tuteo
+# (registro_modelo.a_tuteo: se corrige, va en descartadas como TUTEO_CORREGIDO).
+# N38: RESPUESTA_VACIA se mide sobre el texto original del modelo (del_modelo),
+# antes de quitar la pregunta del flujo: relleno + pregunta no es vacía.
+# N39: EJEMPLO_DEL_PROMPT (ejemplo_del_prompt: «(ej.: …)», «etc.)», listas
+# entre paréntesis), sin reintento; el saludo del modelo se quita también
+# en el primer turno si el cliente no saludó (_CLIENTE_SALUDA).
+# N36: SIN_ANCLAJE (anclaje.fuera_de_anclaje): obras o rasgos del catálogo que
+# no dijo el cliente ni están en lo aprobado; conductor no reintenta.
 # Probar: python manage.py test apps.chatbot.test_conductor
 # =============================================================================
 """Valida la salida del modelo en el turno del conductor."""
@@ -61,6 +70,10 @@ PROMESA_DE_CAMBIO = "promesa_de_cambio"   # N23: «actualizamos tu cotización»
 ACCION_NORMALIZADA = "accion_normalizada"
 PREGUNTA_DEL_FLUJO = "pregunta_del_flujo"
 SALUDO_A_MITAD = "saludo_a_mitad"         # N23: «¡Hola!» después del primer turno: se quita
+SIN_ANCLAJE = "respuesta_sin_anclaje"     # N36 (Parte 2): obras o rasgos que nadie dijo (anclaje.py)
+RESPUESTA_VACIA = "respuesta_vacia"        # N37 (Parte 4): solo repite al cliente (registro_modelo.es_vacia)
+EJEMPLO_DEL_PROMPT = "ejemplo_del_prompt"  # N39: «(ej.: sala, cocina, baño)», «etc.)»: responden las reglas
+TUTEO_CORREGIDO = "tuteo_corregido"        # N37 (Parte 5): «necesita» -> «necesitas» (registro_modelo.a_tuteo)
 
 # Estos datos los piden las reglas en la fase de datos, nunca el modelo. N14:
 # el barrio o la ciudad tampoco se preguntan (se anotan si el cliente los dice).
@@ -99,6 +112,12 @@ EXPLICACIONES = {
     PREGUNTA_REPETIDA: "Tu pregunta es la misma que la anterior. No la repitas: reconoce lo dicho y sigue.",
     DATO_YA_SABIDO: "Preguntaste por un dato que ya está en «ya_sabido». No lo preguntes.",
     PREGUNTA_SIN_PENDIENTE: "En este modo no se piden datos: responde lo que el cliente dijo, sin preguntar datos.",
+    EJEMPLO_DEL_PROMPT: "Tu respuesta copiaba ejemplos de las instrucciones («(ej.: …)», «etc.»). Responde con "
+                        "tus palabras.",
+    RESPUESTA_VACIA: "Tu respuesta solo repetía lo que dijo el cliente. Responde lo que preguntó o haz la "
+                     "pregunta siguiente.",
+    SIN_ANCLAJE: "Nombraste trabajos que el cliente no pidió o rasgos del catálogo (texturas, colores, marcas, "
+                 "plazos) que no están en DATOS_EMPRESA. Habla solo de lo que pidió el cliente.",
     PROMESA_DE_CAMBIO: "Prometiste modificar o actualizar la cotización, la solicitud o la cita. No puedes: los "
                        "cambios los registra el sistema o los hace el equipo cuando contacte al cliente. Di solo "
                        "lo que anotaste, sin prometer cambios.",
@@ -110,6 +129,20 @@ _PROMESA = re.compile(
     r"(?:cotizacion|cotizaciones|solicitud|cita|visita|propuesta|presupuesto|agenda)\b|"
     r"\b(?:cotizacion|solicitud|cita|visita|propuesta)\s+(?:queda|quedara)\s+(?:actualizad|modificad|cambiad)\w*")
 # N23 (2.7): saludo del modelo después del primer turno.
+# N39: fragmentos de ejemplo copiados del prompt: «(ej.: sala, cocina, baño)»,
+# «ej.:», «p. ej.», «etc.)» o una lista corta entre paréntesis («(sala,
+# dormitorio, oficina)»). Ver ejemplo_del_prompt().
+_EJEMPLO = re.compile(r"\(\s*(?:ej\b|p\.\s*ej\b|por ejemplo\b)|\bej\.\s*:|\bp\.\s*ej\.|\betc\.?\s*\)", re.IGNORECASE)
+_LISTA_ENTRE_PARENTESIS = re.compile(r"\((?:\s*[a-záéíóúñü ]{2,25}\s*,){2,}\s*[a-záéíóúñü .]{2,25}\)", re.IGNORECASE)
+# N39: el cliente saludó (entonces el «¡Hola!» del modelo en el primer turno vale).
+_CLIENTE_SALUDA = re.compile(r"\b(?:hola|holi|buen(?:os|as)|saludos|hey|que tal|como estas|como esta)\b")
+
+
+def ejemplo_del_prompt(respuesta: str) -> bool:
+    """N39: ¿la respuesta trae un fragmento de ejemplo del prompt?"""
+    return bool(_EJEMPLO.search(respuesta or "") or _LISTA_ENTRE_PARENTESIS.search(respuesta or ""))
+
+
 _SALUDO = re.compile(r"(?:^|(?<=[.!?]\s))\s*¡?\s*(?:[Hh]ola(?: de nuevo| otra vez)?|[Bb]uen(?:os|as) "
                      r"(?:d[ií]as|tardes|noches))\b(?:,?\s*[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?\s*[!,.]?\s*")
 
@@ -360,6 +393,11 @@ def validar(salida: Optional[str], estado: dict, mensaje: str, contexto: dict) -
     accion = str(datos.get("accion") or "responder").strip()
     campo_pedido = str(datos.get("campo") or "").strip() or None
     respuesta = re.sub(r"\s+", " ", str(datos.get("respuesta") or "")).strip()
+    # N38: el texto tal como lo escribió el modelo. RESPUESTA_VACIA se mide
+    # sobre él, no sobre lo que queda tras quitar la pregunta del flujo
+    # («Perfecto. ¿Me compartes tu teléfono?» no es vacía: su pregunta la
+    # quita PREGUNTA_DEL_FLUJO y ese es el motivo, no «respuesta_vacia»).
+    del_modelo = respuesta
     # La acción: un sinónimo se normaliza; una acción no permitida en este modo
     # (o preguntar_dato de un dato que no es del proyecto) se corrige con la
     # lista de ACCIONES_PERMITIDAS y, en el último intento, se normaliza a
@@ -383,7 +421,15 @@ def validar(salida: Optional[str], estado: dict, mensaje: str, contexto: dict) -
         if sin_pregunta:
             respuesta = sin_pregunta
             descartadas.append(PREGUNTA_DEL_FLUJO)
-    if respuesta and int(estado.get("turnos") or 0) >= 1:
+    if respuesta:
+        from . import registro_modelo
+        tuteada = registro_modelo.a_tuteo(respuesta)  # N37 (Parte 5): el chat tutea
+        if tuteada != respuesta:
+            respuesta = tuteada
+            descartadas.append(TUTEO_CORREGIDO)
+    if respuesta and (int(estado.get("turnos") or 0) >= 1 or not _CLIENTE_SALUDA.search(norm(mensaje))):
+        # N39: también en el primer turno si el cliente no saludó («Anoto: casa,
+        # 2 pisos. ¡Hola! Para poder…»).
         sin_saludo = quitar_saludo(respuesta)
         if sin_saludo != respuesta and sin_saludo:
             respuesta = sin_saludo
@@ -423,7 +469,7 @@ def validar(salida: Optional[str], estado: dict, mensaje: str, contexto: dict) -
     fragmentos = {}
     if respuesta:
         motivos_respuesta, fragmentos = _revisar_respuesta(respuesta, accion, campo_pedido, estado, mensaje,
-                                                           contexto, aplicables)
+                                                           contexto, aplicables, del_modelo)
         motivos += motivos_respuesta
     if motivos:
         return Revision(False, motivos=sorted(set(motivos)), descartadas=descartadas, actualizaciones=aplicables,
@@ -434,8 +480,10 @@ def validar(salida: Optional[str], estado: dict, mensaje: str, contexto: dict) -
 
 
 def _revisar_respuesta(respuesta: str, accion: str, campo_pedido: Optional[str], estado: dict, mensaje: str,
-                       contexto: dict, aplicables: list) -> tuple:
-    """(motivos, {motivo: fragmento que lo activó})."""
+                       contexto: dict, aplicables: list, del_modelo: str = "") -> tuple:
+    """(motivos, {motivo: fragmento que lo activó}). del_modelo: el texto
+    original del modelo (antes de quitar la pregunta del flujo), para
+    RESPUESTA_VACIA (N38)."""
     from . import conductor_politicas as pol
     from . import llm_cliente, validador_asesor
     motivos, fragmentos = [], {}
@@ -487,6 +535,19 @@ def _revisar_respuesta(respuesta: str, accion: str, campo_pedido: Optional[str],
         preguntados.add(campo_pedido)
     if preguntados & (sabidos | nuevos):
         motivos.append(DATO_YA_SABIDO)
+    from . import anclaje, registro_modelo
+    if accion == "responder" and not contexto.get("fase_datos") and not agregada \
+            and registro_modelo.es_vacia(del_modelo or respuesta, mensaje):
+        motivos.append(RESPUESTA_VACIA)  # N37 (Parte 4)
+        fragmentos[RESPUESTA_VACIA] = n[:60]
+    if ejemplo_del_prompt(respuesta):
+        motivos.append(EJEMPLO_DEL_PROMPT)  # N39
+        fragmentos[EJEMPLO_DEL_PROMPT] = (_EJEMPLO.search(respuesta) or _LISTA_ENTRE_PARENTESIS.search(respuesta)
+                                          ).group(0)[:60]
+    sin_anclaje = anclaje.fuera_de_anclaje(respuesta, mensaje, estado.get("servicios") or [], aprobados)
+    if sin_anclaje:
+        motivos.append(SIN_ANCLAJE)
+        fragmentos[SIN_ANCLAJE] = ", ".join(sin_anclaje)[:60]
     promesa = _PROMESA.search(n)
     if promesa:
         motivos.append(PROMESA_DE_CAMBIO)

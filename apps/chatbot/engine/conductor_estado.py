@@ -24,6 +24,8 @@
 #   de reglas o de botón deja el servicio en la ficha y nunca se vuelve a
 #   preguntar el trabajo. marcar_pendiente_en_flujo() lleva un «no sé las
 #   medidas» al servicio del flujo (area_pendiente).
+# - N32: un servicio libre (fuera del catálogo) nunca recibe en sincronizar()
+#   los m² de la ficha de detalles (eran de otro servicio).
 # Probar: python manage.py test apps.chatbot.test_conductor
 # =============================================================================
 """Ficha + solicitud + modo del modo conductor (serializable, en la capa)."""
@@ -102,9 +104,28 @@ def sabido(c: Optional[dict]) -> bool:
     return bool(c) and c.get("valor") not in (None, "", []) and c.get("origen") in (DICHO, CONFIRMADO)
 
 
+# N40: palabras de introducción que no cambian el trabajo («tengo en mente
+# poner unas rejas» = «rejas»). Solo para comparar (clave_suelta); la clave
+# guardada no cambia.
+_INTRODUCCION = {"tengo", "tener", "mente", "pensando", "pienso", "pensaba", "gustaria", "quisiera", "poner",
+                 "instalar", "colocar", "hacer", "montar", "tambien", "ademas", "estoy", "unas", "unos", "una",
+                 "uno", "sea"}
+
+
+def clave_suelta(tipo: str) -> str:
+    """N40: la clave sin las palabras de introducción (para deduplicar)."""
+    palabras = [p for p in clave_servicio(tipo).split() if p not in _INTRODUCCION]
+    return " ".join(palabras) or clave_servicio(tipo)
+
+
 def servicio(estado: dict, tipo: str) -> Optional[dict]:
     clave = clave_servicio(tipo)
-    return next((s for s in estado["servicios"] if s.get("clave") == clave), None)
+    exacto = next((s for s in estado["servicios"] if s.get("clave") == clave), None)
+    if exacto is not None:
+        return exacto
+    # N40: «poner unas rejas» cuando ya están «rejas»: el mismo trabajo.
+    suelta = clave_suelta(tipo)
+    return next((s for s in estado["servicios"] if s.get("clave") and clave_suelta(s["clave"]) == suelta), None)
 
 
 def agregar_servicio(estado: dict, tipo: str, origen: str, evidencia: str = "") -> dict:
@@ -175,7 +196,9 @@ def sincronizar(sesion, estado: dict) -> dict:
     # N24: con dos o más trabajos sin medida lineal, una medida suelta es
     # ambigua: no se le asigna sola al último (la decide conductor._medida_ambigua).
     varios = len([s for s in estado["servicios"] if not s.get("lineal") and not s.get("libre")]) >= 2
-    if actual is not None and not sabido(actual.get("medida")) and not varios:
+    # N32 (Parte 1): un trabajo fuera del catálogo («instalar una piscina») nunca
+    # recibe los m² de la ficha de detalles (son de otro servicio).
+    if actual is not None and not sabido(actual.get("medida")) and not varios and not actual.get("libre"):
         from . import medidas_obra
         if detalles.get("medidas"):
             actual["medida"] = campo({"valor": medidas_obra.total(detalles["medidas"]), "unidad": "m2"}, DICHO,

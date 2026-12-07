@@ -113,7 +113,8 @@ E1_TEXTOS = (
 E1_EXPLICA = (
     "Te explico: puedo anotar lo que necesitas para el equipo, o pedirte nombre y celular para que te llamen. "
     "¿Qué prefieres?",
-    "Perdona. Tienes dos caminos: me cuentas aquí qué necesitas, o dejas tus datos y el equipo te contacta.",
+    "Perdona. Tienes dos caminos: me cuentas aquí qué necesitas, o dejas tus datos y el equipo te contacta. "
+    "¿Qué prefieres?",  # N36 (Parte 5): toda variante conserva la pregunta
 )
 CONTAR_TEXTO = "Dale, cuéntame en una frase qué necesitas y lo vemos juntos."
 # N26: pregunta fuera de alcance o corrección del nombre en la toma de datos.

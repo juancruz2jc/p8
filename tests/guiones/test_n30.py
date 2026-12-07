@@ -203,6 +203,10 @@ class PrecioTests(_Conversacion):
         conv = self.charla(["quiero instalar una piscina", "cuanto cuesta?"],
                            {"quiero instalar una piscina": salida("Claro.", "responder", "",
                                                                   [act("servicio", "piscina", "piscina")])})
+        # N38: «Claro.» es RESPUESTA_VACIA, pero la piscina (con evidencia) se
+        # anota igual: el primer turno no pregunta «¿Qué trabajo…?» y el precio
+        # lo responden las reglas sin modelo.
+        self.assertNotIn("Qué trabajo", conv.turnos[0]["reply"])
         self.assertEqual(conv.turnos[-1]["conductor"], 0)
 
     def test_tras_enviar_misma_referencia(self):

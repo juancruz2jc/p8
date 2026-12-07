@@ -17,6 +17,9 @@
 #   (ConversationManager._campos_contacto_efectivos).
 # - Textos fijos de las reglas del conductor (N14: políticas sin respaldo,
 #   materiales, precio sin medidas, persona, despedidas, motivos de rechazo).
+# - N32: PRECIO_EN_DATOS_SIN_CIFRAS, MOLESTIA_PRIMERA / MOLESTIA_TERCERA /
+#   MOLESTIA_INSISTE (guarda de molestia en la toma de datos) y
+#   FUERA_DE_ALCANCE_TRAS_ENVIO (fuera de tema tras enviar o cerrar).
 # Probar: python manage.py test apps.chatbot.test_conductor --parallel 1
 # =============================================================================
 """Constantes del modo conductor (un solo lugar)."""
@@ -102,7 +105,10 @@ POR_AHORA_CORTO = {
 CONSENTIMIENTO_INSISTE = ("Para continuar necesito tu autorización: toca «Acepto» o «No acepto». Si prefieres "
                           "no darla, puedes escribirnos por WhatsApp.")
 # N31 (Parte 1): la medida que el cliente no asignó a ningún trabajo.
-NOTA_MEDIDA_SIN_ASIGNAR = "Medida indicada por el cliente: {m2} m² (sin asignar a un servicio)"
+# N39: el texto que pidió el dueño (va a observaciones y se ve en el panel).
+NOTA_MEDIDA_SIN_ASIGNAR = "El cliente mencionó unos {m2} m² sin precisar a qué servicio pertenecen"
+# N39: «no sé» a la primera pregunta de cuál trabajo es la medida.
+MEDIDA_NOTA_CORTA = "Dejo los {m2} m² anotados en tu solicitud para que el equipo los revise en la visita."
 TE_ENTIENDO = "Te entiendo."  # N31 (Parte 3): si al modelo solo le quedaba la pregunta
 MEDIDA_COMO_NOTA = "Listo, dejo los {m2} m² anotados en tu solicitud para que el equipo los revise en la visita."
 # N14, punto 7: sin «Si prefieres, una persona…» (sonaba a oferta de rutina).
@@ -225,3 +231,30 @@ FUERA_DE_ALCANCE_CORTO = ("En p8 nos dedicamos a la construcción y la remodelac
                           "puedo ayudarte.")
 FUERA_DE_ALCANCE = (FUERA_DE_ALCANCE_CORTO + " ¿Tienes alguna duda sobre nuestros servicios, precios, cobertura o "
                     "quieres iniciar una cotización?")
+
+# N32 (Parte 2): precio en la toma de datos sin rango del catálogo (sin
+# cifras ni pregunta: después va la pregunta del paso).
+PRECIO_EN_DATOS_SIN_CIFRAS = ("El valor depende de las medidas y del estado de la obra; lo definimos en la visita "
+                              "técnica, que es gratuita.")
+# N32 (Parte 3): guarda de molestia en la toma de datos («no entiendo»
+# repetido), por reglas y antes del modelo. Siempre va seguida de la pregunta
+# del paso.
+MOLESTIA_PRIMERA = "Perdona si no fui claro."
+# Las pares desde la 4.ª (no puede empezar por «Si prefieres» / «Si quieres»:
+# la guarda de la persona la movería al final, sin la pregunta).
+MOLESTIA_INSISTE = "Si te queda más fácil, una persona del equipo puede contactarte: toca el botón de abajo."
+MOLESTIA_TERCERA = ("Veo que no te estoy entendiendo y no quiero hacerte perder tiempo. ¿Prefieres que una "
+                    "persona del equipo te contacte?")
+# N32 (Parte 4): fuera de tema después del envío y después del cierre.
+FUERA_DE_ALCANCE_TRAS_ENVIO = (FUERA_DE_ALCANCE_CORTO + " Tu solicitud ya está registrada; si necesitas algo sobre "
+                                                         "ella, dime.")
+
+# N36 (Parte 4): «no quiero usar esa medida»: se quita y el área queda por medir.
+MEDIDA_DESCARTADA = "Listo, no uso esa medida."
+# N36 (Parte 7): los m² dichos dentro de la pregunta de precio solo sirven para
+# ese cálculo; la solicitud no cambia.
+MEDIDA_SUPUESTA_ENVIADA = "Lo calculé con los {m2} m² que me dijiste; tu solicitud sigue con la medida que enviaste."
+MEDIDA_SUPUESTA = "Lo calculé con los {m2} m² que me dijiste; si quieres que quede esa medida en tu solicitud, dime «son {m2} m²»."
+# N36 (Parte 2): la respuesta del modelo nombró obras o rasgos sin anclaje y no
+# hay respuesta de la base de conocimiento para la pregunta.
+SIN_ANCLAJE = "Eso lo define el equipo en la visita técnica."

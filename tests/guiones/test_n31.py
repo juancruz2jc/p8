@@ -24,37 +24,44 @@ from tests.guiones.conductor_falso import salida
 from tests.guiones.test_n30 import _Conversacion
 
 PREGUNTA_30 = "¿Esos 30 m² son de la pintura o del enchape de cerámica?"
-NOTA_30 = "Medida indicada por el cliente: 30 m² (sin asignar a un servicio)"
+NOTA_30 = "El cliente mencionó unos 30 m² sin precisar a qué servicio pertenecen"  # N39: texto del dueño
 ANTES = [e.CASA, "No la sé", "Si, también enchaparla, se puede?", e.TREINTA, "Pero quisiera antes el precio"]
 
 
 class MedidaSinAsignarTests(_Conversacion):
     """Parte 1."""
 
+    # N39 (tope estricto, decisión del dueño): ANTES ya muestra la pregunta dos
+    # veces (al dar los 30 m² y al cerrar «Pero quisiera antes el precio»): el
+    # «Sí, sigamos» siguiente la deja como nota y pasa a los datos.
     def test_repregunta_y_nota(self):
         conv = self.charla(ANTES + ["Sí, sigamos", "no sé", mc.DATOS, mc.VISITA])
-        self.assertEqual(conv.turnos[5]["reply"], PREGUNTA_30)
-        self.assertIn("dejo los 30 m² anotados", conv.turnos[6]["reply"])
-        self.assertIn("datos personales", conv.turnos[6]["reply"])
+        self.assertIn("30 m² que me dijiste", conv.turnos[4]["reply"])
+        self.assertIn("dejo los 30 m² anotados", conv.turnos[5]["reply"])
+        self.assertIn("datos personales", conv.turnos[5]["reply"])
         solicitud = conv.solicitud()
         self.assertIsNotNone(solicitud)
         self.assertIn(NOTA_30, solicitud.observaciones)
 
     def test_repregunta_y_sigue_sin_responder(self):
         conv = self.charla(ANTES + ["Sí, sigamos", "Sí, sigamos"])
-        self.assertEqual(conv.turnos[5]["reply"], PREGUNTA_30)
-        self.assertIn("datos personales", conv.turnos[6]["reply"])
+        self.assertIn("datos personales", conv.turnos[5]["reply"])
         self.assertEqual(conv.estado().get("notas_solicitud"), [NOTA_30])
 
     def test_repregunta_una_sola_vez(self):
         conv = self.charla(ANTES + ["Sí, sigamos", "no sé", "Acepto"])
-        self.assertEqual(sum(1 for t in conv.turnos if t["reply"].startswith("¿Esos 30")), 2)
+        veces = sum(1 for t in conv.turnos if "30 m² son de la pintura" in t["reply"] or "30 m² que me dijiste" in t["reply"])
+        self.assertEqual(veces, 2)
 
     def test_al_avanzar_la_asigna(self):
-        conv = self.charla(ANTES + ["Sí, sigamos", "La pintura"])
-        self.assertTrue(conv.turnos[6]["reply"].startswith("Listo, anoté 30 m² para la pintura."),
-                        conv.turnos[6]["reply"])
-        self.assertIn("datos personales", conv.turnos[6]["reply"])
+        # Sin la pregunta de precio de por medio: «Sí, sigamos» la pregunta por
+        # segunda vez y el nombre de un trabajo la asigna y sigue a los datos.
+        conv = self.charla(ANTES[:-1] + ["Sí, sigamos", "La pintura"])
+        # La segunda vez, con la otra forma (no repite el texto del turno anterior).
+        self.assertEqual(conv.turnos[4]["reply"], "Y los 30 m² que me dijiste, ¿son de la pintura o del enchape de cerámica?")
+        self.assertTrue(conv.turnos[5]["reply"].startswith("Listo, anoté 30 m² para la pintura."),
+                        conv.turnos[5]["reply"])
+        self.assertIn("datos personales", conv.turnos[5]["reply"])
         self.assertFalse(conv.estado().get("notas_solicitud"))
 
 

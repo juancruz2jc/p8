@@ -129,6 +129,37 @@ class EstadoTests(SimpleTestCase):
 # ---------------------------------------------------------------------------
 # Validador
 # ---------------------------------------------------------------------------
+class RespuestaVaciaN38Tests(SimpleTestCase):
+    """N38: «vacía» = tras quitar relleno y cortesías no queda NINGUNA pregunta
+    ni contenido. Se mide sobre el texto del modelo, antes de quitar la
+    pregunta del flujo (ese descarte tiene su propio motivo)."""
+
+    def test_definicion(self):
+        from apps.chatbot.engine import registro_modelo as rm
+        mensaje = "quiero pintar la sala"
+        for texto in ("Perfecto.", "Te entiendo.", "¡Claro! Entendido, gracias.", "Hola."):
+            with self.subTest(vacia=texto):
+                self.assertTrue(rm.es_vacia(texto, mensaje))
+        for texto in ("Perfecto. ¿Me compartes tu teléfono?", "Claro. ¿Cuántos metros mide?",
+                      "Pintamos con vinilo lavable.", "Son unos 40 m²."):
+            with self.subTest(no_vacia=texto):
+                self.assertFalse(rm.es_vacia(texto, mensaje))
+
+    def test_relleno_mas_pregunta_del_flujo_no_es_vacia(self):
+        estado = _estado()
+        estado["general"]["telefono"] = ce.campo("3001234567", ce.DICHO, "3001234567")
+        for texto in ("Perfecto. ¿Me compartes tu teléfono?", "¡Perfecto! ¿En qué barrio o ciudad está la propiedad?"):
+            with self.subTest(texto=texto):
+                r = _validar(salida(texto), estado)
+                self.assertNotIn(vd.RESPUESTA_VACIA, r.motivos)
+                self.assertIn(vd.PREGUNTA_DEL_FLUJO, r.descartadas)
+                self.assertTrue(r.ok, r.motivos)
+
+    def test_solo_relleno_se_rechaza(self):
+        r = _validar(salida("Perfecto."))
+        self.assertEqual(r.motivos, [vd.RESPUESTA_VACIA])
+
+
 class ValidadorRespuestaTests(SimpleTestCase):
     def test_salida_valida(self):
         r = _validar(salida("Con gusto te ayudo con la pintura de la sala.", "preguntar_dato", "medida",
@@ -140,14 +171,19 @@ class ValidadorRespuestaTests(SimpleTestCase):
         self.assertEqual(_validar("No es JSON").motivos, [vd.SIN_JSON])
 
     def test_accion_no_permitida_se_corrige_y_al_final_se_normaliza(self):
-        r = _validar(salida("Hola.", "inventada"))
+        # N38: el texto lleva contenido; solo relleno («Hola.») sería
+        # RESPUESTA_VACIA también tras normalizar (lo fija la última línea).
+        con_contenido = "Hola. Te ayudo con la pintura de la sala."
+        r = _validar(salida(con_contenido, "inventada"))
         self.assertFalse(r.ok)
         self.assertEqual(r.motivos, [vd.ACCION_INVALIDA])
-        r = _validar(salida("Hola.", "inventada"), ultimo_intento=True)
-        self.assertTrue(r.ok)
+        r = _validar(salida(con_contenido, "inventada"), ultimo_intento=True)
+        self.assertTrue(r.ok, r.motivos)
         self.assertEqual(r.plan["accion"], "responder")
         self.assertIn(vd.ACCION_NORMALIZADA, r.descartadas)
-        self.assertEqual(_validar(salida("Listo.", "aceptar_y_avanzar")).plan["accion"], "responder")
+        self.assertEqual(_validar(salida("Listo, te ayudo con la pintura de la sala.",
+                                         "aceptar_y_avanzar")).plan["accion"], "responder")
+        self.assertEqual(_validar(salida("Hola.", "inventada"), ultimo_intento=True).motivos, [vd.RESPUESTA_VACIA])
         self.assertEqual(_validar(salida("Chao.", "despedirse")).plan["accion"], "cerrar")
         # Las acciones de la ronda anterior (pedir_*) ya no existen: son proponer_cotizacion.
         for vieja in ("pedir_consentimiento", "pedir_ubicacion", "pedir_contacto"):
@@ -176,9 +212,11 @@ class ValidadorRespuestaTests(SimpleTestCase):
         self.assertIn(vd.PREGUNTA_DEL_FLUJO, r.descartadas)
         for campo in ("ubicacion", "telefono", "nombre", "correo", "referencia", "direccion"):
             with self.subTest(campo=campo):
-                r = _validar(salida("Perfecto.", "preguntar_dato", campo), estado)
+                texto = "Perfecto, revisamos el canal en la visita."  # N38: con contenido (no relleno solo)
+                r = _validar(salida(texto, "preguntar_dato", campo), estado)
                 self.assertEqual(r.motivos, [vd.ACCION_INVALIDA])
-                r = _validar(salida("Perfecto.", "preguntar_dato", campo), estado, ultimo_intento=True)
+                r = _validar(salida(texto, "preguntar_dato", campo), estado, ultimo_intento=True)
+                self.assertTrue(r.ok, r.motivos)
                 self.assertEqual(r.plan["accion"], "responder")
         for texto in ("Gracias. ¿Tienes alguna referencia cercana, como una calle?",
                       "Listo. ¿Me dejas tu nombre y número para que el técnico te contacte?",

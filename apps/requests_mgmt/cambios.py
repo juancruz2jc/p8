@@ -9,6 +9,9 @@
 #   después del envío: área 55 m²» y marca con_cambios_cliente.
 # - agregar_comentario(solicitud, texto): siempre como nota (observaciones del
 #   cliente) y, si ya se revisó, también marca con_cambios_cliente.
+# - pedir_correccion(solicitud, dato) (N32): «quiero corregir el correo» tras
+#   el envío: nota «El cliente pidió corregir: correo» y SIEMPRE marca
+#   con_cambios_cliente (el equipo debe ajustar el dato al contactarlo).
 # Todo queda en CambioSolicitud (campo, anterior, nuevo, fecha, origen) y en
 # el historial (EventoSolicitud «cambio_cliente»). Se ve en el panel
 # (detalle de la solicitud) y en /admin/. Lo llama el chat
@@ -96,4 +99,17 @@ def agregar_comentario(solicitud, texto: str) -> str:
             campos.append("con_cambios_cliente")
         solicitud.save(update_fields=campos)
         _registrar(solicitud, "comentario", "", texto, False)
+    return NOTA
+
+
+def pedir_correccion(solicitud, dato: str) -> str:
+    """N32 (Parte 5): el cliente pidió corregir un dato (correo, celular, fecha
+    de la visita, dirección) que no se cambia por el chat: nota para el equipo
+    y la solicitud queda «con cambios del cliente»."""
+    dato = " ".join((dato or "datos").split())[:60]
+    with transaction.atomic():
+        _nota(solicitud, f"El cliente pidió corregir: {dato}")
+        solicitud.con_cambios_cliente = True
+        solicitud.save(update_fields=["notas_internas", "con_cambios_cliente", "fecha_actualizacion"])
+        _registrar(solicitud, "correccion", "", dato, False)
     return NOTA

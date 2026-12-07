@@ -167,7 +167,9 @@ def revisar_final(espera: dict, conv: Conversador) -> list:
     en cada corrida (p. ej. «nombre completo»).
     canonicos (N30): [ids] los servicios de la ficha por su id canónico, en
     cualquier orden y sin otros (no depende de la redacción del modelo).
-    medidas (N30): {id canónico: m²} la medida de cada servicio."""
+    medidas (N30): {id canónico: m²} la medida de cada servicio.
+    notas_ficha (N39): [textos] en las notas del conductor para la solicitud
+    (estado["notas_solicitud"]), sin necesidad de enviarla."""
     fallas = []
     turnos = conv.turnos
     for clave, textos in (espera.get("contiene") or {}).items():
@@ -217,6 +219,10 @@ def revisar_final(espera: dict, conv: Conversador) -> list:
         valor = (((servicio or {}).get("medida") or {}).get("valor") or {}).get("valor")
         if valor is None or float(valor) != float(m2):
             fallas.append(f"la medida de «{ident}» es {valor} (se esperaba {m2})")
+    notas = " | ".join(str(n) for n in conv.estado().get("notas_solicitud") or [])
+    for texto in espera.get("notas_ficha") or []:
+        if texto not in notas:
+            fallas.append(f"las notas de la ficha no tienen «{texto}» ({notas!r})")
     solicitud = conv.solicitud()
     if espera.get("sin_solicitud") and solicitud is not None:
         fallas.append("se creó una solicitud")
