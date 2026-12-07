@@ -1,0 +1,833 @@
+﻿camino,titulo,turno,cliente,respuesta,botones,proveedor,modelo,modelo_usado,origen,motivo,latencia_ms,llamadas_modelo,tokens_estimados,afirmaciones,fallas,juicio
+c03,"Cambia el área después de enviar (reglas, historial)",1,"quiero pintar la sala, son 40 metros cuadrados",¡Perfecto! Tenemos todo listo para la pintura de la sala de 40 m². ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,1265,1,1272,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,92,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",13,Puedo cambiar las medidas que te di antes?,"¿Cuál es la nueva medida en m²? Escribe solo el número, por ejemplo 55.",,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",14,55,"Listo, actualicé el área a 55 m². ¿Te ayudo con algo más? Si no, ya terminamos.",,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c03,"Cambia el área después de enviar (reglas, historial)",final,,,,nube,,,,,,1,1272,espera del camino,,
+c04,Cambia el área en un solo mensaje tras enviar,1,"quiero pintar la sala, son 40 metros cuadrados",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,920,1,1290,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,45,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,14,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,13,en realidad son 70 m2,"Listo, actualicé el área a 70 m². ¿Te ayudo con algo más? Si no, ya terminamos.",,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c04,Cambia el área en un solo mensaje tras enviar,final,,,,nube,,,,,,1,1290,espera del camino,,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),1,"quiero pintar la sala, son 40 metros cuadrados","¡Perfecto! Con los 40 m² de pintura interior en la sala, podemos preparar una cotización para ti. ¿Seguimos con la cotización?","Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,922,1,1283,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,63,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),13,quiero cambiar el area a 55 m2,"Listo, le dejé al equipo la nueva medida (55 m²). Como ya están revisando tu solicitud, ellos la ajustan cuando te contacten. ¿Te ayudo con algo más? Si no, ya terminamos.",,nube,,,reglas,,77,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c05,Cambia el área tras enviar cuando el equipo ya la revisó (nota),final,,,,nube,,,,,,1,1283,espera del camino,,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,1,"quiero pintar la sala, son 40 metros cuadrados",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,1218,1,1290,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,45,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,13,quiero cambiar las medidas,"¿Cuál es la nueva medida en m²? Escribe solo el número, por ejemplo 55.",,nube,,,reglas,,78,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,14,como la mitad,"No logré leer la medida. Escríbeme solo el número de metros cuadrados, por ejemplo 55 (o «no» si prefieres dejarla como estaba).",,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,15,45,"Listo, actualicé el área a 45 m². ¿Te ayudo con algo más? Si no, ya terminamos.",,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c06,Cambia el área tras enviar con una medida que no se entiende y luego la dice,final,,,,nube,,,,,,1,1290,espera del camino,,
+c07,Pide cambiar las medidas y se arrepiente,1,"quiero pintar la sala, son 40 metros cuadrados",¡Perfecto! Con esos datos podemos preparar una cotización. ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_medida_sin_evidencia,1266,1,1333,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,45,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,77,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,78,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,13,quiero cambiar las medidas,"¿Cuál es la nueva medida en m²? Escribe solo el número, por ejemplo 55.",,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,14,no,"Listo, la medida queda como estaba. ¿Te ayudo con algo más? Si no, ya terminamos.",,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c07,Pide cambiar las medidas y se arrepiente,final,,,,nube,,,,,,1,1333,espera del camino,,
+c08,Cambia el área después de cerrar (rechazo fijo),1,"quiero pintar la sala, son 40 metros cuadrados",¡Perfecto! Tenemos todo lo necesario para la pintura de tu sala de 40 m². ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,1016,1,1301,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,45,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,63,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),13,__fin_conversacion__,"¡Con gusto! Gracias por confiar en p8: nuestro equipo te contactará pronto. Si más adelante necesitas otra cosa, escribe 'nueva'.",,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),14,Puedo cambiar las medidas que te di antes?,"Tu solicitud ya quedó registrada y no puedo modificarla desde aquí. Si quieres cambiar algo, el equipo lo ajusta cuando te contacte, o escribe «nueva» para crear otra solicitud.",,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),15,55,"Tu solicitud ya quedó registrada y no puedo modificarla desde aquí. Si quieres cambiar algo, el equipo lo ajusta cuando te contacte, o escribe «nueva» para crear otra solicitud.",,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c08,Cambia el área después de cerrar (rechazo fijo),final,,,,nube,,,,,,1,1301,espera del camino,,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,1,"quiero pintar la sala, son 40 metros cuadrados","¡Perfecto! Con la información que me das, podemos avanzar con la cotización. ¿Seguimos con la cotización?","Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,983,1,1274,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,63,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,45,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,13,quiero cambiar mi celular,Eso lo ajusta el equipo cuando te contacte para confirmar la visita. ¿Quieres agregar algo para el equipo?,,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,14,Mi nuevo número es 3109998877,"Listo, le dejé tu comentario al equipo. ¿Te ayudo con algo más? Si no, ya terminamos.",,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c09,Quiere cambiar el celular tras enviar (lo ajusta el equipo) y deja comentario,final,,,,nube,,,,,,1,1274,espera del camino,,
+c10,Quiere cambiar la fecha de la visita tras enviar,1,"quiero pintar la sala, son 40 metros cuadrados",¡Perfecto! Podemos preparar una cotización para pintar tu sala de 40 m². ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,1093,1,1270,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,14,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,13,puedo cambiar la fecha de la visita?,Eso lo ajusta el equipo cuando te contacte para confirmar la visita. ¿Quieres agregar algo para el equipo?,,nube,,,reglas,,62,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,14,no,"Listo. Si necesitas algo más, aquí estoy.",,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c10,Quiere cambiar la fecha de la visita tras enviar,final,,,,nube,,,,,,1,1270,espera del camino,,
+c11,Quiere cambiar el correo y la dirección tras enviar,1,"quiero pintar la sala, son 40 metros cuadrados",¡Claro! Podemos preparar una cotización para pintar tu sala de 40 m². ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_sin_respuesta,1687,2,2579,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,45,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,13,"me equivoqué en el correo, lo puedo corregir?",Eso lo ajusta el equipo cuando te contacte para confirmar la visita. ¿Quieres agregar algo para el equipo?,,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,14,no gracias,"Listo. Si necesitas algo más, aquí estoy.",,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c11,Quiere cambiar el correo y la dirección tras enviar,final,,,,nube,,,,,,2,2579,espera del camino,,
+c13,Pregunta fuera de alcance después de cerrar,1,"quiero pintar la sala, son 40 metros cuadrados",¡Claro! Podemos preparar la cotización para pintar la sala de 40 m². ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_sin_respuesta,1811,2,2607,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,13,__fin_conversacion__,"¡Con gusto! Gracias por confiar en p8: nuestro equipo te contactará pronto. Si más adelante necesitas otra cosa, escribe 'nueva'.",,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,14,Cuanto cuesta un computador?,"Tu solicitud ya quedó registrada y no puedo modificarla desde aquí. Si quieres cambiar algo, el equipo lo ajusta cuando te contacte, o escribe «nueva» para crear otra solicitud.",,nube,,,reglas,,63,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c13,Pregunta fuera de alcance después de cerrar,final,,,,nube,,,,,,2,2607,espera del camino,,
+c14,Insiste fuera de alcance después de cerrar,1,"quiero pintar la sala, son 40 metros cuadrados",¡Claro! Podemos preparar una cotización para pintar la sala de 40 m². ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_sin_respuesta,1641,2,2607,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,13,__fin_conversacion__,"¡Con gusto! Gracias por confiar en p8: nuestro equipo te contactará pronto. Si más adelante necesitas otra cosa, escribe 'nueva'.",,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,14,Cuanto cuesta un computador?,"Tu solicitud ya quedó registrada y no puedo modificarla desde aquí. Si quieres cambiar algo, el equipo lo ajusta cuando te contacte, o escribe «nueva» para crear otra solicitud.",,nube,,,reglas,,62,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,15,Pero necesito que me busques eso,"Tu solicitud ya quedó registrada y no puedo modificarla desde aquí. Si quieres cambiar algo, el equipo lo ajusta cuando te contacte, o escribe «nueva» para crear otra solicitud.",,nube,,,reglas,,62,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c14,Insiste fuera de alcance después de cerrar,final,,,,nube,,,,,,2,2607,espera del camino,,
+c15,Da las gracias después de cerrar,1,"quiero pintar la sala, son 40 metros cuadrados",¡Claro! Pintaremos tu sala de 40 m². ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,922,1,1297,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,13,__fin_conversacion__,"¡Con gusto! Gracias por confiar en p8: nuestro equipo te contactará pronto. Si más adelante necesitas otra cosa, escribe 'nueva'.",,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,14,gracias,"¡Gracias, Ana! Tu solicitud ya está registrada y tu visita quedó para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m..",,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c15,Da las gracias después de cerrar,final,,,,nube,,,,,,1,1297,espera del camino,,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),1,"quiero pintar la sala, son 40 metros cuadrados",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,1171,1,1289,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),13,Cuanto cuesta un computador?,"No te preocupes.
+
+¿Te ayudo con algo más?",,nube,openai/gpt-oss-20b,,respaldo,servicio_fuera_de_catalogo,1125,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c19,Pregunta fuera de alcance tras enviar (sin cerrar),final,,,,nube,,,,,,1,1289,espera del camino,,
+c20,Se despide tras enviar,1,"quiero pintar la sala, son 40 metros cuadrados",¡Perfecto! Tenemos todo lo necesario para la pintura de la sala de 40 m². ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,1062,1,1302,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,13,"eso es todo, gracias","¡Con gusto! Gracias por confiar en p8: nuestro equipo te contactará pronto. Si más adelante necesitas otra cosa, escribe 'nueva'.",,nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c20,Se despide tras enviar,final,,,,nube,,,,,,1,1302,espera del camino,,
+c21,Pregunta por la visita tras enviar,1,"quiero pintar la sala, son 40 metros cuadrados",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_medida_sin_evidencia,922,1,1312,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,13,¿para cuándo queda la visita?,"Tu visita técnica quedó para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. El equipo te contactará para confirmarla.",,nube,,,reglas,,45,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c21,Pregunta por la visita tras enviar,final,,,,nube,,,,,,1,1312,espera del camino,,
+c22,Pregunta por materiales tras enviar,1,"quiero pintar la sala, son 40 metros cuadrados",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,1078,1,1267,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,45,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,63,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,13,ustedes ponen los materiales?,"Tú eliges: podemos cotizarte solo la mano de obra (tú consigues los materiales) o la mano de obra con los materiales incluidos.
+
+¿Te ayudo con algo más?",,nube,,,reglas,,94,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c22,Pregunta por materiales tras enviar,final,,,,nube,,,,,,1,1267,espera del camino,,
+c25,Agrega un servicio que no está en el catálogo (texto libre),1,"quiero pintar la sala, son 40 metros cuadrados",¡Claro! Podemos preparar la cotización para pintar tu sala de 40 m². ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_sin_respuesta,1578,2,2578,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),2,y también quiero instalar una piscina,"Listo, anoté también «instalar una piscina»; como no está en nuestra lista, lo revisamos en la visita técnica.","Sí, sigamos | Todavía no",nube,,,reglas,,171,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),3,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),4,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),5,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,63,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),6,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),7,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,77,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),8,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,62,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),9,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),10,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,62,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),11,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²; Instalar una piscina de unos 40 m² (por definir en la visita)
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),12,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),13,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c25,Agrega un servicio que no está en el catálogo (texto libre),final,,,,nube,,,,,,2,2578,espera del camino,,
+c33,Se niega al consentimiento,1,"quiero pintar la sala, son 40 metros cuadrados",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,1358,1,1261,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c33,Se niega al consentimiento,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c33,Se niega al consentimiento,3,No acepto,"Entiendo, y respetamos tu decisión. Sin tu autorización no podemos registrar la solicitud. No registraremos tu solicitud ni te pediremos datos personales. Si prefieres, puedes escribirnos directamente por [WhatsApp](https://wa.me/573123198088), o seguir preguntándome lo que necesites sobre nuestros servicios. Si cambias de opinión, dime 'quiero cotizar' y retomamos aquí.",Contar mi idea,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c33,Se niega al consentimiento,final,,,,nube,,,,,,1,1261,espera del camino,,
+c36,Pide una persona en medio de los datos,1,"quiero pintar la sala, son 40 metros cuadrados",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_medida_sin_evidencia,1327,1,1337,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c36,Pide una persona en medio de los datos,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c36,Pide una persona en medio de los datos,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c36,Pide una persona en medio de los datos,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,45,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c36,Pide una persona en medio de los datos,5,quiero hablar con una persona,"Claro. Cuéntame en una frase qué necesitas y lo dejo listo para el equipo, o dime si prefieres que te contacten.",Que me contacten | Prefiero contarte aquí,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c36,Pide una persona en medio de los datos,final,,,,nube,,,,,,1,1337,espera del camino,,
+c38,Mensajes en mayúsculas,1,"QUIERO PINTAR LA SALA, SON 40 METROS CUADRADOS",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,906,1,1261,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c38,Mensajes en mayúsculas,2,"SÍ, SIGAMOS","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c38,Mensajes en mayúsculas,final,,,,nube,,,,,,1,1261,espera del camino,,
+c41,El modelo saluda a mitad: se quita el saludo,1,"quiero pintar la sala, son 40 metros cuadrados",¡Perfecto! Con la información que me das podemos avanzar con la cotización. ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,827,1,1277,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c41,El modelo saluda a mitad: se quita el saludo,2,una pregunta,¿En qué puedo ayudarte con tu proyecto de pintura interior?,,nube,,Groq openai/gpt-oss-20b,llm_nube,,1016,1,1168,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c41,El modelo saluda a mitad: se quita el saludo,final,,,,nube,,,,,,2,2444,espera del camino,,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),1,"quiero pintar la sala, son 40 metros cuadrados","¡Perfecto! Con 40 m² de pintura interior en la sala, podemos preparar una cotización. ¿Seguimos con la cotización?","Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,1030,1,1280,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,45,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),13,__fin_conversacion__,"¡Con gusto! Gracias por confiar en p8: nuestro equipo te contactará pronto. Si más adelante necesitas otra cosa, escribe 'nueva'.",,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),14,quiero cambiar mi celular,"Tu solicitud ya quedó registrada y no puedo modificarla desde aquí. Si quieres cambiar algo, el equipo lo ajusta cuando te contacte, o escribe «nueva» para crear otra solicitud.",,nube,,,reglas,,63,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c43,Despedida y luego cambio de celular (cerrada: texto fijo),final,,,,nube,,,,,,1,1280,espera del camino,,
+c44,Precio de algo fuera del catálogo con la medida conocida (no da el total de la ficha),1,"quiero pintar la sala, son 40 metros cuadrados",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,827,1,1261,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c44,Precio de algo fuera del catálogo con la medida conocida (no da el total de la ficha),2,Cuanto cuesta un computador?,"Lo siento, pero no tenemos información sobre computadoras. ¿En qué más puedo ayudarte con tu proyecto de pintura?",,nube,,Groq openai/gpt-oss-20b,llm_nube,,827,1,1169,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c44,Precio de algo fuera del catálogo con la medida conocida (no da el total de la ficha),final,,,,nube,,,,,,2,2430,espera del camino,,
+c46,Pide una persona tras enviar,1,"quiero pintar la sala, son 40 metros cuadrados",¡Perfecto! Con la información que me das podemos avanzar con la cotización. ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,1032,1,1273,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,14,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,13,quiero hablar con una persona,"Claro. Cuéntame en una frase qué necesitas y lo dejo listo para el equipo, o dime si prefieres que te contacten.",Que me contacten | Prefiero contarte aquí,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c46,Pide una persona tras enviar,final,,,,nube,,,,,,1,1273,espera del camino,,
+c47,Saluda tras enviar (sin cerrar),1,"quiero pintar la sala, son 40 metros cuadrados","¡Perfecto! Con 40 m² de pintura interior en la sala, podemos preparar una cotización. ¿Seguimos con la cotización?","Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,797,1,1280,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,14,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,63,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),13,hola,"¡Hola! Tu solicitud ya quedó registrada. Si necesitas otra cosa, escribe «nueva»; si quieres ajustar algo, el equipo lo hace cuando te contacte.",,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c47,Saluda tras enviar (sin cerrar),final,,,,nube,,,,,,1,1280,espera del camino,,
+c48,Agrega un servicio tras enviar (nota para el equipo),1,"quiero pintar la sala, son 40 metros cuadrados",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_sin_respuesta,1561,2,2573,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),13,también quiero pintar la fachada,"Listo, le dejé al equipo que también quieres «pintar la fachada»; lo revisan contigo en la visita técnica. ¿Te ayudo con algo más? Si no, ya terminamos.",,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c48,Agrega un servicio tras enviar (nota para el equipo),final,,,,nube,,,,,,2,2573,espera del camino,,
+c49,Pide una persona después de cerrar (texto fijo),1,"quiero pintar la sala, son 40 metros cuadrados",¡Perfecto! Con la información que me das podemos avanzar con la cotización. ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,1061,1,1274,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,46,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),13,__fin_conversacion__,"¡Con gusto! Gracias por confiar en p8: nuestro equipo te contactará pronto. Si más adelante necesitas otra cosa, escribe 'nueva'.",,nube,,,reglas,,14,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),14,quiero hablar con una persona,"Tu solicitud ya quedó registrada y no puedo modificarla desde aquí. Si quieres cambiar algo, el equipo lo ajusta cuando te contacte, o escribe «nueva» para crear otra solicitud.",,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c49,Pide una persona después de cerrar (texto fijo),final,,,,nube,,,,,,1,1274,espera del camino,,
+c50,Agrega un servicio después de cerrar (texto fijo),1,"quiero pintar la sala, son 40 metros cuadrados",¡Perfecto! Tenemos la información de que quieres pintar la sala de 40 m². ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,858,1,1274,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,14,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),13,__fin_conversacion__,"¡Con gusto! Gracias por confiar en p8: nuestro equipo te contactará pronto. Si más adelante necesitas otra cosa, escribe 'nueva'.",,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),14,también quiero pintar la fachada,"Tu solicitud ya quedó registrada y no puedo modificarla desde aquí. Si quieres cambiar algo, el equipo lo ajusta cuando te contacte, o escribe «nueva» para crear otra solicitud.",,nube,,,reglas,,77,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c50,Agrega un servicio después de cerrar (texto fijo),final,,,,nube,,,,,,1,1274,espera del camino,,
+c51,Repite el mismo comentario tres veces tras enviar,1,"quiero pintar la sala, son 40 metros cuadrados",¡Perfecto! Con la información que me das podemos avanzar con la cotización. ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,875,1,1273,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,11,Confirmar mis datos,"Último paso: elige el día y la hora de tu visita técnica en el menú de abajo. Agendamos visitas los lunes, de 8 a. m. a 6 p. m.",Ningún horario me sirve | ← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,12,<VISITA>,"¡Listo, Ana! Registré tu solicitud y separé tu visita técnica para el lunes 14 de diciembre, 10:00 a. m. – 12:00 m.. Nuestro equipo te contactará para confirmarla. ¡Gracias por confiar en p8!
+
+¿Te queda alguna duda? Por ejemplo, cuánto saldría todo más o menos o qué materiales podrías necesitar. Escríbeme o toca una opción; si no, ya terminamos.","¿Cuánto saldría todo? | Eso es todo, gracias",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,13,quiero agregar un comentario,"Claro, escríbeme lo que quieres que sepa el equipo.",,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,14,Llamen en la tarde,"Listo, le dejé tu comentario al equipo. ¿Te ayudo con algo más? Si no, ya terminamos.",,nube,,,reglas,,63,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,15,Llamen en la tarde,"Claro. Cuéntame en una frase qué necesitas y lo dejo listo para el equipo, o dime si prefieres que te contacten.",Que me contacten | Prefiero contarte aquí,nube,openai/gpt-oss-20b,,llm_nube,,983,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,16,Llamen en la tarde,Veo que no te estoy entendiendo y no quiero hacerte perder tiempo. ¿Prefieres que una persona del equipo te contacte?,Que me contacten | Prefiero contarte aquí,nube,,,reglas,,77,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c51,Repite el mismo comentario tres veces tras enviar,final,,,,nube,,,,,,1,1273,espera del camino,,
+c52,Despedida en la toma de datos,1,"quiero pintar la sala, son 40 metros cuadrados",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,1141,1,1255,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c52,Despedida en la toma de datos,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c52,Despedida en la toma de datos,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,14,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c52,Despedida en la toma de datos,4,"chao, ya no quiero seguir","Entendido, lo dejamos aquí. Tu solicitud todavía no se ha enviado; cuando quieras retomarla, escríbeme.",,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c52,Despedida en la toma de datos,final,,,,nube,,,,,,1,1255,espera del camino,,
+c54,Medida suelta con dos trabajos: pregunta una vez y el botón la asigna,1,Tengo unaa casa de dos pisos y quiero pintarla,"Anoto: casa, 2 pisos. ¡Claro! Para poder estimar la pintura, ¿podrías decirme cuántos metros cuadrados quieres pintar?",,nube,,Groq openai/gpt-oss-20b,llm_nube,,843,1,1118,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c54,Medida suelta con dos trabajos: pregunta una vez y el botón la asigna,2,No la sé,"Como referencia, la pintura en p8 va por m² con materiales: exterior: $14.000–$22.000; a una mano: $6.000–$9.000; a dos manos: $15.000–$25.000; a tres manos o más: $20.000–$30.000 (solo mano de obra: entre $6.000 y $18.000 por m²). El valor final lo confirmamos en la visita técnica, que es gratuita. ¿Seguimos con la cotización?","Sí, sigamos | Todavía no",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c54,Medida suelta con dos trabajos: pregunta una vez y el botón la asigna,3,"Si, también enchaparla, se puede?","Sí, también hacemos el enchape de cerámica; lo agregué a tu solicitud.","Sí, sigamos | Todavía no",nube,,,reglas,,77,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c54,Medida suelta con dos trabajos: pregunta una vez y el botón la asigna,4,Mide aprox unos 30m2,¿Esos 30 m² son de la pintura o del enchape de cerámica?,La pintura | El enchape de cerámica,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c54,Medida suelta con dos trabajos: pregunta una vez y el botón la asigna,5,La pintura,"Listo, anoté 30 m² para la pintura. ¿Más o menos cuánto mide el enchape de cerámica? Si no lo sabes, lo medimos en la visita.",,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c54,Medida suelta con dos trabajos: pregunta una vez y el botón la asigna,6,cuanto me saldría?,"Para la pintura, con 30 m², serían aproximadamente, con materiales: exterior: $420.000–$660.000; a una mano: $180.000–$270.000; a dos manos: $450.000–$750.000; a tres manos o más: $600.000–$900.000 (solo mano de obra: entre $180.000 y $540.000). Este estimado es solo de la pintura; el enchape de cerámica se cotiza aparte en la visita. El valor final se confirma en la visita técnica, que es gratuita. ¿Seguimos con la cotización?","Sí, sigamos | Todavía no",nube,,,reglas,,77,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c54,Medida suelta con dos trabajos: pregunta una vez y el botón la asigna,final,,,,nube,,,,,,1,1118,espera del camino,,
+c55,Medida suelta con dos trabajos: responde escribiendo el nombre,1,Tengo unaa casa de dos pisos y quiero pintarla,"Anoto: casa, 2 pisos. ¡Claro! ¿Cuántos metros cuadrados quieres pintar?",,nube,,Groq openai/gpt-oss-20b,llm_nube,,1000,1,1106,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c55,Medida suelta con dos trabajos: responde escribiendo el nombre,2,No la sé,"Como referencia, la pintura en p8 va por m² con materiales: exterior: $14.000–$22.000; a una mano: $6.000–$9.000; a dos manos: $15.000–$25.000; a tres manos o más: $20.000–$30.000 (solo mano de obra: entre $6.000 y $18.000 por m²). El valor final lo confirmamos en la visita técnica, que es gratuita. ¿Seguimos con la cotización?","Sí, sigamos | Todavía no",nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c55,Medida suelta con dos trabajos: responde escribiendo el nombre,3,"Si, también enchaparla, se puede?","Sí, también hacemos el enchape de cerámica; lo agregué a tu solicitud.","Sí, sigamos | Todavía no",nube,,,reglas,,77,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c55,Medida suelta con dos trabajos: responde escribiendo el nombre,4,Mide aprox unos 30m2,¿Esos 30 m² son de la pintura o del enchape de cerámica?,La pintura | El enchape de cerámica,nube,,,reglas,,63,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c55,Medida suelta con dos trabajos: responde escribiendo el nombre,5,es de la cerámica,"Listo, anoté 30 m² para el enchape de cerámica. ¿Seguimos con la cotización?","Sí, sigamos | Todavía no",nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c55,Medida suelta con dos trabajos: responde escribiendo el nombre,final,,,,nube,,,,,,1,1106,espera del camino,,
+c57,No se repite la pregunta de la medida ambigua,1,Tengo unaa casa de dos pisos y quiero pintarla,"Anoto: casa, 2 pisos. ¡Claro! ¿Cuántos metros cuadrados quieres pintar?",,nube,,Groq openai/gpt-oss-20b,llm_nube,,813,1,1106,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c57,No se repite la pregunta de la medida ambigua,2,No la sé,"Como referencia, la pintura en p8 va por m² con materiales: exterior: $14.000–$22.000; a una mano: $6.000–$9.000; a dos manos: $15.000–$25.000; a tres manos o más: $20.000–$30.000 (solo mano de obra: entre $6.000 y $18.000 por m²). El valor final lo confirmamos en la visita técnica, que es gratuita. ¿Seguimos con la cotización?","Sí, sigamos | Todavía no",nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c57,No se repite la pregunta de la medida ambigua,3,"Si, también enchaparla, se puede?","Sí, también hacemos el enchape de cerámica; lo agregué a tu solicitud.","Sí, sigamos | Todavía no",nube,,,reglas,,77,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c57,No se repite la pregunta de la medida ambigua,4,Mide aprox unos 30m2,¿Esos 30 m² son de la pintura o del enchape de cerámica?,La pintura | El enchape de cerámica,nube,,,reglas,,77,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c57,No se repite la pregunta de la medida ambigua,5,"no sé, tú dime","No te preocupes: si no sabes las medidas, las tomamos en la visita. ¿Seguimos con la cotización?","Sí, sigamos | Todavía no",nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c57,No se repite la pregunta de la medida ambigua,6,son 20 metros cuadrados,"Listo, anoté 20 m² para el enchape de cerámica.",,nube,,,reglas,,61,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c57,No se repite la pregunta de la medida ambigua,final,,,,nube,,,,,,1,1106,espera del camino,,
+c58,Un solo trabajo: la medida suelta se asigna como siempre,1,Tengo unaa casa de dos pisos y quiero pintarla,"Anoto: casa, 2 pisos. ¡Claro! ¿Cuántos metros cuadrados quieres pintar?",,nube,,Groq openai/gpt-oss-20b,llm_nube,,781,1,1106,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c58,Un solo trabajo: la medida suelta se asigna como siempre,2,Mide aprox unos 30m2,¡Perfecto! Con 30 m² de pintura podemos preparar una cotización. ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,766,1,1180,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c58,Un solo trabajo: la medida suelta se asigna como siempre,final,,,,nube,,,,,,2,2286,espera del camino,,
+c59,Datos: corregir el nombre en el resumen,1,"quiero pintar la sala, son 40 metros cuadrados",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,766,1,1290,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,4,Ana Prueba,"Gracias, Ana. ¿Cuál es tu número de celular de contacto?",← Volver,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,5,3001112233,¿Cuál es tu correo electrónico?,← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,6,ana.prueba@ejemplo.com,"Marca en el mapa el lugar de la obra: toca «Usar mi ubicación» o toca el mapa y arrastra el punto, y luego «Confirmar punto». Si no puedes usar el mapa, toca «No puedo usar el mapa».",No puedo usar el mapa | ← Volver,nube,,,reglas,,63,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,7,"ubicacion:2.4448,-76.6147","Listo, guardé el punto del mapa. Por el punto que marcaste, la obra parece quedar cerca de Puelenje, municipio de Popayán (Cauca). ¿Es correcto? Si no, escribe el municipio.","Sí, es correcto | Es otro municipio | ← Volver",nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,8,"Sí, es correcto",¿Esa zona es urbana o rural?,Urbana | Rural | ← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,9,Urbana,"¿Alguna referencia para llegar? Por ejemplo: 'casa de dos pisos frente a la cancha'. Si no hace falta, escribe 'no'.",← Volver,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,10,no,"Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Prueba
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,11,Corregir un dato,Claro. ¿Qué dato quieres corregir? Elígelo abajo; los demás se conservan.,Referencia: ninguna | Zona: urbana | Municipio: Popayán (Cauca) | Ubicación: punto en el mapa | Correo: ana.prueba@ejemplo.com | Celular: +573001112233 | Nombre: Ana Prueba | Área: 40 m² | No era una corrección,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,12,Nombre: Ana Prueba,"Claro, corrijamos ese dato. Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",No era una corrección,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,13,Ana Pérez,"Listo, quedó corregido — Nombre: Ana Pérez. Antes de enviar tu solicitud, revisa tus datos:
+
+• Servicios: Pintura interior de unos 40 m²
+• Ubicación: punto marcado en el mapa
+• Municipio: Popayán (Cauca)
+• Zona: urbana
+• Referencia: ninguna
+• Área: 40 m²
+• Nombre: Ana Pérez
+• Celular: +573001112233
+• Correo: ana.prueba@ejemplo.com
+
+¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato».",Confirmar mis datos | Corregir un dato,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c59,Datos: corregir el nombre en el resumen,final,,,,nube,,,,,,1,1290,espera del camino,,
+c60,Datos: pregunta el precio y se retoma el paso,1,"quiero pintar la sala, son 40 metros cuadrados",¡Claro! Podemos preparar la cotización para pintar tu sala de 40 m². ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_sin_respuesta,1516,2,2579,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c60,Datos: pregunta el precio y se retoma el paso,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c60,Datos: pregunta el precio y se retoma el paso,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c60,Datos: pregunta el precio y se retoma el paso,4,cuanto me va a costar?,"Para darte un precio exacto necesitamos saber el espacio que quieres pintar. Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",,nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_saludo_a_mitad,765,1,1303,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c60,Datos: pregunta el precio y se retoma el paso,final,,,,nube,,,,,,3,3881,espera del camino,,
+c61,"Datos: un saludo no reinicia, se retoma el paso",1,"quiero pintar la sala, son 40 metros cuadrados",¡Claro! Pintaremos tu sala de 40 m². ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_sin_respuesta,1656,2,2571,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c61,"Datos: un saludo no reinicia, se retoma el paso",2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c61,"Datos: un saludo no reinicia, se retoma el paso",3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c61,"Datos: un saludo no reinicia, se retoma el paso",4,hola,"¡Hola de nuevo! Seguimos con tu solicitud: para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c61,"Datos: un saludo no reinicia, se retoma el paso",final,,,,nube,,,,,,2,2571,espera del camino,,
+c62,Datos: repite «no entiendo»: guarda de molestia y no se pierde el paso,1,"quiero pintar la sala, son 40 metros cuadrados",¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,,750,1,1255,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c62,Datos: repite «no entiendo»: guarda de molestia y no se pierde el paso,2,"Sí, sigamos","¡Perfecto! Para registrar tu solicitud te pediré datos personales (nombre, celular, correo y la ubicación de la obra) para contactarte, agendar tu visita técnica y preparar tu cotización. También usamos inteligencia artificial en esta conversación. Los detalles de cómo tratamos tus datos, el uso del mapa y de servicios externos están en nuestra [Política de privacidad](/politica-privacidad/) (Ley 1581 de 2012). ¿Autorizas el tratamiento de tus datos personales para estos fines?",Acepto | No acepto,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c62,Datos: repite «no entiendo»: guarda de molestia y no se pierde el paso,3,Acepto,"¡Gracias! Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",← Volver,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c62,Datos: repite «no entiendo»: guarda de molestia y no se pierde el paso,4,no entiendo,"Si necesitas ayuda con la cotización o tienes alguna duda, dime cómo puedo asistirte. Para que nuestro equipo te contacte, ¿cuál es tu nombre completo?",,nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_saludo_a_mitad,608,1,1272,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c62,Datos: repite «no entiendo»: guarda de molestia y no se pierde el paso,5,no entiendo,"Lo siento. Si lo necesitas, puedes hablar con una persona del equipo: toca el botón de abajo.",Prefiero hablar con una persona,nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_pregunta_del_flujo,811,1,1324,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c62,Datos: repite «no entiendo»: guarda de molestia y no se pierde el paso,6,no entiendo,"Lo siento, no entiendo.",,nube,,Groq openai/gpt-oss-20b,llm_nube,,578,1,1345,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c62,Datos: repite «no entiendo»: guarda de molestia y no se pierde el paso,final,,,,nube,,,,,,4,5195,espera del camino,"«no entiendo#3»: la pregunta final no dice «nombre completo» (Lo siento, no entiendo.)",
+c63,Contacto: corrige el nombre cuando se pide el celular,1,Quiero hablar con una persona,"Claro. Cuéntame en una frase qué necesitas y lo dejo listo para el equipo, o dime si prefieres que te contacten.",Que me contacten | Prefiero contarte aquí,nube,,,reglas,,31,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c63,Contacto: corrige el nombre cuando se pide el celular,2,Que me contacten,"Claro, con gusto. Para que una persona del equipo te contacte necesito tu permiso para guardar tus datos, tu nombre y tu celular ([Política de privacidad](/politica-privacidad/)). ¿Me autorizas?",Acepto | No acepto,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c63,Contacto: corrige el nombre cuando se pide el celular,3,Acepto,Gracias. ¿Cuál es tu nombre y apellido?,"Ya no, gracias",nube,,,reglas,,0,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c63,Contacto: corrige el nombre cuando se pide el celular,4,Ana Prueba,"Gracias, Ana. ¿A qué número de celular te pueden llamar?","Ya no, gracias",nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c63,Contacto: corrige el nombre cuando se pide el celular,5,"perdón, mi nombre es Ana Pérez","Listo, corregí tu nombre: Ana Pérez. ¿A qué número de celular te pueden llamar?","Ya no, gracias",nube,,,reglas,,108,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c63,Contacto: corrige el nombre cuando se pide el celular,6,3001112233,"Listo, Ana. Una persona del equipo de p8 te va a contactar al +573001112233.",,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c63,Contacto: corrige el nombre cuando se pide el celular,final,,,,nube,,,,,,0,0,espera del camino,,
+c64,Contacto: pregunta el precio de un trabajo,1,Quiero hablar con una persona,"Claro. Cuéntame en una frase qué necesitas y lo dejo listo para el equipo, o dime si prefieres que te contacten.",Que me contacten | Prefiero contarte aquí,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c64,Contacto: pregunta el precio de un trabajo,2,cuanto cuesta pintar una casa?,"El valor de la pintura depende de las medidas, los materiales y el estado del lugar, así que lo cotizamos con exactitud en la visita técnica gratuita. Si me cuentas las medidas aproximadas y cómo está el lugar hoy, dejo lista tu solicitud.",Cotizar ese trabajo,nube,openai/gpt-oss-20b,,respaldo,excepcion:nube:entendimiento,2359,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c64,Contacto: pregunta el precio de un trabajo,final,,,,nube,,,,,,0,0,espera del camino,,
+c65,Contacto: pregunta fuera de alcance,1,Quiero hablar con una persona,"Claro. Cuéntame en una frase qué necesitas y lo dejo listo para el equipo, o dime si prefieres que te contacten.",Que me contacten | Prefiero contarte aquí,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c65,Contacto: pregunta fuera de alcance,2,cuanto cuesta un computador?,"En p8 nos dedicamos a la construcción y la remodelación, así que con ese tema no puedo ayudarte. Si quieres, cuéntame en una frase qué necesitas o dime si prefieres que te contacten.",Que me contacten | Prefiero contarte aquí,nube,,,reglas,,62,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c65,Contacto: pregunta fuera de alcance,final,,,,nube,,,,,,0,0,espera del camino,,
+c66,Contacto: un saludo no reabre pasos,1,Quiero hablar con una persona,"Claro. Cuéntame en una frase qué necesitas y lo dejo listo para el equipo, o dime si prefieres que te contacten.",Que me contacten | Prefiero contarte aquí,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c66,Contacto: un saludo no reabre pasos,2,hola,"¡Hola! Qué gusto saludarte. Cuando quieras, cuéntame qué trabajo tienes en mente.",Que me contacten | Prefiero contarte aquí,nube,,,reglas,,16,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c66,Contacto: un saludo no reabre pasos,final,,,,nube,,,,,,0,0,espera del camino,,
+c67,Contacto: repite la petición: sube un escalón y luego reformula,1,Quiero hablar con una persona,"Claro. Cuéntame en una frase qué necesitas y lo dejo listo para el equipo, o dime si prefieres que te contacten.",Que me contacten | Prefiero contarte aquí,nube,,,reglas,,32,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c67,Contacto: repite la petición: sube un escalón y luego reformula,2,Quiero hablar con una persona,"Claro, con gusto. Para que una persona del equipo te contacte necesito tu permiso para guardar tus datos, tu nombre y tu celular ([Política de privacidad](/politica-privacidad/)). ¿Me autorizas?",Acepto | No acepto,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c67,Contacto: repite la petición: sube un escalón y luego reformula,3,Quiero hablar con una persona,"Claro, en eso estamos. ¿Autorizas el tratamiento de tus datos? ([Política de privacidad](/politica-privacidad/))",Acepto | No acepto,nube,,,reglas,,45,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c67,Contacto: repite la petición: sube un escalón y luego reformula,final,,,,nube,,,,,,0,0,espera del camino,,
+c68,Contacto: agrega un servicio,1,"quiero pintar la sala, son 40 metros cuadrados",¡Perfecto! Con esos datos podemos preparar tu cotización. ¿Seguimos con la cotización?,"Sí, sigamos | Todavía no",nube,,Groq openai/gpt-oss-20b,llm_nube,conductor_medida_sin_evidencia,1407,1,1355,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c68,Contacto: agrega un servicio,2,Quiero hablar con una persona,"Claro. Cuéntame en una frase qué necesitas y lo dejo listo para el equipo, o dime si prefieres que te contacten.",Que me contacten | Prefiero contarte aquí,nube,,,reglas,,62,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c68,Contacto: agrega un servicio,3,Que me contacten,"Claro, con gusto. Para que una persona del equipo te contacte necesito tu permiso para guardar tus datos, tu nombre y tu celular ([Política de privacidad](/politica-privacidad/)). ¿Me autorizas?",Acepto | No acepto,nube,,,reglas,,14,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c68,Contacto: agrega un servicio,4,también quiero pintar la fachada,"Sí, también hacemos la pintura exterior; lo agregué a tu solicitud. Para que una persona del equipo te contacte, ¿me autorizas a guardar tu nombre y tu celular? ([Política de privacidad](/politica-privacidad/))",Acepto | No acepto,nube,,,reglas,,94,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c68,Contacto: agrega un servicio,final,,,,nube,,,,,,1,1355,espera del camino,,
+c69,Contacto: no acepta el tratamiento de datos,1,Quiero hablar con una persona,"Claro. Cuéntame en una frase qué necesitas y lo dejo listo para el equipo, o dime si prefieres que te contacten.",Que me contacten | Prefiero contarte aquí,nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c69,Contacto: no acepta el tratamiento de datos,2,Que me contacten,"Claro, con gusto. Para que una persona del equipo te contacte necesito tu permiso para guardar tus datos, tu nombre y tu celular ([Política de privacidad](/politica-privacidad/)). ¿Me autorizas?",Acepto | No acepto,nube,,,reglas,,0,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c69,Contacto: no acepta el tratamiento de datos,3,No acepto,"Sin problema, no guardo nada. Seguimos por aquí: ¿en qué te ayudo?",,nube,,,reglas,,15,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c69,Contacto: no acepta el tratamiento de datos,final,,,,nube,,,,,,0,0,espera del camino,,
+c70,Contacto: dice que no tiene celular,1,Quiero hablar con una persona,"Claro. Cuéntame en una frase qué necesitas y lo dejo listo para el equipo, o dime si prefieres que te contacten.",Que me contacten | Prefiero contarte aquí,nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c70,Contacto: dice que no tiene celular,2,Que me contacten,"Claro, con gusto. Para que una persona del equipo te contacte necesito tu permiso para guardar tus datos, tu nombre y tu celular ([Política de privacidad](/politica-privacidad/)). ¿Me autorizas?",Acepto | No acepto,nube,,,reglas,,0,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c70,Contacto: dice que no tiene celular,3,Acepto,Gracias. ¿Cuál es tu nombre y apellido?,"Ya no, gracias",nube,,,reglas,,0,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c70,Contacto: dice que no tiene celular,4,Ana Prueba,"Gracias, Ana. ¿A qué número de celular te pueden llamar?","Ya no, gracias",nube,,,reglas,,47,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c70,Contacto: dice que no tiene celular,5,no tengo celular,"Ese número no parece un celular. Escríbelo con sus 10 dígitos, por ejemplo: 3001234567.","Ya no, gracias",nube,,,reglas,,30,0,0,"sin promesas, sin saludo a mitad, sin pregunta repetida, sin modelo tras el envío",,
+c70,Contacto: dice que no tiene celular,final,,,,nube,,,,,,0,0,espera del camino,,
