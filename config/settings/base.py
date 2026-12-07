@@ -291,7 +291,7 @@ LLM_NUBE_AJUSTES_POR_MODELO = os.getenv('LLM_NUBE_AJUSTES_POR_MODELO', '')
 LLM_NUBE_FRAGIL_MIN = float(os.getenv('LLM_NUBE_FRAGIL_MIN', 5))
 # Plazo total de una llamada de entendimiento, llamadas máximas por
 # conversación y espera antes del reintento tras un "límite excedido".
-ENTENDIMIENTO_PLAZO_S = float(os.getenv('ENTENDIMIENTO_PLAZO_S', 4))
+ENTENDIMIENTO_PLAZO_S = float(os.getenv('ENTENDIMIENTO_PLAZO_S', 6))  # N41: 6 s (antes 4)
 ENTENDIMIENTO_MAX_LLAMADAS_SESION = int(os.getenv('ENTENDIMIENTO_MAX_LLAMADAS_SESION', 40))
 ENTENDIMIENTO_ESPERA_LIMITE_S = float(os.getenv('ENTENDIMIENTO_ESPERA_LIMITE_S', 1.5))
 # Instrucciones del modelo: completa (6 ejemplos, predeterminada) o corta
@@ -327,6 +327,16 @@ LLM_NUBE_TPM_MAX = int(os.getenv('LLM_NUBE_TPM_MAX', 6500))
 LLM_NUBE_TPD_MAX = int(os.getenv('LLM_NUBE_TPD_MAX', 180000))
 LLM_NUBE_RPD_MAX = int(os.getenv('LLM_NUBE_RPD_MAX', 950))
 LLM_NUBE_LIMITES_POR_MODELO = os.getenv('LLM_NUBE_LIMITES_POR_MODELO', '')
+# N41: tokens de salida que se RESERVAN por llamada (la salida esperada; el
+# techo sigue siendo max_tokens). Al volver se ajusta con el uso real.
+LLM_NUBE_RESERVA_SALIDA = int(os.getenv('LLM_NUBE_RESERVA_SALIDA', 250))
+# N41: topes locales de Gemini (nube2), que antes no tenía: llamadas por
+# minuto y tokens por día. Tokens por minuto y llamadas por día, sin tope
+# salvo que se fijen. Al alcanzarlos, el turno sigue con las reglas.
+LLM_NUBE2_RPM_MAX = int(os.getenv('LLM_NUBE2_RPM_MAX', 60))
+LLM_NUBE2_TPD_MAX = int(os.getenv('LLM_NUBE2_TPD_MAX', 1500000))
+LLM_NUBE2_TPM_MAX = os.getenv('LLM_NUBE2_TPM_MAX', '')
+LLM_NUBE2_RPD_MAX = os.getenv('LLM_NUBE2_RPD_MAX', '')
 
 # Tablero de gestión (apps/chatbot/tablero.py y sugerencias.py).
 # TABLERO_UMBRALES: JSON con los umbrales de las sugerencias S1 a S8 que se

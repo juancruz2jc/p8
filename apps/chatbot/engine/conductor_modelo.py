@@ -192,7 +192,10 @@ def cadena() -> list:
     eslabones = []
     if cliente_fijado() or not llm_cliente.motivo_configuracion():
         # Con un solo modelo, el reintento es con el mismo (como antes).
-        eslabones.append(("nube", (_modelos() * 2)[:2]))
+        # N41: todos los modelos de LLM_NUBE_MODELOS (el que no tiene cupo se
+        # salta sin contar como intento); con uno solo, el reintento es él mismo.
+        lista = _modelos()
+        eslabones.append(("nube", lista if len(lista) > 1 else (lista * 2)[:2]))
     if llm_cliente.nube2_activa():
         eslabones.append((NUBE2, [PREFIJO_NUBE2 + m for m in llm_cliente.nube2_modelos()[:2]]))
     if llm_cliente.respaldo_local():
@@ -203,7 +206,38 @@ def cadena() -> list:
 def _modelos() -> list:
     """Los modelos de la nube (Groq) en orden de rotación (LLM_NUBE_MODELOS)."""
     from . import presupuesto_nube
-    return (presupuesto_nube.modelos() or [getattr(settings, "LLM_NUBE_MODELO", "") or "nube"])[:2]
+    return presupuesto_nube.modelos() or [getattr(settings, "LLM_NUBE_MODELO", "") or "nube"]
+
+
+class SinCupo(Exception):
+    """N41: el modelo no tiene cupo local (minuto o día): se salta sin llamar."""
+
+
+def _con_cupo(clave: str, sistema: str, usuario: str, max_tokens: int, llamada) -> str:
+    """N41: la llamada del conductor también pasa por los cupos locales
+    (presupuesto_nube), como el entendimiento: reserva la entrada + la salida
+    esperada, y al volver se cambia por el uso real (si el proveedor lo
+    informa). Sin cupo: SinCupo (el siguiente modelo o proveedor; al final,
+    las reglas). Un 429 suelta los tokens reservados (la pausa la pone el
+    interruptor, como antes). Antes el conductor no se contaba: el cupo local
+    solo veía el entendimiento y el proveedor cortaba con 429."""
+    from . import entendimiento_modelo as em
+    from . import presupuesto_nube as pn
+    prompt = llm_cliente.estimar_tokens(sistema, usuario)
+    reserva, motivo = pn.reservar(clave, pn.estimar_contados(clave, prompt, pn.salida_reservada(max_tokens)))
+    if reserva is None:
+        raise SinCupo(motivo)
+    llm_cliente.tomar_ultimo_uso()  # sin restos de otra llamada
+    try:
+        texto = llamada()
+    except Exception as exc:
+        if (em.detalle_http(exc) or {}).get("http") == 429:
+            pn.soltar_tokens(reserva)
+        raise
+    uso = llm_cliente.tomar_ultimo_uso() or pn.Uso(entrada=prompt, salida=llm_cliente.estimar_tokens(texto or ""),
+                                                   estimado=True)
+    pn.registrar(reserva, uso)
+    return texto
 
 
 def _llamada_real(sistema: str, usuario: str, modelo: str, plazo_s: float) -> str:
@@ -211,16 +245,18 @@ def _llamada_real(sistema: str, usuario: str, modelo: str, plazo_s: float) -> st
         return llm_cliente.llamar_local(sistema, usuario, plazo_s=plazo_s, esquema="json", max_tokens=MAX_TOKENS,
                                         temperatura=0.2)
     if modelo.startswith(PREFIJO_NUBE2):
-        return llm_cliente.llamar_nube2(sistema, usuario, modelo=modelo[len(PREFIJO_NUBE2):], plazo_s=plazo_s,
-                                        max_tokens=llm_cliente.nube2_max_tokens(), temperatura=0.2)
+        tope = llm_cliente.nube2_max_tokens()
+        return _con_cupo(modelo, sistema, usuario, tope, lambda: llm_cliente.llamar_nube2(
+            sistema, usuario, modelo=modelo[len(PREFIJO_NUBE2):], plazo_s=plazo_s, max_tokens=tope, temperatura=0.2))
     if llm_cliente.motivo_configuracion():
         raise RuntimeError("nube sin configurar")
     with llm_cliente.ranura_modelo(llm_cliente.PROVEEDOR_NUBE) as hay_ranura:
         if not hay_ranura:
             raise RuntimeError("ocupado")
         ajustes = ajustes_nube(modelo)
-        return llm_cliente.llamar_nube(sistema, usuario, modelo=modelo, plazo_s=plazo_s, json_salida=True,
-                                       max_tokens=ajustes["max_tokens"], temperatura=0.2, extra=ajustes["extra"])
+        return _con_cupo(modelo, sistema, usuario, ajustes["max_tokens"], lambda: llm_cliente.llamar_nube(
+            sistema, usuario, modelo=modelo, plazo_s=plazo_s, json_salida=True, max_tokens=ajustes["max_tokens"],
+            temperatura=0.2, extra=ajustes["extra"]))
 
 
 def ajustes_nube(modelo: str) -> dict:
@@ -261,6 +297,8 @@ MINIMO_PRESUPUESTO_S = 3.0
 def _motivo(exc: BaseException) -> tuple:
     """(motivo, es_429_diario) de una excepción del proveedor."""
     from . import entendimiento_modelo as em
+    if isinstance(exc, SinCupo):
+        return "cupo", False  # N41: sin llamar; no cuenta como fallo del proveedor
     if isinstance(exc, llm_cliente.PlazoVencido):
         return "timeout", False
     if isinstance(exc, llm_cliente.RespuestaVacia):
@@ -336,7 +374,11 @@ def llamar(usuario: str, intentos: int = 2, presupuesto_s: Optional[float] = Non
         try:
             tope = 1 if local else max(1, min(2, intentos))
             motivo, diario = None, False
-            for intento, modelo in enumerate(modelos[:tope]):
+            hechos = 0  # N41: intentos reales (un modelo sin cupo se salta sin contar)
+            for modelo in modelos:
+                if hechos >= tope:
+                    break
+                intento = hechos
                 plazo_intento = min(plazo, _resta(presupuesto_s) - MARGEN_PRESUPUESTO_S)
                 if plazo_intento < MINIMO_PRESUPUESTO_S:
                     motivo = motivo or "timeout"
@@ -348,6 +390,11 @@ def llamar(usuario: str, intentos: int = 2, presupuesto_s: Optional[float] = Non
                         raise llm_cliente.RespuestaVacia("vacia")
                 except Exception as exc:  # error del proveedor: siguiente modelo o proveedor
                     motivo, diario = _motivo(exc)
+                    if motivo == "cupo":
+                        traza_turno.registrar_llamada(proveedor, TAREA, 0, marca, f"cupo:{exc}"[:40],
+                                                      modelo=modelo.replace(PREFIJO_NUBE2, ""))
+                        logger.info("conductor sin_cupo proveedor=%s modelo=%s motivo=%s", proveedor, modelo, exc)
+                        continue
                 else:
                     ms = int((time.monotonic() - inicio) * 1000)
                     circuito_modelo.registrar(None, None)
@@ -361,6 +408,7 @@ def llamar(usuario: str, intentos: int = 2, presupuesto_s: Optional[float] = Non
                     logger.info("conductor llamada=ok proveedor=%s intento=%d duracion_ms=%d marca=%s", proveedor,
                                 intento + 1, ms, marca)
                     return texto, None
+                hechos += 1
                 ms = int((time.monotonic() - inicio) * 1000)
                 _auditar(proveedor, modelo, ms, marca, motivo + ("_dia" if diario else ""), local)
                 logger.warning("conductor llamada=fallo proveedor=%s intento=%d motivo=%s duracion_ms=%d "
@@ -375,8 +423,8 @@ def llamar(usuario: str, intentos: int = 2, presupuesto_s: Optional[float] = Non
                 corte.abrir(PAUSA_429_DIA_S if diario else PAUSA_429_MINUTO_S, "429_dia" if diario else "429")
             else:
                 corte.fallo()
-        elif corte.estado() == interruptor.PRUEBA:
-            corte.exito()  # 400 en la prueba: el proveedor responde
+        elif corte.estado() == interruptor.PRUEBA and motivo != "cupo":
+            corte.exito()  # 400 en la prueba: el proveedor responde (N41: sin cupo no se probó)
     if ultimo in ("timeout", "no_disponible"):
         circuito_modelo.registrar(None, ultimo)  # la cadena entera sin respuesta
     traza_turno.marcar_fallo(llm_cliente.motivo_detallado(ultimo or "excepcion", proveedor_turno(), TAREA))

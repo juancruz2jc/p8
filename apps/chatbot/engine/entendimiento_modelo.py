@@ -833,7 +833,7 @@ def _llamar_rotando(sistema: str, usuario: str, prompt: int, n3: dict) -> Option
     """Prueba los modelos en orden (presupuesto_nube.modelos()): el primero
     con cupo; ante límite excedido, un reintento corto y luego el siguiente."""
     lista = presupuesto_nube.modelos()
-    plazo_total = float(_cfg("ENTENDIMIENTO_PLAZO_S", 4.0))
+    plazo_total = float(_cfg("ENTENDIMIENTO_PLAZO_S", 6.0))  # N41: 6 s (antes 4)
     inicio = time.monotonic()
     json_reintentado = False
     reintento_corto = False
@@ -856,7 +856,8 @@ def _llamar_rotando(sistema: str, usuario: str, prompt: int, n3: dict) -> Option
                 logger.info("entendimiento motivo=plazo_vencido")
                 _fallo(n3, "timeout")
                 return None
-            estimados = presupuesto_nube.estimar_contados(modelo, prompt, tope)
+            # N41: la salida esperada (LLM_NUBE_RESERVA_SALIDA), no el techo `tope`.
+            estimados = presupuesto_nube.estimar_contados(modelo, prompt, presupuesto_nube.salida_reservada(tope))
             reserva, motivo = presupuesto_nube.reservar(modelo, estimados)
             if reserva is None:
                 logger.info("entendimiento modelo=%s motivo=%s", etiqueta, motivo)

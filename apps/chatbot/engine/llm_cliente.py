@@ -707,6 +707,7 @@ def llamar_nube2(sistema: str, usuario: str, *, modelo: str, plazo_s: Optional[f
         logger.warning("llm proveedor=nube2 parametro_rechazado=%s (reintento sin él)", ",".join(quitar))
         restantes = {k: v for k, v in opcionales.items() if k not in quitar}
         datos = _post_con_plazo(f"{url}/chat/completions", {**base, **restantes}, plazo, encabezados)
+    _ultimo_uso.set(presupuesto_nube.uso_de_respuesta(datos))  # N41: el uso real para el cupo de Gemini
     return _texto_de_respuesta(datos)
 
 
@@ -869,7 +870,8 @@ def _intentar_nube(tarea, sistema_nube, mensaje_nube, esquema, max_tokens, tempe
             return None
         mensaje = preparar_para_nube(mensaje_nube)
         prompt = estimar_tokens(sistema_nube, mensaje)
-        reserva, motivo = presupuesto_nube.elegir(prompt, max_tokens)
+        # N41: se reserva la salida esperada, no el techo (max_tokens sigue siendo el techo).
+        reserva, motivo = presupuesto_nube.elegir(prompt, presupuesto_nube.salida_reservada(max_tokens))
         if reserva is None:
             logger.info("llm tarea=%s proveedor=nube motivo=sin_cupo detalle=%s", tarea, motivo)
             return None

@@ -104,7 +104,40 @@ def _por_modelo() -> dict:
     return valor if isinstance(valor, dict) else {}
 
 
+PREFIJO_NUBE2 = "nube2:"           # N41: los modelos de Gemini se cuentan como «nube2:<modelo>»
+RESERVA_SALIDA_DEFECTO = 250
+NUBE2_RPM_DEFECTO = 60
+NUBE2_TPD_DEFECTO = 1_500_000
+SIN_TOPE = 10 ** 12
+
+
+def salida_reservada(max_tokens: int) -> int:
+    """N41: los tokens de salida que se reservan antes de llamar: la salida
+    ESPERADA (LLM_NUBE_RESERVA_SALIDA, 250), nunca más que el techo de la
+    llamada (max_tokens). Al volver, registrar() cambia la reserva por el uso
+    real que informe el proveedor. Antes se reservaba max_tokens entero (600)
+    y el cupo por minuto se llenaba con salida que nunca llegaba."""
+    reserva = _entero(_cfg("LLM_NUBE_RESERVA_SALIDA", RESERVA_SALIDA_DEFECTO), RESERVA_SALIDA_DEFECTO)
+    techo = _entero(max_tokens, reserva)
+    return max(0, min(reserva, techo) if techo > 0 else reserva)
+
+
+def _limites_nube2() -> "Limites":
+    """N41: Gemini (segundo proveedor) no tenía topes locales: un fallo en
+    bucle podía disparar costos. Por defecto RPM 60 y TPD 1.500.000
+    (LLM_NUBE2_RPM_MAX, LLM_NUBE2_TPD_MAX); tokens por minuto y llamadas por
+    día sin tope salvo LLM_NUBE2_TPM_MAX / LLM_NUBE2_RPD_MAX."""
+    return Limites(
+        tpm=_entero(_cfg("LLM_NUBE2_TPM_MAX", SIN_TOPE), SIN_TOPE),
+        tpd=_entero(_cfg("LLM_NUBE2_TPD_MAX", NUBE2_TPD_DEFECTO), NUBE2_TPD_DEFECTO),
+        rpm=_entero(_cfg("LLM_NUBE2_RPM_MAX", NUBE2_RPM_DEFECTO), NUBE2_RPM_DEFECTO),
+        rpd=_entero(_cfg("LLM_NUBE2_RPD_MAX", SIN_TOPE), SIN_TOPE),
+    )
+
+
 def limites(modelo: str) -> Limites:
+    if str(modelo).startswith(PREFIJO_NUBE2):
+        return _limites_nube2()
     propio = _por_modelo().get(modelo) or {}
     return Limites(
         tpm=_entero(propio.get("tpm"), _entero(_cfg("LLM_NUBE_TPM_MAX", TPM_DEFECTO), TPM_DEFECTO)),

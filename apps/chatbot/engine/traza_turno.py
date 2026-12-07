@@ -52,6 +52,9 @@ PRIORIDAD = {REGLAS: 0, VALIDADOR: 1, LLM_LOCAL: 2, LLM_NUBE: 3, RESPALDO: 4}
 
 _origenes: ContextVar[Optional[set]] = ContextVar("origenes_turno", default=None)
 _descartes: ContextVar[Optional[list]] = ContextVar("descartes_turno", default=None)
+# N41: el fallo del reintento cuando ya había un descarte (la etiqueta del
+# respaldo lleva los dos motivos).
+_fallo_tras_descarte: ContextVar[Optional[str]] = ContextVar("fallo_tras_descarte", default=None)
 _consumo: ContextVar[Optional[dict]] = ContextVar("consumo_turno", default=None)
 _queja: ContextVar[Optional[dict]] = ContextVar("queja_turno", default=None)
 _decision: ContextVar[Optional[dict]] = ContextVar("decision_turno", default=None)
@@ -99,6 +102,7 @@ def disparadores_del_turno() -> list:
 def iniciar():
     """Abre la traza del turno; devuelve el token para `terminar`."""
     _descartes.set([])
+    _fallo_tras_descarte.set(None)
     _consumo.set({})
     _queja.set({})
     _llamadas.set([])
@@ -208,6 +212,25 @@ def marcar_fallo(motivo: str) -> None:
     descartes = _descartes.get()
     if descartes is not None and motivo and not descartes:
         descartes.append(motivo)
+    elif descartes and motivo and descartes[0] != motivo:
+        _fallo_tras_descarte.set(motivo)  # N41: el reintento falló tras un descarte
+
+
+# N41: formas cortas de los motivos de descarte para la etiqueta de 40 caracteres.
+_CORTOS = {"dato_ya_sabido": "ya_sabido", "pregunta_repetida": "repetida", "respuesta_vacia": "vacia",
+           "sin_anclaje": "anclaje", "ejemplo_del_prompt": "ejemplo", "dato_no_aprobado": "no_aprobado",
+           "politica_sin_respaldo": "politica"}
+
+
+def _dos_motivos(motivo: str, previo: str, segundo: str) -> str:
+    """N41: «respaldo_por_timeout:ya_sabido+cupo:nube»: el rechazo de la
+    primera respuesta y el fallo del reintento. El segundo va completo (motivo
+    y proveedor); el primero se acorta si no cabe en 40 caracteres."""
+    previo = previo.replace("conductor_", "")
+    previo = _CORTOS.get(previo, previo)
+    segundo = ":".join(segundo.split(":")[:2])
+    espacio = 40 - len(motivo) - len(segundo) - 2
+    return f"{motivo}:{previo[:max(espacio, 1)]}+{segundo}"[:40]
 
 
 def marcar_respaldo(motivo: str) -> None:
@@ -229,6 +252,9 @@ def marcar_respaldo_primero(motivo: str) -> None:
         return
     previo = (descartes[0] if descartes else "").replace("conductor_modelo_", "").replace(":conductor", "")
     junto = f"{motivo}:{previo}" if previo and not previo.startswith(motivo) else motivo
+    segundo = _fallo_tras_descarte.get()
+    if segundo and previo and not previo.startswith(motivo):
+        junto = _dos_motivos(motivo, previo, segundo)  # N41: los dos motivos
     descartes[:] = [junto[:40]]  # ChatMessage.motivo_descarte: 40 caracteres
 
 
