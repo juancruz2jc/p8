@@ -44,7 +44,7 @@ Otros ajustes (`config/settings/base.py`, por variable de entorno):
 | Ajuste | Por defecto | Para qué |
 |---|---|---|
 | `ENTENDIMIENTO_CON_MODELO` | `True` | Apagar el entendimiento por modelo sin cambiar de proveedor. |
-| `ENTENDIMIENTO_PLAZO_S` | 4 | Plazo total del turno con modelo (incluye el reintento). |
+| `ENTENDIMIENTO_PLAZO_S` | 6 (N41; antes 4) | Plazo total del turno con modelo (incluye el reintento). |
 | `ENTENDIMIENTO_MAX_LLAMADAS_SESION` | 40 | Tope de llamadas por sesión; después, reglas. |
 | `LLM_NUBE_MODELOS` | vacío | Modelos de la nube en orden de uso, separados por coma; se usa el primero con cupo. Vacía: `LLM_NUBE_MODELO` y `LLM_NUBE_MODELO_RESPALDO`. |
 | `LLM_NUBE_TPM_MAX` | 6500 | Tokens contados (entrada − caché + salida) por minuto, POR MODELO (margen del 90 %). |

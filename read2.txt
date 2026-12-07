@@ -1772,6 +1772,133 @@ CONTENIDO
       - probar_caminos: columna «modelo_usado» y resumen por proveedor
         (turnos, fallos, p50 y p95 de ms), sin claves.
       Pruebas: python manage.py test tests.guiones.test_n31 --parallel 1
+  5.52 Corrida con el modelo real del 7-dic-2026 (N32, 45/46; c62 fallaba).
+      - Un servicio fuera del catálogo («instalar una piscina») nunca
+        recibe los m² de otro (conductor_estado.sincronizar).
+      - Precio en la toma de datos: lo arman las reglas
+        (conductor._precio_en_datos) y se retoma la pregunta del paso.
+      - «No entiendo» repetido en la toma de datos: guarda por reglas antes
+        del modelo (conductor._molestia_en_datos): disculpa, persona, y a la
+        tercera «Veo que no te estoy entendiendo…». La pregunta del paso va
+        siempre al final (_decidir_fase y despues).
+      - Tras enviar o cerrar: fuera de tema con FUERA_DE_ALCANCE_TRAS_ENVIO;
+        tras cerrar, pedir una persona da el WhatsApp
+        (post_envio.PERSONA_CERRADA).
+      - Pedir corregir correo, celular, visita o dirección tras enviar: nota
+        «El cliente pidió corregir: …» y «con cambios del cliente»
+        (apps/requests_mgmt/cambios.pedir_correccion).
+      - Primer turno reducido a «¿Seguimos con la cotización?»: el acuse
+        «Anoto: pintura interior de la sala, 40 m².».
+      Textos: conductor_config.py (sección N32). Matriz: docs/matriz_caminos.md.
+      Pruebas: python manage.py test tests.guiones.test_n32 --parallel 1
+  5.53 N33 (7-dic-2026). La pregunta del paso se reconoce por su idea
+      (nombre, celular, correo, ubicación, zona, referencia), corta o larga:
+      nunca dos veces (conductor._tiene_pregunta_del_paso). Línea Área del
+      resumen sin «(por definir en la visita)» y con «y»
+      (ConversationManager._area_del_resumen).
+      Pruebas: python manage.py test tests.guiones.test_n33 --parallel 1
+  5.54 N34 (7-dic-2026). La tercera «no entiendo» en la toma de datos:
+      MOLESTIA_TERCERA sola, con el botón de persona. En el turno siguiente,
+      «sí» / «que me contacten» lleva al contacto con una persona (sin pedir
+      otra vez el consentimiento) y «no» da «Listo, seguimos aquí.» + la
+      pregunta del paso (conductor._tras_oferta_molestia). Celular y correo:
+      sin persona (N14).
+      Pruebas: python manage.py test tests.guiones.test_n34 --parallel 1
+  5.55 N35 (7-dic-2026). Medición, sin cambiar el chat. Banco de
+      comprensión tests/diagnostico/banco_comprension.json (176 frases,
+      mitades «desarrollo» y «reservada»; no ajustar mirando la reservada).
+      Línea base: python tests/diagnostico/medir_comprension.py (reglas, red
+      bloqueada, base en memoria; --proveedor modulo:Clase para un modelo,
+      que solo corre con --permitir-red). Diagnóstico de arquitectura:
+      docs/diagnostico_comprension_N35.md.
+      Pruebas: python manage.py test tests.diagnostico --parallel 1
+  5.56 N36 (7-dic-2026). Recorrido manual: «30m2» ya no se toma por botón
+      (capa_intencion._MEDIDA_ESCRITA); la medida suelta se ubica
+      (conductor._ubicar_medida: un trabajo, «¿de cuál?», «de todo»); «nueva»
+      reinicia toda la sesión (conversation_manager.reiniciar_completa); las
+      variantes repiten el texto completo (capa_intencion._variante); las
+      preguntas de servicios las responde la base de conocimiento
+      (respuesta_servicios.py); la respuesta libre del modelo se descarta si
+      nombra obras o rasgos sin anclaje (anclaje.py); el precio tras enviar es
+      el mismo de antes y los m² dentro de la pregunta no se guardan.
+      Caminos c84–c92. Pruebas: python manage.py test tests.guiones.test_n36 --parallel 1
+  5.57 N37 (7-dic-2026). Recorrido manual tras N36: la pregunta de precio que
+      nombra un servicio («cuánto cuesta el enchape», «y las rejas?», «eso»,
+      «precio del drywall») responde por ESE servicio, nunca por otro
+      (precio_servicio.py); sin rango: «se cotiza(n) en la visita técnica».
+      Un mensaje con dato y pregunta («no lo sé, son muy caras?», «30m2, y
+      cuánto sale?») atiende las dos partes (conductor.partir_mensaje). «También
+      quiero un mesón y unas rejas» reconoce cada uno y no inventa «de la
+      cocina». Las respuestas del modelo que solo repiten al cliente se
+      descartan y el texto del modelo siempre tutea (registro_modelo.py).
+      «Eso es de pintura, quiero saber de las rejas»: «Tienes razón, disculpa.».
+      Caminos c93–c97. Pruebas: python manage.py test tests.guiones.test_n37 --parallel 1
+  5.58 N38 (7-dic-2026). Ajustes tras N37. «Respuesta vacía» = tras quitar
+      relleno no queda ninguna pregunta ni contenido; se mide sobre el texto
+      ORIGINAL del modelo (conductor_validador.validar, del_modelo), no sobre
+      lo que queda tras quitar la pregunta del flujo: «Perfecto. ¿Me compartes
+      tu teléfono?» no es vacía (su pregunta la quita pregunta_del_flujo). Si
+      el único motivo es respuesta_vacia, las actualizaciones validadas del
+      modelo se aplican igual (conductor._consultar): «quiero instalar una
+      piscina» + «Claro.» ya no pierde la piscina. Una pregunta de precio que
+      también pide el trabajo («cuánto cuesta arreglar la canal») anota el
+      servicio libre (conductor._anotar_libres) y cierra con la pregunta del
+      paso, no con «¿Qué trabajo quieres hacer?».
+      Pruebas: python manage.py test apps.chatbot.test_conductor tests.guiones.test_n30 --parallel 1
+  5.59 N39 (7-dic-2026). Batería con modelo real: «¿Esos 30 m² son de A o
+      de B?» SOLO se resuelve con el botón, el nombre de un candidato, «de
+      todo» o «no sé». Una pregunta (precio) o un alta de servicios no es
+      respuesta: sigue pendiente y el cierre la vuelve a preguntar
+      (conductor.reabrir_ambigua). «No sé» deja la nota «El cliente mencionó
+      unos 30 m² sin precisar a qué servicio pertenecen» y el resumen dice
+      «Área: por medir en la visita (el cliente mencionó unos 30 m²)». El
+      validador descarta los ejemplos copiados del prompt («(ej.: …)»,
+      ejemplo_del_prompt) y el «¡Hola!» del modelo si el cliente no saludó.
+      «portón» con tilde. Caminos c98–c100. Pruebas: python manage.py test
+      tests.guiones.test_n39 tests.guiones.caminos --parallel 1
+      Decisiones N39: tope contra el bucle (conductor.MAX_VECES_AMBIGUA = 2):
+      tras la segunda vez que se muestra la pregunta (contando la del cierre),
+      lo que no la responda («sí, sigamos», otra pregunta, otro tema) la deja
+      como nota «por medir» y el flujo sigue (se le dice al cliente). c57: una
+      medida nueva tras el «no sé» se pregunta sola. c93: con el modelo real,
+      los 30 m² quedan como nota.
+  5.60 N40 (7-dic-2026). Prueba en vivo (rejas duplicadas). Cuando el modelo
+      fallaba (plazo, cupo, dato ya sabido + reintento fallido) con trabajos
+      en la ficha, el turno caía en el flujo antiguo, que no conoce esa ficha:
+      preguntaba «¿Qué trabajo tienes en mente?», anotaba «Poner unas rejas»
+      como trabajo especial y contaba «1 servicio». Ahora
+      (conductor._respaldo_con_ficha) responden las reglas del conductor.
+      Servicios de la base con cualquier introducción («tengo en mente
+      poner…»: servicios_reglas._INTRODUCCION) y deduplicados
+      (conductor_estado.clave_suelta; id de la base en «canonico_base»).
+      Pedido corto de servicios: se acusa por reglas (_solo_pide_servicios);
+      repetido: «Eso ya lo tengo anotado» (_libre_repetido). «De la casa en
+      general», «toda la casa», «entera»… responden la medida ambigua
+      (_DE_TODO_RESPUESTA). Resumen: «Área: 30 m² para pintura y enchape de
+      cerámica; por medir en la visita para Rejas»; sin «Tu idea»/«Detalles»
+      que solo repiten un servicio. «Por ahora tienes N servicios: …» cuenta
+      la ficha del conductor. operacion/probar.ps1: pregunta por Gemini y
+      muestra topes y plazos. Caminos c101–c103; tests.guiones.test_n40.
+  5.61 N41 (7-dic-2026). Capacidad del piloto. La llamada del conductor (Groq
+      y Gemini) no pasaba por los cupos locales: solo el entendimiento y las
+      tareas cortas. Ahora conductor_modelo._con_cupo reserva entrada + salida
+      esperada (LLM_NUBE_RESERVA_SALIDA = 250; antes se reservaba el techo de
+      600) y registra el uso real; sin cupo, el modelo se salta sin gastar un
+      intento (motivo «cupo», no abre el interruptor) y el conductor rota
+      todos los modelos de LLM_NUBE_MODELOS. Gemini («nube2:<modelo>») con
+      topes locales RPM 60 y TPD 1.500.000 (LLM_NUBE2_RPM_MAX / _TPD_MAX).
+      ENTENDIMIENTO_PLAZO_S 6 s (antes 4). La etiqueta del respaldo lleva los
+      dos motivos («respaldo_por_timeout:ya_sabido+cupo:nube»). Simulación
+      sin red: tests/diagnostico/simular_capacidad.py. Valores del piloto:
+      docs/despliegue_checklist.md (3b). Pruebas: apps.chatbot.test_cuotas_n41.
+  5.62 N41b (7-dic-2026). Regresión de N40: _respaldo_con_ficha tomaba el
+      turno cuando el modelo vencía el plazo aunque el mensaje nombrara un
+      trabajo del catálogo («quiero pintar mi casa de dos pisos»), y el
+      cliente perdía los botones del árbol («Toda la casa», «No sé las
+      medidas», «Empaste y pintura») y el estimado. Ahora solo actúa con la
+      medida ambigua pendiente o si el mensaje no nombra un trabajo del
+      catálogo (servicios_reglas.detectar); si lo nombra, guía el flujo de
+      siempre. N41 no intervenía (el modelo falso no consume cuota).
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q

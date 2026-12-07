@@ -26,7 +26,7 @@ Criterios que cumple:
 
 | Límite | Valor | Dónde | Efecto |
 |---|---|---|---|
-| `ENTENDIMIENTO_PLAZO_S` | **4 s** | `config/settings/base.py`; `entendimiento_modelo._llamar_rotando` | Es el **primer corte**: ese plazo se reparte entre los modelos de la rotación, así que los 8 s de `LLM_TIMEOUT_NUBE_S` nunca llegan a aplicarse en el turno. Con una nube lenta, el turno caía al respaldo a los ~4 s. |
+| `ENTENDIMIENTO_PLAZO_S` | **6 s** (N41; antes 4) | `config/settings/base.py`; `entendimiento_modelo._llamar_rotando` | Es el **primer corte**: ese plazo se reparte entre los modelos de la rotación, así que los 8 s de `LLM_TIMEOUT_NUBE_S` nunca llegan a aplicarse en el turno. Con una nube lenta, el turno caía al respaldo a los ~4 s. |
 | `LLM_TIMEOUT_NUBE_S` | 8 s | `llm_cliente.llamar_nube` | Corta después del anterior (no actuaba). |
 | `LLM_LOCAL_TIMEOUT` | 12 s | `llm_cliente.plazo_turno_local` | Modelo local en el turno. |
 | `MODELO_CIRCUITO_*` | 2 fallos seguidos → 3 min sin modelo en la sesión | `circuito_modelo` | Cortacircuitos. |
@@ -559,6 +559,7 @@ vuelve a fallar, red de seguridad):
 | `pregunta_repetida` | La pregunta final (la del modelo o la que agregará el código) es la misma que la anterior (I2). |
 | `dato_ya_sabido` | Pregunta algo que ya está en el estado o que acaba de recibir (I1). |
 | `pregunta_en_modo_sin_pendiente` | Pide datos o propone la cotización en contacto_con_persona, solicitud_enviada o cerrada. |
+| `respuesta_vacia` | N37/N38: acción `responder` y, tras quitar el relleno (`registro_modelo.RELLENO`), el texto **original del modelo** no tiene ninguna pregunta, cifra ni palabra de contenido nueva («Perfecto.», «Te entiendo.»). Se mide antes de quitar la pregunta del flujo: «Perfecto. ¿Me compartes tu teléfono?» no es vacía (la pregunta la quita `pregunta_del_flujo`). Sin reintento: responden las reglas. Si es el único motivo, las actualizaciones validadas se aplican igual (N38). |
 
 Normalizaciones (no rechazan; se auditan como descarte y la respuesta sigue):
 
