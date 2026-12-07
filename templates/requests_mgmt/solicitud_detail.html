@@ -119,7 +119,7 @@ apps/requests_mgmt/models.py.
                 {% if d.personalizado %}<span class="block text-xs text-amber-800">Trabajo especial: no está en el catálogo{% if d.descripcion_cliente %}. El cliente escribió: «{{ d.descripcion_cliente }}»{% endif %}</span>{% endif %}
                 {% if d.incluido_sin_costo %}<span class="block text-xs text-green-700">Incluido sin costo</span>{% endif %}
               </td>
-              <td class="px-1 py-3 text-gray-700 whitespace-nowrap">{% if d.area_o_longitud %}{{ d.area_o_longitud }} {{ d.unidad_cobro }}{% elif d.area_pendiente %}Pendiente <span class="text-xs">(el cliente no sabía las medidas; se miden en la visita)</span>{% else %}— <span class="text-xs">(por {{ d.unidad_cobro|default:"unidad" }})</span>{% endif %}</td>
+              <td class="px-1 py-3 text-gray-700 whitespace-nowrap">{% if d.area_o_longitud %}{{ d.area_o_longitud }} {{ d.unidad_cobro }}{% elif d.area_pendiente %}Por medir en la visita{% else %}— <span class="text-xs">(por {{ d.unidad_cobro|default:"unidad" }})</span>{% endif %}</td>
               <td class="px-1 py-3 text-gray-700 whitespace-nowrap">{{ d.precio_solo_mano_obra|rango_cop }}{% if d.precio_total_solo_mano_obra %}<span class="block text-xs text-gray-600">Total: {{ d.precio_total_solo_mano_obra|rango_cop }}</span>{% endif %}</td>
               <td class="px-1 py-3 text-gray-700 whitespace-nowrap">{{ d.precio_con_materiales|rango_cop }}{% if d.precio_total_con_materiales %}<span class="block text-xs text-gray-600">Total: {{ d.precio_total_con_materiales|rango_cop }}</span>{% endif %}</td>
               <td class="px-1 py-3 text-gray-700 text-xs">{% if d.preferencia_precio == 'con_materiales' %}Con materiales{% elif d.preferencia_precio == 'solo_mano_obra' %}Solo mano de obra{% else %}—{% endif %}</td>
@@ -136,7 +136,7 @@ apps/requests_mgmt/models.py.
         <div><dt class="text-gray-600">Estimado total solo mano de obra</dt><dd class="text-dark font-600">{{ solicitud.precio_total_solo_mano_obra|rango_cop }}</dd></div>
         <div><dt class="text-gray-600">Estimado total con materiales</dt><dd class="text-dark font-600">{{ solicitud.precio_total_con_materiales|rango_cop }}</dd></div>
         <div><dt class="text-gray-600">Tipo de proyecto</dt><dd class="text-dark">{{ solicitud.get_tipo_proyecto_display }}</dd></div>
-        <div><dt class="text-gray-600">Área total aproximada</dt><dd class="text-dark">{% if solicitud.area_m2 %}{{ solicitud.area_m2|floatformat:"-2" }} m²{% else %}—{% endif %}</dd></div>
+        <div><dt class="text-gray-600">Área total aproximada</dt><dd class="text-dark">{% if solicitud.area_m2 %}{{ solicitud.area_m2|floatformat:"-2" }} m²{% elif solicitud.area_por_medir %}Por medir en la visita{% else %}—{% endif %}</dd></div>
         <div><dt class="text-gray-600">Ubicación</dt><dd class="text-dark">{{ solicitud.ubicacion_municipio|default:"—" }}{% if solicitud.departamento %}, {{ solicitud.departamento }}{% endif %}{% if solicitud.ubicacion_zona %} ({{ solicitud.get_ubicacion_zona_display|lower }}){% endif %}</dd></div>
         <div><dt class="text-gray-600">Plazo deseado</dt><dd class="text-dark">{% if solicitud.plazo_dias %}{{ solicitud.plazo_dias }} días{% else %}—{% endif %}</dd></div>
         {% if solicitud.presupuesto_cliente %}<div><dt class="text-gray-600">Presupuesto del cliente</dt><dd class="text-dark">{{ solicitud.presupuesto_cliente|cop }}</dd></div>{% endif %}
@@ -210,6 +210,28 @@ apps/requests_mgmt/models.py.
         {% endif %}
       </details>
     </section>
+
+    <!-- COMPONENTE: cambios del cliente después del envío (N23, CambioSolicitud, solo lectura). -->
+    {% if cambios_cliente or solicitud.con_cambios_cliente %}
+    <section aria-labelledby="cambios-titulo" class="panel-card p-5 sm:p-6">
+      <h2 id="cambios-titulo" class="font-heading font-700 text-lg text-dark mb-1">Cambios del cliente después del envío</h2>
+      {% if solicitud.con_cambios_cliente %}
+      <p class="inline-block text-xs font-600 rounded px-2 py-0.5 bg-amber-100 text-amber-900 mb-3">Con cambios del cliente</p>
+      {% endif %}
+      <ul class="space-y-2">
+        {% for c in cambios_cliente %}
+        <li class="text-sm text-dark">
+          <span class="font-600">{% if c.campo == "area_m2" %}Área{% elif c.campo == "comentario" %}Comentario{% else %}{{ c.campo }}{% endif %}:</span>
+          {% if c.valor_anterior %}{{ c.valor_anterior }} → {% endif %}{{ c.valor_nuevo }}
+          <span class="block text-xs text-gray-600">
+            <time datetime="{{ c.fecha|date:'c' }}">{{ c.fecha|date:"d/m/Y H:i" }}</time> · {{ c.get_origen_display }}
+            · {% if c.aplicado %}aplicado a la solicitud{% else %}quedó como nota (no se sobrescribió){% endif %}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
 
     <!-- COMPONENTE: historial de la solicitud (EventoSolicitud, solo lectura). -->
     <section aria-labelledby="historial-titulo" class="panel-card p-5 sm:p-6">

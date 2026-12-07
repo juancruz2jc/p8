@@ -1,6 +1,8 @@
 # =============================================================================
 # GUÍA DE MANTENIMIENTO — apps/chatbot/engine/capa_intencion.py
 # -----------------------------------------------------------------------------
+# N18: un texto repetido ya no lleva «Te lo repito en corto:» (_variante) y,
+# con un trabajo elegido, _aclarar no vuelve a preguntar cuál es.
 # CAPA DE INTENCIÓN: va DELANTE de la máquina de estados (router._procesar_turno
 # + conversation_manager.py) sin reemplazarla. En cada turno:
 #   Modo conductor (conductor.activo(), docs/modo_conductor.md): antes de
@@ -137,13 +139,15 @@ ACLARACIONES = (
     "cambiar?",
     "Creo que no te estoy entendiendo bien. Si quieres, cuéntame tu idea con tus palabras y yo la ubico "
     "en nuestros servicios.",
+    # N18: con un trabajo ya elegido, nunca se vuelve a preguntar cuál es.
+    "No estoy seguro de haberte entendido.",
 )
+ACLARACION_CON_TRABAJO = ACLARACIONES[-1]
 # Interiores de una casa ("cotiza los interiores"): atajos de los servicios más probables.
 ATAJOS_INTERIORES = ("pisos_paredes_pintura:37", "pisos_paredes_pintura:14", "pisos_paredes_pintura:10a",
                      "bano_cocina_integral:22", "bano_cocina_integral:23", "carpinteria:26a", "carpinteria:27")
 ATAJOS_EXTERIORES = ("fachada_exteriores:28", "fachada_exteriores:8d")
-TEXTO_ACLARAR_IDEA = ("Para empezar bien: ¿qué trabajo de {alcance} quieres cotizar primero? Te dejo los más "
-                      "comunes; después podemos agregar los demás.")
+TEXTO_ACLARAR_IDEA = "Para empezar bien: ¿qué trabajo de {alcance} quieres cotizar primero? Te dejo los más comunes."
 
 _clasificador: Optional[it.ClasificadorIntencion] = None
 
@@ -1070,6 +1074,12 @@ def _sin_cierre_repetido(sesion, capa: dict, reply: str, libre: bool, intencion,
         invitacion = next((i for i in INVITACIONES[inicio:] + INVITACIONES[:inicio]
                            if not _parecido_cierre(_norm_cierre(i), usados)), "")
         capa["n_invitacion"] = int(capa.get("n_invitacion") or 0) + 1
+        # N17: la invitación entra después del tope de 45 palabras; si no cabe,
+        # va el cierre corto (si no se usó hace poco) o ninguno.
+        if invitacion and meta_intencion.palabras(cuerpo + "\n\n" + invitacion) > meta_intencion.MAX_PALABRAS:
+            corto = CIERRE_CORTO if not _parecido_cierre(_norm_cierre(CIERRE_CORTO), usados) else ""
+            cabe = corto and meta_intencion.palabras(cuerpo + "\n\n" + corto) <= meta_intencion.MAX_PALABRAS
+            invitacion = corto if cabe else ""
         logger.info("capa_intencion cierre_omitido turno=%s", turno)
         reply = cuerpo + ("\n\n" + invitacion if invitacion else "")
         cierre = invitacion
@@ -1260,6 +1270,11 @@ def _repeticiones(capa: dict, paso_antes: str, texto: str) -> int:
 NOMBRE_POR_DEFINIR = "Servicio por definir"
 
 
+def _hay_trabajo(sesion) -> bool:
+    """¿Ya hay un trabajo elegido (en curso o en la solicitud)?"""
+    return bool(getattr(sesion, "arbol_resultado", None) or getattr(sesion, "servicios_acumulados", None))
+
+
 def _aclarar(sesion, texto: str, capa: dict) -> dict:
     """Ambigua: pregunta de aclaración distinta cada vez; a la tercera, la
     explicación del paso con un ejemplo (la oferta de una persona la decide
@@ -1278,7 +1293,10 @@ def _aclarar(sesion, texto: str, capa: dict) -> dict:
         simple, ejemplo = ayuda_turno.explicacion(sesion)
         return _resp(f"Probemos así: {simple} Por ejemplo, {ejemplo}\n\n{paso}", opciones, selector)
     ultima = capa.get("ultima")
-    candidatas = [a for a in ACLARACIONES if a != ultima]
+    if _hay_trabajo(sesion) and paso:
+        # N18 (Parte 2.1): el trabajo ya está anotado; solo se repite el paso.
+        return _resp(ACLARACION_CON_TRABAJO + "\n\n" + paso, opciones, selector)
+    candidatas = [a for a in ACLARACIONES[:-1] if a != ultima]
     frase = candidatas[(n - 1) % len(candidatas)]
     extra = []
     if n >= 2:
@@ -1415,8 +1433,11 @@ def _despues(session, message: str, resultado: dict, intencion: Optional[it.Inte
         capa["repeticion"] = {"texto": idea_cliente.quitar_datos_de_contacto(texto)[:200], "paso": paso_antes,
                               "n": repetidas}
 
-    # Nunca el mismo texto dos veces seguidas.
-    if reply and reply == capa.get("ultima"):
+    # Nunca el mismo texto dos veces seguidas. N24: salvo el texto fijo de la
+    # etapa cerrada (post_envio.TEXTO_CERRADA), que se repite tal cual, sin
+    # «Sigo aquí contigo.» delante.
+    from . import post_envio
+    if reply and reply == capa.get("ultima") and reply != post_envio.TEXTO_CERRADA:
         resultado = {**resultado, "reply": _variante(reply, sesion, resultado)}
         reply = resultado["reply"]
 
@@ -1469,7 +1490,17 @@ def _variante(reply: str, sesion, resultado: dict) -> str:
         paso, _, _ = paso_actual(sesion)
         return ("Sigo aquí contigo. Puedes tocar una de las opciones de abajo o contarme con tus palabras "
                 "qué necesitas." + (f"\n\n{paso}" if paso else ""))
-    return "Te lo repito en corto: " + reply.split("\n")[0][:300]
+    # N18 (Parte 4.2): sin «Te lo repito en corto:»; lo esencial de la
+    # respuesta con una frase de apoyo.
+    primera = reply.split("\n")[0][:300]
+    salida = primera if primera != reply else "Sigo aquí contigo. " + primera
+    # N24: si hay un paso pendiente (p. ej. el nombre en la toma de datos),
+    # la variante no lo pierde.
+    from . import conductor_validador
+    paso, _, _ = paso_actual(sesion)
+    if paso and conductor_validador.norm(paso) not in conductor_validador.norm(salida):
+        salida += f"\n\n{paso}"
+    return salida
 
 
 def _registrar_frustracion(session, capa: dict) -> None:

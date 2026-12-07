@@ -126,13 +126,13 @@ REMODELACIÓN — SERVICIO 8a. Pintura — 1.ª mano (fondeo)
 REMODELACIÓN — SERVICIO 8b. Pintura — 2.ª mano (acumulado)
 - Tipo de cobro: m²
 - Solo mano de obra: $12.000
-- Mano de obra + materiales: $9.000 – $13.000
+- Mano de obra + materiales: $15.000 – $25.000
 - Observaciones: Precio acumulado por 2 manos.
 
 REMODELACIÓN — SERVICIO 8c. Pintura — 3.ª mano o más (acumulado)
 - Tipo de cobro: m²
 - Solo mano de obra: $18.000
-- Mano de obra + materiales: $13.000 – $18.000
+- Mano de obra + materiales: $20.000 – $30.000
 - Observaciones: Cada mano adicional: +$3.000 – $4.500 (mano de obra) / +$4.000 – $6.000 (total) por m².
 
 REMODELACIÓN — SERVICIO 8d. Pintura exterior (fachada, tipo caucho/elastomérica)
@@ -299,19 +299,19 @@ REMODELACIÓN — SERVICIO 23. Remodelación integral de cocina (paquete)
 - Observaciones: Cocina estándar de 8–12 m². Varía mucho según material de mesón y muebles.
 
 REMODELACIÓN — SERVICIO 24a. Instalación de mesón en granito
-- Tipo de cobro: m²
+- Tipo de cobro: Por mesón (mesón completo, como paquete)
 - Solo mano de obra: $37.000
 - Mano de obra + materiales: $250.000 – $400.000
 - Observaciones: El material (piedra) representa la mayor parte del costo.
 
 REMODELACIÓN — SERVICIO 24b. Instalación de mesón en cuarzo
-- Tipo de cobro: m²
+- Tipo de cobro: Por mesón (mesón completo, como paquete)
 - Solo mano de obra: $37.000
 - Mano de obra + materiales: $350.000 – $550.000
 - Observaciones: Mayor resistencia a manchas que el granito.
 
 REMODELACIÓN — SERVICIO 24c. Instalación de mesón en mármol / superficie sólida
-- Tipo de cobro: m²
+- Tipo de cobro: Por mesón (mesón completo, como paquete)
 - Solo mano de obra: $37.000
 - Mano de obra + materiales: $400.000 – $650.000
 - Observaciones: Gama alta; requiere mayor cuidado en instalación.

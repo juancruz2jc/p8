@@ -8,7 +8,10 @@
 #   leyendo ficha.get('<campo>') (y que _generar_ficha_proyecto lo ponga).
 # - Cada respuesta del asistente guarda duracion_ms (turno completo) y origen
 #   (engine/traza_turno.py) y, si hubo llamadas a la nube, el modelo y sus
-#   tokens (entrada, salida, caché, contados); la solicitud nueva registra su evento
+#   tokens (entrada, salida, caché, contados) y (N18) cada llamada a un modelo
+#   con su latencia y la marca frío/tibio/nube (llamadas_modelo) y (N19) los
+#   eventos del turno, p. ej. estimado_referencial (eventos); la solicitud
+#   nueva registra su evento
 #   "solicitud_creada" (apps/requests_mgmt/eventos.py).
 # - NO cambies las claves de la respuesta {reply, session_id, mode, options,
 #   selector}: las usan static/js/chat.js y Botium.
@@ -281,6 +284,8 @@ class ChatMessageView(_ChatAPIView):
         finally:
             origen, motivo_descarte = traza_turno.terminar_detalle(traza)
             consumo = traza_turno.consumo_del_turno()
+            llamadas_modelo = traza_turno.llamadas_del_turno()
+            eventos_turno = traza_turno.eventos_del_turno()
             queja_traza = traza_turno.queja_del_turno()
             llm_cliente.limpiar_nombres_del_turno(nombres)
         if fallo_turno:
@@ -351,6 +356,7 @@ class ChatMessageView(_ChatAPIView):
 
         ChatMessage.objects.create(session=session, role='assistant', content=reply,
                                    duracion_ms=duracion_ms, origen=origen, motivo_descarte=motivo_descarte,
+                                   llamadas_modelo=llamadas_modelo, eventos=eventos_turno,
                                    **_campos_consumo(consumo))
         session.save(update_fields=[*_CAMPOS_SESION_TURNO, 'updated_at'])
         if not fallo_turno:

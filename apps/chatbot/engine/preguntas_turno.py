@@ -85,6 +85,7 @@ DATO_UTIL = {
     "m2": "las medidas aproximadas (largo y ancho)",
     "ml": "cuántos metros lineales son, más o menos",
     "unidad": "cuántas unidades necesitas",
+    "meson": "cuántos m² tiene el mesón, aproximadamente",  # N24: ya no se usa (los mesones van en m²)
     "paquete": "cómo es el espacio y qué quieres incluir",
     "otro": "las medidas aproximadas y cómo está el lugar hoy",
 }
@@ -311,6 +312,8 @@ def _unidad(clave: Optional[str]) -> str:
         return "m2"
     if unidad.startswith("unidad"):
         return "unidad"
+    if unidad.startswith("meson"):  # N21: por mesón completo
+        return "meson"
     if "paquete" in unidad or unidad.startswith("bano"):
         return "paquete"
     return "otro"

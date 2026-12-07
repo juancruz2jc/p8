@@ -170,7 +170,10 @@ def _contexto_medidas(apu, formularios=None) -> dict:
             m.unidad_legible = UNIDADES.get(m.unidad, m.unidad)
         estimado = None
         if detalle and detalle.get('area_o_longitud'):
-            unidad = 'ml' if (detalle.get('unidad_cobro') or '').startswith('ml') else 'm²'
+            cobro = detalle.get('unidad_cobro') or ''
+            # N21: ventanas (por unidad) y mesones (por mesón) llegan contados.
+            unidad = 'ml' if cobro.startswith('ml') else ('und' if cobro == 'unidad' else
+                                                          ('mesones' if cobro == 'mesón' else 'm²'))
             estimado = f"{Decimal(str(detalle['area_o_longitud'])).normalize():f} {unidad}".replace('.', ',')
         form = formularios.get(indice, {})
         tipo = form.get('tipo') or (mediciones[-1].tipo if mediciones else None) \

@@ -75,11 +75,10 @@ class N14SinBarrioTests(Afirmaciones, TestCase):
             c = ClienteConductor(self, modelo)
             c.di("Hola")
             t = c.di(PINTAR)
-            self.assertEqual(t["reply"], cfg.PRECIO_GUIADO)
-            t = c.di("ok")
-            # «ok» tras la respuesta de precio: se sigue, sin repetirla.
-            self.assertNotEqual(t["reply"], cfg.PRECIO_GUIADO)
-            self.assertTrue(vd.PIDE_CAMPO["medida"].search(vd.pregunta_final(t["reply"])), t["reply"])
+            # N30 (Parte 4b): con el trabajo en la ficha, la referencia por reglas
+            # (antes: la respuesta guiada y «ok» pedía la medida).
+            self.assertTrue(t["reply"].startswith("Como referencia"), t["reply"])
+            self.assertNotIn("exterior", t["reply"], "paredes de la casa por dentro: sin la variante exterior")
             t = c.di("son unos 40 metros cuadrados")
             self.assertTrue(t["reply"].endswith(cfg.PREGUNTA_SEGUIR), transcripcion(c.turnos))
             t = c.di("Sí, sigamos")
@@ -108,7 +107,7 @@ class N14SinBarrioTests(Afirmaciones, TestCase):
             _sin_barrio(self, c.turnos)
             # El nombre real nunca sale hacia el modelo.
             self.assertFalse(any("Ana" in m for m in falso.mensajes))
-            self.assertEqual(self.contar(c.turnos, re.escape(vd.norm(cfg.PRECIO_GUIADO))), 1)
+            self.assertEqual(self.contar(c.turnos, re.escape(vd.norm(cfg.PRECIO_GUIADO))), 0)
             self.assertEqual(falso.sin_guion, [])
 
 

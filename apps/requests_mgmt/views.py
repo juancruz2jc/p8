@@ -196,6 +196,7 @@ class SolicitudDetailView(PanelViewMixin, DetailView):
         if puede(self.request.user, 'solicitud_marcar_revisada'):
             registrar_evento_unico(solicitud, EventoSolicitud.Tipo.REVISADA, usuario=self.request.user)
         ctx['eventos'] = list(solicitud.eventos.select_related('usuario'))
+        ctx['cambios_cliente'] = list(solicitud.cambios_cliente.all())  # N23
         ctx['flujo'] = contexto_flujo(solicitud, pagina='solicitud')
         ctx['cita'] = ctx['flujo']['cita']
         ctx['apus'] = list(solicitud.apus.all())

@@ -1,0 +1,178 @@
+{
+  "_guia": [
+    "GUÍA DE MANTENIMIENTO — apps/chatbot/engine/data/estimado_referencial.json",
+    "N21/N22: qué servicios muestran el rango referencial (estimado_referencial.py) y cómo.",
+    "Solo los servicios listados en alguna familia; todo lo demás queda sin rango.",
+    "unidad: m2 (por m², con ejemplo de ejemplo_m2) | unidad | mesón (sin ejemplo).",
+    "Con precio de mano de obra y con materiales: rango con materiales. Solo con mano de obra",
+    "y unidad m²: texto de solo mano de obra (N22), sin ejemplo. Sin mano de obra: sin rango.",
+    "ejemplo_m2: tamaño del ejemplo en m²; null = sin ejemplo. Por defecto: ejemplo_por_defecto.",
+    "nombre_corto: nombre breve si el texto pasa de 55 palabras (si no, «este trabajo»).",
+    "segun: frase cuando el cliente no eligió variante (p. ej. cuántas manos de pintura).",
+    "unidad_texto: cómo se dice la unidad al cliente («m²», «m² del mueble», «unidad»).",
+    "nombres_cliente: cómo se le dice el servicio al cliente (clave categoria:id).",
+    "precio_pendiente_del_dueno: el árbol NO muestra su precio al cliente (pregunta la cantidad",
+    "y dice que se confirma tras la visita). N24: vacío (los mesones salieron: el dueño confirmó sus valores en la sexta ronda). N25 los volvió a ocultar por error; N26 lo deshizo.",
+    "10e (cielo raso con material del cliente) no está: el texto de solo mano de obra le ofrecería",
+    "poner los materiales (N22).",
+    "Aunque un servicio esté aquí, no se muestra si la mano de obra supera el mínimo con",
+    "materiales (se calcula de los precios, no de una lista).",
+    "solo_mano_obra: true = la familia se trata como solo mano de obra aunque el catálogo traiga precio con materiales (N24, mesones).",
+    "material_aparte: true = el texto de solo mano de obra dice «el material va aparte» en vez de ofrecer poner los materiales (N24, mesones)."
+  ],
+  "ejemplo_por_defecto": 50,
+  "familias": {
+    "pisos": {
+      "unidad": "m2",
+      "ejemplo_m2": 20,
+      "servicios": [
+        "pisos_paredes_pintura:2",
+        "pisos_paredes_pintura:3",
+        "pisos_paredes_pintura:4",
+        "pisos_paredes_pintura:14",
+        "pisos_paredes_pintura:15",
+        "pisos_paredes_pintura:16",
+        "pisos_paredes_pintura:17",
+        "pisos_paredes_pintura:18",
+        "pisos_paredes_pintura:19"
+      ]
+    },
+    "enchapes": {
+      "unidad": "m2",
+      "ejemplo_m2": null,
+      "servicios": [
+        "pisos_paredes_pintura:31",
+        "pisos_paredes_pintura:32",
+        "pisos_paredes_pintura:33"
+      ]
+    },
+    "repello_y_estuco": {
+      "unidad": "m2",
+      "ejemplo_m2": 50,
+      "servicios": [
+        "pisos_paredes_pintura:6a",
+        "pisos_paredes_pintura:6b",
+        "pisos_paredes_pintura:6c",
+        "pisos_paredes_pintura:7a",
+        "pisos_paredes_pintura:7b",
+        "pisos_paredes_pintura:34",
+        "pisos_paredes_pintura:35"
+      ]
+    },
+    "pintura_interior": {
+      "unidad": "m2",
+      "ejemplo_m2": 50,
+      "nombre_corto": "la pintura",
+      "segun": ", según el número de manos,",
+      "servicios": [
+        "pisos_paredes_pintura:8a",
+        "pisos_paredes_pintura:8b",
+        "pisos_paredes_pintura:8c",
+        "pisos_paredes_pintura:36",
+        "pisos_paredes_pintura:37"
+      ]
+    },
+    "pintura_exterior": {
+      "unidad": "m2",
+      "ejemplo_m2": 50,
+      "nombre_corto": "la pintura exterior",
+      "servicios": [
+        "fachada_exteriores:8d"
+      ]
+    },
+    "cielos_rasos_y_panete": {
+      "unidad": "m2",
+      "ejemplo_m2": 20,
+      "servicios": [
+        "pisos_paredes_pintura:9",
+        "pisos_paredes_pintura:10a",
+        "pisos_paredes_pintura:10b",
+        "pisos_paredes_pintura:10c",
+        "pisos_paredes_pintura:10d",
+        "pisos_paredes_pintura:38",
+        "pisos_paredes_pintura:39"
+      ]
+    },
+    "drywall_y_superboard": {
+      "unidad": "m2",
+      "ejemplo_m2": 50,
+      "servicios": [
+        "pisos_paredes_pintura:20",
+        "pisos_paredes_pintura:21",
+        "construccion_nueva:8"
+      ]
+    },
+    "fachadas": {
+      "unidad": "m2",
+      "ejemplo_m2": 50,
+      "servicios": [
+        "fachada_exteriores:28",
+        "fachada_exteriores:29"
+      ]
+    },
+    "contrapisos": {
+      "unidad": "m2",
+      "ejemplo_m2": 20,
+      "servicios": [
+        "construccion_nueva:17"
+      ]
+    },
+    "demoliciones": {
+      "unidad": "m2",
+      "ejemplo_m2": null,
+      "segun": ", según lo que haya que demoler,",
+      "servicios": [
+        "pisos_paredes_pintura:1",
+        "pisos_paredes_pintura:5"
+      ]
+    },
+    "rampas": {
+      "unidad": "m2",
+      "ejemplo_m2": null,
+      "servicios": [
+        "fachada_exteriores:30"
+      ]
+    },
+    "closets": {
+      "unidad": "m2",
+      "ejemplo_m2": 4,
+      "nombre_corto": "los closets",
+      "unidad_texto": "m² del mueble",
+      "servicios": [
+        "carpinteria:27"
+      ]
+    },
+    "mesones": {
+      "unidad": "m2",
+      "ejemplo_m2": null,
+      "solo_mano_obra": true,
+      "material_aparte": true,
+      "nombre_corto": "el mesón",
+      "segun": ", según el material del mesón,",
+      "servicios": [
+        "bano_cocina_integral:24a",
+        "bano_cocina_integral:24b",
+        "bano_cocina_integral:24c"
+      ]
+    },
+    "ventanas": {
+      "unidad": "unidad",
+      "servicios": [
+        "carpinteria:26a",
+        "carpinteria:26b"
+      ]
+    }
+  },
+  "nombres_cliente": {
+    "pisos_paredes_pintura:8a": "la pintura a una mano",
+    "pisos_paredes_pintura:8b": "la pintura a dos manos",
+    "pisos_paredes_pintura:8c": "la pintura a tres manos o más",
+    "pisos_paredes_pintura:34": "el estuco de lineales",
+    "pisos_paredes_pintura:35": "el relleno de lineales",
+    "pisos_paredes_pintura:36": "la pintura de lineales",
+    "bano_cocina_integral:24a": "la instalación del mesón en granito",
+    "bano_cocina_integral:24b": "la instalación del mesón en cuarzo",
+    "bano_cocina_integral:24c": "la instalación del mesón en mármol o superficie sólida"
+  },
+  "precio_pendiente_del_dueno": []
+}

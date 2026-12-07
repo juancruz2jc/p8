@@ -214,7 +214,7 @@ capa_intencion.atender
      │    ├─ lista cerrada (regla_del_turno): eventos, pin, persona, despedida, salida -> flujo
      │    ├─ oferta pendiente + «sí» / «todavía no»; «quiero cotizar / agendar» -> reglas
      │    └─ texto libre -> conductor.atender (modelo + validador, 1 reintento)
-     │         └─ None -> conductor.red_de_seguridad (una frase; a la 2.ª, una persona)
+     │         └─ None -> fallo del modelo: respaldo por reglas (N18); política/materiales/ya anotado: texto fijo
      └─ invariantes.aplicar (I1–I4)
  └─ conductor.despues  (modo, historial, dudas tras confirmar el resumen)
 ```
@@ -377,11 +377,13 @@ Si el modelo falla tras el reintento (plazo, caída o dos salidas rechazadas):
 | `politica_sin_respaldo` (o tema sin entrada aprobada) | `POLITICA_SEGURA` | no |
 | `dato_empresa_no_aprobado` | `DATO_SIN_CONFIRMAR` | no |
 | `pregunta_repetida`, `dato_ya_sabido` | `YA_ANOTADO` | no |
-| modelo caído / plazo | `RED_MODELO_CAIDO` | sí |
-| el resto | `RED_SEGURIDAD` («Disculpa, no te entendí bien…»; ante un saludo, `RED_SEGURIDAD_SALUDO`) | sí |
+| modelo caído / plazo | ~~`RED_MODELO_CAIDO`~~ → **N18: respaldo por reglas** | sí |
+| el resto | ~~`RED_SEGURIDAD`~~ → **N18: respaldo por reglas** | sí |
 
-«No te entendí» solo cuando de verdad falló la comprensión. Ningún manejador
-de reglas interpreta ese texto (ni como trabajo, ni como idea, ni como paso).
+N18: cuando el fallo es del modelo (columna «sí»), ya no se responde con una
+frase fija que pide escribir de nuevo: el turno sigue por las reglas del modo
+«reglas» (`conductor._respaldo_por_reglas`, motivo `respaldo_por_timeout`;
+ver «Tiempos»). Las tres primeras filas siguen igual.
 Dos fallos de comprensión seguidos: se ofrece una persona. En un paso de la fase
 de datos, siguen a la vista los botones y el selector del paso.
 
@@ -602,23 +604,522 @@ cierre corto (`conductor.CIERRES`) y ningún paso anterior vuelve a aparecer.
 
 ## Tiempos
 
-- `LLM_CONDUCTOR_TIMEOUT_S` = 11 s (se acota a 10–12 s).
-- Un intento y **un reintento con otro modelo** (`LLM_NUBE_MODELOS`); con un
-  solo modelo, el mismo. Los 400 / 429 / 5xx de la rotación **no** abren el
-  cortacircuitos; solo un plazo vencido o una caída cuentan.
-- La llamada de corrección (tras un rechazo del validador) se hace una sola
-  vez, sin rotación: el turno espera como máximo dos plazos (~22 s) antes de
-  la red de seguridad.
-- En la fase de datos, con o sin el modelo (paso abierto, paso cerrado o red
-  de seguridad), siguen a la vista los botones y el selector del paso (mapa o
-  franjas). Los pasos cerrados no llaman al modelo.
-- Widget: indicador «escribiendo» y, a los 6 s, «Sigo con tu mensaje, dame
-  unos segundos…» en el mismo indicador (sin duplicados). El navegador corta
-  a los 180 s.
-- **Producción**: subir el `--timeout` de gunicorn a 60 s o más (por defecto
-  corta a los 30 s).
+### Plazos por proveedor (N18)
+
+| Caso | Variable | Por defecto | Intentos |
+|---|---|---|---|
+| Nube | `LLM_CONDUCTOR_TIMEOUT_S` | 11 s (se acota a 10–12) | un intento y un reintento con otro modelo |
+| Local tibio (modelo ya cargado) | `LLM_LOCAL_TIMEOUT_S` | 45 s | **uno solo** |
+| Local frío (primera llamada tras más de 5 min sin uso o tras reiniciar) | `LLM_LOCAL_TIMEOUT_FRIO_S` | 80 s | **uno solo** |
+
+- **Techo de 85 s**: ningún plazo lo pasa. Un valor mayor se recorta a 85 y
+  se avisa una vez en el registro (`llm_cliente.plazo_con_techo`). El túnel
+  de Cloudflare corta a ~100 s; con 85 s el servidor siempre responde antes.
+- El turno tiene un presupuesto: la llamada de corrección (tras un rechazo
+  del validador) usa solo lo que queda hasta el techo; si quedan menos de
+  3 s, no se llama y el turno sigue por las reglas.
+- Antes (N17) el local usaba `LLM_LOCAL_TIMEOUT` (12 s) **dos veces** (el
+  reintento repetía el único modelo): ~24 s y luego «Disculpa, tuve un
+  problema…». Esa variable y `LLM_LOCAL_TIMEOUT_FRIO` (40 s) siguen solo para
+  el nivel de entendimiento del modo «reglas».
+- Frío o tibio: `llm_cliente.local_en_frio()` (sin contacto desde el arranque
+  o más de `FRIO_TRAS_S` = 300 s sin uso).
+
+### Si el modelo no responde: respaldo por reglas (N18)
+
+- Plazo vencido, caída, error o salida inválida tras la corrección: el turno
+  **sigue por las reglas del modo «reglas»** (`conductor._respaldo_por_reglas`,
+  `llm_cliente.fijar_sin_modelo(True)` para el resto del turno). Nunca se pide
+  al cliente que escriba de nuevo. El mensaje queda con origen `respaldo` y
+  `motivo_descarte` = `respaldo_por_timeout:<motivo>` (p. ej.
+  `respaldo_por_timeout:timeout:nube`).
+- Siguen como textos fijos los de políticas, materiales y «ya anotado»
+  (no son fallos del modelo).
+- Un mensaje repetido ya no recibe «Te lo repito en corto:»; va a las reglas
+  como cualquier otro.
+
+### Interruptor por proveedor (N18)
+
+`engine/interruptor.py`, reutilizable (`interruptor.de("local")`,
+`interruptor.de("nube")`): tras `LLM_INTERRUPTOR_FALLOS` (2) llamadas fallidas
+seguidas (plazo vencido o caída; los 400/429/5xx de la rotación no cuentan)
+no se llama a ese proveedor durante `LLM_INTERRUPTOR_PAUSA_S` (180 s): los
+turnos van directo a las reglas, sin esperar. Pasada la pausa, **una** llamada
+de prueba: si responde se cierra; si falla, otra pausa completa. Convive con
+`circuito_modelo.py` (por conversación y global).
+
+### Auditoría de latencia (N18)
+
+Cada llamada a un modelo del turno queda en `ChatMessage.llamadas_modelo`
+(migración 0013; visible en el admin de la sesión):
+`{"proveedor", "tarea", "ms", "marca": "frio"|"tibio"|"nube", "resultado",
+"tokens_entrada", "tokens_salida"}` (tokens del local según Ollama).
+
+### Widget
+
+- Indicador «escribiendo»; a los 6 s «Sigo con tu mensaje, dame unos
+  segundos…» (sin duplicados).
+- Con el modelo local (`data-modelo-local="1"` en `#chat-panel`, desde
+  `chatbot_context`): a los 20 s «Ya casi está tu respuesta; puede tardar un
+  poco más.» Nunca pide escribir de nuevo.
+- El navegador corta a los 180 s (`AbortController`): por encima del techo
+  de 85 s, así que el widget nunca corta antes que el servidor.
+
+### Producción (solo documentación; no se cambió `operacion/start_produccion.ps1`)
+
+- Waitress corre con `threads=8` y **sin plazo por petición**: el plazo lo
+  pone el chat (techo 85 s). Con el local, una petición puede ocupar un hilo
+  hasta 85 s; 8 hilos alcanzan para el tráfico actual, pero si se esperan
+  más conversaciones simultáneas con el local, subir `threads`.
+- El túnel de Cloudflare corta a ~100 s: no subir el techo.
+- En la fase de datos, con o sin el modelo, siguen a la vista los botones y
+  el selector del paso (mapa o franjas). Los pasos cerrados no llaman al
+  modelo.
+
+### Medir el modelo local (N18, Parte 5)
+
+```bash
+# Con Ollama encendido; nunca usa la nube (se niega sin LLM_PROVEEDOR=local)
+LLM_PROVEEDOR=local python manage.py medir_modelo_local            # 5 mensajes x 3
+LLM_PROVEEDOR=local python manage.py medir_modelo_local --repeticiones 5
+```
+
+Usa el mensaje de sistema real del modo conductor y cinco mensajes (pintura
+de una casa, garantía, saludo, «no sé las medidas», asesor). Por llamada:
+tiempo total, tokens de entrada y salida, tokens/s y frío/tibio; al final p50
+y p95 y una sugerencia de `LLM_LOCAL_TIMEOUT_S` (p95 tibio x 1,5, techo 85).
+
+Para mantener el modelo tibio (documentación; aplicar a mano):
+
+- **Medir en frío**: `ollama stop qwen2.5:7b` (o el modelo de
+  `LLM_LOCAL_MODELO`) descarga el modelo; la siguiente llamada es fría.
+- **`OLLAMA_KEEP_ALIVE`** (variable del servicio de Ollama) o
+  `LLM_LOCAL_KEEP_ALIVE` (el chat la manda en cada petición como
+  `keep_alive`; por defecto `30m`): cuánto queda cargado el modelo tras la
+  última llamada. Con `-1` no se descarga nunca (ocupa la memoria siempre).
+- **Precalentar al arrancar**: `CHATBOT_PRECALENTAR_LOCAL=True` hace una
+  llamada en segundo plano al iniciar el servidor.
+- **Ping periódico**: una tarea programada de Windows que cada 4 minutos
+  llame a `curl http://localhost:11434/api/generate -d "{\"model\":\"qwen2.5:7b\",\"keep_alive\":\"30m\"}"`
+  mantiene el modelo cargado sin generar texto (alternativa a
+  `OLLAMA_KEEP_ALIVE=-1`).
+- **Elegir `LLM_LOCAL_TIMEOUT_S`** con el p95 tibio de `medir_modelo_local`
+  (x 1,5, sin pasar de 85) y `LLM_LOCAL_TIMEOUT_FRIO_S` con lo que tarde la
+  primera llamada tras `ollama stop`.
 
 ---
+
+## Rango referencial por m² (N19)
+
+> **N21:** qué servicios muestran rango, el tamaño del ejemplo y los nombres al
+> cliente están en `apps/chatbot/engine/data/estimado_referencial.json` (sin
+> tocar código). Solo: familias de superficie por m² (pisos, enchapes, repello
+> y estuco, pintura interior y exterior, cielos rasos y pañete, drywall y
+> superboard, fachadas, contrapisos, demolición de muros), closets por m² del
+> mueble (ejemplo de 4 m²), ventanas por unidad (sin
+> ejemplo: «Como referencia, {servicio} en p8 va entre {min} y {max} por
+> {unidad} con materiales (solo mano de obra: {mo})…»). Ejemplos: paredes y
+> pintura 50 m², pisos y cielo raso 20 m². Puertas, aparatos sanitarios,
+> construcción (salvo contrapisos y drywall) y rampas: sin rango. Pintura sin
+> decir cuántas manos: el rango de las tres variantes «según el número de manos».
+> **N22:** rampas vuelven, los mesones salen y hay rango de solo mano de obra
+> (ver «N22: solo mano de obra, mesones y lista final», al final de esta sección).
+> **N24:** los mesones vuelven, por m² y solo mano de obra («el material va aparte»).
+> **N25** los ocultó por error; **N26** lo restableció (por m², solo mano de obra). N26: totales
+> redondeados al millar con la mitad hacia arriba ($92.500 → $93.000).
+
+`engine/estimado_referencial.py`. Lo calcula el código con los precios de
+`chatbot_p8/data/arbol_servicios.json` (documento 04). El modelo nunca ve ni
+dice cifras: su política de cifras no cambia y, en el historial que recibe,
+el texto del rango se reemplaza por `TEXTO_HISTORIAL` (sin cifras).
+
+**Cuándo sale** (una sola vez por conversación, `estado["estimado"]`):
+- el servicio actual de la ficha corresponde a un servicio del catálogo
+  (por el árbol: `flujo_id` + `flujo_categoria`; o por el texto, con
+  `lexico.resolver`), y
+- la medida queda «pendiente de visita» («no sé», «ni idea», «no tengo las
+  medidas», o el botón «No sé las medidas» del árbol), o el cliente pide
+  precio sin medidas («cuánto vale», «cuánto me sale», «quisiera un precio»,
+  «un estimado»; en ese caso no se llama al modelo).
+
+**Texto** (máximo 55 palabras; prueba sobre todo el catálogo):
+
+> Como referencia, {servicio} en p8 va entre {min} y {max} por m² con
+> materiales (solo mano de obra: {mo} por m²). Por ejemplo, 50 m² serían entre
+> {a} y {b}. El valor final lo confirmamos en la visita técnica, que es
+> gratuita. ¿Seguimos con la cotización?
+
+- Ejemplo: el rango x 50, redondeado a miles.
+- Variantes (8a–8c): si el trabajo es un solo servicio, ese; si no hay
+  coincidencia clara, el mínimo y el máximo de todas las que aplican y
+  «…va, según el tipo de acabado, entre…». Si el nombre no cabe en 55
+  palabras, «este trabajo».
+- Botones: «Sí, sigamos» y «Todavía no». En el árbol, el «no sé» del paso
+  del área cierra el servicio con el área pendiente (sin el paso de
+  materiales: el rango ya dice las dos modalidades).
+
+**No sale** (sigue el mensaje de siempre, sin cifras): unidad distinta de m²
+(o sobrecosto o paquete); faltan precios; servicio incoherente (la mano de
+obra sola supera el mínimo con materiales; hoy remodelación 2 y 10b,
+construcción 1, 7 y 18 — se calcula de los datos); ya se mostró; el cliente
+dio los m²; o el interruptor está apagado.
+
+**Interruptor**: `CONDUCTOR_ESTIMADO_ACTIVO` (True en development, también en
+las pruebas; False en `base.py` y producción).
+
+**Auditoría**: `ChatMessage.eventos` (migración 0014; en el admin de la
+sesión): `{"tipo": "estimado_referencial", "servicio", "claves", "min",
+"max", "mo_min", "mo_max", "ejemplo_min", "ejemplo_max", "variantes"}`.
+
+Precios 8b y 8c: tercera ronda del dueño (6-dic-2026),
+`docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_tercera_ronda.md`.
+
+### N22: solo mano de obra, mesones y lista final
+
+**Solo mano de obra.** Un servicio de una familia del archivo de datos que
+tiene precio de mano de obra pero no con materiales, cobrado por m², muestra
+(sin ejemplo multiplicado, máximo 55 palabras):
+
+> Como referencia, {servicio} en p8 cuesta {mo} por m² solo en mano de obra;
+> si también ponemos los materiales, se define en la visita técnica, que es
+> gratuita. ¿Seguimos con la cotización?
+
+Con variantes, las que tienen precio con materiales van primero; las de solo
+mano de obra se juntan solo si no hay ninguna con materiales (nunca se mezclan
+los dos tipos). Sin precio de mano de obra: sin rango. El evento de auditoría
+lleva `tipo_rango` (`con_materiales` o `solo_mano_obra`).
+
+**Mesones (24a–24c).** *Cambiado en N24* (sexta ronda del dueño, ver abajo):
+ya no están en `precio_pendiente_del_dueno` (la lista quedó vacía). N25 los volvió a
+poner por error; N26 lo deshizo.
+
+**Lista final de servicios con rango** (`estimado_referencial.json`):
+
+| Servicio | Tipo | Unidad | Ejemplo |
+|---|---|---|---|
+| Pisos 3, 4, 14–19 | con materiales | m² | 20 m² |
+| Repello y estuco 6a–6c, 7a, 7b | con materiales | m² | 50 m² |
+| Pintura 8a–8c («a una / dos / tres manos o más») | con materiales | m² | 50 m² |
+| Pintura exterior 8d | con materiales | m² | 50 m² |
+| Cielos rasos 10a, 10c, 10d | con materiales | m² | 20 m² |
+| Drywall y superboard 20, 21, construcción 8 | con materiales | m² | 50 m² |
+| Fachadas 28, 29 | con materiales | m² | 50 m² |
+| Rampas y accesos 30 | con materiales | m² | sin ejemplo |
+| Contrapisos (construcción 17) | con materiales | m² | 20 m² |
+| Closets 27 | con materiales | m² del mueble | 4 m² |
+| Ventanas 26a, 26b | con materiales | unidad | sin ejemplo |
+| Mesones 24a–24c (N24/N26: granito, cuarzo, mármol o superficie sólida) | solo mano de obra, «el material va aparte» | m² | sin ejemplo |
+| Demoliciones 1, 5 | solo mano de obra | m² | sin ejemplo |
+| Enchapes 31–33 | solo mano de obra | m² | sin ejemplo |
+| Lineales 34–36 (estuco, relleno, pintura) | solo mano de obra | m² | sin ejemplo |
+| Empaste y pintura de muros 37 | solo mano de obra | m² | sin ejemplo |
+| Desmonte de cielo raso 9 | solo mano de obra | m² | sin ejemplo |
+| Pintura y masilla de cielos 38, panel de cielos 39 | solo mano de obra | m² | sin ejemplo |
+
+**Sin rango, y por qué:** instalación de aparatos de baño 40 (se cobra por baño, no por m²); cielo raso
+con material del cliente 10e (el texto de solo mano de obra le ofrecería poner
+los materiales); construcción 4–6 y 10–12 (cimentación, muros de mampostería,
+placas y cubierta: estructura que depende del diseño y los planos, fuera de
+las familias); incoherentes R2, R10b, C1, C7 y C18; puertas, aparatos
+sanitarios, paquetes y sobrecostos (unidad distinta).
+
+Pruebas: `apps.chatbot.test_rango_n22` y `tests.guiones.test_n22`.
+
+### N24: mesones por m², solo mano de obra
+
+> **Vigente (N26).** N25 lo deshizo por error (leyó «cada uno vale 37.000 el m²» como
+> una duda nueva); N26 lo restableció tal como está descrito abajo. N26 además redondea
+> los totales al millar con la mitad hacia arriba (2,5 m² × $37.000 = $92.500 →
+> «aproximadamente $93.000»; `estimado_referencial.redondear_millar`).
+
+Sexta ronda del dueño (6-dic-2026,
+`docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_sexta_ronda.md`): «se cobra
+por m², solo mano de obra, $37.000 por m² en los tres tipos». Reemplaza lo de la
+cuarta ronda («por mesón, como paquete»).
+
+- **Árbol** (`parse_arbol_servicios.py`, `MESONES_SEXTA_RONDA`): unidad m² y sin
+  precio con materiales; la mano de obra sigue saliendo del 04, que todavía dice
+  «por mesón (paquete)» y no se toca. Pregunta: «¿cuántos m² tiene el mesón,
+  aproximadamente?» (largo × fondo, ejemplos de 1,2 / 1,8 / 3 m², con «No sé las
+  medidas»). El total dice «el material va aparte».
+- **Rango** (`estimado_referencial.json`, familia `mesones` con
+  `solo_mano_obra` y `material_aparte`): «Como referencia, … cuesta $37.000 por
+  m² solo en mano de obra; el material va aparte. …». Con m² conocidos y
+  `CONDUCTOR_ESTIMADO_TOTAL_ACTIVO`: «Con 2 m², serían aproximadamente $74.000
+  solo en mano de obra; el material va aparte.». Como los tres cuestan lo mismo,
+  no se dice «según el material».
+- **Conductor**: la pregunta de la medida del mesón trae el botón «No sé»; con
+  «No sé», la referencia por m² sale una sola vez y sin total.
+
+Pruebas: `apps.chatbot.test_mesones_n24`.
+
+### N31: medida sin asignar, área por medir y toma de datos
+
+- **Medida sin asignar**: si «¿Esos X m² son de A o de B?» queda sin respuesta,
+  la medida se guarda (`estado["medida_sin_asignar"]`) y, cuando el cliente
+  avanza, `_avanzar` la pregunta **una vez más** (`_repreguntar_medida`). Con el
+  botón o el nombre del trabajo se anota y se sigue a los datos; si sigue sin
+  responder, queda como nota (`estado["notas_solicitud"]`): «Medida indicada por
+  el cliente: X m² (sin asignar a un servicio)», que la ficha de la solicitud
+  agrega a las observaciones.
+- **Área por medir**: el resumen dice «Área: por medir en la visita» (o «X m²;
+  por medir en la visita para …» si solo faltan algunos); la solicitud expone
+  `area_por_medir` y el panel lo muestra en «Área total aproximada» y en cada
+  trabajo.
+- **Toma de datos**: en un paso abierto, `sin_preguntas` quita las preguntas de
+  la respuesta del modelo; queda su oración informativa y la pregunta del paso.
+- **Consentimiento**: el tercer desvío seguido (y los impares siguientes) usa
+  `CONSENTIMIENTO_INSISTE`; los pares, el texto corto. Nunca «Sigo aquí contigo»
+  con el párrafo completo.
+- **probar_caminos**: columna «modelo_usado» y resumen por proveedor.
+
+Pruebas: `tests.guiones.test_n31`.
+
+### N30: las reglas son dueñas de los servicios, la medida y el paso siguiente
+
+El modelo solo redacta. No hay más llamadas al modelo por turno (varias reglas
+nuevas responden sin llamarlo).
+
+- **Servicios por reglas** (`servicios_reglas.py`, en `_servicios_por_reglas`
+  antes de todo): en cada mensaje con un pedido («quiero», un verbo de obra,
+  «también / además») se detectan los trabajos del catálogo con su **id
+  canónico** (`canonico`: clave del catálogo o `familia:<id>`; la pintura se
+  separa en `pintura_interior`, `pintura_exterior` y `pintura`). El nombre de la
+  ficha, del resumen y de la solicitud es el canónico; `consulta` es el texto
+  con el que `estimado_referencial` resuelve las variantes. La lista solo crece:
+  `_aplicar_actualizaciones` no deja que el modelo quite, reemplace ni agregue
+  (solo con la ficha vacía y nada visto por las reglas). La medida dicha en la
+  misma frase va a ese servicio; la del modelo solo vale con un número en el
+  mensaje del cliente y nunca como «unidades» si hay m². Quitar: solo con frase
+  explícita («mejor no quiero pintar», «olvida el enchape») y confirmación
+  (`cfg.CONFIRMA_QUITAR`, botones `BOTONES_QUITAR`). Repetir uno presente:
+  «Eso ya lo tengo anotado en tu solicitud: …».
+- **Avanzar:** `es_avance` («sí, sigamos», «dale», «continuemos», «quiero
+  cotizar») con un trabajo en la ficha inicia el consentimiento (`_avanzar`;
+  el área que falta queda «por medir en la visita»). El botón «Sí, sigamos»
+  sin medida hace lo mismo. Con los mínimos, `_paso_siguiente` cambia la
+  pregunta final del modelo por «¿Seguimos con la cotización?» (una vez).
+- **«No sé» la medida:** por el estado (paso pendiente o el área como único
+  mínimo que falta). El área por medir no se vuelve a preguntar; a la tercera
+  pregunta del modelo queda por medir en la visita. Una pregunta repetida que
+  el validador rechaza da `cfg.MEDIDA_EN_LA_VISITA` o `cfg.YA_ANOTADO_CORTO` +
+  «¿Seguimos…?» (`_tras_pregunta_repetida`), nunca «Cuéntame si quieres agregar
+  algo más». En los datos, una medida dada tarde se anota (`_medida_en_datos`).
+- **Precio:** `pide_precio` tolera mayúsculas y errores; con un trabajo en la
+  ficha responden siempre las reglas (referencia, total o, sin rango, la
+  respuesta guiada). Tras el envío, la misma referencia o total
+  (`_precio_tras_envio`).
+- **Corregir la medida** antes de enviar: `_corregir_medida` («Listo, actualicé
+  el área a X m²» o «¿Cuál es la nueva medida en m²?»).
+- **Tras cerrar:** «nueva» → `cfg.NUEVA_SOLICITUD` (sesión y estado nuevos);
+  saludo → `cfg.SALUDO_TRAS_ENVIO` (`_tras_envio_por_reglas`).
+- **Contacto:** sin celular ni correo se pide uno; el celular dado después se
+  guarda y se sigue.
+
+Pruebas: `tests.guiones.test_n30` y los caminos c71–c83. Detalle: `docs/matriz_caminos.md`.
+
+### N29: preguntas duplicadas, saludo en los datos y contacto con una persona
+
+- **Una pregunta por paso:** `conductor.despues` pasa toda respuesta por
+  `conductor_validador.sin_preguntas_duplicadas`: nombre, celular, correo,
+  ubicación o «¿Seguimos con la cotización?» una sola vez (por paso y por texto
+  normalizado); queda la última, que es la de la regla.
+- **Saludo con un paso pendiente:** regla, sin modelo: `cfg.SALUDO_EN_DATOS` +
+  la pregunta del paso. El validador quita «¿En qué podemos ayudarte hoy?»
+  después del primer turno (con el saludo).
+- **Contacto con una persona:** en la autorización, el nombre o el celular, un
+  servicio agregado (o ya anotado: `cfg.YA_ANOTADO_CONTACTO`) o una pregunta de
+  precio se responden y `decidir` vuelve a hacer la pregunta del flujo
+  (`contacto_persona.pregunta_pendiente`), con sus botones, sin «¿Seguimos…?».
+  Solo en modo conductor; con `LLM_MODO=reglas` sigue como antes.
+
+Pruebas: `tests.guiones.test_n29`. Detalle de los defectos: `docs/matriz_caminos.md`.
+
+### N26: mesones restablecidos, redondeo y toma de datos
+
+- **Mesones:** como en N24 (arriba). `precio_pendiente_del_dueno` vacío otra vez.
+- **Redondeo:** los totales y ejemplos del rango se redondean al millar con la mitad
+  hacia arriba (`estimado_referencial.redondear_millar`, con `Decimal`): 2,5 m² ×
+  $37.000 = $92.500 → «aproximadamente $93.000». `round()` de Python redondea la
+  mitad al par ($92.000). El árbol muestra el producto exacto (sin cambios).
+- **Fuera de alcance en la toma de datos** (`conductor._decidir_fase` y
+  `contacto_persona`): «¿cuánto cuesta un computador?» (`es_fuera_de_alcance`: el
+  precio de algo que no es un trabajo, o una pregunta fuera de tema) recibe
+  `FUERA_DE_ALCANCE_CORTO` y la pregunta pendiente del paso; nunca el texto de
+  precios. También en el contacto con una persona (oferta, nombre y celular).
+- **Corrección del nombre al pedir el teléfono:** «me llamo X», «mi nombre es X»,
+  «corrijo: X» (`conductor_datos.nombre_corregido`: nombre y apellido validados,
+  sin palabras de datos como «celular» o «correo») actualiza el nombre, responde
+  «Listo, corregí tu nombre: X.» y vuelve a pedir el teléfono. Lo mismo en el
+  celular del contacto con una persona.
+
+Pruebas: `tests.guiones.test_n26`, `apps.chatbot.test_mesones_n24`.
+
+---
+
+## Cadena de proveedores (N20)
+
+Orden de intento del turno del modelo (`conductor_modelo.cadena()`):
+
+1. **Groq** (`LLM_NUBE_*`), como antes: el primer modelo de `LLM_NUBE_MODELOS`
+   y, si falla, el segundo (con un solo modelo, el mismo dos veces).
+2. **Gemini** (`LLM_NUBE2_*`, API compatible con OpenAI): sus modelos de
+   `LLM_NUBE2_MODELOS` (el ID del modelo Flash viene de la configuración,
+   nunca del código). Sin clave o sin modelos: apagado, sin error.
+3. **Local** (Ollama), solo con `LLM_RESPALDO_LOCAL=1`: una petición a la vez
+   (candado); si está ocupado se pasa a las reglas sin esperar. Plazos de N18.
+4. **Reglas** (`respaldo_por_reglas`, N18): nunca «escríbelo de nuevo».
+
+Con `LLM_PROVEEDOR=local` la cadena es solo el local (como en N18).
+
+### Presupuesto del turno
+
+`LLM_PRESUPUESTO_TURNO_S` (85, nunca más de 85) cuenta desde
+`conductor.abrir_turno()` (`cmod.iniciar_turno()`). Cada intento usa
+`min(su plazo, lo que queda − 5 s)`; si quedan menos de 3 s útiles, se corta
+la cadena y responde el respaldo por reglas (traza `sin_presupuesto`).
+
+### Qué cuenta como fallo (una vez por proveedor y por turno)
+
+Error de red, plazo vencido, 429, 5xx (incluido «sobrecargado»), respuesta
+vacía (`RespuestaVacia`) o bloqueada por filtros (`RespuestaBloqueada`), y
+salida sin JSON válido después del reintento de corrección del validador
+(`json_invalido`, en `conductor._consultar`). Un proveedor que falló no se
+vuelve a intentar en ese turno (tampoco en la corrección). Un 400 no cuenta
+como fallo, pero la cadena sigue al siguiente.
+
+### Interruptores (uno por proveedor: `nube`, `nube2`, `local`)
+
+| Caso | Efecto |
+|---|---|
+| 2 fallos seguidos | abierto 3 min (`LLM_INTERRUPTOR_PAUSA_S`), luego una prueba |
+| 429 por minuto | abierto 60 s (`Interruptor.abrir`) |
+| 429 por cupo diario agotado (`per day`, `PerDay`, TPD, RPD) | abierto 15 min |
+
+### JSON y parámetros
+
+- Groq: `response_format={"type": "json_object"}` (como antes).
+- Gemini: `LLM_NUBE2_JSON_MODO=prompt` (por defecto) agrega a las instrucciones
+  «Responde únicamente con el objeto JSON…» y la salida pasa por el validador
+  de siempre; `response_format` envía el parámetro de la API.
+- Gemini recibe solo `reasoning_effort` (`LLM_NUBE2_ESFUERZO`, «low»), nunca
+  combinado con otros parámetros de razonamiento.
+- Si responde 400 por un parámetro opcional, UN reintento sin él; el motivo
+  queda en la traza (`parametro_rechazado`).
+
+### Enmascarado
+
+Se arma UNA sola vez en `conductor_modelo.entrada()`: el estado pasa por
+`conductor_estado.para_modelo` (contacto solo «dado»/«falta») y el historial y
+el mensaje por `llm_cliente.preparar_para_nube`. Ese mismo texto va a todos
+los proveedores (prueba `EnmascaradoTests` de `test_cadena_n20.py`).
+
+### Límite de tokens de Gemini (N21)
+
+`LLM_NUBE2_MAX_TOKENS` (500, como antes). Si el modelo de Gemini razona, los
+tokens del razonamiento cuentan dentro de ese límite y el JSON puede salir
+cortado (la respuesta termina con `finish_reason` «length» y el validador la
+rechaza). Si pasa, probar 1500. `manage.py probar_proveedores` lo indica en la
+columna del motivo: `cortada_por_longitud`.
+
+### Auditoría
+
+`ChatMessage.llamadas_modelo`: una fila por intento con proveedor, modelo,
+latencia y resultado (`ok`, `timeout`, `http_429`, `http_429_dia`, `http_503`,
+`vacia`, `bloqueada`, `json_invalido`, `circuito_abierto`, `ocupado`,
+`sin_presupuesto`), más `parametro_rechazado` si lo hubo. El respaldo por
+reglas queda en `motivo_detallado` (`respaldo_por_timeout:…`) y en el origen
+del mensaje.
+
+### Probar a mano (llama a los proveedores reales)
+
+```powershell
+.\operacion\probar.ps1 -Modo nube -UrlBase <url-groq> -Modelos m1,m2 -Nube2Modelos <id-flash> -RespaldoLocal
+python manage.py probar_proveedores   # cada proveedor configurado; nunca muestra claves
+```
+
+Producción (solo documentación; `start_produccion.ps1` no se cambió): para
+activar la cadena basta con definir `LLM_NUBE2_CLAVE`, `LLM_NUBE2_MODELOS` y,
+si se quiere el local de respaldo, `LLM_RESPALDO_LOCAL=1` en el entorno del
+servicio.
+
+---
+
+## N23: después del envío, varios servicios, total y caminos
+
+### Después de enviar la solicitud
+
+Las etapas posteriores al envío las deciden las **reglas**
+(`apps/chatbot/engine/post_envio.py`); el modelo del conductor no se llama.
+
+| Etapa | Mensaje | Qué pasa | Qué se guarda |
+|---|---|---|---|
+| Solicitud enviada | «cambiar las medidas», «el área», «en realidad son 70 m²» | Pide la nueva medida en m² (o la toma del mensaje), la valida (1 a 100.000) y confirma «Listo, actualicé el área a X m²». | Ver «Estados de la solicitud». |
+| Solicitud enviada | nombre, celular, correo, ubicación, visita | «Eso lo ajusta el equipo cuando te contacte para confirmar la visita. ¿Quieres agregar algo para el equipo?» | Si responde algo: nota de la solicitud. |
+| Solicitud enviada | «quiero agregar un comentario» | Pide el comentario. | Nota «Comentario del cliente después del envío: …». |
+| Solicitud enviada | lo demás (dudas, costo, materiales, visita, «nueva») | El flujo de siempre tras la solicitud (sin el modelo del conductor). | — |
+| Cerrada | cualquier texto | «Tu solicitud ya quedó registrada y no puedo modificarla desde aquí. Si quieres cambiar algo, el equipo lo ajusta cuando te contacte, o escribe «nueva» para crear otra solicitud.» | — |
+| Cerrada | despedida o gracias | La despedida corta. | — |
+| Cerrada | «nueva» | Conversación nueva. | — |
+
+### Estados de la solicitud y el cambio después del envío
+
+`ProjectInquiry.estado`: pendiente, contactado, descartado (y los eventos del
+historial; abrir la solicitud en el panel registra «Revisada»).
+
+- **Estado inicial** = pendiente y sin el evento «Revisada»: el área se
+  **sobrescribe** (`area_m2`, y `area_o_longitud` si hay un solo servicio).
+- **Después** (ya revisada, contactada o descartada): **no** se sobrescribe;
+  queda la nota «El cliente indicó después del envío: área 55 m²» en las notas
+  internas y la marca **«con cambios del cliente»** (`con_cambios_cliente`).
+- Cada cambio queda en `CambioSolicitud` (campo, valor anterior, nuevo, fecha y
+  hora, origen «Cliente por el chat», aplicado o como nota) y el panel lo
+  muestra en «Cambios del cliente después del envío». Código:
+  `apps/requests_mgmt/cambios.py`.
+
+### Validador (2.5 a 2.7)
+
+- **Promesa de cambio:** el modelo nunca puede decir «actualizamos tu
+  cotización», «modifico tu solicitud», «cambio tu cita»… (motivo
+  `promesa_de_cambio`, con la corrección explicada).
+- **Saludo a mitad:** después del primer turno se quita «¡Hola!», «Hola,
+  Daniela.», «¡Hola de nuevo!», «Buenos días» (normalización `saludo_a_mitad`).
+- **Respaldo dirigido:** si las dos salidas del modelo se rechazan, se atiende
+  lo que dijo el cliente: precio → la referencia o el total; una medida → se
+  confirma; fuera de alcance → el texto fijo.
+- **Respuesta cortada:** la ruta genérica de la nube (dudas) usa los ajustes
+  por modelo y, si `finish_reason` es «length», deja solo las frases completas
+  (sin ninguna, falla y sigue el respaldo).
+
+### Varios servicios (Parte 3)
+
+«Sí, también enchaparla», «y también…», «además quiero…» con un trabajo en la
+ficha: una **regla** agrega el trabajo a `estado["servicios"]` (nunca lo ignora
+ni lo reemplaza). Del catálogo, con su nombre («cerámica»); si no está, como
+texto libre marcado «por definir en la visita». El modelo no lo duplica ese
+turno. El resumen final y la solicitud listan todos los servicios.
+
+### Rango por variante y total (Parte 4)
+
+- Sin medida: el rango por variante («a una mano: $6.000–$9.000; a dos manos:
+  …»), con la mano de obra en una frase; máximo 70 palabras (si no cabe, el
+  rango junto de antes).
+- Varios servicios: la referencia de cada uno que la tenga y «Esta referencia
+  es solo de la pintura; el enchape se cotiza aparte en la visita».
+- Con la medida en m² y pidiendo precio (`CONDUCTOR_ESTIMADO_TOTAL_ACTIVO`):
+  «Con 30 m², serían aproximadamente entre $X y $Y con materiales (solo mano de
+  obra: …). El valor final se confirma en la visita técnica, que es gratuita.»
+- Si ya se mostró y vuelve a pedir el precio: el resumen en una frase y la
+  pregunta de seguir una sola vez.
+
+### Batería de caminos (Parte 5)
+
+- Matriz de estados × eventos: `docs/matriz_caminos.md`.
+- Caminos: `tests/guiones/caminos/escenarios.py` (43); prueba con el modelo
+  simulado: `python manage.py test tests.guiones.caminos --parallel 1`.
+- Contra el proveedor configurado: `python manage.py probar_caminos` (la nube
+  solo si la corre el desarrollador; se niega sin proveedor ni clave; CSV y
+  Markdown en `resultados/caminos/`, con la columna «juicio»).
 
 ## Flags
 
@@ -626,7 +1127,22 @@ cierre corto (`conductor.CIERRES`) y ningún paso anterior vuelve a aparecer.
 |---|---|---|
 | `LLM_MODO` | `conductor` | Modo conductor. Es el valor por defecto en `config.settings.development` (fuera de las pruebas). |
 | `LLM_MODO` | `reglas` | Comportamiento de siempre. Por defecto en `base.py`, producción y pruebas. |
-| `LLM_CONDUCTOR_TIMEOUT_S` | 10–12 (11) | Plazo de cada llamada del modo conductor. |
+| `LLM_CONDUCTOR_TIMEOUT_S` | 10–12 (11) | Plazo de cada llamada del modo conductor con la nube. |
+| `LLM_LOCAL_TIMEOUT_S` | 45 (techo 85) | Plazo del local tibio en el modo conductor (un intento). |
+| `LLM_LOCAL_TIMEOUT_FRIO_S` | 80 (techo 85) | Plazo del local en frío (más de 5 min sin uso o tras reiniciar). |
+| `LLM_INTERRUPTOR_FALLOS` | 2 | Fallos seguidos que abren el interruptor del proveedor. |
+| `LLM_INTERRUPTOR_PAUSA_S` | 180 | Segundos sin llamar a ese proveedor; luego, una prueba. |
+| `LLM_NUBE2_CLAVE` | vacía | Clave del segundo proveedor (solo en el entorno). Vacía: apagado. |
+| `LLM_NUBE2_URL_BASE` | `https://generativelanguage.googleapis.com/v1beta/openai/` | URL base del segundo proveedor. |
+| `LLM_NUBE2_MODELOS` | (sin valor) | Modelos del segundo proveedor, separados por coma. Vacía: apagado. |
+| `LLM_NUBE2_ESFUERZO` | `low` | `reasoning_effort` que se envía. |
+| `LLM_NUBE2_TIMEOUT_S` | 15 | Plazo de cada intento del segundo proveedor. |
+| `LLM_NUBE2_JSON_MODO` | `prompt` | `prompt` o `response_format`. |
+| `LLM_NUBE2_MAX_TOKENS` | 500 | Tokens de salida de Gemini (si razona, probar 1500). |
+| `LLM_RESPALDO_LOCAL` | 0 | 1: el local como último recurso de la cadena. |
+| `LLM_PRESUPUESTO_TURNO_S` | 85 (máximo 85) | Presupuesto de todos los intentos del turno. |
+| `CONDUCTOR_ESTIMADO_ACTIVO` | True (development) / False (base) | Rango referencial por m² sin medidas (N19). |
+| `CONDUCTOR_ESTIMADO_TOTAL_ACTIVO` | True (development) / False (base) | N23: con la medida en m² conocida, al pedir precio, el total aproximado («Con 30 m², serían aproximadamente…»). Necesita también `CONDUCTOR_ESTIMADO_ACTIVO`. |
 | `LLM_PROVEEDOR` | `ninguno` | Sin modelo: el modo conductor se desactiva solo (`conductor.activo()`) y todo va por el flujo de siempre. |
 | `CAMPOS_SIN_PREGUNTAS` | en `conductor_config.py` | Pasos cerrados de la fase de datos (por defecto `("consentimiento", "ubicacion")`). |
 
@@ -649,7 +1165,18 @@ python manage.py test apps.chatbot.test_conductor --parallel 1
 python manage.py test tests.guiones.test_conductor_guiones --parallel 1
 python manage.py test apps.chatbot.test_conductor_n14 tests.guiones.test_conductor_n14 --parallel 1
 python manage.py test apps.requests_mgmt.test_visita_por_coordinar --parallel 1
+python manage.py test apps.chatbot.test_n23 apps.chatbot.test_probar_caminos tests.guiones.caminos apps.requests_mgmt.test_cambios_cliente --parallel 1
+python manage.py test apps.chatbot.test_timeouts_n18 tests.guiones.test_n18 --parallel 1
+python manage.py test apps.chatbot.test_estimado_n19 tests.guiones.test_n19 --parallel 1
+python manage.py test apps.chatbot.test_cadena_n20 --parallel 1
+python manage.py test apps.chatbot.test_unidades_n21 --parallel 1
 ```
+
+- N18: `apps/chatbot/test_timeouts_n18.py` (techo de 85 s, frío/tibio, un
+  intento con el local, interruptor, respaldo por reglas en los turnos 2 y 3,
+  mensaje repetido, `llamadas_modelo`, `medir_modelo_local`);
+  `tests/guiones/test_n18.py` (conversación A hasta «Seguir con la
+  cotización» sin repetir preguntas y variantes de «no sé»).
 
 - N14: `apps/chatbot/test_conductor_n14.py` (políticas, materiales, mínimos
   sin barrio, dirección no es barrio, visita, ofertas de persona, texto por

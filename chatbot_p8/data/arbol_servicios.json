@@ -593,8 +593,8 @@
         "max": 12000
       },
       "precio_con_materiales": {
-        "min": 9000,
-        "max": 13000
+        "min": 15000,
+        "max": 25000
       },
       "es_sobrecosto": false,
       "roles": [
@@ -619,8 +619,8 @@
         "max": 18000
       },
       "precio_con_materiales": {
-        "min": 13000,
-        "max": 18000
+        "min": 20000,
+        "max": 30000
       },
       "es_sobrecosto": false,
       "roles": [
@@ -1373,10 +1373,7 @@
         "min": 37000,
         "max": 37000
       },
-      "precio_con_materiales": {
-        "min": 250000,
-        "max": 400000
-      },
+      "precio_con_materiales": null,
       "es_sobrecosto": false,
       "roles": [
         "Instalador Especializado",
@@ -1387,6 +1384,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Mesón: unidad 'm²' y solo mano de obra por la sexta ronda del dueño (el 04_Precios dice 'Por mesón (mesón completo, como paquete)' y trae precio con materiales).",
         "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
@@ -1401,10 +1399,7 @@
         "min": 37000,
         "max": 37000
       },
-      "precio_con_materiales": {
-        "min": 350000,
-        "max": 550000
-      },
+      "precio_con_materiales": null,
       "es_sobrecosto": false,
       "roles": [
         "Instalador Especializado"
@@ -1414,6 +1409,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Mesón: unidad 'm²' y solo mano de obra por la sexta ronda del dueño (el 04_Precios dice 'Por mesón (mesón completo, como paquete)' y trae precio con materiales).",
         "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
@@ -1428,10 +1424,7 @@
         "min": 37000,
         "max": 37000
       },
-      "precio_con_materiales": {
-        "min": 400000,
-        "max": 650000
-      },
+      "precio_con_materiales": null,
       "es_sobrecosto": false,
       "roles": [
         "Instalador Especializado"
@@ -1441,6 +1434,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Mesón: unidad 'm²' y solo mano de obra por la sexta ronda del dueño (el 04_Precios dice 'Por mesón (mesón completo, como paquete)' y trae precio con materiales).",
         "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
@@ -1506,7 +1500,7 @@
       "seccion": "9",
       "nombre": "Instalación/cambio de ventana en aluminio",
       "descripcion": null,
-      "unidad_cobro": "m²",
+      "unidad_cobro": "unidad",
       "precio_solo_mano_obra": {
         "min": 50000,
         "max": 80000
@@ -1525,6 +1519,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Unidad de cobro tomada del 04_Precios: 'unidad' (el .md dice 'm²').",
         "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
@@ -1534,7 +1529,7 @@
       "seccion": "9",
       "nombre": "Instalación/cambio de ventana en PVC",
       "descripcion": null,
-      "unidad_cobro": "m²",
+      "unidad_cobro": "unidad",
       "precio_solo_mano_obra": {
         "min": 60000,
         "max": 90000
@@ -1552,6 +1547,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
+        "Unidad de cobro tomada del 04_Precios: 'unidad' (el .md dice 'm²').",
         "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },

@@ -49,9 +49,9 @@ FAQ_BASE = [
         "categoria": "cobertura",
         "palabras_clave": ["visita gratis", "cuesta la visita", "cobra la visita", "visita tiene costo", "diagnostico gratis"],
         "respuesta": (
-            "Dentro de Popayán y sus zonas aledañas, la visita de inspección y "
-            "diagnóstico es completamente gratuita, sin importar si al final aceptas "
-            "o no la cotización."
+            "La visita técnica es gratis en Popayán y en zonas aledañas a las que "
+            "se va y vuelve en horas, como Silvia, Piendamó, Timbío o El Tambo. Más "
+            "lejos, los viáticos se acuerdan contigo."
         ),
     },
     {
@@ -124,10 +124,10 @@ FAQ_BASE = [
         "categoria": "politicas",
         "palabras_clave": ["garantia", "garantía", "cuanto dura la garantia"],
         "respuesta": (
-            "Todos nuestros trabajos tienen 3 meses de garantía sobre la mano de "
-            "obra, contados desde la entrega. La garantía no cubre mal uso, "
-            "modificaciones de terceros ni fallas de materiales aportados por el "
-            "cliente."
+            "Damos 3 meses de garantía en mano de obra; en obras a todo costo, "
+            "también en materiales, y si tú los pones, solo en la instalación. No "
+            "cubre mal uso, arreglos de terceros ni factores externos. Para usarla, "
+            "escríbenos."
         ),
     },
     {
@@ -166,9 +166,8 @@ FAQ_BASE = [
         "categoria": "proceso",
         "palabras_clave": ["cuanto tarda la cotizacion", "cuando llega el presupuesto"],
         "respuesta": (
-            "Después de la visita, la cotización puede tardar desde el día "
-            "siguiente hasta algunos días, dependiendo de la complejidad del "
-            "proyecto."
+            "Después de la visita técnica, la cotización te llega entre una hora y "
+            "un día, según lo complejo del trabajo."
         ),
     },
     {
@@ -176,9 +175,9 @@ FAQ_BASE = [
         "categoria": "proceso",
         "palabras_clave": ["debo estar presente", "necesito estar en la visita", "tengo que estar en casa"],
         "respuesta": (
-            "Las visitas técnicas se hacen los lunes, de 8 a. m. a "
-            "6 p. m., y se recomienda que estés presente para resolver dudas "
-            "sobre materiales y expectativas del resultado final."
+            "Es preferible que estés presente en la visita técnica para resolver "
+            "las dudas sobre materiales y el resultado que esperas. Las visitas son "
+            "los lunes, de 8 a. m. a 6 p. m."
         ),
     },
     {
@@ -206,12 +205,10 @@ FAQ_BASE = [
         "categoria": "portafolio",
         "palabras_clave": ["experiencia", "proyectos anteriores", "portafolio", "han hecho antes"],
         "respuesta": (
-            "Tenemos experiencia en 4 sectores: residencial (conjuntos y "
-            "condominios en Popayán como La Estación, Torres de Milano, Venezia, "
-            "Monte Sol y Monte Mayor), educativo (SENA Popayán y Santander de "
-            "Quilichao, Universidad Autónoma), militar/seguridad (Batallón "
-            "Popayán, Batallón Girardot en Medellín, Cárcel de Mujeres e INPEC en "
-            "Bogotá), y empresarial (ITC Comfacauca en Popayán)."
+            "Hemos trabajado en conjuntos como La Estación, en el SENA y la "
+            "Uniautónoma, en el Batallón Popayán, el Batallón Girardot, la Cárcel "
+            "de Mujeres y el INPEC. Las referencias y fotos las comparte el equipo "
+            "por WhatsApp."
         ),
     },
     # ---------------- SERVICIOS DE CONSTRUCCIÓN (obra nueva) ----------------
@@ -243,10 +240,10 @@ FAQ_BASE = [
         "categoria": "construccion",
         "palabras_clave": ["obra gris", "obra negra", "incluye acabados"],
         "respuesta": (
-            "La 'obra gris' es la construcción ya estructurada (cimentación, "
-            "estructura, placas, redes embebidas) sin acabados. Los acabados "
-            "(pisos, pañete, estuco, pintura, enchapes) se cotizan por separado "
-            "como servicios de remodelación."
+            "La obra gris es la construcción con cimentación, estructura, muros, "
+            "placas y redes embebidas (tubería hidráulica, sanitaria y eléctrica), "
+            "sin aparatos, acabados ni mobiliario. Los acabados se cotizan por "
+            "separado como servicios de remodelación."
         ),
     },
     {
@@ -254,10 +251,10 @@ FAQ_BASE = [
         "categoria": "construccion",
         "palabras_clave": ["que necesito antes de construir", "planos y licencia", "licencia de construccion"],
         "respuesta": (
-            "Generalmente se requieren los planos arquitectónicos y estructurales "
-            "del proyecto, además de la licencia de construcción correspondiente. "
-            "Confírmanos si necesitas ayuda con esa gestión o si ya cuentas con "
-            "esos documentos."
+            "Para construir se necesitan planos arquitectónicos y estructurales y "
+            "la licencia de construcción, que expide la curaduría urbana o la "
+            "autoridad municipal. En p8 no tramitamos planos ni licencias: esa "
+            "gestión la hace el cliente."
         ),
     },
     # ---------------- SERVICIOS DE REMODELACIÓN ----------------

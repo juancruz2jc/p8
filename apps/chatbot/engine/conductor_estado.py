@@ -19,6 +19,11 @@
 #   autorización, visita) se LEEN en sincronizar(); lo que el conductor
 #   aprende se ESCRIBE también en capa["detalles"] (espejo) para que la red
 #   de seguridad (reglas, I1) lo conozca.
+# - N18: sincronizar() trae también los servicios que eligió el árbol o la
+#   idea (servicios_del_flujo; origen «confirmado», con flujo_id): un turno
+#   de reglas o de botón deja el servicio en la ficha y nunca se vuelve a
+#   preguntar el trabajo. marcar_pendiente_en_flujo() lleva un «no sé las
+#   medidas» al servicio del flujo (area_pendiente).
 # Probar: python manage.py test apps.chatbot.test_conductor
 # =============================================================================
 """Ficha + solicitud + modo del modo conductor (serializable, en la capa)."""
@@ -165,8 +170,12 @@ def sincronizar(sesion, estado: dict) -> dict:
         general["ubicacion"] = campo(detalles["ciudad"], DICHO, "detalles")
     if detalles.get("plazo_dias") and not sabido(general.get("plazo")):
         general["plazo"] = campo(detalles["plazo_dias"], DICHO, "detalles")
+    sincronizar_servicios_del_flujo(sesion, estado)
     actual = servicio_actual(estado)
-    if actual is not None and not sabido(actual.get("medida")):
+    # N24: con dos o más trabajos sin medida lineal, una medida suelta es
+    # ambigua: no se le asigna sola al último (la decide conductor._medida_ambigua).
+    varios = len([s for s in estado["servicios"] if not s.get("lineal") and not s.get("libre")]) >= 2
+    if actual is not None and not sabido(actual.get("medida")) and not varios:
         from . import medidas_obra
         if detalles.get("medidas"):
             actual["medida"] = campo({"valor": medidas_obra.total(detalles["medidas"]), "unidad": "m2"}, DICHO,
@@ -186,7 +195,77 @@ def sincronizar(sesion, estado: dict) -> dict:
     from . import contacto_persona
     if contacto_persona.registrado(getattr(sesion, "capa", None) or {}):
         solicitud["persona_solicitada"] = campo(True, CONFIRMADO, "flujo")
+    from . import servicios_reglas
+    servicios_reglas.refinar(estado)  # N30: el trabajo concreto reemplaza al genérico
     return estado
+
+
+def servicios_del_flujo(sesion) -> list:
+    """N18 (Parte 2.2): los servicios que eligió el árbol o la idea (botón,
+    «toda la casa», el menú): los acumulados y el que está en curso. No
+    incluye los que el conductor mismo pasó a la solicitud (conductor_clave)."""
+    lista = [s for s in (getattr(sesion, "servicios_acumulados", None) or []) if isinstance(s, dict)]
+    actual = getattr(sesion, "arbol_resultado", None)
+    if isinstance(actual, dict) and actual.get("nombre") and not any(
+            s.get("servicio_id") == actual.get("servicio_id") for s in lista):
+        lista.append(actual)
+    return [s for s in lista if s.get("nombre") and not s.get("conductor_clave")]
+
+
+def _medida_del_flujo(servicio_flujo: dict) -> Optional[dict]:
+    if servicio_flujo.get("area_o_longitud") not in (None, ""):
+        cobro = str(servicio_flujo.get("unidad_cobro") or "")
+        unidad = "m2" if cobro.startswith(("m²", "m2")) else ("ml" if cobro.startswith("ml") else "unidad")
+        try:
+            return {"valor": float(servicio_flujo["area_o_longitud"]), "unidad": unidad}
+        except (TypeError, ValueError):
+            return None
+    if servicio_flujo.get("area_pendiente"):
+        return {"valor": None, "unidad": None, "pendiente_visita": True}
+    return None
+
+
+def _trabajo_en_curso(sesion) -> Optional[str]:
+    """El trabajo que las reglas están precisando (p. ej. «la pintura de las
+    paredes» mientras se elige empaste o pintura), o None."""
+    pendiente = getattr(sesion, "pregunta_pendiente", None) or {}
+    trabajo = pendiente.get("trabajo") if isinstance(pendiente, dict) else None
+    if not isinstance(trabajo, dict):
+        return None
+    from . import idea_primero
+    nombre = idea_primero._nombre_corto(trabajo)
+    return None if nombre in ("ese trabajo", "un trabajo especial") else nombre
+
+
+def sincronizar_servicios_del_flujo(sesion, estado: dict) -> None:
+    """El servicio elegido por las reglas o el árbol queda en la ficha del
+    conductor (confirmado), con su medida si el flujo ya la tiene. El trabajo
+    que las reglas todavía precisan entra como provisional (flujo_tmp) y sale
+    cuando deja de estar en curso."""
+    en_curso = _trabajo_en_curso(sesion)
+    clave_curso = clave_servicio(en_curso) if en_curso else None
+    estado["servicios"] = [s for s in estado["servicios"]
+                           if not s.get("flujo_tmp") or s.get("clave") == clave_curso]
+    for s in servicios_del_flujo(sesion):
+        destino = agregar_servicio(estado, str(s["nombre"]), CONFIRMADO, "flujo")
+        destino["flujo_id"] = s.get("servicio_id")
+        destino["flujo_categoria"] = s.get("categoria")  # N19: clave del catálogo
+        medida = _medida_del_flujo(s)
+        if medida is not None and not sabido(destino.get("medida")):
+            destino["medida"] = campo(medida, CONFIRMADO, "flujo")
+    if en_curso and servicio(estado, en_curso) is None:
+        agregar_servicio(estado, en_curso, CONFIRMADO, "flujo")["flujo_tmp"] = True
+
+
+def marcar_pendiente_en_flujo(sesion, servicio_: dict) -> None:
+    """«No sé las medidas» del servicio de la ficha: el servicio del flujo que
+    le corresponde queda con el área pendiente de la visita."""
+    ident = (servicio_ or {}).get("flujo_id")
+    if not ident:
+        return
+    for s in servicios_del_flujo(sesion):
+        if s.get("servicio_id") == ident and s.get("area_o_longitud") in (None, ""):
+            s["area_pendiente"] = True
 
 
 def aprobados_del_estado(estado: dict) -> list:
@@ -241,9 +320,13 @@ def espejo_idea(sesion, estado: dict) -> None:
         if len(servicios) == 1 and not servicios[0].get("area_pendiente") \
                 and servicios[0].get("area_o_longitud") is None:
             servicios[0]["area_pendiente"] = True
-    elif sabido(medida) and medida["valor"].get("unidad") == "m2" and not idea.get("area"):
-        idea["area"] = float(medida["valor"]["valor"])
-        cambio = True
+    elif sabido(medida) and medida["valor"].get("unidad") == "m2" and (
+            not idea.get("area") or len(estado["servicios"]) == 1):
+        # N23: con un solo trabajo, la medida corregida («mejor son 60») también
+        # en el «Área» del resumen (antes quedaba la primera).
+        nueva = float(medida["valor"]["valor"])
+        cambio = idea.get("area") != nueva
+        idea["area"] = nueva
     if sabido(plazo) and isinstance(plazo["valor"], (int, float)) and not idea.get("plazo_dias"):
         idea["plazo_dias"] = int(plazo["valor"])
         cambio = True

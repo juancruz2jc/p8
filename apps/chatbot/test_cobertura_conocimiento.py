@@ -62,11 +62,11 @@ PREGUNTAS = [
     ("¿Qué servicios ofrecen?", "servicios", {"servicios_ofrecidos"}),
     ("¿Hacen trabajos pequeños?", "servicios", {"tamano_proyecto"}),
     ("¿Atienden urgencias?", "servicios", {"urgencias"}),
-    ("¿Hacen planos?", "servicios", {"planos_diseno"}),
+    ("¿Hacen planos?", "servicios", {"planos_diseno", "requisitos_construccion"}),  # N16: dueño n.º 2
     ("¿Qué experiencia tienen?", "confianza", {"experiencia"}),
-    ("¿Tienen fotos de obras anteriores?", "confianza", {"fotos_obras"}),
+    ("¿Tienen fotos de obras anteriores?", "confianza", {"fotos_obras", "experiencia"}),  # N16: dueño n.º 14
     ("¿Son una empresa seria?", "confianza", {"seriedad_empresa"}),
-    ("¿Firman contrato?", "confianza", {"contrato_escrito"}),
+    ("¿Firman contrato?", "confianza", {"contrato_escrito", "contrato_obra"}),  # N16: dueño n.º 12
     ("¿El personal es de ustedes o subcontratan?", "confianza", {"personal_propio"}),
     ("¿Cómo los contacto?", "contacto", {"contacto"}),
     ("¿A qué hora atienden?", "contacto", {"horario_atencion"}),

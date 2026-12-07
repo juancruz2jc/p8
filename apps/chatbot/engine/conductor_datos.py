@@ -16,7 +16,9 @@
 #   (nunca el modelo); None si el texto no responde el paso.
 # - fuera_de_orden(sesion, texto): datos de contacto de OTRO paso dichos ya
 #   con autorización: se guardan en su campo y ese paso se salta después.
-# Probar: python manage.py test apps.chatbot.test_conductor --parallel 1
+# - N26: nombre_corregido(texto): «me llamo X», «mi nombre es X», «corrijo: X»
+#   al pedir el teléfono (validado: nombre y apellido, sin palabras de datos).
+# Probar: python manage.py test apps.chatbot.test_conductor tests.guiones.test_n26 --parallel 1
 # =============================================================================
 """Fase de datos del conductor: retención antes del consentimiento y pasos."""
 
@@ -249,3 +251,29 @@ def nota_guardados(campos: list) -> str:
     nombres = [ETIQUETA_GUARDADO[c] for c in campos]
     texto = nombres[0] if len(nombres) == 1 else ", ".join(nombres[:-1]) + " y " + nombres[-1]
     return f"Anoté {texto}. "
+
+
+# ---------------------------------------------------------------------------
+# N26: corrección del nombre mientras se pide el teléfono
+# ---------------------------------------------------------------------------
+_CORRIGE_NOMBRE = re.compile(
+    r"^\W*(?:(?:no|perd[oó]n|disculpa|ojo)\W+)?"
+    r"(?:me llamo|mi nombre es|mi nombre correcto es|el nombre es|"
+    r"corri(?:jo|ge)(?: mi nombre| el nombre)(?: a| por| es)?|corri(?:jo|ge)\s*:)\W*(.+?)\W*$", re.IGNORECASE)
+_NO_ES_NOMBRE = re.compile(r"\b(?:celular|telefono|teléfono|numero|número|correo|email|direccion|dirección)\b",
+                           re.IGNORECASE)
+NOMBRE_CORREGIDO = "Listo, corregí tu nombre: {nombre}."
+
+
+def nombre_corregido(texto: str) -> Optional[str]:
+    """«me llamo X», «mi nombre es X», «corrijo: X»: el nombre nuevo ya
+    validado (nombre y apellido) y normalizado; None si no es una corrección
+    o el nombre no pasa la validación."""
+    from .rules import regex_validators as rv
+    m = _CORRIGE_NOMBRE.match((texto or "").strip())
+    if not m:
+        return None
+    nombre = m.group(1).strip(" .,:;")
+    if _NO_ES_NOMBRE.search(nombre):
+        return None
+    return rv.normalizar_nombre(nombre) if rv.validar_nombre(nombre) else None

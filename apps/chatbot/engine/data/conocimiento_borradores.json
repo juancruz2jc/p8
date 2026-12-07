@@ -649,24 +649,6 @@
       "pregunta_dueno": "¿Se firma contrato u orden de trabajo? ¿Qué incluye?"
     },
     {
-      "id": "factura",
-      "tema": "pagos",
-      "pregunta_tipo": "¿Dan factura?",
-      "palabras_clave": [
-        "factura",
-        "facturan",
-        "factura electronica",
-        "cuenta de cobro",
-        "rut"
-      ],
-      "respuesta_borrador": "",
-      "tipo": "dato_p8",
-      "fuente": "sin fuente: pregunta para el dueño",
-      "estado": "borrador",
-      "valida": "dueno",
-      "pregunta_dueno": "¿Emiten factura electrónica o cuenta de cobro?"
-    },
-    {
       "id": "seguridad_social",
       "tema": "seguridad",
       "pregunta_tipo": "¿Los trabajadores tienen ARL?",

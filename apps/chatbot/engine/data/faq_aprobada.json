@@ -24,12 +24,12 @@
         "que clase trabajo",
         "que tipo trabajo hacen"
       ],
-      "respuesta": "En p8 hacemos construcción, remodelación y acabados para casas y negocios en Popayán: pisos, paredes, pintura, cielos rasos, baños, cocinas, puertas y ventanas, fachadas y obra nueva. Cuéntame qué quieres hacer y te digo cómo lo trabajamos.",
+      "respuesta": "Hacemos construcción, remodelación y acabados en Popayán y alrededores, y en otras ciudades según el caso: pisos, enchapes, pintura interior y exterior, cielos rasos, baños, cocinas, puertas, ventanas, rejas, portones, fachadas, techos de teja, canales, bajantes, goteras, impermeabilización, instalaciones eléctricas, garajes, terrazas y obra nueva.",
       "atajos": [
         "lista",
         "idea"
       ],
-      "fuente": "chatbot_p8/data/arbol_servicios.json (categorías del catálogo) y 01_Cobertura_Geografica_P8.txt (sede en Popayán)",
+      "fuente": "respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 1); chatbot_p8/data/arbol_servicios.json y 01_Cobertura_Geografica_P8.txt",
       "solo_sin_trabajo": true
     },
     {
@@ -60,8 +60,8 @@
         "cuanto cobran ir",
         "pagar visita"
       ],
-      "respuesta": "La visita de inspección es gratis cuando la obra está en Popayán. Fuera de Popayán los viáticos se acuerdan caso a caso con el dueño.",
-      "fuente": "01_Cobertura_Geografica_P8.txt y 05_Proceso_Trabajo_P8.txt (preguntas frecuentes)"
+      "respuesta": "La visita técnica es gratis en Popayán y en zonas aledañas a las que se va y vuelve en horas, como Silvia, Piendamó, Timbío o El Tambo. Más lejos, los viáticos se acuerdan contigo.",
+      "fuente": "respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 8); 01_Cobertura_Geografica_P8.txt, secciones 1 y 4"
     },
     {
       "id": "cobertura",
@@ -85,8 +85,8 @@
         "van municipios",
         "otros pueblos"
       ],
-      "respuesta": "Nuestra sede está en Popayán y trabajamos en cualquier municipio de Colombia cuando el proyecto es viable; ya hemos trabajado en ciudades como Cali, Medellín y Pereira. Fuera de Popayán los viáticos se acuerdan caso a caso.",
-      "fuente": "01_Cobertura_Geografica_P8.txt"
+      "respuesta": "Nuestra sede está en Popayán; trabajamos en Popayán y alrededores, y en otras ciudades cuando el proyecto es viable, como Cali, Medellín y Pereira. Lejos de Popayán, los viáticos se acuerdan caso a caso.",
+      "fuente": "respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 8); 01_Cobertura_Geografica_P8.txt, secciones 1, 2 y 4"
     },
     {
       "id": "garantia",
@@ -97,8 +97,8 @@
         "si algo sale mal",
         "si queda mal"
       ],
-      "respuesta": "Todos los trabajos tienen 3 meses de garantía sobre la mano de obra, desde la entrega. Si los materiales los pone el cliente, la garantía cubre la instalación, no el material.",
-      "fuente": "02_Politicas_y_Condiciones_P8.txt, sección 5 (garantía)"
+      "respuesta": "Damos 3 meses de garantía en mano de obra; en obras a todo costo, también en materiales, y si tú los pones, solo en la instalación. No cubre mal uso, arreglos de terceros ni factores externos. Para usarla, escríbenos.",
+      "fuente": "respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 11); 02_Politicas_y_Condiciones_P8.txt, sección 5 (exclusiones y cómo hacerla válida)"
     },
     {
       "id": "precio_fijo",
@@ -201,8 +201,8 @@
         "cuanto se demora cotizacion",
         "cuando tengo precio"
       ],
-      "respuesta": "Después de la visita, la cotización llega desde el día siguiente hasta unos pocos días, según lo complejo del proyecto.",
-      "fuente": "05_Proceso_Trabajo_P8.txt, sección 3.4 y preguntas frecuentes"
+      "respuesta": "Después de la visita técnica, la cotización te llega entre una hora y un día, según lo complejo del trabajo.",
+      "fuente": "respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 6); 05_Proceso_Trabajo_P8.txt, sección 3.4"
     },
     {
       "id": "contacto",
@@ -269,8 +269,8 @@
         "que obras han hecho",
         "referencias"
       ],
-      "respuesta": "Hemos hecho obras en conjuntos residenciales, sedes educativas, instalaciones institucionales y empresas, en Popayán y en otras ciudades del país. Si quieres, el dueño te comparte referencias en la visita.",
-      "fuente": "03_Portafolio_Proyectos_P8.txt, sección 1 (categorías de proyectos, sin nombres de clientes)",
+      "respuesta": "Hemos trabajado en conjuntos como La Estación, en el SENA y la Uniautónoma, en el Batallón Popayán, el Batallón Girardot, la Cárcel de Mujeres y el INPEC. Las referencias y fotos las comparte el equipo por WhatsApp.",
+      "fuente": "respuestas del dueño, 6-dic-2026, segunda ronda (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_segunda_ronda.md, n.º 3)",
       "solo_sin_trabajo": true
     },
     {
@@ -286,17 +286,12 @@
         "cotizar a distancia",
         "sin que vengan"
       ],
-      "respuesta": "La visita es la parte más importante, porque de ella depende que el precio sea exacto. Si en tu caso se puede cotizar sin visita, eso lo confirma el dueño.",
-      "fuente": "05_Proceso_Trabajo_P8.txt, preguntas frecuentes (el propio documento marca este dato como por confirmar)",
+      "respuesta": "No cotizamos sin visita técnica: en la visita medimos y revisamos cómo está el espacio, y de eso depende que el precio sea exacto.",
+      "fuente": "respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 4); 05_Proceso_Trabajo_P8.txt, preguntas frecuentes",
       "solo_sin_trabajo": true
     }
   ],
   "por_confirmar": [
-    "Formas de pago y si se pide anticipo (no aparece en la base de conocimiento).",
-    "Cuánto dura la obra según el tipo de trabajo (no hay plazos de ejecución en la base de conocimiento).",
-    "Si se puede cotizar sin visita, por fotos (el documento 05 lo marca como dato por confirmar).",
-    "Horario de atención por WhatsApp o teléfono (solo está el horario de visitas).",
-    "Valor de los viáticos fuera de Popayán (el documento 01 dice que no hay tarifa fija).",
-    "Si se pueden ver fotos de obras anteriores en el chat o en la web."
+    "Valor de los viáticos fuera de Popayán y de las zonas aledañas (el documento 01 dice que no hay tarifa fija)."
   ]
 }

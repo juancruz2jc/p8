@@ -6,7 +6,7 @@
 # =============================================================================
 from django.contrib import admin
 
-from .models import EventoSolicitud
+from .models import CambioSolicitud, EventoSolicitud
 
 
 @admin.register(EventoSolicitud)
@@ -24,4 +24,18 @@ class EventoSolicitudAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(CambioSolicitud)
+class CambioSolicitudAdmin(admin.ModelAdmin):
+    """N23: cambios del cliente tras el envío (solo lectura, como el historial)."""
+    list_display = ('solicitud', 'campo', 'valor_anterior', 'valor_nuevo', 'aplicado', 'origen', 'fecha')
+    list_filter = ('campo', 'aplicado')
+    readonly_fields = ('solicitud', 'campo', 'valor_anterior', 'valor_nuevo', 'aplicado', 'origen', 'fecha')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
         return False

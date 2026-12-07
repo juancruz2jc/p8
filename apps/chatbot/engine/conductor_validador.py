@@ -20,6 +20,9 @@
 # Los motivos son códigos cortos, sin datos personales (van a la traza);
 # Revision.fragmentos guarda el fragmento que activó cada rechazo (al log).
 # correccion(motivos): el texto que se le explica al modelo en el reintento.
+# N29: quitar_saludo quita también «¿En qué podemos ayudarte hoy?»;
+# sin_preguntas_duplicadas(texto): una sola pregunta por paso (nombre,
+# celular, correo, ubicación, «¿Seguimos…?»); la usa conductor.despues.
 # Probar: python manage.py test apps.chatbot.test_conductor
 # =============================================================================
 """Valida la salida del modelo en el turno del conductor."""
@@ -53,9 +56,11 @@ FALTAN_MINIMOS = "cotizacion_sin_minimos"
 POLITICA_SIN_RESPALDO = "politica_sin_respaldo"
 MATERIALES_UNA_MODALIDAD = "materiales_una_modalidad"
 DIRECCION_NO_ES_BARRIO = "direccion_no_es_barrio"
+PROMESA_DE_CAMBIO = "promesa_de_cambio"   # N23: «actualizamos tu cotización», «cambio tu cita»
 # Normalizaciones (no rechazan: se auditan como descarte y la respuesta sigue).
 ACCION_NORMALIZADA = "accion_normalizada"
 PREGUNTA_DEL_FLUJO = "pregunta_del_flujo"
+SALUDO_A_MITAD = "saludo_a_mitad"         # N23: «¡Hola!» después del primer turno: se quita
 
 # Estos datos los piden las reglas en la fase de datos, nunca el modelo. N14:
 # el barrio o la ciudad tampoco se preguntan (se anotan si el cliente los dice).
@@ -94,7 +99,35 @@ EXPLICACIONES = {
     PREGUNTA_REPETIDA: "Tu pregunta es la misma que la anterior. No la repitas: reconoce lo dicho y sigue.",
     DATO_YA_SABIDO: "Preguntaste por un dato que ya está en «ya_sabido». No lo preguntes.",
     PREGUNTA_SIN_PENDIENTE: "En este modo no se piden datos: responde lo que el cliente dijo, sin preguntar datos.",
+    PROMESA_DE_CAMBIO: "Prometiste modificar o actualizar la cotización, la solicitud o la cita. No puedes: los "
+                       "cambios los registra el sistema o los hace el equipo cuando contacte al cliente. Di solo "
+                       "lo que anotaste, sin prometer cambios.",
 }
+
+# N23 (2.5): el modelo nunca promete modificar la cotización, la solicitud ni la cita.
+_PROMESA = re.compile(
+    r"\b(?:actualiz|modific|cambi|corrij|corregi|ajust|reprogram|edit)\w*\s+(?:(?:tu|la|su|el|tus|las)\s+)?"
+    r"(?:cotizacion|cotizaciones|solicitud|cita|visita|propuesta|presupuesto|agenda)\b|"
+    r"\b(?:cotizacion|solicitud|cita|visita|propuesta)\s+(?:queda|quedara)\s+(?:actualizad|modificad|cambiad)\w*")
+# N23 (2.7): saludo del modelo después del primer turno.
+_SALUDO = re.compile(r"(?:^|(?<=[.!?]\s))\s*¡?\s*(?:[Hh]ola(?: de nuevo| otra vez)?|[Bb]uen(?:os|as) "
+                     r"(?:d[ií]as|tardes|noches))\b(?:,?\s*[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?\s*[!,.]?\s*")
+
+
+# N29 (Parte 2): la pregunta de bienvenida tampoco va después del primer turno.
+_AYUDA_HOY = re.compile(r"¿\s*[Ee]n qu[eé] (?:te )?(?:podemos|puedo|te puedo|te podemos) ayudar(?:te)?"
+                        r"(?: hoy)?\s*\?\s*")
+
+
+def quitar_saludo(respuesta: str) -> str:
+    """El texto sin «¡Hola!», «Hola,», «¡Hola de nuevo!», «Buenos días» (al
+    inicio de una oración) ni «¿En qué podemos ayudarte hoy?» (N29)."""
+    if not respuesta or not (_SALUDO.search(respuesta) or _AYUDA_HOY.search(respuesta)):
+        return respuesta or ""
+    sin = _SALUDO.sub(lambda m: "" if m.start() == 0 else " ", respuesta)
+    sin = _AYUDA_HOY.sub(" ", sin)
+    sin = re.sub(r"\s{2,}", " ", sin).strip()
+    return sin[:1].upper() + sin[1:] if sin else sin
 
 _CIFRA_PRECIO = re.compile(r"\$\s?\d|\d{1,3}(?:\.\d{3})+|\b\d+\s*(?:mil|millones?|pesos)\b", re.IGNORECASE)
 # Las afirmaciones de la empresa que exigen un dato aprobado viven en
@@ -110,7 +143,7 @@ PIDE_CAMPO = {
     "ubicacion": re.compile(r"ciudad|municipio|barrio|donde (?:queda|es|esta|seria)|ubicacion|en que parte"),
     "plazo": re.compile(r"para cuando|en cuanto tiempo|plazo|que fecha|cuando (?:quieres|necesitas|te gustaria)"),
     "nombre": re.compile(r"tu nombre|como te llamas"),
-    "telefono": re.compile(r"celular|telefono|numero de contacto|tu numero|whatsapp"),
+    "telefono": re.compile(r"celular|telefono|numero de contacto|tu numero|\bwhatsapp\b"),
     "correo": re.compile(r"correo|e-?mail"),
     "servicio": re.compile(r"que trabajo|que servicio|que necesitas hacer|que quieres hacer|que te gustaria hacer"),
     "cantidad": re.compile(r"cuant[oa]s (?:puertas|ventanas|unidades|piezas)|cantidad"),
@@ -186,6 +219,64 @@ def campos_preguntados(pregunta: str) -> set:
 
 
 # ---------------------------------------------------------------------------
+# N29 (Parte 1): una sola pregunta por paso en cada respuesta
+# ---------------------------------------------------------------------------
+# Los pasos que el modelo y la regla pueden preguntar a la vez, más la oferta
+# de seguir. Se compara por paso y por texto normalizado; se queda la última
+# (la de la regla, que siempre va al final) y se quita la oración anterior.
+CAMPOS_UNA_VEZ = ("nombre", "telefono", "correo", "ubicacion")
+_PIDE_SEGUIR = re.compile(r"\b(?:seguimos|continuamos|avanzamos|seguir|continuar|avanzar)\s+con\s+(?:la|tu)\s+"
+                          r"cotizacion\b")
+_PREGUNTA_SUELTA = re.compile(r"¿[^¿?]*\?")
+_ENTRADA_DE_PREGUNTA = re.compile(r"^(?:para|y|entonces|ahora|por favor)\b", re.IGNORECASE)
+
+
+def pasos_de_pregunta(pregunta: str) -> set:
+    """Los pasos que pide una pregunta (de CAMPOS_UNA_VEZ, o «seguir»)."""
+    n = norm((pregunta or "").replace("¿", " "))
+    pasos = {c for c in CAMPOS_UNA_VEZ if PIDE_CAMPO[c].search(n)}
+    if _PIDE_SEGUIR.search(n):
+        pasos.add("seguir")
+    return pasos
+
+
+def _inicio_oracion(texto: str, pos: int) -> int:
+    corte = max(texto.rfind(s, 0, pos) for s in (". ", "! ", "? ", "\n"))
+    return 0 if corte < 0 else corte + (1 if texto[corte] == "\n" else 2)
+
+
+def sin_preguntas_duplicadas(texto: str) -> str:
+    """El texto con cada pregunta de paso (nombre, celular, correo, ubicación,
+    «¿Seguimos con la cotización?») una sola vez, y sin preguntas idénticas.
+    Se queda la última; de las anteriores se quita la pregunta y, si la
+    oración solo la introducía («Para que…,»), también su entrada. Una entrada
+    corta propia («Entiendo,») queda como oración («Entiendo.»)."""
+    preguntas = list(_PREGUNTA_SUELTA.finditer(texto or ""))
+    if len(preguntas) < 2:
+        return texto or ""
+    vistas_texto, vistos_pasos, quitar = [], set(), []
+    for m in reversed(preguntas):
+        n = norm(m.group(0).replace("¿", " ").replace("?", " "))
+        pasos = pasos_de_pregunta(m.group(0))
+        if (pasos & vistos_pasos) or any(misma_pregunta(n, v) for v in vistas_texto):
+            quitar.append(m)
+        else:
+            vistas_texto.append(n)
+            vistos_pasos |= pasos
+    for m in quitar:  # de atrás hacia adelante: las posiciones siguen valiendo
+        inicio = _inicio_oracion(texto, m.start())
+        entrada = texto[inicio:m.start()].strip().rstrip(",:;").strip()
+        if entrada and not _ENTRADA_DE_PREGUNTA.match(entrada) and len(entrada.split()) <= 6:
+            nuevo = entrada if entrada.endswith((".", "!")) else entrada + "."
+        else:
+            nuevo = ""
+        texto = texto[:inicio] + nuevo + " " + texto[m.end():].lstrip(" ")
+    texto = re.sub(r"[ \t]{2,}", " ", texto)
+    texto = re.sub(r" +\n", "\n", texto).strip()
+    return texto[:1].upper() + texto[1:] if texto else texto
+
+
+# ---------------------------------------------------------------------------
 # Tipado de las actualizaciones
 # ---------------------------------------------------------------------------
 def _numero(valor) -> Optional[float]:
@@ -214,7 +305,8 @@ def tipar(act: dict, estado: dict) -> tuple:
         v = _numero(valor)
         return (int(v), None) if v is not None and v == int(v) and 1 <= v <= 1000 else (None, TIPO_INVALIDO)
     if nombre == "medida":
-        if norm(str(valor if not isinstance(valor, dict) else valor.get("valor"))) in NO_SABE:
+        crudo = str(valor if not isinstance(valor, dict) else valor.get("valor"))
+        if norm(crudo) in NO_SABE or rv.es_no_se(crudo):  # N18: «ni idea», «no tengo las medidas»
             # «No sé las medidas»: respondido; se toman en la visita.
             return {"valor": None, "unidad": None, "pendiente_visita": True}, None
         v = _numero(valor if not isinstance(valor, dict) else valor.get("valor"))
@@ -291,6 +383,11 @@ def validar(salida: Optional[str], estado: dict, mensaje: str, contexto: dict) -
         if sin_pregunta:
             respuesta = sin_pregunta
             descartadas.append(PREGUNTA_DEL_FLUJO)
+    if respuesta and int(estado.get("turnos") or 0) >= 1:
+        sin_saludo = quitar_saludo(respuesta)
+        if sin_saludo != respuesta and sin_saludo:
+            respuesta = sin_saludo
+            descartadas.append(SALUDO_A_MITAD)
     if not respuesta or len(respuesta) > 600:
         motivos.append(SIN_RESPUESTA)
 
@@ -390,6 +487,10 @@ def _revisar_respuesta(respuesta: str, accion: str, campo_pedido: Optional[str],
         preguntados.add(campo_pedido)
     if preguntados & (sabidos | nuevos):
         motivos.append(DATO_YA_SABIDO)
+    promesa = _PROMESA.search(n)
+    if promesa:
+        motivos.append(PROMESA_DE_CAMBIO)
+        fragmentos[PROMESA_DE_CAMBIO] = promesa.group(0)[:60]
     modo = estado.get("modo")
     if modo in (modos.CONTACTO, modos.ENVIADA, modos.CERRADA) and (
             accion in ("preguntar_dato", "proponer_cotizacion") or (preguntados & set(PIDE_CAMPO))):

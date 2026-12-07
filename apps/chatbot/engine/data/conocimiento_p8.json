@@ -56,9 +56,12 @@
         "donde estan",
         "ubicados"
       ],
-      "respuesta_aprobada": "Nuestra sede está en Popayán y trabajamos en cualquier municipio de Colombia cuando el proyecto es viable; ya hemos trabajado en ciudades como Cali, Medellín y Pereira. Fuera de Popayán los viáticos se acuerdan caso a caso.",
+      "respuesta_aprobada": "Nuestra sede está en Popayán; trabajamos en Popayán y alrededores, y en otras ciudades cuando el proyecto es viable, como Cali, Medellín y Pereira. Lejos de Popayán, los viáticos se acuerdan caso a caso.",
       "estado": "aprobado",
-      "fuente": "faq_aprobada.json#cobertura (01_Cobertura_Geografica_P8.txt); también en knowledge_base.FAQ_BASE#cobertura_sede, #cobertura_nacional"
+      "fuente": "faq_aprobada.json#cobertura (respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 8); 01_Cobertura_Geografica_P8.txt, secciones 1, 2 y 4); también en knowledge_base.FAQ_BASE#cobertura_sede, #cobertura_nacional",
+      "palabras_excluyentes": [
+        "alturas"
+      ]
     },
     {
       "id": "zona_rural",
@@ -72,9 +75,16 @@
         "desplazamiento",
         "costo por ir al campo"
       ],
-      "respuesta_aprobada": "Ten en cuenta: como el proyecto es fuera de Popayán o en zona rural, no cobramos una tarifa fija de visita. En su lugar, los costos de desplazamiento del equipo (transporte y, si aplica, hospedaje) se acuerdan directamente contigo antes de confirmar la visita o el proyecto — cada solicitud se evalúa caso a caso según su rentabilidad y accesibilidad.",
+      "respuesta_aprobada": "En zona rural depende del lugar: en zonas aledañas a las que se va y vuelve en horas, como Silvia, Piendamó, Timbío o El Tambo, la visita es gratis; más lejos, el desplazamiento se acuerda contigo.",
       "estado": "aprobado",
-      "fuente": "rules/conversation_manager.py AVISO_POLITICA_VIATICOS (01_Cobertura_Geografica_P8.txt)"
+      "fuente": "respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 8); 01_Cobertura_Geografica_P8.txt, secciones 1, 3 y 4",
+      "palabras_excluyentes": [
+        "afuera",
+        "exterior",
+        "exteriores",
+        "pintura",
+        "alturas"
+      ]
     },
     {
       "id": "cobertura_viaticos",
@@ -108,9 +118,9 @@
         "valor de la visita",
         "precio de la visita"
       ],
-      "respuesta_aprobada": "La visita de inspección es gratis cuando la obra está en Popayán. Fuera de Popayán los viáticos se acuerdan caso a caso con el dueño.",
+      "respuesta_aprobada": "La visita técnica es gratis en Popayán y en zonas aledañas a las que se va y vuelve en horas, como Silvia, Piendamó, Timbío o El Tambo. Más lejos, los viáticos se acuerdan contigo.",
       "estado": "aprobado",
-      "fuente": "faq_aprobada.json#visita_costo (01_Cobertura_Geografica_P8.txt y 05_Proceso_Trabajo_P8.txt (preguntas frecuentes)); también en knowledge_base.FAQ_BASE#cobertura_visita_gratis"
+      "fuente": "faq_aprobada.json#visita_costo (respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 8); 01_Cobertura_Geografica_P8.txt, secciones 1 y 4); también en knowledge_base.FAQ_BASE#cobertura_visita_gratis"
     },
     {
       "id": "visita_que_es",
@@ -146,7 +156,12 @@
       ],
       "respuesta_aprobada": "Las visitas técnicas se hacen los lunes, de 8 a. m. a 6 p. m., en bloques de 2 horas. Al final de tu solicitud eliges el horario que te sirva.",
       "estado": "aprobado",
-      "fuente": "faq_aprobada.json#horario_visita (apps/agenda/disponibilidad.py (reglas de horario de visitas)); también en knowledge_base.FAQ_BASE#dias_visita"
+      "fuente": "faq_aprobada.json#horario_visita (apps/agenda/disponibilidad.py (reglas de horario de visitas)); también en knowledge_base.FAQ_BASE#dias_visita",
+      "palabras_excluyentes": [
+        "atienden",
+        "atencion",
+        "whatsapp"
+      ]
     },
     {
       "id": "presencia_visita",
@@ -157,9 +172,9 @@
         "debo estar",
         "estar en casa"
       ],
-      "respuesta_aprobada": "Las visitas técnicas se hacen los lunes, de 8 a. m. a 6 p. m., y se recomienda que estés presente para resolver dudas sobre materiales y expectativas del resultado final.",
+      "respuesta_aprobada": "Es preferible que estés presente en la visita técnica para resolver las dudas sobre materiales y el resultado que esperas. Las visitas son los lunes, de 8 a. m. a 6 p. m.",
       "estado": "aprobado",
-      "fuente": "rules/knowledge_base.py FAQ_BASE#presencia_visita"
+      "fuente": "rules/knowledge_base.py FAQ_BASE#presencia_visita (respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 5); 05_Proceso_Trabajo_P8.txt, preguntas frecuentes; apps/agenda/disponibilidad.py)"
     },
     {
       "id": "como_cotizar",
@@ -208,9 +223,9 @@
         "cuando tengo el precio",
         "cuando me mandan la cotizacion"
       ],
-      "respuesta_aprobada": "Después de la visita, la cotización llega desde el día siguiente hasta unos pocos días, según lo complejo del proyecto.",
+      "respuesta_aprobada": "Después de la visita técnica, la cotización te llega entre una hora y un día, según lo complejo del trabajo.",
       "estado": "aprobado",
-      "fuente": "faq_aprobada.json#tiempo_cotizacion (05_Proceso_Trabajo_P8.txt, sección 3.4 y preguntas frecuentes); también en knowledge_base.FAQ_BASE#tiempo_cotizacion"
+      "fuente": "faq_aprobada.json#tiempo_cotizacion (respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 6); 05_Proceso_Trabajo_P8.txt, sección 3.4); también en knowledge_base.FAQ_BASE#tiempo_cotizacion"
     },
     {
       "id": "servicios_ofrecidos",
@@ -234,9 +249,31 @@
         "que tipo de trabajos",
         "que clase de trabajos"
       ],
-      "respuesta_aprobada": "En p8 hacemos construcción, remodelación y acabados para casas y negocios en Popayán: pisos, paredes, pintura, cielos rasos, baños, cocinas, puertas y ventanas, fachadas y obra nueva. Cuéntame qué quieres hacer y te digo cómo lo trabajamos.",
+      "respuesta_aprobada": "Hacemos construcción, remodelación y acabados en Popayán y alrededores, y en otras ciudades según el caso: pisos, enchapes, pintura interior y exterior, cielos rasos, baños, cocinas, puertas, ventanas, rejas, portones, fachadas, techos de teja, canales, bajantes, goteras, impermeabilización, instalaciones eléctricas, garajes, terrazas y obra nueva.",
       "estado": "aprobado",
-      "fuente": "faq_aprobada.json#servicios_ofrecidos (chatbot_p8/data/arbol_servicios.json (categorías del catálogo) y 01_Cobertura_Geografica_P8.txt (sede en Popayán))"
+      "fuente": "faq_aprobada.json#servicios_ofrecidos (respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 1); chatbot_p8/data/arbol_servicios.json y 01_Cobertura_Geografica_P8.txt)",
+      "sinonimos": [
+        "pintura",
+        "enchape",
+        "canales",
+        "bajante",
+        "gotera",
+        "impermeabilizacion",
+        "impermeabilizar",
+        "teja",
+        "cubierta",
+        "rejas",
+        "porton",
+        "portones",
+        "garaje",
+        "terraza",
+        "instalaciones electricas",
+        "puertas",
+        "ventanas",
+        "fachada",
+        "fachadas",
+        "remodelan"
+      ]
     },
     {
       "id": "experiencia",
@@ -259,9 +296,9 @@
         "empresas",
         "instituciones"
       ],
-      "respuesta_aprobada": "Hemos hecho obras en conjuntos residenciales, sedes educativas, instalaciones institucionales y empresas, en Popayán y en otras ciudades del país. Si quieres, el dueño te comparte referencias en la visita.",
+      "respuesta_aprobada": "Hemos trabajado en conjuntos como La Estación, en el SENA y la Uniautónoma, en el Batallón Popayán, el Batallón Girardot, la Cárcel de Mujeres y el INPEC. Las referencias y fotos las comparte el equipo por WhatsApp.",
       "estado": "aprobado",
-      "fuente": "faq_aprobada.json#experiencia (03_Portafolio_Proyectos_P8.txt, sección 1 (categorías de proyectos, sin nombres de clientes)); también en knowledge_base.FAQ_BASE#portafolio_general"
+      "fuente": "faq_aprobada.json#experiencia (respuestas del dueño, 6-dic-2026, segunda ronda (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_segunda_ronda.md, n.º 3); nombres exactos del documento 03_Portafolio_Proyectos_P8.txt); también en knowledge_base.FAQ_BASE#portafolio_general"
     },
     {
       "id": "garantia",
@@ -275,9 +312,9 @@
         "si queda mal",
         "cubre la garantia"
       ],
-      "respuesta_aprobada": "Todos los trabajos tienen 3 meses de garantía sobre la mano de obra, desde la entrega. Si los materiales los pone el cliente, la garantía cubre la instalación, no el material.",
+      "respuesta_aprobada": "Damos 3 meses de garantía en mano de obra; en obras a todo costo, también en materiales, y si tú los pones, solo en la instalación. No cubre mal uso, arreglos de terceros ni factores externos. Para usarla, escríbenos.",
       "estado": "aprobado",
-      "fuente": "faq_aprobada.json#garantia (02_Politicas_y_Condiciones_P8.txt, sección 5 (garantía)); también en knowledge_base.FAQ_BASE#garantia"
+      "fuente": "faq_aprobada.json#garantia (respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 11); 02_Politicas_y_Condiciones_P8.txt, sección 5 (exclusiones y cómo hacerla válida)); también en knowledge_base.FAQ_BASE#garantia"
     },
     {
       "id": "precio_fijo",
@@ -292,7 +329,13 @@
       ],
       "respuesta_aprobada": "El precio de la cotización es fijo: no cambia después de entregarla y no se hacen rebajas. Si durante la obra pides trabajos adicionales, esos se cotizan aparte.",
       "estado": "aprobado",
-      "fuente": "faq_aprobada.json#precio_fijo (02_Politicas_y_Condiciones_P8.txt, sección 1 (precio fijo); knowledge_base.py, cambios_alcance); también en knowledge_base.FAQ_BASE#precio_fijo, #cambios_alcance"
+      "fuente": "faq_aprobada.json#precio_fijo (02_Politicas_y_Condiciones_P8.txt, sección 1 (precio fijo); knowledge_base.py, cambios_alcance); también en knowledge_base.FAQ_BASE#precio_fijo, #cambios_alcance",
+      "sinonimos": [
+        "mas barato",
+        "agregar algo",
+        "trabajos adicionales",
+        "precio especial"
+      ]
     },
     {
       "id": "materiales",
@@ -339,6 +382,20 @@
       "fuente": "faq_aprobada.json#sin_compromiso (05_Proceso_Trabajo_P8.txt, sección 3.6.2 y preguntas frecuentes)"
     },
     {
+      "id": "contrato_obra",
+      "tema": "proceso",
+      "palabras_clave": [
+        "contrato",
+        "firman contrato",
+        "firmar contrato",
+        "contrato de obra",
+        "contrato escrito"
+      ],
+      "respuesta_aprobada": "En obras grandes firmamos contrato. En trabajos rápidos basta con la cotización aceptada, que deja claro qué se hace y el precio.",
+      "estado": "aprobado",
+      "fuente": "respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 12)"
+    },
+    {
       "id": "tamano_proyecto",
       "tema": "servicios",
       "palabras_clave": [
@@ -364,9 +421,9 @@
         "cotizar a distancia",
         "sin que vengan"
       ],
-      "respuesta_aprobada": "La visita es la parte más importante, porque de ella depende que el precio sea exacto. Si en tu caso se puede cotizar sin visita, eso lo confirma el dueño.",
+      "respuesta_aprobada": "No cotizamos sin visita técnica: en la visita medimos y revisamos cómo está el espacio, y de eso depende que el precio sea exacto.",
       "estado": "aprobado",
-      "fuente": "faq_aprobada.json#cotizar_sin_visita (05_Proceso_Trabajo_P8.txt, preguntas frecuentes (el propio documento marca este dato como por confirmar))"
+      "fuente": "faq_aprobada.json#cotizar_sin_visita (respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 4); 05_Proceso_Trabajo_P8.txt, preguntas frecuentes)"
     },
     {
       "id": "trabajo_alturas",
@@ -392,7 +449,14 @@
       ],
       "respuesta_aprobada": "El precio puede subir por: número de trabajadores requeridos, trabajo en alturas (requiere certificación y seguros), subida de materiales a pisos superiores por parte de nuestro equipo, y uso de andamios. Si tú mismo subes los materiales, ese ítem no genera costo adicional.",
       "estado": "aprobado",
-      "fuente": "rules/knowledge_base.py FAQ_BASE#factores_precio"
+      "fuente": "rules/knowledge_base.py FAQ_BASE#factores_precio",
+      "sinonimos": [
+        "sube el precio",
+        "suba el precio",
+        "subo el material",
+        "subir materiales",
+        "cobran aparte"
+      ]
     },
     {
       "id": "fases_construccion",
@@ -404,7 +468,23 @@
       ],
       "respuesta_aprobada": "Una construcción nueva sigue este orden: preparación del terreno (nivelación, descapote), cimentación (zapatas o losa), estructura (mampostería, pórticos o steel framing), entrepisos y cubierta, redes hidrosanitarias, redes eléctricas, contrapiso, obras complementarias y finalmente el cierre de obra gris antes de pasar a acabados.",
       "estado": "aprobado",
-      "fuente": "rules/knowledge_base.py FAQ_BASE#fases_construccion"
+      "fuente": "rules/knowledge_base.py FAQ_BASE#fases_construccion",
+      "sinonimos": [
+        "placa entrepiso",
+        "cimentacion",
+        "zapatas",
+        "descapote",
+        "contrapiso",
+        "cerchas",
+        "nivelacion lote",
+        "muro de contencion",
+        "construir una casa",
+        "casa desde cero",
+        "instalacion electrica casa nueva",
+        "nivelacion",
+        "lote",
+        "lotes"
+      ]
     },
     {
       "id": "sistemas_construccion",
@@ -417,7 +497,11 @@
       ],
       "respuesta_aprobada": "La mampostería tradicional es la más usada en Colombia, pero más lenta. La construcción liviana (steel framing o drywall) es hasta 3 veces más rápida y deja menos escombro, aunque sola no se recomienda en baños y cocinas. También hacemos sistemas mixtos.",
       "estado": "aprobado",
-      "fuente": "rules/knowledge_base.py FAQ_BASE#sistemas_construccion"
+      "fuente": "rules/knowledge_base.py FAQ_BASE#sistemas_construccion",
+      "sinonimos": [
+        "bloque",
+        "ladrillo"
+      ]
     },
     {
       "id": "obra_gris_vs_acabados",
@@ -427,9 +511,9 @@
         "obra negra",
         "incluye acabados"
       ],
-      "respuesta_aprobada": "La 'obra gris' es la construcción ya estructurada (cimentación, estructura, placas, redes embebidas) sin acabados. Los acabados (pisos, pañete, estuco, pintura, enchapes) se cotizan por separado como servicios de remodelación.",
+      "respuesta_aprobada": "La obra gris es la construcción con cimentación, estructura, muros, placas y redes embebidas (tubería hidráulica, sanitaria y eléctrica), sin aparatos, acabados ni mobiliario. Los acabados se cotizan por separado como servicios de remodelación.",
       "estado": "aprobado",
-      "fuente": "rules/knowledge_base.py FAQ_BASE#obra_gris_vs_acabados"
+      "fuente": "rules/knowledge_base.py FAQ_BASE#obra_gris_vs_acabados (respuestas del dueño, 6-dic-2026, segunda ronda (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_segunda_ronda.md, n.º 1))"
     },
     {
       "id": "requisitos_construccion",
@@ -439,9 +523,9 @@
         "planos",
         "que necesito para construir"
       ],
-      "respuesta_aprobada": "Generalmente se requieren los planos arquitectónicos y estructurales del proyecto, además de la licencia de construcción correspondiente. Confírmanos si necesitas ayuda con esa gestión o si ya cuentas con esos documentos.",
+      "respuesta_aprobada": "Para construir se necesitan planos arquitectónicos y estructurales y la licencia de construcción, que expide la curaduría urbana o la autoridad municipal. En p8 no tramitamos planos ni licencias: esa gestión la hace el cliente.",
       "estado": "aprobado",
-      "fuente": "rules/knowledge_base.py FAQ_BASE#requisitos_construccion"
+      "fuente": "rules/knowledge_base.py FAQ_BASE#requisitos_construccion (respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 2); 06_Servicios_Construccion_P8.txt, preguntas frecuentes)"
     },
     {
       "id": "cielo_raso_materiales",
@@ -453,7 +537,14 @@
       ],
       "respuesta_aprobada": "Para cielo raso manejamos PVC (el más económico, ideal para baños), pañete/drywall (acabado liso, se puede pintar), superboard (fibrocemento, resistente a humedad y fuego) y policarbonato (traslúcido, para patios y terrazas). Si tú aportas el material, solo cobramos la instalación.",
       "estado": "aprobado",
-      "fuente": "rules/knowledge_base.py FAQ_BASE#cielo_raso_materiales"
+      "fuente": "rules/knowledge_base.py FAQ_BASE#cielo_raso_materiales",
+      "sinonimos": [
+        "cielo raso",
+        "drywall",
+        "superboard",
+        "policarbonato",
+        "techo de pvc"
+      ]
     },
     {
       "id": "pisos_opciones",
@@ -465,7 +556,14 @@
       ],
       "respuesta_aprobada": "Si el repello (base bajo la cerámica) está en buen estado, la opción más económica es cambiar solo la cerámica sobre ese repello. Si el repello está dañado o con humedad, hay que reponerlo antes de enchapar de nuevo, lo cual sube el costo.",
       "estado": "aprobado",
-      "fuente": "rules/knowledge_base.py FAQ_BASE#pisos_opciones"
+      "fuente": "rules/knowledge_base.py FAQ_BASE#pisos_opciones",
+      "sinonimos": [
+        "ceramica",
+        "cambiar ceramica",
+        "cambiar piso",
+        "enchape piso",
+        "levantar ceramica"
+      ]
     },
     {
       "id": "repello_vs_estuco",
@@ -480,6 +578,23 @@
       "fuente": "rules/knowledge_base.py FAQ_BASE#repello_vs_estuco"
     },
     {
+      "id": "paniete_yeso",
+      "tema": "glosario",
+      "palabras_clave": [
+        "panete",
+        "panetar",
+        "panetada"
+      ],
+      "respuesta_aprobada": "En p8, el pañete es la capa de yeso que va sobre las paredes; el revoque con mortero de cemento es el repello. Si quieres «pañetar», en la visita vemos cuál de los dos necesitas.",
+      "estado": "aprobado",
+      "fuente": "respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 3); 07_Servicios_Remodelacion_P8.txt, servicio 10 («Pañete»: placa de yeso)",
+      "sinonimos": [
+        "pañete",
+        "pañetar",
+        "pañetada"
+      ]
+    },
+    {
       "id": "horario_atencion",
       "tema": "horario",
       "palabras_clave": [
@@ -488,16 +603,17 @@
         "hasta que hora",
         "a que hora abren",
         "a que hora cierran",
-        "abren",
-        "cierran",
         "que hora atienden",
         "horario de atencion",
         "dias atienden"
       ],
-      "respuesta_aprobada": "",
-      "estado": "por_confirmar",
-      "fuente": "sin fuente: pregunta para el dueño",
-      "pregunta_dueno": "¿En qué horario atienden por WhatsApp y teléfono (días y horas)?"
+      "respuesta_aprobada": "Atendemos por WhatsApp de lunes a sábado, de 7 a. m. a 8 p. m.; los domingos no.",
+      "estado": "aprobado",
+      "fuente": "respuestas del dueño, 6-dic-2026, segunda ronda (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_segunda_ronda.md, n.º 5)",
+      "palabras_excluyentes": [
+        "visita",
+        "visitas"
+      ]
     },
     {
       "id": "formas_pago",
@@ -515,10 +631,31 @@
         "financiacion",
         "pago por adelantado"
       ],
-      "respuesta_aprobada": "",
-      "estado": "por_confirmar",
-      "fuente": "sin fuente: pregunta para el dueño",
-      "pregunta_dueno": "¿Qué formas de pago aceptan y cuánto anticipo piden?"
+      "respuesta_aprobada": "Recibimos todas las formas de pago. El anticipo y los pagos se acuerdan contigo: anticipo en obras a todo costo y, en obras de más de unos dos meses, pagos quincenales, semanales o mensuales.",
+      "estado": "aprobado",
+      "fuente": "respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 9)",
+      "sinonimos": [
+        "nequi",
+        "daviplata",
+        "de contado",
+        "por partes",
+        "credito"
+      ]
+    },
+    {
+      "id": "factura",
+      "tema": "pagos",
+      "palabras_clave": [
+        "factura",
+        "facturan",
+        "facturacion",
+        "factura electronica",
+        "dan factura",
+        "entregan factura"
+      ],
+      "respuesta_aprobada": "Sí: cuando apruebas la cotización y se acuerda la obra, p8 genera la factura correspondiente a cada pago.",
+      "estado": "aprobado",
+      "fuente": "respuestas del dueño, 6-dic-2026, segunda ronda (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_segunda_ronda.md, n.º 4)"
     },
     {
       "id": "duracion_obra",
@@ -533,10 +670,14 @@
         "cuanto dura la obra",
         "cuando terminan"
       ],
-      "respuesta_aprobada": "",
-      "estado": "por_confirmar",
-      "fuente": "sin fuente: pregunta para el dueño",
-      "pregunta_dueno": "¿Cuánto dura normalmente una obra según el tipo de trabajo (rangos que se puedan decir)?"
+      "respuesta_aprobada": "Una casa estándar de un nivel, de 80 a 120 m² en obra gris, toma mínimo unos dos meses y medio con más de cuatro trabajadores. El plazo exacto, también en remodelaciones, lo define el equipo de p8 en la visita.",
+      "estado": "aprobado",
+      "fuente": "respuestas del dueño, 6-dic-2026, segunda ronda (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_segunda_ronda.md, n.º 2)",
+      "palabras_excluyentes": [
+        "garantia",
+        "reclamo",
+        "cotizacion"
+      ]
     },
     {
       "id": "seriedad_empresa",
@@ -558,7 +699,12 @@
       "respuesta_aprobada": "",
       "estado": "por_confirmar",
       "fuente": "sin fuente: pregunta para el dueño",
-      "pregunta_dueno": "¿Qué datos de respaldo podemos dar (años de trayectoria, NIT o registro, referencias)?"
+      "pregunta_dueno": "¿Qué datos de respaldo podemos dar (años de trayectoria, NIT o registro, referencias)?",
+      "palabras_excluyentes": [
+        "estaba",
+        "estaban",
+        "estabamos"
+      ]
     },
     {
       "id": "valor_viaticos",
@@ -583,10 +729,1479 @@
         "fotos de las obras",
         "mostrar fotos"
       ],
-      "respuesta_aprobada": "",
-      "estado": "por_confirmar",
-      "fuente": "sin fuente: pregunta para el dueño",
-      "pregunta_dueno": "¿Se pueden mostrar fotos de obras anteriores en el chat o en la web? ¿Cuáles?"
+      "respuesta_aprobada": "Las fotos de obras anteriores y las referencias te las comparte el equipo cuando ya estén en contacto por WhatsApp.",
+      "estado": "aprobado",
+      "fuente": "respuestas del dueño, 6-dic-2026 (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, n.º 14)"
+    },
+    {
+      "id": "srv_pisos_ceramica",
+      "tema": "servicio",
+      "nombre": "Pisos en cerámica (enchape de pisos)",
+      "palabras_clave": [
+        "enchape de piso",
+        "enchapar el piso",
+        "cambiar ceramica",
+        "cambio de ceramica",
+        "levantar ceramica",
+        "levantamiento de ceramica",
+        "piso en ceramica",
+        "ceramica del piso",
+        "cambiar el piso",
+        "escombros",
+        "retiro de escombros"
+      ],
+      "sinonimos": [
+        "baldosa",
+        "baldosas",
+        "azulejo",
+        "enchapar",
+        "primario"
+      ],
+      "palabras_excluyentes": [
+        "pared",
+        "paredes",
+        "fachada",
+        "porcelanato",
+        "laminado",
+        "vinilico",
+        "epoxico",
+        "madera plastica",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí hacemos enchape de pisos en cerámica: levantamos la vieja, revisamos o rehacemos la base e instalamos la nueva; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí hacemos enchape de pisos en cerámica: levantamos la vieja, revisamos o rehacemos la base e instalamos la nueva; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Según el estado del piso: levantamiento de la cerámica existente con retiro de escombros; cambio de cerámica sobre un repello en buen estado; reposición del repello dañado y cerámica nueva; o piso desde cero con primario (arena, cemento y triturado), repello fino y cerámica. Incluye limpieza, pegante adecuado, fraguado y sellado de juntas.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.1, servicios 1–4; 07_Servicios_Remodelacion_P8.txt §1.1, servicios 1–4; Servicios_Remodelacion_P8_ACTUALIZADO.md sección 1; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R1",
+        "R2",
+        "R3",
+        "R4"
+      ]
+    },
+    {
+      "id": "srv_enchape_paredes",
+      "tema": "servicio",
+      "nombre": "Enchape de paredes",
+      "palabras_clave": [
+        "enchape de pared",
+        "enchape de paredes",
+        "enchapar la pared",
+        "enchapar paredes",
+        "enchape faltante",
+        "guardaescoba",
+        "carteras de enchape",
+        "enchape de lineales"
+      ],
+      "sinonimos": [
+        "guardaescobas",
+        "carteras",
+        "enchapan"
+      ],
+      "palabras_excluyentes": [
+        "fachada",
+        "fachadas",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí hacemos enchape de paredes: baños, cocinas, piezas faltantes, lineales, guardaescobas y carteras; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí hacemos enchape de paredes: baños, cocinas, piezas faltantes, lineales, guardaescobas y carteras; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Enchape de pared en baños y cocinas con el material que elijas; reposición de piezas de enchape faltantes; enchape de lineales y guardaescoba; cambio de carteras de enchape.",
+      "estado": "aprobado",
+      "fuente": "Respuestas del dueño, 6-dic-2026, n.º 1; 04_Precios_Remodelacion_y_Construccion_P8.txt A.11, servicios 31–33; 07_Servicios_Remodelacion_P8.txt §1.8, servicios 22 y 23 (enchape de pared); Servicios_Remodelacion_P8_ACTUALIZADO.md servicios 31–33; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R31",
+        "R32",
+        "R33"
+      ]
+    },
+    {
+      "id": "srv_demolicion",
+      "tema": "servicio",
+      "nombre": "Demolición de paredes",
+      "palabras_clave": [
+        "demoler",
+        "demolicion",
+        "tumbar una pared",
+        "tumbar paredes",
+        "derribar",
+        "quitar una pared",
+        "unir dos cuartos",
+        "escombros",
+        "retiro de escombros",
+        "muro de carga",
+        "muro estructural"
+      ],
+      "sinonimos": [
+        "tumban",
+        "tumbar"
+      ],
+      "palabras_excluyentes": [
+        "cielo raso",
+        "casa completa",
+        "edificio",
+        "ceramica",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Hacemos demolición controlada de muros divisorios no estructurales y retiramos los escombros; si el muro es de carga, requiere validación de un ingeniero calculista; el valor se define en la visita técnica.",
+      "respuesta_corta": "Hacemos demolición controlada de muros divisorios no estructurales y retiramos los escombros; si el muro es de carga, requiere validación de un ingeniero calculista; el valor se define en la visita técnica.",
+      "que_incluye": "Realizamos demolición controlada de muros divisorios (no estructurales). Antes de intervenir, verificamos que no sea un muro de carga; si tiene función estructural, requerirá validación de un ingeniero calculista y permisos previos. El servicio incluye el acopio y retiro de escombros hacia un punto autorizado.",
+      "estado": "aprobado",
+      "fuente": "validación del arquitecto, 6-dic-2026",
+      "servicios_04": [
+        "R5"
+      ],
+      "validado_arquitecto": "2026-12-06"
+    },
+    {
+      "id": "srv_repello_estuco",
+      "tema": "servicio",
+      "nombre": "Repello y estuco de paredes",
+      "palabras_clave": [
+        "repello",
+        "repellar",
+        "estuco",
+        "estucar",
+        "enrepello",
+        "repello fino",
+        "repello de relleno",
+        "estuco veneciano",
+        "lineales de estuco"
+      ],
+      "sinonimos": [
+        "empaste",
+        "masilla",
+        "mortero",
+        "codal",
+        "bocallana"
+      ],
+      "palabras_excluyentes": [
+        "panete",
+        "panetar",
+        "yeso",
+        "cielos",
+        "cielo",
+        "ceramica",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí hacemos repello y estuco de paredes: repello de relleno, fino o mortero, y estuco sencillo o premium; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí hacemos repello y estuco de paredes: repello de relleno, fino o mortero, y estuco sencillo o premium; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Repello: capa de mezcla sobre el bloque o ladrillo para nivelar la pared; de relleno para irregularidades grandes, fino (el más común) o mortero para zonas húmedas y muros exteriores. Estuco: preparación del repello y aplicación en polvo o acrílico, con llana o codal; sencillo, o premium con lijado entre manos; técnicas especiales como veneciano o bocallana. También relleno y estuco de lineales.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.2, servicios 6a–7d y A.11, servicios 34 y 35; 07_Servicios_Remodelacion_P8.txt §1.2, servicios 6 y 7; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R6a",
+        "R6b",
+        "R6c",
+        "R7a",
+        "R7b",
+        "R7c",
+        "R7d",
+        "R34",
+        "R35"
+      ]
+    },
+    {
+      "id": "srv_panete_yeso",
+      "tema": "servicio",
+      "nombre": "Pañete (capa de yeso)",
+      "palabras_clave": [
+        "panete",
+        "panetar",
+        "panetada",
+        "capa de yeso"
+      ],
+      "sinonimos": [
+        "yeso en las paredes"
+      ],
+      "palabras_excluyentes": [
+        "repello",
+        "drywall",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí hacemos pañete, la capa de yeso que va sobre las paredes; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí hacemos pañete, la capa de yeso que va sobre las paredes; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "sin_detalle": true,
+      "estado": "aprobado",
+      "fuente": "Respuestas del dueño, 6-dic-2026, n.º 3 (los documentos 04, 06 y 07 no lo describen); borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": []
+    },
+    {
+      "id": "srv_pintura_interior",
+      "tema": "servicio",
+      "nombre": "Pintura de paredes interiores",
+      "palabras_clave": [
+        "pintar paredes",
+        "pintura de paredes",
+        "pintar la casa",
+        "pintar el apartamento",
+        "pintar un cuarto",
+        "pintura interior",
+        "manos de pintura",
+        "pintura de lineales",
+        "empaste y pintura"
+      ],
+      "sinonimos": [
+        "pintar",
+        "pintan",
+        "pintura"
+      ],
+      "palabras_excluyentes": [
+        "fachada",
+        "fachadas",
+        "exterior",
+        "exteriores",
+        "afuera",
+        "rejas",
+        "reja",
+        "cielo",
+        "cielos",
+        "puertas",
+        "vacante",
+        "vacantes",
+        "empleo",
+        "mal pintada",
+        "mal pintado",
+        "me dejaron",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "construyen",
+        "cuanto tiempo",
+        "cancha",
+        "canchas",
+        "parqueadero"
+      ],
+      "respuesta_aprobada": "Sí pintamos paredes interiores: preparación, fondeo y las manos que elijas, también lineales y empaste; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí pintamos paredes interiores: preparación, fondeo y las manos que elijas, también lineales y empaste; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Se verifica que el estuco esté listo y lijado; fondeo (primera mano de base y sellado); segunda y tercera mano según el acabado que quieras; pintura de lineales; empaste y pintura de muros; entrega con el área limpia.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.3, servicios 8a–8c y A.11, servicios 36 y 37; 07_Servicios_Remodelacion_P8.txt §1.3, servicio 8; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R8a",
+        "R8b",
+        "R8c",
+        "R36",
+        "R37"
+      ]
+    },
+    {
+      "id": "srv_pintura_exterior",
+      "tema": "servicio",
+      "nombre": "Pintura exterior",
+      "palabras_clave": [
+        "pintura exterior",
+        "pintar la fachada",
+        "pintar fachada",
+        "pintura de fachada",
+        "pintan fachadas",
+        "pintura para exteriores",
+        "pintar por fuera"
+      ],
+      "sinonimos": [
+        "elastomerica",
+        "caucho",
+        "afuera"
+      ],
+      "palabras_excluyentes": [
+        "interior",
+        "cuarto",
+        "habitacion",
+        "sala",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí hacemos pintura exterior de fachadas, con pintura tipo caucho o elastomérica; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí hacemos pintura exterior de fachadas, con pintura tipo caucho o elastomérica; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Pintura de fachada con pintura tipo caucho o elastomérica, en el número de manos acordado; si hace falta, antes se revisan y reparan fisuras y desprendimientos (ver fachadas).",
+      "estado": "aprobado",
+      "fuente": "Respuestas del dueño, 6-dic-2026, n.º 1; 04_Precios_Remodelacion_y_Construccion_P8.txt A.3, servicio 8d; 07_Servicios_Remodelacion_P8.txt §1.10, servicio 28; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R8d"
+      ]
+    },
+    {
+      "id": "srv_cielos_rasos",
+      "tema": "servicio",
+      "nombre": "Cielos rasos",
+      "palabras_clave": [
+        "cielo raso",
+        "cielos rasos",
+        "techo falso",
+        "desmonte de cielo raso",
+        "masilla de cielos",
+        "pintura de cielos",
+        "panel de cielo",
+        "cielo en pvc",
+        "cielo en drywall"
+      ],
+      "sinonimos": [
+        "drywall",
+        "superboard",
+        "pvc",
+        "policarbonato",
+        "icopor"
+      ],
+      "palabras_excluyentes": [
+        "muro",
+        "muros",
+        "division",
+        "divisiones",
+        "teja",
+        "tejas",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo",
+        "icopor"
+      ],
+      "respuesta_aprobada": "Sí instalamos, desmontamos y reparamos cielos rasos, con materiales como PVC, drywall, superboard o policarbonato; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí instalamos, desmontamos y reparamos cielos rasos, con materiales como PVC, drywall, superboard o policarbonato; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Desmonte del cielo raso existente y revisión de la estructura de soporte; estructura en perfilería metálica o madera y el material elegido: PVC, drywall (placa de yeso), superboard (fibrocemento) o policarbonato, también con material que compres tú; acabado de juntas y bordes; pintura y masilla de cielos; reposición de paneles faltantes.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.4, servicios 9–10e y A.11, servicios 38 y 39; 07_Servicios_Remodelacion_P8.txt §1.4, servicios 9 y 10; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R9",
+        "R10a",
+        "R10b",
+        "R10c",
+        "R10d",
+        "R10e",
+        "R38",
+        "R39"
+      ]
+    },
+    {
+      "id": "srv_plomeria",
+      "tema": "servicio",
+      "nombre": "Plomería (cambio de tubería)",
+      "palabras_clave": [
+        "tuberia",
+        "cambio de tuberia",
+        "cambiar tuberia",
+        "tuberia de agua",
+        "aguas negras",
+        "desague",
+        "fuga de agua",
+        "plomeria"
+      ],
+      "sinonimos": [
+        "tubos",
+        "caneria",
+        "fontaneria",
+        "plomero"
+      ],
+      "palabras_excluyentes": [
+        "obra nueva",
+        "casa nueva",
+        "construir",
+        "revento",
+        "inundando",
+        "inundacion",
+        "urgente",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí cambiamos tubería de agua potable y de aguas negras, con prueba de fugas y resane; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí cambiamos tubería de agua potable y de aguas negras, con prueba de fugas y resane; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Agua potable: cierre del suministro, apertura de regatas, retiro de la tubería dañada, tubería nueva en PVC presión o CPVC, prueba de presión y resane. Aguas negras: recorrido con la pendiente correcta, tubería sanitaria con sus accesorios (codos, yees, sifones), prueba con agua y resane.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.5, servicios 11 y 12; 07_Servicios_Remodelacion_P8.txt §1.5, servicios 11 y 12; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R11",
+        "R12"
+      ]
+    },
+    {
+      "id": "srv_aparatos_sanitarios",
+      "tema": "servicio",
+      "nombre": "Aparatos sanitarios",
+      "palabras_clave": [
+        "sanitario",
+        "inodoro",
+        "lavamanos",
+        "ducha",
+        "griferia",
+        "calentador",
+        "aparatos sanitarios",
+        "aparatos de bano"
+      ],
+      "sinonimos": [
+        "taza",
+        "grifo"
+      ],
+      "palabras_excluyentes": [
+        "vidrio",
+        "division",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí instalamos sanitarios, lavamanos, duchas, grifería y calentadores eléctricos que elijas, con pruebas de funcionamiento; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí instalamos sanitarios, lavamanos, duchas, grifería y calentadores eléctricos que elijas, con pruebas de funcionamiento; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Verificación de los puntos de agua y desagüe; instalación o cambio de sanitario, lavamanos, ducha o grifería (el aparato lo eliges y lo compras aparte); sellado de uniones; conexión del calentador eléctrico si aplica; pruebas de llenado, descarga y presión. También la instalación de los aparatos de un baño completo.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.5, servicios 13a–13d y A.11, servicio 40; 07_Servicios_Remodelacion_P8.txt §1.5, servicio 13; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R13a",
+        "R13b",
+        "R13c",
+        "R13d",
+        "R40"
+      ]
+    },
+    {
+      "id": "srv_pisos_especiales",
+      "tema": "servicio",
+      "nombre": "Pisos especiales",
+      "palabras_clave": [
+        "porcelanato",
+        "piso laminado",
+        "laminado",
+        "piso vinilico",
+        "vinilico",
+        "piso epoxico",
+        "epoxico",
+        "antideslizante",
+        "concreto pulido",
+        "madera sintetica"
+      ],
+      "sinonimos": [
+        "piso flotante",
+        "piso de madera"
+      ],
+      "palabras_excluyentes": [
+        "pared",
+        "paredes",
+        "cielo",
+        "cual",
+        "dura mas",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí instalamos pisos en porcelanato, laminado, vinílico, epóxico, antideslizante y concreto pulido; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí instalamos pisos en porcelanato, laminado, vinílico, epóxico, antideslizante y concreto pulido; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Porcelanato con nivelación pieza por pieza; laminado flotante tipo madera (no recomendado con humedad constante); vinílico en rollo o baldosa, resistente al agua; epóxico continuo sobre concreto; antideslizante para zonas húmedas o de alto tránsito; concreto pulido o endurecido para locales y parqueaderos.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.6, servicios 14–19; 07_Servicios_Remodelacion_P8.txt §1.6, servicios 14–19; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R14",
+        "R15",
+        "R16",
+        "R17",
+        "R18",
+        "R19"
+      ]
+    },
+    {
+      "id": "srv_drywall_superboard",
+      "tema": "servicio",
+      "nombre": "Muros y divisiones en drywall o superboard",
+      "palabras_clave": [
+        "muro en drywall",
+        "muros en drywall",
+        "division en drywall",
+        "divisiones en drywall",
+        "division liviana",
+        "pared en drywall",
+        "muro en superboard",
+        "pared en superboard"
+      ],
+      "sinonimos": [
+        "drywall",
+        "superboard",
+        "fibrocemento",
+        "divisiones"
+      ],
+      "palabras_excluyentes": [
+        "cielo",
+        "techo",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí construimos muros y divisiones en drywall o superboard, listos para estuco y pintura; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí construimos muros y divisiones en drywall o superboard, listos para estuco y pintura; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Estructura metálica de parales y canales; láminas de drywall (yeso) o superboard (fibrocemento, resistente a la humedad, para baños, cocinas y fachadas); paso de instalaciones eléctricas por dentro si aplica; tratamiento de juntas y lijado.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.7, servicios 20 y 21; 07_Servicios_Remodelacion_P8.txt §1.7, servicios 20 y 21; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R20",
+        "R21"
+      ]
+    },
+    {
+      "id": "srv_bano",
+      "tema": "servicio",
+      "nombre": "Remodelación integral de baño",
+      "palabras_clave": [
+        "remodelar el bano",
+        "remodelacion de bano",
+        "remodelacion integral de bano",
+        "bano completo",
+        "banos completos",
+        "remodelan banos"
+      ],
+      "sinonimos": [
+        "bano nuevo"
+      ],
+      "palabras_excluyentes": [
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí remodelamos baños completos: demolición, tubería, impermeabilización, enchape, aparatos, cielo raso y pintura; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí remodelamos baños completos: demolición, tubería, impermeabilización, enchape, aparatos, cielo raso y pintura; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Demolición del enchape y los aparatos existentes; cambio o adecuación de tubería de agua y desagüe; impermeabilización de piso y muros antes del enchape; puntos eléctricos (toma, luz, extractor); enchape de piso y pared; aparatos y grifería nuevos; cielo raso en PVC o superboard; pintura o estuco donde no hay enchape; limpieza final.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.8, servicio 22; 07_Servicios_Remodelacion_P8.txt §1.8, servicio 22; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R22"
+      ]
+    },
+    {
+      "id": "srv_cocina",
+      "tema": "servicio",
+      "nombre": "Remodelación integral de cocina",
+      "palabras_clave": [
+        "remodelar la cocina",
+        "remodelacion de cocina",
+        "cocina completa",
+        "cocina integral",
+        "remodelacion integral de cocina"
+      ],
+      "sinonimos": [
+        "mueble de cocina"
+      ],
+      "palabras_excluyentes": [
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí remodelamos cocinas completas: demolición, redes, enchape, mesón, muebles, grifería, cielo raso y pintura; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí remodelamos cocinas completas: demolición, redes, enchape, mesón, muebles, grifería, cielo raso y pintura; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Demolición del mueble, el enchape y el mesón existentes; redes eléctricas para electrodomésticos e hidráulicas para el lavaplatos; enchape de piso y pared; mesón en el material elegido; mueble alto y bajo; grifería y accesorios; cielo raso y pintura de las zonas sin enchape; limpieza final.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.8, servicio 23; 07_Servicios_Remodelacion_P8.txt §1.8, servicio 23; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R23"
+      ]
+    },
+    {
+      "id": "srv_mesones",
+      "tema": "servicio",
+      "nombre": "Mesones",
+      "palabras_clave": [
+        "meson",
+        "mesones",
+        "meson de granito",
+        "meson en granito",
+        "meson en cuarzo",
+        "meson de cuarzo",
+        "meson en marmol",
+        "superficie solida"
+      ],
+      "sinonimos": [
+        "mezon",
+        "encimera",
+        "granito"
+      ],
+      "palabras_excluyentes": [
+        "cuarto",
+        "piso",
+        "pisos",
+        "cual",
+        "manchas",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí instalamos mesones en granito, cuarzo, mármol o superficie sólida para cocinas y baños; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí instalamos mesones en granito, cuarzo, mármol o superficie sólida para cocinas y baños; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Toma de medidas en obra; fabricación o corte en el material elegido; perforaciones para grifería, lavaplatos o lavamanos; instalación y nivelación sobre el mueble o soporte; sellado de uniones.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.8, servicios 24a–24c; 07_Servicios_Remodelacion_P8.txt §1.8, servicio 24; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R24a",
+        "R24b",
+        "R24c"
+      ]
+    },
+    {
+      "id": "srv_puertas",
+      "tema": "servicio",
+      "nombre": "Puertas",
+      "palabras_clave": [
+        "puerta",
+        "puertas",
+        "cambiar puerta",
+        "instalar puerta",
+        "puerta metalica",
+        "puerta de seguridad",
+        "marco de puerta",
+        "chapa"
+      ],
+      "sinonimos": [
+        "cerradura",
+        "bisagras"
+      ],
+      "palabras_excluyentes": [
+        "closet",
+        "closets",
+        "mueble",
+        "porton",
+        "portones",
+        "garaje",
+        "pintar",
+        "pintan",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí instalamos o cambiamos puertas en madera, PVC, metálicas o de seguridad, con marco, bisagras y cerradura; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí instalamos o cambiamos puertas en madera, PVC, metálicas o de seguridad, con marco, bisagras y cerradura; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Toma de medidas del vano; retiro de la puerta y el marco existentes si aplica; ajuste o construcción del marco nuevo; instalación de la puerta, bisagras y cerradura; ajustes de nivelación y cierre.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.9, servicios 25a y 25b; 07_Servicios_Remodelacion_P8.txt §1.9, servicio 25; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R25a",
+        "R25b"
+      ]
+    },
+    {
+      "id": "srv_ventanas",
+      "tema": "servicio",
+      "nombre": "Ventanas",
+      "palabras_clave": [
+        "ventana",
+        "ventanas",
+        "ventaneria",
+        "cambiar ventana",
+        "ventana en aluminio",
+        "ventana en pvc",
+        "vidrio templado"
+      ],
+      "sinonimos": [
+        "vidrio",
+        "vidrios"
+      ],
+      "palabras_excluyentes": [
+        "rejas",
+        "reja",
+        "tapar",
+        "ducha",
+        "division",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí instalamos o cambiamos ventanas en aluminio o PVC, con vidrio sencillo, laminado o templado; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí instalamos o cambiamos ventanas en aluminio o PVC, con vidrio sencillo, laminado o templado; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Toma de medidas del vano; retiro de la ventana existente y del marco si está deteriorado; marco nuevo en aluminio o PVC; vidrio sencillo, laminado o templado según el uso; sellado perimetral contra agua y aire.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.9, servicios 26a y 26b; 07_Servicios_Remodelacion_P8.txt §1.9, servicio 26; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R26a",
+        "R26b"
+      ]
+    },
+    {
+      "id": "srv_closets",
+      "tema": "servicio",
+      "nombre": "Closets y muebles a medida",
+      "palabras_clave": [
+        "closet",
+        "closets",
+        "mueble a medida",
+        "muebles a medida",
+        "mueble de madera"
+      ],
+      "sinonimos": [
+        "armario",
+        "melaminico",
+        "escaparate"
+      ],
+      "palabras_excluyentes": [
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí hacemos closets y muebles a medida en madera o melamínico, con su instalación y herrajes; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí hacemos closets y muebles a medida en madera o melamínico, con su instalación y herrajes; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Toma de medidas; diseño según lo que necesites (divisiones, cajones, puertas); fabricación en melamínico o madera; instalación con herrajes (bisagras, correderas, tiradores); ajustes finales.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.9, servicio 27; 07_Servicios_Remodelacion_P8.txt §1.9, servicio 27; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R27"
+      ]
+    },
+    {
+      "id": "srv_fachadas",
+      "tema": "servicio",
+      "nombre": "Remodelación y enchape de fachadas",
+      "palabras_clave": [
+        "fachada",
+        "fachadas",
+        "remodelar fachada",
+        "arreglar fachada",
+        "enchape de fachada",
+        "piedra en la fachada",
+        "grietas en la fachada"
+      ],
+      "sinonimos": [
+        "gres",
+        "zocalo"
+      ],
+      "palabras_excluyentes": [
+        "pintar",
+        "pintura",
+        "pintan",
+        "lavar",
+        "hidrolavadora",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí remodelamos fachadas: reparación de fisuras, estuco, pintura exterior e impermeabilización, y enchape en piedra, gres o cerámica; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí remodelamos fachadas: reparación de fisuras, estuco, pintura exterior e impermeabilización, y enchape en piedra, gres o cerámica; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Revisión del repello y el estuco; reparación de fisuras y desprendimientos; estuco nuevo donde se requiera; pintura exterior tipo caucho o elastomérica; impermeabilización de juntas, remates y encuentros con la cubierta. Enchape de fachadas, zócalos o muros exteriores en piedra, gres o cerámica, con pegante y fraguado para exteriores.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt A.10, servicios 28 y 29; 07_Servicios_Remodelacion_P8.txt §1.10, servicios 28 y 29; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "R28",
+        "R29"
+      ]
+    },
+    {
+      "id": "srv_rampas",
+      "tema": "servicio",
+      "nombre": "Rampas y accesos",
+      "palabras_clave": [
+        "rampa",
+        "rampas",
+        "rampa de acceso",
+        "accesibilidad",
+        "silla de ruedas",
+        "pasamanos"
+      ],
+      "sinonimos": [],
+      "palabras_excluyentes": [
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Construimos rampas de acceso en concreto con acabado antideslizante y pasamanos cuando el diseño o la norma lo requieren; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Construimos rampas de acceso en concreto con acabado antideslizante y pasamanos cuando el diseño o la norma lo requieren; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Construimos rampas de acceso en concreto con acabado antideslizante. Evaluamos previamente el espacio, el desnivel y la pendiente para confirmar viabilidad técnica y normativa, e incluimos pasamanos cuando el diseño o la norma lo requieren.",
+      "estado": "aprobado",
+      "fuente": "validación del arquitecto, 6-dic-2026",
+      "servicios_04": [
+        "R30"
+      ],
+      "validado_arquitecto": "2026-12-06"
+    },
+    {
+      "id": "srv_canales_bajantes",
+      "tema": "servicio",
+      "nombre": "Canales y bajantes",
+      "palabras_clave": [
+        "canal",
+        "canales",
+        "canaleta",
+        "bajante",
+        "bajantes",
+        "agua lluvia",
+        "canal galvanizada"
+      ],
+      "sinonimos": [
+        "canaletas",
+        "canoa"
+      ],
+      "palabras_excluyentes": [
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "respuesta_corta": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "sin_detalle": true,
+      "estado": "aprobado",
+      "fuente": "Respuestas del dueño, 6-dic-2026, n.º 1 (sin contenido en los documentos 04, 06 y 07); borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": []
+    },
+    {
+      "id": "srv_goteras_impermeabilizacion",
+      "tema": "servicio",
+      "nombre": "Goteras e impermeabilización",
+      "palabras_clave": [
+        "gotera",
+        "goteras",
+        "impermeabilizar",
+        "impermeabilizacion",
+        "filtracion",
+        "se filtra",
+        "gotea",
+        "humedad en la pared",
+        "humedad en el techo"
+      ],
+      "sinonimos": [
+        "humedad",
+        "impermeabilizante"
+      ],
+      "palabras_excluyentes": [
+        "terreno",
+        "lote",
+        "laminado",
+        "ceramica",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "respuesta_corta": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "sin_detalle": true,
+      "estado": "aprobado",
+      "fuente": "Respuestas del dueño, 6-dic-2026, n.º 1 (los documentos solo la nombran dentro de otros servicios: baño, 07 §1.8; fachadas, 07 §1.10); borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": []
+    },
+    {
+      "id": "srv_cubierta_teja",
+      "tema": "servicio",
+      "nombre": "Cubierta con teja",
+      "palabras_clave": [
+        "teja",
+        "tejas",
+        "techo de teja",
+        "cambiar el techo",
+        "cubierta",
+        "tejado",
+        "teja de barro",
+        "termoacustica"
+      ],
+      "sinonimos": [
+        "techar"
+      ],
+      "palabras_excluyentes": [
+        "cielo raso",
+        "techo falso",
+        "cerchas",
+        "correas",
+        "estructura",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "respuesta_corta": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "sin_detalle": true,
+      "estado": "aprobado",
+      "fuente": "Respuestas del dueño, 6-dic-2026, n.º 1 (el 04 A.4, servicio 10d, solo nombra la instalación de tejas junto al cielo raso en policarbonato); borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": []
+    },
+    {
+      "id": "srv_electricas_remodelacion",
+      "tema": "servicio",
+      "nombre": "Instalaciones eléctricas en remodelación",
+      "palabras_clave": [
+        "instalacion electrica",
+        "instalaciones electricas",
+        "puntos electricos",
+        "tomacorriente",
+        "tomas",
+        "interruptor",
+        "cableado",
+        "lamparas"
+      ],
+      "sinonimos": [
+        "electricista",
+        "enchufe"
+      ],
+      "palabras_excluyentes": [
+        "casa nueva",
+        "obra nueva",
+        "acometida",
+        "tablero",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "respuesta_corta": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "sin_detalle": true,
+      "estado": "aprobado",
+      "fuente": "Respuestas del dueño, 6-dic-2026, n.º 1 (los documentos solo nombran puntos eléctricos dentro del baño y la cocina, 07 §1.8); borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": []
+    },
+    {
+      "id": "srv_rejas_portones",
+      "tema": "servicio",
+      "nombre": "Rejas y portones",
+      "palabras_clave": [
+        "reja",
+        "rejas",
+        "porton",
+        "portones",
+        "porton metalico",
+        "reja de ventana"
+      ],
+      "sinonimos": [],
+      "palabras_excluyentes": [
+        "cerramiento",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "respuesta_corta": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "sin_detalle": true,
+      "estado": "aprobado",
+      "fuente": "Respuestas del dueño, 6-dic-2026, n.º 1 (el 06, servicio 19, solo nombra las bases para portones y rejas del cerramiento); borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": []
+    },
+    {
+      "id": "srv_garajes",
+      "tema": "servicio",
+      "nombre": "Garajes",
+      "palabras_clave": [
+        "garaje",
+        "garajes",
+        "cochera"
+      ],
+      "sinonimos": [
+        "garage"
+      ],
+      "palabras_excluyentes": [
+        "teja",
+        "tejas",
+        "porton",
+        "portones",
+        "reja",
+        "rejas",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "respuesta_corta": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "sin_detalle": true,
+      "estado": "aprobado",
+      "fuente": "Respuestas del dueño, 6-dic-2026, n.º 1 (sin contenido en los documentos 04, 06 y 07); borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": []
+    },
+    {
+      "id": "srv_terrazas",
+      "tema": "servicio",
+      "nombre": "Terrazas",
+      "palabras_clave": [
+        "terraza",
+        "terrazas",
+        "azotea"
+      ],
+      "sinonimos": [],
+      "palabras_excluyentes": [
+        "impermeabilizan",
+        "impermeabilizar",
+        "impermeabilizacion",
+        "gotea",
+        "filtra",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "respuesta_corta": "Sí lo hacemos; el alcance se define en la visita técnica.",
+      "sin_detalle": true,
+      "estado": "aprobado",
+      "fuente": "Respuestas del dueño, 6-dic-2026, n.º 1 (sin contenido en los documentos 04, 06 y 07); borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": []
+    },
+    {
+      "id": "srv_terreno",
+      "tema": "servicio",
+      "nombre": "Preparación del terreno",
+      "palabras_clave": [
+        "nivelacion de terreno",
+        "nivelar el lote",
+        "nivelan lotes",
+        "descapote",
+        "limpieza del terreno",
+        "lote en pendiente",
+        "relleno del lote",
+        "compactacion",
+        "escombros",
+        "retiro de escombros"
+      ],
+      "sinonimos": [
+        "lote",
+        "lotes",
+        "terreno",
+        "nivelacion"
+      ],
+      "palabras_excluyentes": [
+        "muro de contencion",
+        "cerramiento",
+        "humedad",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí preparamos el terreno: descapote, limpieza, corte o relleno, compactación y nivelación del lote; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí preparamos el terreno: descapote, limpieza, corte o relleno, compactación y nivelación del lote; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Evaluación del terreno y del nivel de piso terminado; corte de la tierra sobrante o relleno con material granular; compactación por capas; nivelación y verificación; descapote (retiro de vegetación, raíces y capa orgánica) y retiro de escombros; terreno listo para el trazado.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt B.1, servicios 1 y 2; 06_Servicios_Construccion_P8.txt fase 1, servicios 1 y 2; Servicios_Construccion_P8_ACTUALIZADO.md fase 1; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "id": "srv_cimentacion",
+      "tema": "servicio",
+      "nombre": "Cimentación",
+      "palabras_clave": [
+        "cimentacion",
+        "cimientos",
+        "zapatas",
+        "vigas de amarre",
+        "losa de cimentacion",
+        "placa de cimentacion",
+        "cimentar"
+      ],
+      "sinonimos": [
+        "fundaciones"
+      ],
+      "palabras_excluyentes": [
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí hacemos cimentación tradicional con zapatas y vigas de amarre, o en losa, según el terreno y el diseño; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí hacemos cimentación tradicional con zapatas y vigas de amarre, o en losa, según el terreno y el diseño; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Tradicional: replanteo, excavación y zapatas en concreto reforzado, pedestales de columnas y vigas de cimentación que las conectan. En losa: subbase compactada, primario, barrera de vapor, refuerzo y vaciado de una placa que reparte las cargas en todo el terreno. En ambos casos, curado del concreto.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt B.2, servicios 4 y 5; 06_Servicios_Construccion_P8.txt fase 2, servicios 4 y 5; Servicios_Construccion_P8_ACTUALIZADO.md fase 2; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "C4",
+        "C5"
+      ]
+    },
+    {
+      "id": "srv_estructura_muros",
+      "tema": "servicio",
+      "nombre": "Muros y estructura (mampostería, columnas y vigas)",
+      "palabras_clave": [
+        "levantar muros",
+        "muros en bloque",
+        "muros en ladrillo",
+        "mamposteria",
+        "columnas y vigas",
+        "estructura de la casa",
+        "porticos"
+      ],
+      "sinonimos": [
+        "bloque",
+        "ladrillo",
+        "columnas",
+        "vigas"
+      ],
+      "palabras_excluyentes": [
+        "contencion",
+        "cerramiento",
+        "drywall",
+        "fachada",
+        "tapar",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí levantamos muros en bloque o ladrillo y hacemos columnas y vigas en concreto reforzado; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí levantamos muros en bloque o ladrillo y hacemos columnas y vigas en concreto reforzado; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Replanteo de muros sobre la cimentación; pega de bloque o ladrillo con mortero; amarres en esquinas; vanos para puertas y ventanas con sus dinteles; canalizaciones eléctricas embebidas. Columnas y vigas: refuerzo en acero, formaleta, vaciado, desencofrado y curado.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt B.3, servicios 6 y 7; 06_Servicios_Construccion_P8.txt fase 3, servicios 6 y 7; Servicios_Construccion_P8_ACTUALIZADO.md fase 3; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "C6",
+        "C7"
+      ]
+    },
+    {
+      "id": "srv_construccion_liviana",
+      "tema": "servicio",
+      "nombre": "Construcción liviana y mixta",
+      "palabras_clave": [
+        "construccion liviana",
+        "steel framing",
+        "panel yeso",
+        "segundo piso liviano",
+        "ampliacion liviana",
+        "construccion mixta"
+      ],
+      "sinonimos": [
+        "perfiles de acero",
+        "ampliacion",
+        "ampliar"
+      ],
+      "palabras_excluyentes": [
+        "cielo raso",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí hacemos construcción liviana con perfiles de acero y placas de yeso o fibrocemento, y construcción mixta para ampliaciones; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí hacemos construcción liviana con perfiles de acero y placas de yeso o fibrocemento, y construcción mixta para ampliaciones; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Estructura de perfiles de acero galvanizado con refuerzos; canalizaciones eléctricas por dentro; placas de drywall o superboard; juntas masilladas y lijadas, lista para pintura. Mixta: evaluación de la estructura existente, parte en mampostería y parte liviana, con impermeabilización en los encuentros.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt B.3, servicios 8 y 9; 06_Servicios_Construccion_P8.txt fase 3, servicios 8 y 9; Servicios_Construccion_P8_ACTUALIZADO.md fase 3; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "C8",
+        "C9"
+      ]
+    },
+    {
+      "id": "srv_entrepisos",
+      "tema": "servicio",
+      "nombre": "Placas de entrepiso",
+      "palabras_clave": [
+        "placa de entrepiso",
+        "entrepiso",
+        "fundir la placa",
+        "funden la placa",
+        "placa aligerada",
+        "placa del segundo piso",
+        "losa maciza"
+      ],
+      "sinonimos": [
+        "fundir",
+        "boveda",
+        "bovedilla",
+        "caseton"
+      ],
+      "palabras_excluyentes": [
+        "cimentacion",
+        "contrapiso",
+        "filtra",
+        "gotea",
+        "gotera",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí hacemos placas de entrepiso, maciza o aligerada, con las tuberías que deben quedar embebidas; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí hacemos placas de entrepiso, maciza o aligerada, con las tuberías que deben quedar embebidas; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Formaleta y puntales; refuerzo en acero; paso de las canalizaciones eléctricas e hidrosanitarias que quedan embebidas; vaciado, vibrado, nivelación y curado del concreto; desencofrado. La aligerada usa viguetas y bloques de aligeramiento con una capa de compresión.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt B.4, servicios 10 y 11; 06_Servicios_Construccion_P8.txt fase 4, servicios 10 y 11; Servicios_Construccion_P8_ACTUALIZADO.md fase 4; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "id": "srv_estructura_cubierta",
+      "tema": "servicio",
+      "nombre": "Estructura de cubierta",
+      "palabras_clave": [
+        "estructura de cubierta",
+        "estructura del techo",
+        "cerchas",
+        "cercha",
+        "correas"
+      ],
+      "sinonimos": [],
+      "palabras_excluyentes": [
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí armamos la estructura de cubierta con cerchas y correas, en madera o metálicas, lista para la teja; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí armamos la estructura de cubierta con cerchas y correas, en madera o metálicas, lista para la teja; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Cálculo de la pendiente según la cubierta; cerchas en madera o metálicas sobre muros o vigas; correas que soportan la teja; nivelación y alineación; tratamiento anticorrosivo o inmunizante; estructura lista para la teja.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt B.4, servicio 12; 06_Servicios_Construccion_P8.txt fase 4, servicio 12; Servicios_Construccion_P8_ACTUALIZADO.md fase 4; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "C12"
+      ]
+    },
+    {
+      "id": "srv_redes_hidrosanitarias_obra",
+      "tema": "servicio",
+      "nombre": "Redes hidráulicas y sanitarias de obra nueva",
+      "palabras_clave": [
+        "red hidraulica",
+        "red sanitaria",
+        "redes hidrosanitarias",
+        "instalacion hidraulica",
+        "redes de agua",
+        "pozo septico",
+        "alcantarillado",
+        "tuberia sanitaria preliminar"
+      ],
+      "sinonimos": [
+        "hidrosanitaria",
+        "hidrosanitarias"
+      ],
+      "palabras_excluyentes": [
+        "cambiar",
+        "arreglar",
+        "fuga",
+        "reviento",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Ejecutamos las redes hidrosanitarias internas de obra nueva (suministro, desagües, ventilación y cajas de inspección) según los planos, con pruebas; el alcance y el valor se definen en la visita técnica.",
+      "respuesta_corta": "Ejecutamos las redes hidrosanitarias internas de obra nueva (suministro, desagües, ventilación y cajas de inspección) según los planos, con pruebas; el alcance y el valor se definen en la visita técnica.",
+      "que_incluye": "Ejecutamos redes hidrosanitarias internas para obra nueva (suministro, desagües, ventilación y cajas de inspección) según los planos del proyecto. Realizamos pruebas de presión y estanqueidad, dejando la red lista hasta el punto de entrega o conexión interna definido en el diseño.",
+      "estado": "aprobado",
+      "fuente": "validación del arquitecto, 6-dic-2026",
+      "servicios_04": [
+        "C3",
+        "C13",
+        "C14"
+      ],
+      "validado_arquitecto": "2026-12-06"
+    },
+    {
+      "id": "srv_electricas_obra",
+      "tema": "servicio",
+      "nombre": "Instalaciones eléctricas de obra nueva",
+      "palabras_clave": [
+        "acometida",
+        "acometida electrica",
+        "tablero electrico",
+        "tablero general",
+        "circuitos",
+        "ducteria",
+        "puesta a tierra",
+        "red electrica",
+        "certificacion electrica",
+        "certificado electrico",
+        "certifican instalacion"
+      ],
+      "sinonimos": [
+        "breakers",
+        "medidor"
+      ],
+      "palabras_excluyentes": [
+        "remodelacion",
+        "lampara",
+        "lamparas",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí hacemos la acometida, la ductería, el tablero y los circuitos de obra nueva (sin certificación eléctrica); el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí hacemos la acometida, la ductería, el tablero y los circuitos de obra nueva (sin certificación eléctrica); el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Recorrido de la acometida; ductería embebida en muros y placas; caja del medidor; tablero general con breakers por circuito; cableado principal; puesta a tierra; pruebas; red lista para tomas, interruptores e iluminación en los acabados. La instalación no incluye certificación eléctrica.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt B.6, servicios 15 y 16; 06_Servicios_Construccion_P8.txt fase 6, servicios 15 y 16; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "C15",
+        "C16"
+      ]
+    },
+    {
+      "id": "srv_contrapisos",
+      "tema": "servicio",
+      "nombre": "Contrapisos",
+      "palabras_clave": [
+        "contrapiso",
+        "contrapisos",
+        "placa de piso",
+        "base del piso"
+      ],
+      "sinonimos": [
+        "alistado"
+      ],
+      "palabras_excluyentes": [
+        "pulido",
+        "epoxico",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí hacemos contrapisos o placas de piso interior en concreto, nivelados para el piso de acabado; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí hacemos contrapisos o placas de piso interior en concreto, nivelados para el piso de acabado; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Compactación y nivelación de la base; barrera de vapor si va sobre terreno; malla o refuerzo; vaciado, nivelación y curado del concreto antes de los acabados.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt B.7, servicio 17; 06_Servicios_Construccion_P8.txt fase 7, servicio 17; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "C17"
+      ]
+    },
+    {
+      "id": "srv_muros_contencion",
+      "tema": "servicio",
+      "nombre": "Muros de contención",
+      "palabras_clave": [
+        "muro de contencion",
+        "muros de contencion",
+        "contener el terreno",
+        "talud",
+        "deslizamiento",
+        "estudio de suelos"
+      ],
+      "sinonimos": [],
+      "palabras_excluyentes": [
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí construimos muros de contención para lotes con desnivel, con sus drenajes; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí construimos muros de contención para lotes con desnivel, con sus drenajes; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Revisión en sitio del desnivel y la altura a contener; preferiblemente el estudio de suelos lo aporta el cliente; excavación y base; refuerzo en acero; vaciado en concreto o mampostería confinada según el diseño; drenajes (lloraderos) para que no se acumule agua detrás del muro.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt B.8, servicio 18; 06_Servicios_Construccion_P8.txt fase 8, servicio 18; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "C18"
+      ]
+    },
+    {
+      "id": "srv_cerramiento",
+      "tema": "servicio",
+      "nombre": "Cerramiento en obra nueva",
+      "palabras_clave": [
+        "cerramiento",
+        "muro perimetral",
+        "muro de cerramiento",
+        "encerrar el lote",
+        "lindero"
+      ],
+      "sinonimos": [
+        "tapia"
+      ],
+      "palabras_excluyentes": [
+        "malla",
+        "eslabonada",
+        "alambre",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí hacemos cerramientos en obra nueva: muro perimetral y bases para portones o rejas; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí hacemos cerramientos en obra nueva: muro perimetral y bases para portones o rejas; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Replanteo según los linderos; cimentación corrida; muro perimetral en mampostería u otro sistema; bases o columnas para portones y rejas; listo para acabados exteriores.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt B.8, servicio 19; 06_Servicios_Construccion_P8.txt fase 8, servicio 19; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "C19"
+      ]
+    },
+    {
+      "id": "srv_obra_gris",
+      "tema": "servicio",
+      "nombre": "Entrega de obra gris",
+      "palabras_clave": [
+        "obra gris",
+        "entrega de obra gris",
+        "obra negra"
+      ],
+      "sinonimos": [],
+      "palabras_excluyentes": [
+        "que es",
+        "diferencia",
+        "permiso",
+        "permisos",
+        "licencia",
+        "licencias",
+        "cuanto tiempo"
+      ],
+      "respuesta_aprobada": "Sí entregamos obra gris: estructura, muros, placas y redes embebidas revisadas, sin aparatos, acabados ni mobiliario; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "respuesta_corta": "Sí entregamos obra gris: estructura, muros, placas y redes embebidas revisadas, sin aparatos, acabados ni mobiliario; el alcance y el valor se definen en la visita técnica y quedan en la cotización.",
+      "que_incluye": "Verificación de niveles, plomos y escuadras; revisión de que las redes hidráulica, sanitaria y eléctrica pasaron sus pruebas; sin fisuras pendientes; limpieza general; entrega para la etapa de acabados.",
+      "estado": "aprobado",
+      "fuente": "04_Precios_Remodelacion_y_Construccion_P8.txt B.9, servicio 20; 06_Servicios_Construccion_P8.txt fase 9, servicio 20; respuestas del dueño, 6-dic-2026, segunda ronda, n.º 1; borrador N17 ajustado y aprobado en N25 (docs/conocimiento_propuesto/servicios_borrador.json)",
+      "servicios_04": [
+        "C20"
+      ]
     }
   ]
 }

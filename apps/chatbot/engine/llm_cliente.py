@@ -44,8 +44,18 @@
 #   se calienta en segundo plano; (B2) consulta el cortacircuitos antes y le
 #   cuenta el resultado después (un 429 de la nube no cuenta); (B8) el fallo
 #   queda en la traza como «motivo:proveedor:fase» (motivo_detallado, FASES).
+# N18 (dic-2026): plazos del modo conductor, separados y con techo
+#   (TECHO_PLAZO_S = 85 s: el túnel corta a ~100 s; un valor mayor se recorta
+#   y se avisa en el registro): LLM_CONDUCTOR_TIMEOUT_S (nube, 11),
+#   LLM_LOCAL_TIMEOUT_S (local tibio, 45) y LLM_LOCAL_TIMEOUT_FRIO_S (local
+#   frío: primera llamada tras más de FRIO_TRAS_S = 5 min sin uso o tras un
+#   reinicio, 80). local_en_frio() decide frío o tibio. fijar_sin_modelo(True)
+#   deja el resto del turno sin modelo (proveedor() = «ninguno»): el respaldo
+#   por reglas tras un plazo vencido no vuelve a llamar. tomar_ultimo_local()
+#   entrega los tokens y tiempos que informó Ollama (medir_modelo_local).
 # Probar: python manage.py test apps.chatbot.test_llm_cliente
 #         tests.guiones.test_g27_conversacion
+#         apps.chatbot.test_timeouts_n18
 # =============================================================================
 import json
 import logging
@@ -83,9 +93,69 @@ def _cfg(nombre: str, defecto=None):
     return defecto if valor in (None, "") else valor
 
 
+# N18: el resto del turno sin modelo (respaldo por reglas tras un fallo). Se
+# reinicia al abrir cada turno (conductor.abrir_turno): los hilos del
+# servidor se reutilizan entre peticiones.
+_sin_modelo_turno: ContextVar = ContextVar("sin_modelo_turno", default=False)
+
+
+def fijar_sin_modelo(valor: bool) -> None:
+    _sin_modelo_turno.set(bool(valor))
+
+
+def sin_modelo_en_turno() -> bool:
+    return bool(_sin_modelo_turno.get())
+
+
 def proveedor() -> str:
+    if _sin_modelo_turno.get():
+        return PROVEEDOR_NINGUNO
     valor = str(_cfg("LLM_PROVEEDOR", PROVEEDOR_LOCAL)).strip().lower()
     return valor if valor in PROVEEDORES else PROVEEDOR_LOCAL
+
+
+def proveedor_configurado() -> str:
+    """El proveedor de la configuración, sin el corte del turno (para el widget
+    y los registros)."""
+    valor = str(_cfg("LLM_PROVEEDOR", PROVEEDOR_LOCAL)).strip().lower()
+    return valor if valor in PROVEEDORES else PROVEEDOR_LOCAL
+
+
+# ---------------------------------------------------------------------------
+# N18: plazos del modo conductor (con techo)
+# ---------------------------------------------------------------------------
+TECHO_PLAZO_S = 85.0
+FRIO_TRAS_S = 300.0
+_avisos_techo: set = set()
+
+
+def plazo_con_techo(nombre: str, defecto: float) -> float:
+    """El plazo configurado, nunca mayor que TECHO_PLAZO_S (se avisa una vez
+    por variable en el registro) ni menor que 1 s."""
+    valor = _float(nombre, defecto)
+    if valor > TECHO_PLAZO_S:
+        if nombre not in _avisos_techo:
+            _avisos_techo.add(nombre)
+            logger.warning("llm_cliente %s=%.0f supera el techo; se usa %.0f s", nombre, valor, TECHO_PLAZO_S)
+        valor = TECHO_PLAZO_S
+    return max(1.0, valor)
+
+
+def plazo_local_tibio() -> float:
+    return plazo_con_techo("LLM_LOCAL_TIMEOUT_S", 45.0)
+
+
+def plazo_local_frio_conductor() -> float:
+    return plazo_con_techo("LLM_LOCAL_TIMEOUT_FRIO_S", 80.0)
+
+
+def local_en_frio() -> bool:
+    """¿La próxima llamada al local es en frío? Sin contacto desde el arranque
+    del proceso o más de FRIO_TRAS_S segundos sin uso."""
+    from . import entendimiento_modelo as em
+    with em._lock_frio:
+        contacto = em._frio["contacto"]
+    return contacto is None or (time.monotonic() - contacto) > FRIO_TRAS_S
 
 
 def usa_nube() -> bool:
@@ -325,7 +395,8 @@ def es_429(exc: Exception) -> bool:
     return isinstance(exc, httpx.HTTPStatusError) and respuesta is not None and respuesta.status_code == 429
 
 
-_LIMITE_DIARIO = re.compile(r"per day|\(TPD\)|\(RPD\)|tokens_per_day|requests_per_day|daily", re.IGNORECASE)
+# N20: también el «PerDay» de las cuotas de Gemini (p. ej. RequestsPerDayPerProject).
+_LIMITE_DIARIO = re.compile(r"per ?day|\(TPD\)|\(RPD\)|tokens_per_day|requests_per_day|daily", re.IGNORECASE)
 
 
 def es_limite_diario(exc: Exception) -> bool:
@@ -403,8 +474,13 @@ def _post_con_plazo_directo(url: str, cuerpo: dict, plazo_s: float, encabezados:
                     raise PlazoVencido(f"plazo de {plazo_s} s vencido")
                 contenido = b"".join(partes)
                 if respuesta.status_code >= 400:
-                    # Con el cuerpo leído, para saber qué límite se excedió.
-                    httpx.Response(respuesta.status_code, headers=respuesta.headers, content=contenido,
+                    # Con el cuerpo leído, para saber qué límite se excedió. iter_bytes ya lo
+                    # descomprimió: sin quitar Content-Encoding, httpx lo descomprimía otra vez y
+                    # el error salía como DecodingError (sin el código HTTP).
+                    encabezados_error = {k: v for k, v in respuesta.headers.items()
+                                         if k.lower() not in ("content-encoding", "content-length",
+                                                              "transfer-encoding")}
+                    httpx.Response(respuesta.status_code, headers=encabezados_error, content=contenido,
                                    request=respuesta.request).raise_for_status()
                 return json.loads(contenido.decode("utf-8"))
     except httpx.TimeoutException as exc:
@@ -423,8 +499,22 @@ def llamar_local(sistema: str, usuario: str, *, modelo: Optional[str] = None, ur
     }
     if esquema is not None:
         cuerpo["format"] = esquema
+    _ultimo_local.set(None)
     datos = _post_con_plazo(f"{url}/api/chat", cuerpo, plazo_s or _float("LLM_TIMEOUT_LOCAL_S", 25.0))
+    _ultimo_local.set({k: datos.get(k) for k in ("prompt_eval_count", "eval_count", "eval_duration",
+                                                 "prompt_eval_duration", "load_duration", "total_duration")})
     return datos["message"]["content"]
+
+
+_ultimo_local: ContextVar = ContextVar("ultimo_uso_local", default=None)
+
+
+def tomar_ultimo_local() -> Optional[dict]:
+    """N18: tokens y tiempos (ns) que informó Ollama en la última llamar_local
+    de este contexto, o None. Lo borra."""
+    datos = _ultimo_local.get()
+    _ultimo_local.set(None)
+    return datos
 
 
 def llamar_nube(sistema: str, usuario: str, *, url_base: Optional[str] = None, clave: Optional[str] = None,
@@ -446,10 +536,178 @@ def llamar_nube(sistema: str, usuario: str, *, url_base: Optional[str] = None, c
     datos = _post_con_plazo(f"{url}/chat/completions", cuerpo, plazo_s or _float("LLM_TIMEOUT_NUBE_S", 8.0),
                             encabezados)
     _ultimo_uso.set(presupuesto_nube.uso_de_respuesta(datos))
+    _ultimo_final.set((datos["choices"][0].get("finish_reason") or None) if datos.get("choices") else None)
     return datos["choices"][0]["message"]["content"]
 
 
 _ultimo_uso: ContextVar = ContextVar("ultimo_uso_nube", default=None)
+
+
+# ---------------------------------------------------------------------------
+# N20: segundo proveedor en la nube (Gemini, API compatible con OpenAI)
+# ---------------------------------------------------------------------------
+NUBE2_URL_POR_DEFECTO = "https://generativelanguage.googleapis.com/v1beta/openai/"
+JSON_MODO_FORMATO, JSON_MODO_PROMPT = "response_format", "prompt"
+INSTRUCCION_JSON = "\n\nResponde únicamente con el objeto JSON, sin texto antes ni después."
+_FINALES_BLOQUEADOS = {"content_filter", "safety", "blocked", "prohibited_content", "recitation"}
+
+
+class RespuestaVacia(RuntimeError):
+    """El proveedor respondió sin texto."""
+
+
+class RespuestaBloqueada(RuntimeError):
+    """El proveedor bloqueó la respuesta con sus filtros."""
+
+
+class RespuestaCortada(RuntimeError):
+    """N23: la respuesta terminó por el límite de tokens y no quedó ninguna frase completa."""
+
+
+_FIN_FRASE = re.compile(r"[.!?…](?=\s|$)")
+
+
+def sin_frase_cortada(texto: str, *, json_salida: bool = False) -> str:
+    """N23 (2.8): de una respuesta cortada por longitud, solo las frases
+    completas («Para un proyecto de 55» -> ""). Un JSON cortado no sirve."""
+    texto = (texto or "").strip()
+    if json_salida or not texto:
+        return ""
+    finales = list(_FIN_FRASE.finditer(texto))
+    return texto[:finales[-1].end()].strip() if finales else ""
+
+
+def nube2_modelos() -> list:
+    lista = _cfg("LLM_NUBE2_MODELOS", "")
+    if isinstance(lista, str):
+        lista = lista.split(",")
+    salida = []
+    for modelo in (lista or []):
+        modelo = str(modelo).strip()
+        if modelo and modelo not in salida:
+            salida.append(modelo)
+    return salida
+
+
+def nube2_activa() -> bool:
+    """Sin LLM_NUBE2_CLAVE o sin LLM_NUBE2_MODELOS: apagado, sin error."""
+    return bool(str(_cfg("LLM_NUBE2_CLAVE", "") or "").strip()) and bool(nube2_modelos())
+
+
+def nube2_json_modo() -> str:
+    modo = str(_cfg("LLM_NUBE2_JSON_MODO", JSON_MODO_PROMPT)).strip().lower()
+    return modo if modo in (JSON_MODO_FORMATO, JSON_MODO_PROMPT) else JSON_MODO_PROMPT
+
+
+def nube2_plazo() -> float:
+    return plazo_con_techo("LLM_NUBE2_TIMEOUT_S", 15.0)
+
+
+def nube2_max_tokens() -> int:
+    """LLM_NUBE2_MAX_TOKENS (500). Si el proveedor razona, esos tokens cuentan:
+    con pocos, el JSON puede salir cortado (ver docs/modo_conductor.md)."""
+    try:
+        return max(50, int(_cfg("LLM_NUBE2_MAX_TOKENS", 500)))
+    except (TypeError, ValueError):
+        return 500
+
+
+def respaldo_local() -> bool:
+    """LLM_RESPALDO_LOCAL=1: el modelo local como último recurso de la cadena."""
+    return str(_cfg("LLM_RESPALDO_LOCAL", "0")).strip().lower() in ("1", "true", "si", "sí")
+
+
+_parametro_rechazado: ContextVar = ContextVar("parametro_rechazado", default=None)
+_ultimo_final: ContextVar = ContextVar("ultimo_final_nube2", default=None)
+
+
+def tomar_ultimo_final() -> Optional[str]:
+    """El finish_reason de la última respuesta del segundo proveedor («stop»,
+    «length» = cortada por el límite de tokens...). Lo borra."""
+    valor = _ultimo_final.get()
+    _ultimo_final.set(None)
+    return valor
+
+
+def tomar_parametro_rechazado() -> Optional[str]:
+    """El parámetro que rechazó el segundo proveedor en la última llamada
+    (y se reintentó sin él), o None. Lo borra."""
+    valor = _parametro_rechazado.get()
+    _parametro_rechazado.set(None)
+    return valor
+
+
+_TOKEN_LARGO = re.compile(r"[A-Za-z0-9_\-]{20,}")
+
+
+def mensaje_de_error(exc: BaseException) -> str:
+    """El mensaje de error del proveedor, corto y sin nada que parezca una clave
+    (cadenas largas se reemplazan por «…»). Para diagnóstico."""
+    texto = ""
+    respuesta = getattr(exc, "response", None)
+    if respuesta is not None:
+        try:
+            datos = respuesta.json()
+            error = datos[0].get("error") if isinstance(datos, list) and datos else datos.get("error")
+            texto = (error.get("message") if isinstance(error, dict) else str(error or "")) or respuesta.text
+        except Exception:
+            try:
+                texto = respuesta.text
+            except Exception:
+                texto = ""
+    texto = texto or f"{type(exc).__name__}: {exc}"
+    return _TOKEN_LARGO.sub("…", " ".join(str(texto).split()))[:160]
+
+
+def _texto_de_respuesta(datos: dict) -> str:
+    opciones = (datos or {}).get("choices") or []
+    if not opciones:
+        raise RespuestaBloqueada("sin opciones")
+    final = str(opciones[0].get("finish_reason") or "").lower()
+    _ultimo_final.set(final or None)
+    texto = ((opciones[0].get("message") or {}).get("content") or "")
+    if final in _FINALES_BLOQUEADOS and not texto.strip():
+        raise RespuestaBloqueada(final)
+    if not texto.strip():
+        raise RespuestaVacia(final or "vacia")
+    return texto
+
+
+def llamar_nube2(sistema: str, usuario: str, *, modelo: str, plazo_s: Optional[float] = None,
+                 max_tokens: int = 500, temperatura: float = 0.2) -> str:
+    """POST {LLM_NUBE2_URL_BASE}/chat/completions. JSON según
+    LLM_NUBE2_JSON_MODO («response_format» o «prompt») y reasoning_effort =
+    LLM_NUBE2_ESFUERZO (sin otros parámetros de razonamiento). Si el
+    proveedor rechaza un parámetro opcional (400), un reintento sin él."""
+    url = str(_cfg("LLM_NUBE2_URL_BASE", NUBE2_URL_POR_DEFECTO) or NUBE2_URL_POR_DEFECTO).rstrip("/")
+    opcionales = {}
+    esfuerzo = str(_cfg("LLM_NUBE2_ESFUERZO", "low") or "").strip()
+    if esfuerzo:
+        opcionales["reasoning_effort"] = esfuerzo
+    if nube2_json_modo() == JSON_MODO_FORMATO:
+        opcionales["response_format"] = {"type": "json_object"}
+    else:
+        sistema = sistema + INSTRUCCION_JSON
+    base = {"model": modelo, "temperature": temperatura, "max_tokens": max_tokens,
+            "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]}
+    encabezados = {"Authorization": f"Bearer {_cfg('LLM_NUBE2_CLAVE', '')}"}
+    _parametro_rechazado.set(None)
+    plazo = plazo_s or nube2_plazo()
+    try:
+        datos = _post_con_plazo(f"{url}/chat/completions", {**base, **opcionales}, plazo, encabezados)
+    except httpx.HTTPStatusError as exc:
+        if exc.response is None or exc.response.status_code != 400 or not opcionales:
+            raise
+        try:
+            texto_error = (exc.response.text or "").lower()
+        except Exception:
+            texto_error = ""
+        quitar = [p for p in opcionales if p in texto_error] or list(opcionales)
+        _parametro_rechazado.set(",".join(quitar))
+        logger.warning("llm proveedor=nube2 parametro_rechazado=%s (reintento sin él)", ",".join(quitar))
+        restantes = {k: v for k, v in opcionales.items() if k not in quitar}
+        datos = _post_con_plazo(f"{url}/chat/completions", {**base, **restantes}, plazo, encabezados)
+    return _texto_de_respuesta(datos)
 
 
 def tomar_ultimo_uso() -> Optional["presupuesto_nube.Uso"]:
@@ -583,12 +841,16 @@ def _completar(sistema: str, usuario: str, *, tarea: str, sistema_nube: Optional
             logger.info("llm tarea=%s proveedor=local motivo=ocupado", tarea)
             return None
         inicio_local = time.monotonic()
+        marca = "frio" if local_en_frio() else "tibio"
         try:
             texto = llamar_local(sistema, usuario, modelo=modelo_local, esquema=esquema, max_tokens=max_tokens,
                                  temperatura=temperatura, plazo_s=plazo_local_s)
+            traza_turno.registrar_llamada(PROVEEDOR_LOCAL, tarea, _ms(inicio_local), marca, "ok")
             return _exito(tarea, traza_turno.LLM_LOCAL, texto, inicio_local, marcar_traza)
         except Exception as exc:
             _ultimo_fallo.set(_motivo_de_excepcion(exc))
+            traza_turno.registrar_llamada(PROVEEDOR_LOCAL, tarea, _ms(inicio_local), marca,
+                                          _motivo_de_excepcion(exc))
             logger.warning("llm tarea=%s proveedor=local motivo=%s duracion_ms=%d", tarea, type(exc).__name__,
                            _ms(inicio_local))
             return None
@@ -612,10 +874,22 @@ def _intentar_nube(tarea, sistema_nube, mensaje_nube, esquema, max_tokens, tempe
             logger.info("llm tarea=%s proveedor=nube motivo=sin_cupo detalle=%s", tarea, motivo)
             return None
         inicio = time.monotonic()
+        # N23 (2.8): los ajustes por modelo (esfuerzo bajo y razonamiento
+        # oculto) también aquí; sin ellos un modelo que razona gastaba el
+        # tope en razonar y el texto salía cortado («Para un proyecto de 55»).
+        from . import entendimiento_modelo
+        ajustes = entendimiento_modelo.ajustes_modelo(reserva.modelo or "")
+        tope = max(max_tokens, ajustes["max_tokens"]) if ajustes["extra"] else max_tokens
         try:
             tomar_ultimo_uso()
-            texto = llamar_nube(sistema_nube, mensaje, modelo=reserva.modelo, max_tokens=max_tokens,
-                                temperatura=temperatura, json_salida=esquema is not None, plazo_s=plazo_nube_s)
+            tomar_ultimo_final()
+            texto = llamar_nube(sistema_nube, mensaje, modelo=reserva.modelo, max_tokens=tope,
+                                temperatura=temperatura, json_salida=esquema is not None, plazo_s=plazo_nube_s,
+                                extra=ajustes["extra"])
+            if tomar_ultimo_final() == "length":
+                texto = sin_frase_cortada(texto, json_salida=esquema is not None)
+                if not texto:
+                    raise RespuestaCortada("cortada_por_longitud")
         except Exception as exc:
             motivo = type(exc).__name__
             if not es_429(exc):
@@ -626,7 +900,9 @@ def _intentar_nube(tarea, sistema_nube, mensaje_nube, esquema, max_tokens, tempe
                 if es_limite_diario(exc):
                     presupuesto_nube.marcar_limite(reserva.modelo, diario=True)
             logger.warning("llm tarea=%s proveedor=nube motivo=%s duracion_ms=%d", tarea, motivo, _ms(inicio))
+            traza_turno.registrar_llamada(PROVEEDOR_NUBE, tarea, _ms(inicio), "nube", motivo)
             return None
+        traza_turno.registrar_llamada(PROVEEDOR_NUBE, tarea, _ms(inicio), "nube", "ok")
         uso = tomar_ultimo_uso() or presupuesto_nube.Uso(entrada=prompt, salida=estimar_tokens(texto),
                                                           estimado=True)
         presupuesto_nube.registrar(reserva, uso)

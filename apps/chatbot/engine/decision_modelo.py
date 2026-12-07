@@ -667,7 +667,7 @@ def frase_validada(sesion, capa: dict, ent: em.Entendimiento, texto: str, estado
     faq = encontrada.respuesta if encontrada else None
     if faq is None and ent.intencion.startswith("pregunta_"):
         fuerte = conocimiento.aprobada_fuerte(texto)
-        faq = conocimiento.texto_aprobado(fuerte) if fuerte else None
+        faq = conocimiento.texto_respuesta(fuerte, texto) if fuerte else None  # N25: + «qué incluye» si lo pide
     datos_empresa = list((estado.get("DATOS_EMPRESA") or {}).get("datos") or [])
     aprobados = list(estado.get("faq") or []) + datos_empresa + [explicacion or "",
                                                                  estado.get("pregunta_pendiente") or ""]

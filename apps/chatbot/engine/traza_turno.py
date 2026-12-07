@@ -31,6 +31,10 @@
 #   también sin traza abierta (pruebas que llaman al router directo): la
 #   capa de intención los recoge al final del turno (capa["decision"] y
 #   ficha_historial). Ver docs/orden_decision_turno.md.
+# - N18: registrar_llamada(proveedor, tarea, ms, marca, resultado) deja la
+#   latencia de cada llamada a un modelo con la marca frío/tibio (local) o
+#   «nube»; llamadas_del_turno() las entrega a la vista, que las guarda en
+#   ChatMessage.llamadas_modelo (auditoría del turno).
 # =============================================================================
 from contextvars import ContextVar
 from typing import Optional
@@ -52,6 +56,8 @@ _consumo: ContextVar[Optional[dict]] = ContextVar("consumo_turno", default=None)
 _queja: ContextVar[Optional[dict]] = ContextVar("queja_turno", default=None)
 _decision: ContextVar[Optional[dict]] = ContextVar("decision_turno", default=None)
 _disparadores: ContextVar[Optional[list]] = ContextVar("disparadores_turno", default=None)
+_llamadas: ContextVar[Optional[list]] = ContextVar("llamadas_turno", default=None)
+_eventos: ContextVar[Optional[list]] = ContextVar("eventos_turno", default=None)
 
 
 def abrir_decision() -> None:
@@ -95,7 +101,42 @@ def iniciar():
     _descartes.set([])
     _consumo.set({})
     _queja.set({})
+    _llamadas.set([])
+    _eventos.set([])
     return _origenes.set(set())
+
+
+def registrar_llamada(proveedor: str, tarea: str, ms: int, marca: str, resultado: str, **extra) -> None:
+    """N18: latencia de una llamada a un modelo en este turno (sin traza: nada).
+    marca: «frio» o «tibio» (local) o «nube»; resultado: «ok» o el motivo."""
+    llamadas = _llamadas.get()
+    if llamadas is None:
+        return
+    llamadas.append({"proveedor": proveedor, "tarea": tarea, "ms": int(ms), "marca": marca,
+                     "resultado": resultado, **{k: v for k, v in extra.items() if v is not None}})
+
+
+def registrar_evento(tipo: str, **datos) -> None:
+    """N19: un evento del turno para la auditoría (ChatMessage.eventos), p. ej.
+    «estimado_referencial» con el servicio y los valores mostrados."""
+    eventos = _eventos.get()
+    if eventos is None:
+        return
+    eventos.append({"tipo": tipo, **datos})
+
+
+def eventos_del_turno() -> list:
+    """Los eventos del turno ([] si ninguno); los borra."""
+    eventos = list(_eventos.get() or [])
+    _eventos.set(None)
+    return eventos
+
+
+def llamadas_del_turno() -> list:
+    """Las llamadas del turno ([] si ninguna); las borra."""
+    llamadas = list(_llamadas.get() or [])
+    _llamadas.set(None)
+    return llamadas
 
 
 def marcar_queja(tipo: Optional[str], *, es_queja: bool = True, fuente: str = "modelo") -> None:
@@ -151,7 +192,7 @@ def terminar_detalle(token) -> tuple:
 
 
 MOTIVOS_RESPALDO = ("timeout", "no_disponible", "cupo", "excepcion", "circuito_abierto", "sin_dato",
-                    "descarte_validador", "frio", "sin_clave", "sin_configuracion")
+                    "descarte_validador", "frio", "sin_clave", "sin_configuracion", "respaldo_por_timeout")
 
 
 def es_motivo_respaldo(motivo: str) -> bool:
@@ -176,6 +217,19 @@ def marcar_respaldo(motivo: str) -> None:
     descartes = _descartes.get()
     if descartes is not None and motivo and not descartes:
         descartes.append(motivo)
+
+
+def marcar_respaldo_primero(motivo: str) -> None:
+    """N18: respaldo por reglas tras un fallo del modelo. Este motivo va
+    primero (el fallo ya marcado queda como detalle):
+    «respaldo_por_timeout:conductor_modelo_timeout»."""
+    marcar(RESPALDO)
+    descartes = _descartes.get()
+    if descartes is None or not motivo:
+        return
+    previo = (descartes[0] if descartes else "").replace("conductor_modelo_", "").replace(":conductor", "")
+    junto = f"{motivo}:{previo}" if previo and not previo.startswith(motivo) else motivo
+    descartes[:] = [junto[:40]]  # ChatMessage.motivo_descarte: 40 caracteres
 
 
 def motivo_del_turno() -> str:

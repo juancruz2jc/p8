@@ -273,7 +273,7 @@ class TestCorreccionDirigida(_BaseFase3):
         r = self.di("no sé")
         self.assertIsNone(self.sesion.datos["area_m2"])
         self.assertIn("area_m2", self.sesion.datos["pendientes_visita"])
-        self.assertIn("• Área: pendiente para la visita técnica", r["respuesta"])
+        self.assertIn("• Área: por medir en la visita", r["respuesta"])
 
     def test_correccion_de_municipio_inexistente_no_se_salta(self):
         self.hasta_resumen("Cali")

@@ -8,6 +8,9 @@
 # - Tipo nuevo: agrégalo a Tipo (TextChoices) -> makemigrations requests_mgmt
 #   -> llama registrar_evento(solicitud, EventoSolicitud.Tipo.<NUEVO>) donde
 #   ocurre la acción.
+# CambioSolicitud (N23): cada cambio que el cliente pide por el chat DESPUÉS
+# de enviar la solicitud (campo, valor anterior, valor nuevo, fecha, origen y
+# si se aplicó o quedó como nota). Se crea con apps/requests_mgmt/cambios.py.
 # =============================================================================
 from django.conf import settings
 from django.db import models
@@ -36,6 +39,8 @@ class EventoSolicitud(models.Model):
         # El Administrador o el Asesor corrigió a mano el perfil del cliente
         # (el detalle dice de cuál a cuál y cómo quedó la prioridad).
         PERFIL_MODIFICADO = 'perfil_modificado', 'Perfil del cliente corregido'
+        # N23: el cliente cambió un dato o dejó un comentario por el chat tras el envío.
+        CAMBIO_CLIENTE = 'cambio_cliente', 'Cambio del cliente por el chat'
 
     solicitud = models.ForeignKey(
         'portal.ProjectInquiry', on_delete=models.CASCADE, related_name='eventos',
@@ -58,3 +63,31 @@ class EventoSolicitud(models.Model):
 
     def __str__(self):
         return f'{self.get_tipo_display()} — solicitud #{self.solicitud_id} ({self.fecha:%Y-%m-%d %H:%M})'
+
+
+class CambioSolicitud(models.Model):
+    """N23: un cambio pedido por el cliente después de enviar la solicitud.
+    Aplicado: se sobrescribió el campo (la solicitud seguía sin revisar). No
+    aplicado: quedó como nota porque el equipo ya la había revisado."""
+
+    class Origen(models.TextChoices):
+        CHAT = 'cliente_chat', 'Cliente por el chat'
+
+    solicitud = models.ForeignKey(
+        'portal.ProjectInquiry', on_delete=models.CASCADE, related_name='cambios_cliente',
+        verbose_name='Solicitud',
+    )
+    campo = models.CharField(max_length=40, verbose_name='Campo')
+    valor_anterior = models.CharField(max_length=255, blank=True, default='', verbose_name='Valor anterior')
+    valor_nuevo = models.CharField(max_length=500, blank=True, default='', verbose_name='Valor nuevo')
+    fecha = models.DateTimeField(default=timezone.now, db_index=True, verbose_name='Fecha y hora')
+    origen = models.CharField(max_length=20, choices=Origen.choices, default=Origen.CHAT, verbose_name='Origen')
+    aplicado = models.BooleanField(default=False, verbose_name='Aplicado a la solicitud')
+
+    class Meta:
+        ordering = ['fecha', 'pk']
+        verbose_name = 'Cambio del cliente'
+        verbose_name_plural = 'Cambios del cliente'
+
+    def __str__(self):
+        return f'{self.campo}: {self.valor_anterior} -> {self.valor_nuevo} (solicitud #{self.solicitud_id})'

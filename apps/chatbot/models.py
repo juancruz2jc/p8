@@ -167,6 +167,12 @@ class ChatMessage(models.Model):
     tokens_salida = models.PositiveIntegerField(null=True, blank=True)
     tokens_cache = models.PositiveIntegerField(null=True, blank=True)
     tokens_contados = models.PositiveIntegerField(null=True, blank=True)
+    # N18: cada llamada a un modelo del turno (auditoría de latencia):
+    # [{"proveedor", "tarea", "ms", "marca" (frio | tibio | nube), "resultado"}].
+    llamadas_modelo = models.JSONField(default=list, blank=True)
+    # N19: eventos del turno para la auditoría, p. ej. {"tipo":
+    # "estimado_referencial", "servicio", "claves", "min", "max", ...}.
+    eventos = models.JSONField(default=list, blank=True)
     # Solo en mensajes del cliente: ¿es una queja?, de qué tipo
     # (engine/quejas.py) y con qué nivel (bajo, medio, alto).
     es_queja = models.BooleanField(default=False, db_index=True)

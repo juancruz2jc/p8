@@ -56,7 +56,7 @@ _PIDE = re.compile(
     r"no se (?:cual|que)\b)")
 
 
-_DUDA_DE_OBRA = re.compile(r"no (?:entiendo|se|comprendo) (?:por ?que|como|cuando|donde|cuanto)")
+_DUDA_DE_OBRA = re.compile(r"\bno (?:entiendo|se|comprendo) (?:por ?que|como|cuando|donde|cuanto)\b")
 
 
 @lru_cache(maxsize=1)

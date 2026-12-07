@@ -1157,8 +1157,12 @@ class TestAreaConMedidasDeEjemplo(unittest.TestCase):
         self.assertNotEqual([e["value"] for e in paredes], [e["value"] for e in piso])
 
     def test_meson_usa_medidas_de_meson(self):
-        _, ejemplos = self._ejemplos_de("bano_cocina_integral", "24a")
-        self.assertTrue(all("mesón" in e["label"] or "cocina" in e["label"] for e in ejemplos))
+        # N24: los mesones se cobran por m² (sexta ronda del dueño): largo × fondo, con ejemplos en m².
+        r, ejemplos = self._ejemplos_de("bano_cocina_integral", "24a")
+        self.assertTrue(all("mesón" in e["label"].lower() for e in ejemplos))
+        self.assertTrue(all("m²" in e["label"] for e in ejemplos))
+        self.assertIn("¿cuántos m² tiene el mesón, aproximadamente?", r["respuesta"])
+        self.assertIn("largo × fondo", r["respuesta"])
 
 
 class TestPerfilesDeMedidas(unittest.TestCase):

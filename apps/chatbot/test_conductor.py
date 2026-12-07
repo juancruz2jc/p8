@@ -534,8 +534,11 @@ class TurnoConductorTests(TestCase):
         with motor.entorno("ninguno") as modelo, activo(guion) as falso:
             c = motor.Cliente(self, modelo)
             t = c.di(PINTAR)
-        self.assertEqual(falso.llamadas, 2)  # un intento y un reintento
-        self.assertEqual(t["reply"], cfg.RED_MODELO_CAIDO)
+        self.assertEqual(falso.llamadas, 2)  # un intento y un reintento (nube)
+        # N18 (Parte 4.1): el turno sigue por las reglas; nunca «escríbelo de nuevo».
+        self.assertNotEqual(t["reply"], cfg.RED_MODELO_CAIDO)
+        self.assertIn("pintar", t["reply"].lower())
+        self.assertTrue(t["motivo_detallado"].startswith("respaldo_por_timeout"))
 
     def test_i1_no_pide_lo_que_ya_sabe(self):
         pide_servicio = salida("Bien. ¿Qué trabajo quieres hacer?")
@@ -586,27 +589,24 @@ class TurnoConductorTests(TestCase):
 
 
 class RedDeSeguridadTests(TestCase):
-    def test_no_consume_el_texto_y_a_la_segunda_ofrece_una_persona(self):
+    def test_modelo_caido_sigue_por_las_reglas(self):
+        # N18 (Parte 4.1): con el modelo caído el turno lo atienden las reglas
+        # (antes: RED_MODELO_CAIDO «¿me lo escribes de nuevo?»).
         caido = llm_cliente.PlazoVencido("plazo")
         guion = {"barrio alfonso lopez": caido, "Francia Cauca": caido}
         with motor.entorno("ninguno") as modelo, activo(guion):
             c = motor.Cliente(self, modelo)
-            t = c.di("barrio alfonso lopez")
-            self.assertEqual(t["reply"], cfg.RED_MODELO_CAIDO)
-            # Ningún manejador lo leyó como trabajo, idea ni paso.
-            sesion = router._cargar_sesion_fsm(ChatSession.objects.get(session_id=c.session_id))
-            self.assertEqual(sesion.servicios_acumulados, [])
-            self.assertFalse(sesion.idea or sesion.idea_aplicada)
-            self.assertFalse(sesion.en_arbol or sesion.en_contacto)
-            self.assertEqual(_estado_cliente(c)["servicios"], [])
-            t = c.di("Francia Cauca")
-            self.assertIn("persona", t["reply"])
-            self.assertTrue(any("persona" in (b or "").lower() for b in t["botones"]))
+            for texto in ("barrio alfonso lopez", "Francia Cauca"):
+                t = c.di(texto)
+                self.assertNotEqual(t["reply"], cfg.RED_MODELO_CAIDO)
+                self.assertNotIn("de nuevo", t["reply"].lower())
+                self.assertTrue(t["motivo_detallado"].startswith("respaldo_por_timeout"))
 
     def test_saludo_con_el_modelo_caido(self):
         with motor.entorno("ninguno") as modelo, activo({"Hola": llm_cliente.PlazoVencido("plazo")}):
             t = motor.Cliente(self, modelo).di("Hola")
-        self.assertEqual(t["reply"], cfg.RED_SEGURIDAD_SALUDO)
+        self.assertNotEqual(t["reply"], cfg.RED_MODELO_CAIDO)
+        self.assertIn("hola", t["reply"].lower())
 
 
 class FaseDatosTests(TestCase):

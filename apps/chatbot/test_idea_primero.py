@@ -193,6 +193,12 @@ class FaqTests(SimpleTestCase):
         for entrada in faq_aprobada.datos()["preguntas"]:
             with self.subTest(ident=entrada["id"]):
                 self.assertNotRegex(lexico.normalizar(entrada["respuesta"]), r"modalidad")
+                if entrada["id"] == "experiencia":
+                    # N16 y N17-A (respuestas del dueño, 6-dic-2026): se nombran los clientes del
+                    # documento 03, incluidos los institucionales; ninguno fuera de ese documento.
+                    resto = duda_segura.sin_nombres_permitidos(lexico.normalizar(entrada["respuesta"]))
+                    self.assertIsNone(duda_segura._ORGANIZACIONES.search(resto))
+                    continue
                 self.assertIsNone(duda_segura._ORGANIZACIONES.search(lexico.normalizar(entrada["respuesta"])))
 
     def test_whatsapp_de_la_configuracion(self):

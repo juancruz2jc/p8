@@ -891,6 +891,22 @@ async function sendChatMessage(message, displayText) {
     }
     label.textContent = 'Sigo con tu mensaje, dame unos segundos…';
   }, 6000);
+  // N18: con el modelo local (data-modelo-local="1" en #chat-panel), a los
+  // 20 s el aviso dice que puede tardar un poco más; nunca pide escribir de
+  // nuevo. El servidor responde siempre antes de 85 s (techo de los plazos).
+  const panelChat = document.getElementById('chat-panel');
+  const modeloLocal = !!(panelChat && panelChat.dataset.modeloLocal === '1');
+  const longTimer = modeloLocal ? setTimeout(() => {
+    const typing = document.getElementById('chat-typing-indicator');
+    if (!typing) return;
+    let label = typing.querySelector('.chat-typing-text');
+    if (!label) {
+      label = document.createElement('em');
+      label.className = 'chat-typing-text';
+      typing.appendChild(label);
+    }
+    label.textContent = 'Ya casi está tu respuesta; puede tardar un poco más.';
+  }, 20000) : null;
 
   try {
     const controller = new AbortController();
@@ -965,6 +981,7 @@ async function sendChatMessage(message, displayText) {
     peticionEnCurso = null;
     clearTimeout(slowTimer);
     clearTimeout(waitTimer);
+    if (longTimer) clearTimeout(longTimer);
     input.readOnly = false;
     input.removeAttribute('aria-busy');
     sendBtn.disabled = false;

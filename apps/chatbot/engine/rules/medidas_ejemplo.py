@@ -5,6 +5,10 @@
 # Medidas de EJEMPLO (botones) del paso de área del árbol, por servicio.
 # Servicio nuevo cobrado por m²/ml en arbol_servicios.json -> agrégale su
 # perfil aquí (lo exige una prueba de apps/chatbot/tests.py).
+# N21: las ventanas se CUENTAN (PERFILES_CONTEO): «pregunta» es la pregunta
+# de cantidad; los closets y los mesones usan la «pregunta» de su perfil en
+# m² («como_escribir»: cómo escribir las dos medidas).
+# N24: los mesones volvieron a m² (sexta ronda del dueño, 6-dic-2026).
 # =============================================================================
 """
 medidas_ejemplo.py
@@ -94,21 +98,31 @@ PERFILES = {
                      (25, "la red de desagüe de toda la casa")],
     },
     # --- Baño y cocina ---
+    # N24: los mesones se cobran por m², solo mano de obra (sexta ronda del
+    # dueño, 6-dic-2026; antes, N21, por mesón completo). Se miden: largo ×
+    # fondo (el fondo de un mesón suele ser de unos 0,6 m).
     "meson": {
-        "como_medir": "largo × fondo del mesón (en cocina el fondo suele ser 0,6 m)",
-        "ejemplos": [(1, "un mesón de baño o una barra pequeña"),
-                     (2, "un mesón de cocina recto, de unos 3 m"),
-                     (3, "una cocina en L o con isla")],
+        "como_medir": "largo × fondo del mesón (el fondo suele ser de unos 0,6 m)",
+        "pregunta": "¿cuántos m² tiene el mesón, aproximadamente?",
+        "como_escribir": "el largo por el fondo (por ejemplo, 3 por 0,6)",
+        "ejemplos": [(1.2, "un mesón de baño (2 m × 0,6 m)"),
+                     (1.8, "el mesón de una cocina pequeña (3 m × 0,6 m)"),
+                     (3, "un mesón de cocina en L (5 m × 0,6 m)")],
     },
     # --- Carpintería ---
+    # N21: las ventanas se cobran por unidad (cuarta ronda del dueño).
     "ventana": {
-        "como_medir": "ancho × alto de cada ventana, sumadas",
-        "ejemplos": [(1, "una ventana pequeña de baño o cocina"),
-                     (2, "una ventana de habitación o sala"),
-                     (8, "las ventanas de un apartamento pequeño")],
+        "como_medir": "cuántas ventanas son",
+        "pregunta": "¿cuántas ventanas son?",
+        "ejemplos": [(1, "Una ventana"),
+                     (2, "Dos ventanas"),
+                     (4, "Las de un apartamento pequeño (unas 4)")],
     },
+    # Closets: por m² del mueble (cuarta ronda del dueño).
     "mueble": {
         "como_medir": "ancho × alto del frente del mueble",
+        "pregunta": "¿cuántos m² tendrá el mueble?",
+        "como_escribir": "el ancho por el alto (por ejemplo, 2 por 2,4)",
         "ejemplos": [(3, "un closet sencillo de 1,2 m de ancho"),
                      (5, "un closet de 2 m de ancho, de piso a techo"),
                      (10, "varios closets o los muebles de una cocina")],
@@ -286,6 +300,12 @@ PERFILES_ML = frozenset({
     "acometida_sanitaria", "cerramiento",
 })
 
+# N21: perfiles que se CUENTAN (por unidad), no se miden. Solo los servicios
+# con uno de estos perfiles preguntan la cantidad; los demás cobrados por
+# unidad (puertas, aparatos) siguen sin preguntarla. N24: los mesones salieron
+# (se miden en m²).
+PERFILES_CONTEO = frozenset({"ventana"})
+
 # Solo para un servicio nuevo que todavía no tenga perfil (el test del
 # catálogo lo detecta): ejemplos neutros, sin nombrar un espacio concreto
 # que podría no tener nada que ver con el trabajo.
@@ -305,4 +325,13 @@ def perfil_de_servicio(categoria: Optional[str], servicio_id: Optional[str], uni
     clave = PERFIL_POR_SERVICIO.get((categoria, servicio_id))
     if clave:
         return PERFILES[clave]
-    return PERFIL_GENERICO[unidad]
+    return PERFIL_GENERICO.get(unidad, PERFIL_GENERICO["m²"])
+
+
+def es_conteo(categoria: Optional[str], servicio_id: Optional[str]) -> bool:
+    """N21: el servicio se cuenta (ventanas) en vez de medirse."""
+    if (categoria, servicio_id) in PERFIL_POR_SERVICIO:
+        return PERFIL_POR_SERVICIO[(categoria, servicio_id)] in PERFILES_CONTEO
+    # Llegó por otra categoría (p. ej. «No estoy seguro»): se busca por el id.
+    return any(sid == servicio_id and perfil in PERFILES_CONTEO
+               for (_cat, sid), perfil in PERFIL_POR_SERVICIO.items())

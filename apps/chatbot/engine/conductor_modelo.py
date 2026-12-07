@@ -11,8 +11,14 @@
 # - llamar(): plazo LLM_CONDUCTOR_TIMEOUT_S (10 a 12 s, por defecto 11) con
 #   la nube; si falla o vence, UN reintento con el siguiente modelo de
 #   LLM_NUBE_MODELOS. Un 400/429/5xx de rotación NO abre el cortacircuitos;
-#   solo un plazo vencido o la caída de todos los intentos lo alimentan. Con
-#   LLM_PROVEEDOR=local: el plazo del turno local (LLM_LOCAL_TIMEOUT).
+#   solo un plazo vencido o la caída de todos los intentos lo alimentan.
+# - N18: con LLM_PROVEEDOR=local, UN solo intento (no se repite el mismo
+#   modelo) con LLM_LOCAL_TIMEOUT_S (tibio, 45 s) o LLM_LOCAL_TIMEOUT_FRIO_S
+#   (frío, 80 s; llm_cliente.local_en_frio), con techo de 85 s.
+#   `presupuesto_s` recorta el plazo para que el turno completo (llamada +
+#   corrección) no pase del techo. Antes de llamar se consulta el interruptor
+#   del proveedor (interruptor.de("local" | "nube")); cada llamada deja su
+#   latencia y la marca frío/tibio/nube en la traza (auditoría).
 # - Pruebas: fijar_cliente(fn) con fn(sistema, usuario, modelo, plazo_s) ->
 #   texto (o una excepción). Sin red.
 # Probar: python manage.py test apps.chatbot.test_conductor
@@ -21,7 +27,9 @@
 
 import json
 import logging
+import threading
 import time
+from contextvars import ContextVar
 from typing import Callable, Optional
 
 from django.conf import settings
@@ -85,8 +93,12 @@ _cliente: list = [None]
 
 
 def fijar_cliente(fn: Optional[Callable]) -> None:
-    """Pruebas: fn(sistema, usuario, modelo, plazo_s) -> texto. None: el real."""
+    """Pruebas: fn(sistema, usuario, modelo, plazo_s) -> texto. None: el real.
+    Deja los interruptores de proveedor cerrados (cada prueba empieza igual)."""
+    from . import interruptor
     _cliente[0] = fn
+    interruptor.reiniciar_todos()
+    _turno.set(None)
 
 
 def cliente_fijado() -> bool:
@@ -121,68 +133,265 @@ def entrada(estado: dict, mensaje: str, historial: list, datos_empresa: list, no
     return json.dumps(carga, ensure_ascii=False)
 
 
+NUBE2 = "nube2"
+PREFIJO_NUBE2 = "nube2:"
+MARGEN_PRESUPUESTO_S = 5.0
+# 2.2: lo que cuenta como fallo del proveedor (una vez por turno).
+FALLOS_PROVEEDOR = ("timeout", "no_disponible", "excepcion", "http_429", "vacia", "bloqueada", "json_invalido")
+PAUSA_429_MINUTO_S = 60.0
+PAUSA_429_DIA_S = 900.0
+
+_turno: ContextVar = ContextVar("cadena_turno", default=None)
+_candado_local = threading.Lock()
+
+
+def iniciar_turno() -> None:
+    """Al abrir el turno (conductor.abrir_turno): la hora de inicio para el
+    presupuesto y los proveedores que ya fallaron en este turno."""
+    _turno.set({"inicio": time.monotonic(), "fallidos": set(), "respondio": None})
+
+
+def _estado_turno() -> Optional[dict]:
+    return _turno.get()
+
+
+def presupuesto_turno() -> float:
+    """LLM_PRESUPUESTO_TURNO_S (85; nunca más de 85)."""
+    try:
+        valor = float(getattr(settings, "LLM_PRESUPUESTO_TURNO_S", llm_cliente.TECHO_PLAZO_S))
+    except (TypeError, ValueError):
+        valor = llm_cliente.TECHO_PLAZO_S
+    return max(1.0, min(llm_cliente.TECHO_PLAZO_S, valor))
+
+
+def _resta(presupuesto_s: Optional[float]) -> float:
+    """Lo que le queda al turno (y al llamador, si puso un límite)."""
+    turno = _estado_turno()
+    resta = presupuesto_turno()
+    if turno is not None:
+        resta -= time.monotonic() - turno["inicio"]
+    if presupuesto_s is not None:
+        resta = min(resta, presupuesto_s)
+    return resta
+
+
+def proveedor_que_respondio() -> Optional[str]:
+    turno = _estado_turno()
+    return (turno or {}).get("respondio")
+
+
+def cadena() -> list:
+    """[(proveedor, [modelos])] en el orden en que se intentan (N20):
+    nube (Groq, como siempre) -> nube2 (Gemini) -> local (con
+    LLM_RESPALDO_LOCAL=1). Con LLM_PROVEEDOR=local, solo el local."""
+    elegido = llm_cliente.proveedor()
+    if elegido == llm_cliente.PROVEEDOR_LOCAL:
+        return [("local", ["local"])]
+    if elegido == llm_cliente.PROVEEDOR_NINGUNO and not cliente_fijado():
+        return []
+    eslabones = []
+    if cliente_fijado() or not llm_cliente.motivo_configuracion():
+        # Con un solo modelo, el reintento es con el mismo (como antes).
+        eslabones.append(("nube", (_modelos() * 2)[:2]))
+    if llm_cliente.nube2_activa():
+        eslabones.append((NUBE2, [PREFIJO_NUBE2 + m for m in llm_cliente.nube2_modelos()[:2]]))
+    if llm_cliente.respaldo_local():
+        eslabones.append(("local", ["local"]))
+    return eslabones
+
+
 def _modelos() -> list:
+    """Los modelos de la nube (Groq) en orden de rotación (LLM_NUBE_MODELOS)."""
     from . import presupuesto_nube
-    if llm_cliente.proveedor() == llm_cliente.PROVEEDOR_LOCAL:
-        return ["local"]
-    lista = presupuesto_nube.modelos() or [getattr(settings, "LLM_NUBE_MODELO", "") or "nube"]
-    return lista[:2]
+    return (presupuesto_nube.modelos() or [getattr(settings, "LLM_NUBE_MODELO", "") or "nube"])[:2]
 
 
 def _llamada_real(sistema: str, usuario: str, modelo: str, plazo_s: float) -> str:
     if modelo == "local":
         return llm_cliente.llamar_local(sistema, usuario, plazo_s=plazo_s, esquema="json", max_tokens=MAX_TOKENS,
                                         temperatura=0.2)
+    if modelo.startswith(PREFIJO_NUBE2):
+        return llm_cliente.llamar_nube2(sistema, usuario, modelo=modelo[len(PREFIJO_NUBE2):], plazo_s=plazo_s,
+                                        max_tokens=llm_cliente.nube2_max_tokens(), temperatura=0.2)
     if llm_cliente.motivo_configuracion():
         raise RuntimeError("nube sin configurar")
     with llm_cliente.ranura_modelo(llm_cliente.PROVEEDOR_NUBE) as hay_ranura:
         if not hay_ranura:
             raise RuntimeError("ocupado")
+        ajustes = ajustes_nube(modelo)
         return llm_cliente.llamar_nube(sistema, usuario, modelo=modelo, plazo_s=plazo_s, json_salida=True,
-                                       max_tokens=MAX_TOKENS, temperatura=0.2)
+                                       max_tokens=ajustes["max_tokens"], temperatura=0.2, extra=ajustes["extra"])
+
+
+def ajustes_nube(modelo: str) -> dict:
+    """Los ajustes por modelo de Groq (esfuerzo de razonamiento, ocultar el
+    razonamiento, tope de salida: entendimiento_modelo.ajustes_modelo, los
+    mismos de diagnostico_nube), con al menos MAX_TOKENS de salida. Sin
+    ellos, un modelo que razona gastaba el tope en razonar y el JSON salía
+    incompleto (Groq respondía 400)."""
+    from . import entendimiento_modelo as em
+    ajustes = em.ajustes_modelo(modelo)
+    return {"max_tokens": max(MAX_TOKENS, ajustes["max_tokens"]), "extra": ajustes["extra"]}
 
 
 def disponible() -> bool:
     return cliente_fijado() or llm_cliente.proveedor() != llm_cliente.PROVEEDOR_NINGUNO
 
 
-def llamar(usuario: str, intentos: int = 2) -> tuple:
-    """(texto, None) o (None, motivo). Un intento y, si falla, UN reintento con
-    otro modelo (intentos=1: sin reintento, para la corrección; así el turno
-    espera a lo sumo dos plazos). Solo un plazo vencido o una caída
-    alimentan el cortacircuitos."""
+def proveedor_turno() -> str:
+    """El primer proveedor de la cadena («local», «nube» o «nube2»)."""
+    eslabones = cadena()
+    return eslabones[0][0] if eslabones else "nube"
+
+
+def plazo_turno(local: bool, proveedor: str = "nube") -> tuple:
+    """(plazo en segundos, marca): local frío o tibio, la nube o nube2."""
+    if local:
+        if llm_cliente.local_en_frio():
+            return llm_cliente.plazo_local_frio_conductor(), "frio"
+        return llm_cliente.plazo_local_tibio(), "tibio"
+    if proveedor == NUBE2:
+        return llm_cliente.nube2_plazo(), NUBE2
+    return plazo_nube(), "nube"
+
+
+MINIMO_PRESUPUESTO_S = 3.0
+
+
+def _motivo(exc: BaseException) -> tuple:
+    """(motivo, es_429_diario) de una excepción del proveedor."""
+    from . import entendimiento_modelo as em
+    if isinstance(exc, llm_cliente.PlazoVencido):
+        return "timeout", False
+    if isinstance(exc, llm_cliente.RespuestaVacia):
+        return "vacia", False
+    if isinstance(exc, llm_cliente.RespuestaBloqueada):
+        return "bloqueada", False
+    detalle = em.detalle_http(exc)
+    if detalle:
+        if detalle["http"] == 429:
+            return "http_429", llm_cliente.es_limite_diario(exc)
+        return f"http_{detalle['http']}", False
+    if str(exc) == "ocupado":
+        return "ocupado", False
+    return llm_cliente._motivo_de_excepcion(exc), False
+
+
+def _cuenta(motivo: Optional[str]) -> bool:
+    return motivo in FALLOS_PROVEEDOR or str(motivo or "").startswith("http_5")  # 5xx, «sobrecargado»
+
+
+def fallo_del_turno(proveedor: str, motivo: str) -> None:
+    """Un fallo del proveedor que se detecta después de responder (p. ej. la
+    salida no es JSON válido tras la corrección): cuenta una vez por turno."""
+    turno = _estado_turno()
+    if turno is not None:
+        if proveedor in turno["fallidos"]:
+            return
+        turno["fallidos"].add(proveedor)
+    from . import interruptor
+    interruptor.de(proveedor).fallo()
+    traza_turno.registrar_llamada(proveedor, TAREA, 0, "-", motivo)
+
+
+def llamar(usuario: str, intentos: int = 2, presupuesto_s: Optional[float] = None) -> tuple:
+    """(texto, None) o (None, motivo). Recorre la cadena (N20): cada
+    proveedor con su interruptor, sus modelos (Groq: intento y reintento;
+    Gemini: sus modelos; local: uno, de a una petición) y el plazo
+    min(el suyo, lo que queda del presupuesto del turno - 5 s). Un proveedor
+    que falla en el turno no se vuelve a intentar en ese turno.
+    `intentos=1` (la corrección): un modelo por proveedor."""
     from . import circuito_modelo, entendimiento_modelo as em
+    from . import interruptor
     if circuito_modelo.abierto():
         traza_turno.marcar_fallo(llm_cliente.motivo_detallado(circuito_modelo.MOTIVO, llm_cliente.proveedor(),
                                                               TAREA))
         return None, "circuito_abierto"
-    modelos = _modelos()
-    if len(modelos) == 1:
-        modelos = modelos * 2  # el reintento, con el mismo modelo si no hay otro
-    local = modelos[0] == "local"
-    plazo = llm_cliente.plazo_turno_local() if local else plazo_nube()
+    turno = _estado_turno()
+    fallidos = turno["fallidos"] if turno is not None else set()
     fn = _cliente[0] or _llamada_real
-    motivo = None
-    for intento, modelo in enumerate(modelos[:max(1, min(2, intentos))]):
-        inicio = time.monotonic()
+    ultimo = None
+    for proveedor, modelos in cadena():
+        if proveedor in fallidos:
+            continue
+        local = proveedor == "local"
+        corte = interruptor.de(proveedor)
+        plazo, marca = plazo_turno(local, proveedor)
+        if _resta(presupuesto_s) - MARGEN_PRESUPUESTO_S < MINIMO_PRESUPUESTO_S:
+            traza_turno.registrar_llamada(proveedor, TAREA, 0, marca, "sin_presupuesto")
+            ultimo = ultimo or "timeout"
+            break  # al turno no le queda tiempo: a las reglas
+        if not corte.permite():
+            traza_turno.registrar_llamada(proveedor, TAREA, 0, marca, "circuito_abierto")
+            logger.info("conductor interruptor=%s abierto", proveedor)
+            ultimo = ultimo or "circuito_abierto"
+            continue
+        candado = local and len(cadena()) > 1  # el local como respaldo: de a una petición
+        if candado and not _candado_local.acquire(blocking=False):
+            traza_turno.registrar_llamada(proveedor, TAREA, 0, marca, "ocupado")
+            if corte.estado() == interruptor.PRUEBA:
+                corte.exito()  # la prueba no se gastó en nada
+            ultimo = ultimo or "ocupado"
+            continue
         try:
-            texto = fn(SISTEMA, usuario, modelo, plazo)
-        except llm_cliente.PlazoVencido:
-            motivo = "timeout"
-        except Exception as exc:  # error del proveedor: se rota
-            detalle = em.detalle_http(exc)
-            motivo = f"http_{detalle['http']}" if detalle else llm_cliente._motivo_de_excepcion(exc)
-        else:
-            circuito_modelo.registrar(None, None)
-            traza_turno.marcar(traza_turno.LLM_LOCAL if local else traza_turno.LLM_NUBE)
-            logger.info("conductor llamada=ok intento=%d duracion_ms=%d", intento + 1,
-                        int((time.monotonic() - inicio) * 1000))
-            return texto, None
-        logger.warning("conductor llamada=fallo intento=%d motivo=%s", intento + 1, motivo)
-    if motivo in ("timeout", "no_disponible"):
-        circuito_modelo.registrar(None, motivo)  # los 400/429/5xx de rotación no cuentan
-    traza_turno.marcar_fallo(llm_cliente.motivo_detallado(motivo or "excepcion", llm_cliente.proveedor(), TAREA))
-    return None, motivo or "excepcion"
+            tope = 1 if local else max(1, min(2, intentos))
+            motivo, diario = None, False
+            for intento, modelo in enumerate(modelos[:tope]):
+                plazo_intento = min(plazo, _resta(presupuesto_s) - MARGEN_PRESUPUESTO_S)
+                if plazo_intento < MINIMO_PRESUPUESTO_S:
+                    motivo = motivo or "timeout"
+                    break
+                inicio = time.monotonic()
+                try:
+                    texto = fn(SISTEMA, usuario, modelo, plazo_intento)
+                    if not (texto or "").strip():
+                        raise llm_cliente.RespuestaVacia("vacia")
+                except Exception as exc:  # error del proveedor: siguiente modelo o proveedor
+                    motivo, diario = _motivo(exc)
+                else:
+                    ms = int((time.monotonic() - inicio) * 1000)
+                    circuito_modelo.registrar(None, None)
+                    corte.exito()
+                    if local:
+                        em.marcar_contacto_local()
+                    _auditar(proveedor, modelo, ms, marca, "ok", local)
+                    if turno is not None:
+                        turno["respondio"] = proveedor
+                    traza_turno.marcar(traza_turno.LLM_LOCAL if local else traza_turno.LLM_NUBE)
+                    logger.info("conductor llamada=ok proveedor=%s intento=%d duracion_ms=%d marca=%s", proveedor,
+                                intento + 1, ms, marca)
+                    return texto, None
+                ms = int((time.monotonic() - inicio) * 1000)
+                _auditar(proveedor, modelo, ms, marca, motivo + ("_dia" if diario else ""), local)
+                logger.warning("conductor llamada=fallo proveedor=%s intento=%d motivo=%s duracion_ms=%d "
+                               "plazo_s=%.0f", proveedor, intento + 1, motivo, ms, plazo_intento)
+        finally:
+            if candado:
+                _candado_local.release()
+        ultimo = motivo or ultimo
+        if _cuenta(motivo):
+            fallidos.add(proveedor)
+            if motivo == "http_429":
+                corte.abrir(PAUSA_429_DIA_S if diario else PAUSA_429_MINUTO_S, "429_dia" if diario else "429")
+            else:
+                corte.fallo()
+        elif corte.estado() == interruptor.PRUEBA:
+            corte.exito()  # 400 en la prueba: el proveedor responde
+    if ultimo in ("timeout", "no_disponible"):
+        circuito_modelo.registrar(None, ultimo)  # la cadena entera sin respuesta
+    traza_turno.marcar_fallo(llm_cliente.motivo_detallado(ultimo or "excepcion", proveedor_turno(), TAREA))
+    return None, ultimo or "excepcion"
+
+
+def _auditar(proveedor: str, modelo: str, ms: int, marca: str, resultado: str, local: bool) -> None:
+    """La latencia de cada intento en la traza del turno (ChatMessage.llamadas_modelo)."""
+    uso = llm_cliente.tomar_ultimo_local() if local else None
+    rechazado = llm_cliente.tomar_parametro_rechazado() if proveedor == NUBE2 else None
+    traza_turno.registrar_llamada(proveedor, TAREA, ms, marca, resultado,
+                                  modelo=None if local else modelo.replace(PREFIJO_NUBE2, ""),
+                                  parametro_rechazado=rechazado,
+                                  tokens_entrada=(uso or {}).get("prompt_eval_count"),
+                                  tokens_salida=(uso or {}).get("eval_count"))
 
 
 def leer_json(texto: Optional[str]) -> Optional[dict]:

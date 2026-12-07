@@ -284,7 +284,7 @@ class ModeloLocalTests(TestCase):
             lento = Lento()
             em.fijar_cliente_local(lento)
             cliente = motor.Cliente(self, lento)
-            t = cliente.di("¿cuánto se demoran?")
+            t = cliente.di("¿son una empresa seria?")
             self.assertEqual(t["origen"], "respaldo")
             self.assertEqual(t["motivo"], "timeout")
             self.assertTrue(duda_segura.es_respaldo(t["reply"]))
@@ -299,7 +299,7 @@ class ModeloLocalTests(TestCase):
         from apps.chatbot.engine import presupuesto_nube
         with motor.entorno("nube_falsa") as modelo, \
                 patch.object(presupuesto_nube, "reservar", return_value=(None, "cupo_diario")):
-            t = motor.Cliente(self, modelo).di("¿cuánto se demoran?")
+            t = motor.Cliente(self, modelo).di("¿son una empresa seria?")
             self.assertEqual(t["llamadas"], 0)
             self.assertEqual(t["origen"], "respaldo")
             self.assertEqual(t["motivo"], "cupo")
@@ -314,7 +314,13 @@ class BaseConocimientoTests(SimpleTestCase):
         ids = set()
         for e in conocimiento.entradas():
             with self.subTest(id=e.get("id")):
-                self.assertEqual(set(e) - {"pregunta_dueno"},
+                # N16: sinonimos, palabras_excluyentes y respuesta_corta son opcionales.
+                # N25: los servicios (srv_*) traen además nombre, que_incluye o sin_detalle y servicios_04.
+                opcionales = {"pregunta_dueno", "sinonimos", "palabras_excluyentes", "respuesta_corta"}
+                if e.get("tema") == conocimiento.TEMA_SERVICIO:
+                    # N27: validado_arquitecto (fecha) en los textos validados por el arquitecto.
+                    opcionales |= {"nombre", "que_incluye", "sin_detalle", "servicios_04", "validado_arquitecto"}
+                self.assertEqual(set(e) - opcionales,
                                  {"id", "tema", "palabras_clave", "respuesta_aprobada", "estado", "fuente"})
                 self.assertIn(e["estado"], (conocimiento.APROBADO, conocimiento.POR_CONFIRMAR))
                 self.assertNotIn(e["id"], ids)
@@ -326,18 +332,31 @@ class BaseConocimientoTests(SimpleTestCase):
                     self.assertTrue(e["respuesta_aprobada"])
 
     def test_textos_aprobados_iguales_a_la_fuente(self):
-        """No se reescribe ningún texto del dueño."""
+        """No se reescribe ningún texto del dueño. N16: también vale como fuente
+        cada texto derivado de las respuestas del dueño del 6-dic-2026
+        (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, líneas «- `id`: texto»).
+        N25: las srv_* salen de docs/conocimiento_propuesto/servicios_borrador.json."""
+        import re
         from pathlib import Path
         from apps.chatbot.engine.rules import conversation_manager as cm
         from apps.chatbot.engine.rules.knowledge_base import FAQ_BASE
         ruta = Path(conocimiento.__file__).resolve().parent / "data" / "faq_aprobada.json"
         faq = {p["id"]: p["respuesta"] for p in json.loads(ruta.read_text(encoding="utf-8"))["preguntas"]}
         base = {e["id"]: e["respuesta"] for e in FAQ_BASE}
+        carpeta = Path(conocimiento.__file__).resolve().parents[3] / "docs" / "fuentes_p8_2026-12"
+        dueno = {}
+        # N17-A: también la segunda ronda; para un mismo id vale el texto de la segunda.
+        for nombre in ("respuestas_dueno_2026-12-06.md", "respuestas_dueno_2026-12-06_segunda_ronda.md"):
+            dueno.update({m.group(1): m.group(2) for m in re.finditer(
+                r"^- `([a-z_]+)`: (.+?)  \(respuesta \d+\)$", (carpeta / nombre).read_text(encoding="utf-8"), re.M)})
+        borrador = carpeta.parent / "conocimiento_propuesto" / "servicios_borrador.json"
+        servicios = {b["respuesta_corta"] for b in json.loads(borrador.read_text(encoding="utf-8"))["entradas"]}
         for e in conocimiento.entradas():
             if e["estado"] != conocimiento.APROBADO:
                 continue
             with self.subTest(id=e["id"]):
-                fuentes = set(faq.values()) | set(base.values()) | {cm.AVISO_POLITICA_VIATICOS}
+                fuentes = set(faq.values()) | set(base.values()) | {cm.AVISO_POLITICA_VIATICOS} | set(dueno.values())
+                fuentes |= servicios  # N25: borrador de servicios aprobado
                 self.assertIn(e["respuesta_aprobada"], fuentes)
 
     def test_buscar_tolera_tipeo_y_sinonimos(self):
@@ -440,7 +459,9 @@ class RespaldoEnConversacionTests(TestCase):
         with motor.entorno("ninguno") as modelo:
             cliente = motor.Cliente(self, modelo)
             respuestas = [cliente.di(t)["reply"] for t in
-                          ("¿hasta qué hora atienden?", "¿cuánto se demoran?", "¿son una empresa seria?")]
+                          # N16: el horario de atención ya está aprobado; se usa otra pregunta sin dato.
+                          # N17-A: factura y duración ya están aprobadas.
+                          ("¿tienen Instagram?", "¿los trabajadores tienen ARL?", "¿son una empresa seria?")]
         indices = [duda_segura.indice_respaldo(r) for r in respuestas]
         self.assertNotIn(None, indices, respuestas)
         self.assertEqual(len(set(indices)), 3, respuestas)
@@ -480,7 +501,8 @@ class GuardaEnConversacionTests(TestCase):
                 self.llamadas += 1
                 self.usuarios.append(usuario)
                 return json.dumps({"intencion": "pregunta_empresa", "accion": "responder_y_retomar",
-                                   "respuesta": "Sí, también trabajamos en El Tambo y Silvia.", "trabajo": None,
+                                   # N16: El Tambo y Silvia ya son zonas aledañas aprobadas.
+                                   "respuesta": "Sí, también trabajamos en Leticia y Mitú.", "trabajo": None,
                                    "campo_corregido": None, "campos_desconocidos": []})
         with motor.entorno("local_falso"):
             inventa = Inventa()
@@ -488,7 +510,7 @@ class GuardaEnConversacionTests(TestCase):
             t = motor.Cliente(self, inventa).di("Solo prestan sus servicios en Popaán?")
         self.assertEqual(t["origen"], "respaldo")
         self.assertEqual(t["motivo"], "lugar_no_aprobado")
-        self.assertNotIn("Silvia", t["reply"])
+        self.assertNotIn("Leticia", t["reply"])
         self.assertTrue(any(x in t["reply"] for x in textos_aprobados("cobertura_popayan")), t["reply"])
 
 
@@ -500,10 +522,13 @@ class FichaTests(TestCase):
         from apps.chatbot.conversaciones import preguntas_sin_responder, transcripcion
         with motor.entorno("ninguno") as modelo:
             cliente = motor.Cliente(self, modelo)
-            for texto in ("hola", "¿hasta qué hora atienden?", "¿dan garantía?", "q formas de pago manejan?"):
+            # N16: el horario de atención y las formas de pago ya están aprobados
+            # (respuestas del dueño, 6-dic-2026); quedan sin dato la seriedad y la duración.
+            # N17-A: la duración ya está aprobada; queda sin dato la seguridad social del personal.
+            for texto in ("hola", "¿son una empresa seria?", "¿dan garantía?", "¿los trabajadores tienen ARL?"):
                 cliente.di(texto)
         sesion = ChatSession.objects.get(session_id=cliente.session_id)
-        self.assertEqual(preguntas_sin_responder(sesion), ["¿hasta qué hora atienden?", "q formas de pago manejan?"])
+        self.assertEqual(preguntas_sin_responder(sesion), ["¿son una empresa seria?", "¿los trabajadores tienen ARL?"])
         etiquetas = {m["origen"] for m in transcripcion(sesion) if m["role"] == "assistant"}
         self.assertIn("Respaldo (sin modelo)", etiquetas)
         self.assertNotIn("Motor de reglas", etiquetas)

@@ -332,19 +332,27 @@ class RechazoPersonaTests(_Motor):
 # ---------------------------------------------------------------------------
 class ExperienciaTests(_Motor):
     """Ajuste N4.1: la respuesta frecuente de experiencia conserva los
-    nombres de los proyectos (texto aprobado de FAQ_BASE)."""
-    NOMBRES = ("Monte Sol", "Monte Mayor", "Santander de Quilichao", "Cárcel de Mujeres")
+    nombres de los proyectos (texto aprobado de FAQ_BASE). N16 (respuesta 13
+    del dueño, 6-dic-2026): se nombran clientes del portafolio, pero no las
+    instalaciones militares ni penitenciarias («instalaciones institucionales»)."""
+    # N17-A (segunda ronda): también los clientes institucionales del documento 03.
+    NOMBRES = ("La Estación", "SENA", "Batallón Popayán", "Batallón Girardot", "Cárcel de Mujeres", "INPEC")
+    PROHIBIDOS = ()
 
     def test_faq_base_conserva_los_nombres(self):
         from apps.chatbot.engine.rules.knowledge_base import FAQ_BASE
         texto = next(f["respuesta"] for f in FAQ_BASE if f["id"] == "portafolio_general")
         for nombre in self.NOMBRES:
             self.assertIn(nombre, texto)
+        for nombre in self.PROHIBIDOS:
+            self.assertNotIn(nombre, texto)
 
     def test_la_respuesta_del_chat_conserva_los_nombres(self):
         r = self.di(self.llegar("datos_mapa"), "¿qué experiencia tienen?")
         for nombre in self.NOMBRES:
             self.assertIn(nombre, r["reply"])
+        for nombre in self.PROHIBIDOS:
+            self.assertNotIn(nombre, r["reply"])
 
 
 class CapturasTests(_Motor):

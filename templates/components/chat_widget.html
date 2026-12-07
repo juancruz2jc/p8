@@ -28,6 +28,7 @@ bienvenida viene del backend (conversation_manager.MENSAJE_BIENVENIDA).
 <!-- Chat panel -->
 <div id="chat-panel"
      class="hidden"
+     data-modelo-local="{% if chatbot_modelo_local %}1{% else %}0{% endif %}"
      role="dialog"
      aria-label="Asistente virtual p8"
      aria-hidden="true"

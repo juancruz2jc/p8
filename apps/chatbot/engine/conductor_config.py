@@ -97,6 +97,14 @@ POR_AHORA_CORTO = {
     "ubicacion": "Para seguir, marca el punto en el mapa y toca «Confirmar punto», o toca «No puedo usar el mapa».",
     "municipio": "Para seguir, confirma si la ubicación del punto es correcta.",
 }
+# N31 (Parte 4): tercer desvío seguido en el consentimiento (y los impares
+# siguientes; los pares, POR_AHORA_CORTO): corto, sin repetir el párrafo.
+CONSENTIMIENTO_INSISTE = ("Para continuar necesito tu autorización: toca «Acepto» o «No acepto». Si prefieres "
+                          "no darla, puedes escribirnos por WhatsApp.")
+# N31 (Parte 1): la medida que el cliente no asignó a ningún trabajo.
+NOTA_MEDIDA_SIN_ASIGNAR = "Medida indicada por el cliente: {m2} m² (sin asignar a un servicio)"
+TE_ENTIENDO = "Te entiendo."  # N31 (Parte 3): si al modelo solo le quedaba la pregunta
+MEDIDA_COMO_NOTA = "Listo, dejo los {m2} m² anotados en tu solicitud para que el equipo los revise en la visita."
 # N14, punto 7: sin «Si prefieres, una persona…» (sonaba a oferta de rutina).
 OFRECE_PERSONA = "Si lo necesitas, puedes hablar con una persona del equipo: toca el botón de abajo."
 # Una oferta de persona (botón) como máximo cada VENTANA_PERSONA turnos y
@@ -136,6 +144,22 @@ RESPUESTA_MATERIALES = ("En p8 puedes elegir cómo cotizamos: solo mano de obra,
                         "definimos contigo cuál conviene y queda detallado en la cotización.")
 DATO_SIN_CONFIRMAR = "Ese detalle lo confirma el equipo de p8; prefiero no darte un dato que no esté confirmado."
 YA_ANOTADO = "Eso ya lo tengo anotado. Cuéntame si quieres agregar algo más de tu proyecto."
+# N30: servicios, medida y cierre por reglas.
+CONFIRMA_QUITAR = "¿Quito {servicio} de tu solicitud?"
+SENT_QUITAR_SI = "__quitar_servicio_si__"
+SENT_QUITAR_NO = "__quitar_servicio_no__"
+BOTONES_QUITAR = ({"label": "Sí, quitarlo", "value": SENT_QUITAR_SI},
+                  {"label": "No, dejarlo", "value": SENT_QUITAR_NO})
+SERVICIO_QUITADO = "Listo, quité {servicio} de tu solicitud."
+SERVICIO_SE_QUEDA = "Listo, {servicio} sigue en tu solicitud."
+SIN_SERVICIOS = "¿Qué trabajo tienes en mente?"
+MEDIDA_ACTUALIZADA = "Listo, actualicé el área a {m2} m²."
+PIDE_NUEVA_MEDIDA = "¿Cuál es la nueva medida en m²?"
+MEDIDA_EN_LA_VISITA = "Si no tienes la medida, la tomamos en la visita técnica."
+YA_ANOTADO_CORTO = "Eso ya lo tengo anotado."
+NUEVA_SOLICITUD = "Listo, empecemos una nueva solicitud. ¿Qué trabajo tienes en mente?"
+SALUDO_TRAS_ENVIO = ("¡Hola! Tu solicitud ya quedó registrada. Si necesitas otra cosa, escribe «nueva»; si quieres "
+                     "ajustar algo, el equipo lo hace cuando te contacte.")
 
 # Precio sin medidas (o sin datos suficientes): respuesta guiada y dos botones.
 SENT_SEGUIR_COTIZACION = "__precio_seguir_cotizacion__"
@@ -188,3 +212,16 @@ DESPEDIDA_PERSONA = "¡Gracias{nombre}! El equipo se pondrá en contacto contigo
 # cada USO_NOMBRE respuestas.
 MARCA_NOMBRE = "{nombre}"
 USO_NOMBRE = 3
+
+# N23 (2.6): respaldo dirigido cuando el modelo falla y el cliente preguntó algo
+# fuera de alcance (texto fijo).
+# N29: saludo con un paso pendiente en la fase de datos (regla, sin modelo).
+SALUDO_EN_DATOS = "¡Hola de nuevo! Seguimos con tu solicitud: "
+# N29: «también…» en el contacto con una persona, con el trabajo ya en la ficha.
+YA_ANOTADO_CONTACTO = "Eso ya lo tengo anotado en tu solicitud: {servicio}."
+# N26: la versión corta, sin la pregunta final, va en la fase de datos seguida
+# de la pregunta pendiente del paso.
+FUERA_DE_ALCANCE_CORTO = ("En p8 nos dedicamos a la construcción y la remodelación, así que con ese tema no "
+                          "puedo ayudarte.")
+FUERA_DE_ALCANCE = (FUERA_DE_ALCANCE_CORTO + " ¿Tienes alguna duda sobre nuestros servicios, precios, cobertura o "
+                    "quieres iniciar una cotización?")

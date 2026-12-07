@@ -10,7 +10,7 @@ from .models import AlertaConversacion, ChatMessage, ChatSession, ConsumoNubeDia
 class ChatMessageInline(admin.TabularInline):
     model = ChatMessage
     extra = 0
-    readonly_fields = ['role', 'content', 'timestamp', 'origen', 'duracion_ms', 'motivo_descarte']
+    readonly_fields = ['role', 'content', 'timestamp', 'origen', 'duracion_ms', 'motivo_descarte', 'llamadas_modelo', 'eventos']
     can_delete = False
 
 

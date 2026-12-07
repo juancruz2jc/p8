@@ -206,7 +206,7 @@ class TestNoSe(unittest.TestCase):
         self.assertIn("Instalación de sanitario", r["respuesta"])  # respondió el costo de su solicitud
         for paso in ("no", "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda"):
             r = cm.procesar_mensaje(sesion, paso)
-        self.assertIn("• Área: pendiente para la visita técnica", r["respuesta"])
+        self.assertIn("• Área: por medir en la visita", r["respuesta"])
         self.assertIn("• Plazo: pendiente para la visita técnica", r["respuesta"])
 
     def test_un_lado_en_fase3_pide_el_otro(self):

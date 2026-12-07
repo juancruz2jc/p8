@@ -244,12 +244,13 @@ class GuionCanalTests(Afirmaciones, TestCase):
                 c.di(franja)
                 self.assertTrue(_sesion(c).finalizada)
                 self.assertEqual(_estado(c)["modo"], modos.ENVIADA)
-                c.di("¿El día de la visita tengo que estar en la casa?")
-                self.assertEqual(falso.mensajes[-1], "¿El día de la visita tengo que estar en la casa?")
-                # El modelo conoce la visita agendada y su fecha; no pide datos.
-                solicitud = falso.entradas[-1]["ESTADO"]["solicitud"]
-                self.assertTrue(solicitud["visita_agendada"]["valor"])
-                self.assertTrue(solicitud["visita_fecha"]["valor"])
+                antes = falso.llamadas
+                t = c.di("¿El día de la visita tengo que estar en la casa?")
+                # N23 (2.2): después del envío responden las reglas (el flujo
+                # de siempre tras la solicitud), sin el modelo del conductor.
+                self.assertEqual(falso.llamadas, antes)
+                self.assertTrue(t["reply"])
+                self.assertFalse(vd.campos_preguntados(vd.pregunta_final(t["reply"])), t["reply"])
             despedida = len(c.turnos)
             c.di("Eso es todo, gracias")
             c.di("ok")
@@ -288,8 +289,12 @@ class GuionPuertasTests(Afirmaciones, TestCase):
             c = ClienteConductor(self, modelo)
             c.di("Hola")
             t = c.di("quiero saber por cuanto me sale repellar las paredes de mi casa")
-            self.assertEqual(t["reply"], cfg.PRECIO_GUIADO)
-            c.di("no se las medidas")
+            # N30 (Parte 4b): con el trabajo en la ficha, la referencia por reglas (antes: la respuesta guiada).
+            self.assertTrue(t["reply"].startswith("Como referencia, el repello"), t["reply"])
+            t = c.di("no se las medidas")
+            # N18 (Parte 2.1): «no sé las medidas» lo resuelve la regla (sin el
+            # modelo) y, con los mínimos, ofrece seguir con la cotización.
+            self.assertIn(cfg.PREGUNTA_SEGUIR, t["reply"])
             medida = ce.servicio_actual(_estado(c))["medida"]
             self.assertTrue(medida["valor"]["pendiente_visita"])
             desde_medida = len(c.turnos) - 1
@@ -298,11 +303,11 @@ class GuionPuertasTests(Afirmaciones, TestCase):
             self.assertNotIn("puertas", vd.pregunta_final(t["reply"]))
             t = c.di("bueno y ya te dije que es lo que quiiero")
             self.assertNotIn(vd.FALTAN_MINIMOS, [r["motivo"] for r in _estado(c)["rechazos"]])
-            self.assertIn(cfg.PREGUNTA_SEGUIR, t["reply"])
+            # La oferta ya está hecha (turno de «no sé»): siguen sus botones.
+            self.assertIn("Sí, sigamos", t["botones"])
             self.assertNotIn("barrio", t["reply"])
-            # Segunda molestia seguida, pero la persona ya se ofreció hace 3
-            # turnos (botón del precio): no se repite antes de VENTANA_PERSONA.
-            self.assertNotIn("persona", t["reply"].lower() + " ".join(t["botones"]).lower())
+            # N30: el precio ya no lleva el botón de persona (la referencia la dan
+            # las reglas), así que la segunda molestia sí puede ofrecerla aquí.
             t = c.di("yo no quiero eso")
             self.assertEqual(t["reply"], cfg.TEXTO_TODAVIA_NO)
             self.assertEqual(len(_estado(c)["servicios"]), 1, "una respuesta nunca duplica el servicio")
@@ -452,8 +457,9 @@ class GuionC27Tests(Afirmaciones, TestCase):
             self.assertTrue(ce.sabe(_estado(c), "medida"), transcripcion(c.turnos) + str(_estado(c)))
             for mensaje in list(C27)[4:]:
                 c.di(mensaje)
-            # La queja final no avanza nada y no repite la pregunta.
-            self.assertEqual(len(_estado(c)["servicios"]), 1)
+            # La queja final no avanza nada y no repite la pregunta. N23 (3):
+            # «también quisiera la fachada» agrega la fachada (dos servicios).
+            self.assertEqual(len(_estado(c)["servicios"]), 2)
             self.no_vuelve_a_pedir_medida(c.turnos, desde_medida)
             self.sin_pregunta_repetida(c.turnos)
             self.assertEqual(falso.sin_guion, [])
@@ -627,7 +633,8 @@ class GuionDatosAntesDeTiempoTests(Afirmaciones, TestCase):
             estado = _estado(c)
             self.assertEqual(estado["general"]["ubicacion"]["valor"], "Villa Camila")
             self.assertEqual(estado["general"]["espacio"]["valor"], "casa")
-            self.assertEqual([s["tipo"]["valor"] for s in estado["servicios"]], ["arreglar el piso"])
+            # N30: el nombre canónico de las reglas (antes, el texto del modelo «arreglar el piso»).
+            self.assertEqual([s["tipo"]["valor"] for s in estado["servicios"]], ["Piso"])
             t = c.di("son unos 20 metros cuadrados")
             self.assertNotIn(cfg.AVISO_MAPA, t["reply"], "el aviso del mapa sale una sola vez")
             self.assertTrue(t["reply"].endswith(cfg.PREGUNTA_SEGUIR))

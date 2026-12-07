@@ -151,6 +151,37 @@ UNIDAD_COBRO_OVERRIDE = {
     ("construccion", "15"): "Paquete/fijo",
 }
 
+# Remodelación: la unidad sale del .md, SALVO estos servicios, que la toman
+# del 04_Precios (fuente de verdad) por decisión del dueño (cuarta ronda,
+# 6-dic-2026: docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_cuarta_ronda.md):
+#   - 26a y 26b (ventanas): por unidad (el .md decía m²);
+#   - 27 (closets y muebles): por m² del mueble.
+# Los mesones (24a, 24b, 24c) ya NO toman la unidad del 04: ver
+# MESONES_SEXTA_RONDA, abajo.
+UNIDAD_DESDE_04_REMODELACION = ("26a", "26b", "27")
+
+# Mesones 24a, 24b y 24c: van en m², SOLO MANO DE OBRA. El 04 todavía dice
+# «Por mesón (mesón completo, como paquete)» (cuarta ronda) y trae un precio
+# con materiales, pero el dueño lo corrigió en la sexta ronda (6-dic-2026,
+# docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_sexta_ronda.md): «se
+# cobra por m², solo mano de obra, $37.000 por m² en los tres tipos». Hasta
+# que se corrija el 04 (no se toca desde aquí), la unidad se fija en m² y se
+# quita el precio con materiales; la mano de obra sigue saliendo del 04.
+MESONES_SEXTA_RONDA = ("24a", "24b", "24c")
+UNIDAD_MESONES = "m²"
+
+
+def unidad_arbol_desde_04(unidad_04: str | None) -> str | None:
+    """La unidad del 04 en la forma que usa el árbol: «unidad», «mesón» o la
+    del 04 tal cual (p. ej. «m² de mueble»)."""
+    texto = (unidad_04 or "").strip()
+    bajo = texto.lower()
+    if "mesón" in bajo or "meson" in bajo:
+        return "mesón"
+    if "unidad" in bajo:
+        return "unidad"
+    return texto or None
+
 
 @dataclass
 class Servicio:
@@ -501,8 +532,8 @@ def cruzar_precios_04(servicios: list[Servicio], precios_04_text: str) -> dict:
     """Reemplaza los precios de cada servicio por los de 04_Precios...txt,
     cruzando por parte (remodelación/construcción) y número de servicio.
     En construcción también se toma la unidad de cobro del 04; en
-    remodelación se conserva la del .md, que es la que usa el árbol para
-    decidir si pide área (prefijos "m²"/"ml").
+    remodelación se conserva la del .md (la que usa el árbol para decidir si
+    pide área, prefijos "m²"/"ml"), salvo UNIDAD_DESDE_04_REMODELACION.
     Devuelve, por parte, estadísticas del cruce para el reporte final.
     """
     bloques_04 = split_precios_04(precios_04_text)
@@ -541,8 +572,22 @@ def cruzar_precios_04(servicios: list[Servicio], precios_04_text: str) -> dict:
                 )
             elif parte == "construccion":
                 s.unidad_cobro = precio["unidad_cobro"] or s.unidad_cobro
+            elif parte == "remodelacion" and s.id in UNIDAD_DESDE_04_REMODELACION:
+                nueva = unidad_arbol_desde_04(precio["unidad_cobro"]) or s.unidad_cobro
+                if nueva != s.unidad_cobro:
+                    s.advertencias.append(
+                        f"Unidad de cobro tomada del 04_Precios: '{nueva}' (el .md dice '{s.unidad_cobro}')."
+                    )
+                s.unidad_cobro = nueva
             s.precio_solo_mano_obra = precio["precio_solo_mano_obra"]
             s.precio_con_materiales = precio["precio_con_materiales"]
+            if parte == "remodelacion" and s.id in MESONES_SEXTA_RONDA:
+                s.advertencias.append(
+                    f"Mesón: unidad '{UNIDAD_MESONES}' y solo mano de obra por la sexta ronda del dueño "
+                    f"(el 04_Precios dice '{precio['unidad_cobro']}' y trae precio con materiales)."
+                )
+                s.unidad_cobro = UNIDAD_MESONES
+                s.precio_con_materiales = None
             s.incluido_sin_costo = precio["incluido_sin_costo"]
             s.advertencias.extend(advertencias_precio)
             s.advertencias.append(f"Precio cruzado desde {PRECIOS_04_FILE} (parte {etiqueta}).")

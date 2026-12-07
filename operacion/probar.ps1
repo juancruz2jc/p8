@@ -9,6 +9,7 @@
     .\operacion\probar.ps1 -Modo ninguno      # solo reglas, sin modelo
     .\operacion\probar.ps1 -Modo local        # Ollama en esta maquina
     .\operacion\probar.ps1 -Modo nube -UrlBase https://... -Modelos modelo1,modelo2
+    .\operacion\probar.ps1 -Modo nube -UrlBase https://... -Modelos m1,m2 -Nube2Modelos <id-flash> [-RespaldoLocal]
 
   Que hace:
     1. Variables de desarrollo: config.settings.development y
@@ -24,6 +25,14 @@
          nube  -> manage.py diagnostico_nube --llamar (una llamada real por modelo)
          local -> revisa que Ollama responda y lo precalienta
     6. Arranca runserver (Ctrl+C para terminar).
+  N20 (cadena Groq -> Gemini -> local -> reglas):
+    -Nube2Modelos   modelos del segundo proveedor (Gemini). Con este
+                    parametro se pide su clave oculta (Read-Host
+                    -AsSecureString) en LLM_NUBE2_CLAVE; se borra al terminar.
+    -Nube2UrlBase   URL base del segundo proveedor (por defecto la de Gemini).
+    -RespaldoLocal  LLM_RESPALDO_LOCAL=1: el modelo local como ultimo recurso.
+    En modo nube corre ademas manage.py probar_proveedores. Nunca se
+    muestran las claves.
 
   Cuidado: los modos nube y local SI llaman al proveedor real. Las pruebas
   automaticas nunca usan este script (usan proveedores falsos).
@@ -33,11 +42,17 @@ param(
     [ValidateSet('nube', 'local', 'ninguno')]
     [string]$Modo,
     [string]$UrlBase = '',
-    [string]$Modelos = '',
-    [string]$Puerto = '8000'
+    [string[]]$Modelos = @(),
+    [string]$Puerto = '8000',
+    [string[]]$Nube2Modelos = @(),
+    [string]$Nube2UrlBase = '',
+    [switch]$RespaldoLocal
 )
 
 $ErrorActionPreference = 'Stop'
+# Los modelos pueden llegar como lista (a,b sin comillas) o como texto ("a,b").
+$Modelos = ($Modelos | Where-Object { $_ }) -join ','
+$Nube2Modelos = ($Nube2Modelos | Where-Object { $_ }) -join ','
 $Proyecto = Split-Path -Parent $PSScriptRoot
 $Python = Join-Path $Proyecto 'venv\Scripts\python.exe'
 if (-not (Test-Path $Python)) { throw "No existe el entorno virtual: $Python" }
@@ -70,6 +85,7 @@ $env:LLM_MAX_CONCURRENTES_NUBE = '6'
 $env:LLM_PROVEEDOR = $Modo
 
 $ClaveFijada = $false
+$Clave2Fijada = $false
 try {
     if ($Modo -eq 'nube') {
         if (-not $UrlBase) { $UrlBase = Read-Host 'URL base de la nube (API compatible con OpenAI)' }
@@ -91,6 +107,23 @@ try {
         }
         if (-not $env:LLM_NUBE_CLAVE) { throw 'Modo nube: la clave esta vacia.' }
         $ClaveFijada = $true
+
+        # N20: segundo proveedor (Gemini). La clave, igual: solo en memoria.
+        if ($Nube2Modelos) {
+            $lista2 = @($Nube2Modelos.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+            $env:LLM_NUBE2_MODELOS = ($lista2 -join ',')
+            if ($Nube2UrlBase) { $env:LLM_NUBE2_URL_BASE = $Nube2UrlBase.Trim() }
+            $segura2 = Read-Host 'Clave del segundo proveedor (Gemini, no se muestra)' -AsSecureString
+            $puntero2 = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($segura2)
+            try {
+                $env:LLM_NUBE2_CLAVE = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($puntero2)
+            } finally {
+                [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($puntero2)
+            }
+            $Clave2Fijada = $true
+            if (-not $env:LLM_NUBE2_CLAVE) { Write-Warning 'Clave del segundo proveedor vacia: queda apagado.' }
+        }
+        if ($RespaldoLocal) { $env:LLM_RESPALDO_LOCAL = '1' }
     }
 
     # 4. Aviso con el proveedor efectivo (sin la clave).
@@ -102,6 +135,11 @@ try {
         Write-Host ("  URL base:           {0}" -f $env:LLM_NUBE_URL_BASE)
         Write-Host ("  Modelos:            {0}" -f $env:LLM_NUBE_MODELOS)
         Write-Host  '  Clave:              (en memoria de este proceso, no se muestra)'
+        if ($env:LLM_NUBE2_MODELOS) {
+            $url2 = if ($env:LLM_NUBE2_URL_BASE) { $env:LLM_NUBE2_URL_BASE } else { '(la de Gemini por defecto)' }
+            Write-Host ("  2o proveedor:       {0}  {1}" -f $url2, $env:LLM_NUBE2_MODELOS)
+        }
+        Write-Host ("  Respaldo local:     {0}" -f $(if ($env:LLM_RESPALDO_LOCAL -eq '1') { 'si' } else { 'no' }))
     } elseif ($Modo -eq 'local') {
         Write-Host ("  Modelo local:       {0}  (plazo por turno {1} s)" -f $env:LLM_LOCAL_MODELO, $env:LLM_LOCAL_TIMEOUT)
     } else {
@@ -117,6 +155,8 @@ try {
     if ($Modo -eq 'nube') {
         & $Python manage.py diagnostico_nube --llamar
         if ($LASTEXITCODE -ne 0) { Write-Warning 'diagnostico_nube --llamar reporto problemas (revisa arriba).' }
+        & $Python manage.py probar_proveedores
+        if ($LASTEXITCODE -ne 0) { Write-Warning 'probar_proveedores reporto problemas (revisa arriba).' }
     } elseif ($Modo -eq 'local') {
         $ollama = if ($env:OLLAMA_BASE_URL) { $env:OLLAMA_BASE_URL } else { 'http://localhost:11434' }
         try {
@@ -136,4 +176,5 @@ try {
     & $Python manage.py runserver "127.0.0.1:$Puerto"
 } finally {
     if ($ClaveFijada) { Remove-Item Env:LLM_NUBE_CLAVE -ErrorAction SilentlyContinue }
+    if ($Clave2Fijada) { Remove-Item Env:LLM_NUBE2_CLAVE -ErrorAction SilentlyContinue }
 }

@@ -56,3 +56,8 @@ if (len(sys.argv) > 1 and sys.argv[1] == 'test') or 'pytest' in sys.modules:
     LLM_MODO = 'reglas'
 else:
     LLM_MODO = os.getenv('LLM_MODO', 'conductor').strip().lower() or 'conductor'
+# N19: el rango referencial por m² está encendido en desarrollo (también en
+# las pruebas); en base.py, apagado.
+CONDUCTOR_ESTIMADO_ACTIVO = os.getenv('CONDUCTOR_ESTIMADO_ACTIVO', 'True').strip().lower() in ('1', 'true', 'si', 'sí')
+CONDUCTOR_ESTIMADO_TOTAL_ACTIVO = os.getenv('CONDUCTOR_ESTIMADO_TOTAL_ACTIVO', 'True').strip().lower() in (
+    '1', 'true', 'si', 'sí')

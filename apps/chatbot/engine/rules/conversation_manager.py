@@ -221,6 +221,20 @@ PREGUNTA_DUDAS_FINAL = (
 # Campos de Fase 3 que, si el cliente no los sabe, quedan para la visita
 # técnica (no se insiste ni se cuentan como error). Valor: cómo se nombran.
 CAMPOS_PENDIENTES_VISITA = {"area_m2": "las medidas", "plazo_dias": "el plazo"}
+AREA_POR_MEDIR = "por medir en la visita"  # N31 (Parte 2): resumen, solicitud y panel
+
+
+def _notas_del_conductor(sesion) -> list:
+    """N31 (Parte 1): las notas que dejó el conductor en su estado (p. ej. una
+    medida que el cliente no asignó a ningún trabajo)."""
+    from .. import conductor_estado
+    estado = (getattr(sesion, "capa", None) or {}).get(conductor_estado.CLAVE) or {}
+    return [str(n) for n in estado.get("notas_solicitud") or []]
+NOTA_SIN_CANTIDAD = (  # N21: ventanas y mesones
+    "_Como todavía no sabemos cuántos son, no puedo calcular un total: te dejo el "
+    "precio de referencia por unidad, y el total lo calculamos con la cantidad que "
+    "confirmemos en la visita técnica gratuita._"
+)
 NOTA_SIN_MEDIDAS = (
     "_Como todavía no tenemos las medidas, no puedo calcular un total: te dejo la "
     "tarifa de referencia, y el total lo calculamos en la visita técnica gratuita "
@@ -581,6 +595,15 @@ SERVICIOS_SOLO_MANO_OBRA_CONFIRMADOS = frozenset({
     ("plomeria_electricidad", "13d"),
     ("construccion_nueva", "2"),
 })
+
+# N24: mesones (sexta ronda del dueño, 6-dic-2026): por m², solo mano de obra,
+# y el material va aparte (no lo pone p8).
+SERVICIOS_MATERIAL_APARTE = frozenset({
+    ("bano_cocina_integral", "24a"),
+    ("bano_cocina_integral", "24b"),
+    ("bano_cocina_integral", "24c"),
+})
+NOTA_MATERIAL_APARTE = "\n_Este valor es solo de mano de obra: el material va aparte._"
 
 
 @dataclass
@@ -2003,7 +2026,7 @@ class ConversationManager:
         sesion.arbol_subgrupo = None
         respuesta = self._resolver_servicio(sesion, servicio)
         area = (sesion.idea_aplicada or {}).get("area")
-        if sesion.arbol_paso == "area" and sesion.en_arbol and area:
+        if sesion.arbol_paso == "area" and sesion.en_arbol and area and not self._es_conteo(sesion.arbol_resultado):
             # El área ya la dio el cliente: no se vuelve a preguntar.
             respuesta = self._avanzar_arbol_area(sesion, f"{area:g}")
             prefijo += f"Usé el área que me diste ({area:g} m²). "
@@ -2144,7 +2167,7 @@ class ConversationManager:
             texto = f"«{servicio['nombre']}»"
             cantidad = servicio.get("area_o_longitud")
             if cantidad:
-                texto += f" ({float(cantidad):g} {self._unidad_natural(servicio.get('unidad_cobro'))})"
+                texto += f" ({self._texto_cantidad(float(cantidad), self._unidad_natural(servicio.get('unidad_cobro')))})"
             preferencia = servicio.get("preferencia_precio")
             if preferencia == PREFERENCIA_SOLO_MANO_OBRA:
                 texto += ", solo mano de obra: los materiales los compra el cliente"
@@ -2242,7 +2265,22 @@ class ConversationManager:
 
     def _requiere_area(self, servicio: dict) -> bool:
         unidad = servicio.get("unidad_cobro") or ""
-        return unidad.startswith(self.PREFIJOS_UNIDAD_AREA)
+        return unidad.startswith(self.PREFIJOS_UNIDAD_AREA) or self._es_conteo(servicio)
+
+    @staticmethod
+    def _es_conteo(servicio: dict) -> bool:
+        """N21: ventanas (por unidad) y mesones (por mesón): se pregunta
+        cuántos, no los m². Los demás servicios por unidad no preguntan."""
+        unidad = servicio.get("unidad_cobro") or ""
+        sid = servicio.get("servicio_id") or servicio.get("id")
+        return unidad in ("unidad", "mesón") and medidas.es_conteo(servicio.get("categoria"), sid)
+
+    @staticmethod
+    def _precio_oculto(categoria: Optional[str], sid: Optional[str]) -> bool:
+        """N22: servicio cuyo precio no se muestra (estimado_referencial.json,
+        «precio_pendiente_del_dueno»)."""
+        from .. import estimado_referencial
+        return estimado_referencial.precio_oculto(f"{categoria}:{sid}")
 
     def _tiene_precio_real(self, servicio: dict) -> bool:
         return bool(
@@ -2251,7 +2289,19 @@ class ConversationManager:
         )
 
     def _unidad_natural(self, unidad_cobro: str) -> str:
-        return "m²" if (unidad_cobro or "").startswith("m²") else "ml"
+        unidad = unidad_cobro or ""
+        if unidad in ("unidad", "mesón"):
+            return unidad
+        return "m²" if unidad.startswith("m²") else "ml"
+
+    @staticmethod
+    def _texto_cantidad(cantidad: float, unidad_natural: str) -> str:
+        """«2 ventanas», «1 mesón», «12 m²» (N21)."""
+        if unidad_natural == "mesón":
+            return f"{cantidad:g} {'mesón' if cantidad == 1 else 'mesones'}"
+        if unidad_natural == "unidad":
+            return f"{cantidad:g} {'unidad' if cantidad == 1 else 'unidades'}"
+        return f"{cantidad:g} {unidad_natural}".replace(".", ",")  # N25: «2,5 m²»
 
     def _resolver_servicio(self, sesion: SesionChat, servicio: dict, paquete_confirmado: bool = False) -> dict:
         """Cierra Fase 1 (servicio identificado) y resuelve Fase 2 (roles —
@@ -2284,6 +2334,12 @@ class ConversationManager:
             "precio_total_con_materiales": None,
             "preferencia_precio": None,
         }
+        if self._precio_oculto(sesion.arbol_categoria, servicio["id"]):
+            # N22 (mesones): valores pendientes del dueño. Se pregunta la
+            # cantidad igual, pero el cliente no ve precio: se confirma tras
+            # la visita (sin precios en el resultado, ni en el resumen).
+            sesion.arbol_resultado.update(precio_solo_mano_obra=None, precio_con_materiales=None,
+                                          precio_pendiente=True)
 
         if self._requiere_area(servicio) and self._tiene_precio_real(servicio):
             sesion.en_arbol = True
@@ -2305,6 +2361,23 @@ class ConversationManager:
 
     def _texto_pregunta_area(self, sesion: SesionChat) -> str:
         unidad_natural, perfil = self._perfil_medidas(sesion)
+        if self._es_conteo(sesion.arbol_resultado) and sesion.arbol_resultado.get("precio_pendiente"):
+            return (f"Para tu solicitud, {perfil['pregunta']} Escribe el número (por ejemplo, 2). "
+                    "Si no lo sabes, elige la opción que más se parezca a tu caso.")
+        if sesion.arbol_resultado.get("precio_pendiente") and perfil.get("pregunta") and unidad_natural == "m²":
+            # N25 (mesones): se piden los m² para la solicitud, sin prometer un estimado (precio pendiente).
+            como_escribir = perfil.get("como_escribir") or "el ancho por el largo (por ejemplo, 3 por 4)"
+            return (f"Para tu solicitud, {perfil['pregunta']} Se calcula así: {perfil['como_medir']}. "
+                    f"Puedes escribir {como_escribir}. Si no lo sabes, elige la opción que más se parezca a tu caso.")
+        if self._es_conteo(sesion.arbol_resultado):  # N21: ventanas se cuentan
+            return (f"Para darte un estimado del total (no solo el precio por {unidad_natural}), "
+                    f"{perfil['pregunta']} Escribe el número (por ejemplo, 2). "
+                    "Si no lo sabes, elige la opción que más se parezca a tu caso.")
+        if perfil.get("pregunta") and unidad_natural == "m²":  # closets (m² del mueble) y mesones (N24)
+            como_escribir = perfil.get("como_escribir") or "el ancho por el alto (por ejemplo, 2 por 2,4)"
+            return (f"Para darte un estimado del total (no solo la tarifa por m²), {perfil['pregunta']} "
+                    f"Se calcula así: {perfil['como_medir']}. Puedes escribir {como_escribir}. "
+                    "Si no lo sabes, elige la opción que más se parezca a tu caso.")
         como_escribir = (" Puedes escribir el ancho por el largo (por ejemplo, 3 por 4)."
                          if unidad_natural == "m²" else "")
         return (
@@ -2316,8 +2389,12 @@ class ConversationManager:
 
     def _opciones_area(self, sesion: SesionChat) -> list:
         unidad_natural, perfil = self._perfil_medidas(sesion)
+        if self._es_conteo(sesion.arbol_resultado):
+            return [{"label": descripcion, "value": f"{PREFIJO_AREA_EJEMPLO}{cantidad:g}"}
+                    for cantidad, descripcion in perfil["ejemplos"]] + [
+                {"label": ETIQUETA_AREA_NO_SE, "value": SENTINEL_AREA_NO_SE}, _opcion_volver()]
         return [
-            {"label": f"≈ {cantidad:g} {unidad_natural} · {descripcion}",
+            {"label": f"≈ {cantidad:g} {unidad_natural} · {descripcion}".replace(".", ","),  # N24: 1,2 m²
              "value": f"{PREFIJO_AREA_EJEMPLO}{cantidad:g}"}
             for cantidad, descripcion in perfil["ejemplos"]
         ] + [{"label": ETIQUETA_AREA_NO_SE, "value": SENTINEL_AREA_NO_SE}, _opcion_volver()]
@@ -2358,6 +2435,13 @@ class ConversationManager:
         resultado["area_pendiente"] = True
         respuesta = self._resolver_precio_o_continuar(sesion)
         sobre_precio = ""
+        if self._es_conteo(resultado):  # N21: ventanas y mesones
+            if rv.es_pregunta_costo(mensaje) and not resultado.get("precio_pendiente"):
+                sobre_precio = ("Sobre el precio: sin la cantidad no puedo calcular un total estimado; te "
+                                "muestro el precio por unidad y el total sale de lo que confirmemos en la visita. ")
+            respuesta["respuesta"] = ("Sin problema: la cantidad queda pendiente y la confirmamos en la visita "
+                                      "técnica gratuita. " + sobre_precio + respuesta["respuesta"])
+            return respuesta
         if rv.es_pregunta_costo(mensaje):
             sobre_precio = ("Sobre el precio: sin las medidas no puedo calcular un total estimado; te muestro "
                             "la tarifa de referencia y el total sale de las medidas que tomemos en la visita. ")
@@ -2376,6 +2460,8 @@ class ConversationManager:
         parcial = resultado.get("medida_parcial")
         if valor == SENTINEL_AREA_NO_SE:
             return self._area_pendiente(sesion)
+        if self._es_conteo(resultado):  # N21: ventanas y mesones se cuentan
+            return self._avanzar_conteo(sesion, valor)
         cantidad, texto_area = None, None
         if valor.startswith(PREFIJO_AREA_EJEMPLO):
             cantidad = rv.extraer_cantidad(valor[len(PREFIJO_AREA_EJEMPLO):])
@@ -2423,6 +2509,39 @@ class ConversationManager:
             respuesta["respuesta"] = f"Calculé el área: {texto_area}. " + respuesta["respuesta"]
             return respuesta
         return self._continuar_con_area(sesion, cantidad)
+
+    _NUMEROS_ESCRITOS = {"un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6,
+                         "siete": 7, "ocho": 8, "nueve": 9, "diez": 10}
+
+    def _avanzar_conteo(self, sesion: SesionChat, valor: str) -> dict:
+        """N21: cuántas ventanas o cuántos mesones («2», «dos», «3 ventanas»)."""
+        resultado = sesion.arbol_resultado
+        if not valor.startswith("__") and rv.es_no_se(valor):
+            return self._area_pendiente(sesion, valor)
+        cantidad = None
+        if valor.startswith(PREFIJO_AREA_EJEMPLO):
+            cantidad = rv.extraer_cantidad(valor[len(PREFIJO_AREA_EJEMPLO):])
+        elif not valor.startswith("__"):
+            normalizado = rv.normalizar(valor)
+            numero = re.search(r"\d+", normalizado)
+            if numero:
+                cantidad = float(numero.group())
+            else:
+                for palabra in normalizado.split():
+                    if palabra in self._NUMEROS_ESCRITOS:
+                        cantidad = float(self._NUMEROS_ESCRITOS[palabra])
+                        break
+        if not cantidad or cantidad <= 0:
+            if len(valor.split()) >= 7 and self._es_texto_libre(valor):
+                return self._al_asesor(sesion, valor)
+            return {"respuesta": ("Escríbeme solo el número (por ejemplo, 2). Si todavía no lo sabes, toca "
+                                  f"«{ETIQUETA_AREA_NO_SE}» y lo confirmamos en la visita técnica gratuita."),
+                    "estado": "arbol", "ficha_proyecto": None, "options": self._opciones_area(sesion)}
+        resultado.pop("medida_parcial", None)
+        self._apilar_estado(sesion)
+        resultado["area_o_longitud"] = float(round(cantidad))
+        resultado["area_texto"] = None
+        return self._continuar_con_area(sesion, float(round(cantidad)))
 
     def _continuar_con_area(self, sesion: SesionChat, cantidad: float) -> dict:
         resultado = sesion.arbol_resultado
@@ -2917,7 +3036,9 @@ class ConversationManager:
                 hay_sin_precio = True
                 unidad = self._unidad_natural(resultado.get("unidad_cobro"))
                 lineas.append(f"• {nombre}: {rv.formatear_rango_cop(rango)} por {unidad} "
-                              "(el total se calcula con las medidas de la visita)")
+                              + ("(el total se calcula con la cantidad que confirmemos en la visita)"
+                                 if unidad in ("unidad", "mesón") else
+                                 "(el total se calcula con las medidas de la visita)"))
                 continue
             if rango:
                 hay_con_precio = True
@@ -2994,6 +3115,14 @@ class ConversationManager:
 
         mo = resultado.get("precio_solo_mano_obra")
         con_materiales = resultado.get("precio_con_materiales")
+        if resultado.get("precio_pendiente"):
+            cantidad = resultado.get("area_o_longitud")
+            anotado = ""
+            if cantidad:
+                unidad_natural = self._unidad_natural(resultado.get("unidad_cobro"))
+                anotado = f"Anoté {self._texto_cantidad(cantidad, unidad_natural)}. "
+            return (f"Perfecto: *{nombre}*.\n\n{anotado}El precio de este trabajo se confirma tras la visita "
+                    "técnica gratuita, cuando veamos el espacio y el material que quieres.")
         if mo is None and con_materiales is None:
             # Decisión #4: fallback honesto de "cotización tras visita" —
             # nunca se inventa ni fuerza un rango cuando el dato es null.
@@ -3024,10 +3153,12 @@ class ConversationManager:
             # el cliente necesita para saber "cuánto se le va a ir la obra".
             total_mo = resultado.get("precio_total_solo_mano_obra")
             total_con_mat = resultado.get("precio_total_con_materiales")
-            cantidad_fmt = f"{cantidad:g}"
+            cantidad_fmt = f"{cantidad:g}".replace(".", ",")  # N24: «2,5 m²»
             unidad_natural = self._unidad_natural(unidad)
             if resultado.get("area_texto"):  # calculada de "ancho por largo"
                 lineas.append(f"Con {resultado['area_texto']} aproximados, el total estimado es:")
+            elif unidad_natural in ("unidad", "mesón"):  # N21: ventanas y mesones
+                lineas.append(f"Con {self._texto_cantidad(cantidad, unidad_natural)}, el total estimado es:")
             else:
                 lineas.append(f"Con {cantidad_fmt} {unidad_natural} aproximados, el total estimado es:")
             if total_mo and mostrar_mo:
@@ -3051,9 +3182,12 @@ class ConversationManager:
                 "\n_Este servicio se cotiza únicamente como mano de obra: no maneja "
                 "un segundo nivel de precio con materiales._"
             )
+        if con_materiales is None and (resultado.get("categoria"), resultado.get("servicio_id")) \
+                in SERVICIOS_MATERIAL_APARTE:
+            lineas.append(NOTA_MATERIAL_APARTE)  # N24: mesones
 
         if resultado.get("area_pendiente") and not cantidad:
-            lineas.append("\n" + NOTA_SIN_MEDIDAS)
+            lineas.append("\n" + (NOTA_SIN_CANTIDAD if self._es_conteo(resultado) else NOTA_SIN_MEDIDAS))
         lineas.append("\n_Precio de referencia; se confirma tras la visita de inspección gratuita._")
         return "\n".join(lineas)
 
@@ -3550,6 +3684,8 @@ class ConversationManager:
             if mun.existe(valor.get("municipio_codigo")):
                 return mun.etiqueta(valor["municipio_codigo"])
             return str(valor.get("ubicacion_municipio") or "")
+        if valor is None and campo == "area_m2":
+            return AREA_POR_MEDIR  # N31 (Parte 2)
         if valor is None and campo in CAMPOS_PENDIENTES_VISITA:
             return "pendiente para la visita técnica"
         if valor is None:
@@ -3878,6 +4014,8 @@ class ConversationManager:
         nombres = [s.get("nombre") for s in sesion.servicios_acumulados if s.get("nombre")]
         if nombres:
             lineas.append("• Servicios: " + "; ".join(nombres))
+        if "area_m2" not in datos and self._por_medir(sesion):
+            lineas.append(f"• Área: {self._area_del_resumen(sesion, '')}")  # N31 (Parte 2)
         if texto_tu_idea(sesion):
             lineas.append("• " + texto_tu_idea(sesion))
         for campo, _ in CAMPOS_CONTACTO:
@@ -3894,6 +4032,8 @@ class ConversationManager:
                 valor = str(datos[campo])  # completo, sin recortar
             else:
                 valor = self._valor_legible(sesion, campo)
+            if campo == "area_m2":
+                valor = self._area_del_resumen(sesion, valor)
             lineas.append(f"• {ETIQUETAS_CAMPO.get(campo, campo)}: {valor}")
         # Lo que pidió cambiar a mitad de la toma de datos (ver `_diferir_correccion`).
         pedidas = [c for c in datos.get("correcciones_pedidas") or [] if c in self._campos_capturados(sesion)]
@@ -3902,6 +4042,23 @@ class ConversationManager:
                        + ": toca «Corregir un dato» y elígelo."]
         lineas += ["", "¿Está todo bien? Si quieres cambiar algo, toca «Corregir un dato»."]
         return "\n".join(lineas)
+
+    @staticmethod
+    def _por_medir(sesion: SesionChat) -> list:
+        """N31: los servicios con el área «por medir en la visita»."""
+        return [s for s in sesion.servicios_acumulados
+                if s.get("area_pendiente") and s.get("area_o_longitud") in (None, "")]
+
+    def _area_del_resumen(self, sesion: SesionChat, valor: str) -> str:
+        """N31 (Parte 2): «por medir en la visita» si todos los trabajos la
+        tienen pendiente; con unos medidos y otros no, cuáles faltan."""
+        por_medir = self._por_medir(sesion)
+        if not por_medir:
+            return valor
+        if len(por_medir) == len(sesion.servicios_acumulados) or not valor or valor == AREA_POR_MEDIR:
+            return AREA_POR_MEDIR
+        nombres = "; ".join(s.get("nombre") or "" for s in por_medir)
+        return f"{valor}; {AREA_POR_MEDIR} para {nombres}"
 
     def _avanzar_resumen(self, sesion: SesionChat, valor: str) -> dict:
         frase = re.sub(r"[^\w\s]", "", rv.normalizar(valor)).strip()
@@ -4159,7 +4316,9 @@ class ConversationManager:
                 tarifa = self._rango_elegido_servicio(s)
                 unidad = self._unidad_natural(s.get("unidad_cobro"))
                 lineas.append(f"• {nombre}: {rv.formatear_rango_cop(tarifa)} por {unidad} "
-                              "(el total depende de las medidas)" if tarifa else f"• {nombre}: depende de las medidas")
+                              + ("(el total depende de la cantidad)" if unidad in ("unidad", "mesón")
+                                 else "(el total depende de las medidas)")
+                              if tarifa else f"• {nombre}: depende de las medidas")
                 continue
             rango = self._rango_elegido_servicio(s)
             if rango:
@@ -4284,7 +4443,10 @@ class ConversationManager:
             "cliente_nombre": datos.get("nombre"),
             "cliente_email": datos.get("email"),
             "cliente_telefono": datos.get("celular"),
-            "observaciones": datos.get("observaciones") or "",
+            # N31: las notas del conductor (p. ej. una medida sin asignar) van
+            # con las observaciones del cliente.
+            "observaciones": "\n".join(t for t in [datos.get("observaciones") or ""]
+                                       + _notas_del_conductor(sesion) if t),
             # Valor interno de la franja elegida (ver
             # `apps.agenda.disponibilidad.parsear_valor_franja`) o None si
             # la solicitud se cerró sin horario.

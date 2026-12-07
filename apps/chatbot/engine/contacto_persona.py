@@ -12,6 +12,11 @@
 #   4. celular      celular (validador local).
 #   5. listo        confirma; capa["contacto_persona"]["registrado"] = True.
 # ESCALERA DE CONTACTO cuando el cliente pide una persona (docs/escalera_contacto.md):
+#   N29: pregunta_pendiente(capa): la pregunta de la autorización, el nombre
+#   o el celular, que conductor.decidir repite tras una acción lateral.
+#   N26: una pregunta fuera de alcance (oferta, nombre, celular) recibe el texto
+#   de fuera de alcance y se retoma el paso; «me llamo X» en el celular corrige
+#   el nombre y vuelve a pedir el celular.
 #   E1 conversa   primera petición: «Cuéntame en una frase qué necesitas…» con
 #                 «Que me contacten» / «Prefiero contarte aquí». Si cuenta su
 #                 necesidad, el flujo se cierra, sigue el camino normal y la
@@ -111,6 +116,16 @@ E1_EXPLICA = (
     "Perdona. Tienes dos caminos: me cuentas aquí qué necesitas, o dejas tus datos y el equipo te contacta.",
 )
 CONTAR_TEXTO = "Dale, cuéntame en una frase qué necesitas y lo vemos juntos."
+# N26: pregunta fuera de alcance o corrección del nombre en la toma de datos.
+RETOMA_NOMBRE = "¿Cuál es tu nombre y apellido?"
+RETOMA_CELULAR = "¿A qué número de celular te pueden llamar?"
+RETOMA_CONVERSA = "Si quieres, cuéntame en una frase qué necesitas o dime si prefieres que te contacten."
+# N29: la pregunta pendiente del flujo tras una acción lateral (agregar un
+# servicio, preguntar un precio) en la autorización, el nombre o el celular.
+PASOS_DE_DATOS = ("autorizacion", "nombre", "celular")
+RETOMA_AUTORIZACION = ("Para que una persona del equipo te contacte, ¿me autorizas a guardar tu nombre y tu "
+                       "celular? ([Política de privacidad]({url}))")
+RETOMA_NOMBRE_PERSONA = "Para que una persona del equipo te contacte, ¿cuál es tu nombre y apellido?"
 NO_OFRECE = "Listo, seguimos por aquí. ¿En qué te ayudo?"
 # E3: rechaza dar datos. Sin WhatsApp.
 E3_TEXTO = "Sin problema, no guardo nada. Seguimos por aquí: ¿en qué te ayudo?"
@@ -151,6 +166,24 @@ def estado(capa: dict) -> dict:
 
 def activo(capa: dict) -> bool:
     return estado(capa).get("paso") in ACTIVOS
+
+
+def paso_de_datos(capa: dict) -> Optional[str]:
+    """N29: el paso del flujo si espera la autorización, el nombre o el celular."""
+    paso = estado(capa).get("paso")
+    return paso if paso in PASOS_DE_DATOS else None
+
+
+def pregunta_pendiente(capa: dict) -> Optional[tuple]:
+    """N29: (texto, botones) de la pregunta pendiente del flujo, o None."""
+    paso = paso_de_datos(capa)
+    if paso == "autorizacion":
+        return RETOMA_AUTORIZACION.format(url=_url_politica()), _botones_autorizacion()
+    if paso == "nombre":
+        return RETOMA_NOMBRE_PERSONA, _boton_ya_no()
+    if paso == "celular":
+        return RETOMA_CELULAR, _boton_ya_no()
+    return None
 
 
 def registrado(capa: dict) -> bool:
@@ -472,6 +505,19 @@ def atender(sesion, capa: dict, texto: str) -> Optional[Callable]:
     if valor == NO or _cancela(norm):
         _guardar(sesion, capa, {**datos, "paso": "rechazado"})
         return lambda: _resp(CANCELA, _botones_seguir(sesion))
+    from . import conductor, conductor_datos
+    if paso in ("nombre", "celular") and conductor.es_fuera_de_alcance(valor):
+        # N26: el texto de fuera de alcance (no el de precios) y se retoma el paso.
+        retoma = RETOMA_NOMBRE if paso == "nombre" else RETOMA_CELULAR
+        return lambda: _resp(f"{conductor.cfg.FUERA_DE_ALCANCE_CORTO} {retoma}", _boton_ya_no())
+    if paso == "celular":
+        corregido = conductor_datos.nombre_corregido(valor)
+        if corregido:
+            # N26: «me llamo X» al pedir el celular: se corrige, se confirma y se vuelve a pedir.
+            sesion.datos = {**(sesion.datos or {}), "nombre": corregido}
+            _guardar(sesion, capa, {**datos, "nombre": corregido})
+            texto_corr = f"{conductor_datos.NOMBRE_CORREGIDO.format(nombre=corregido)} {RETOMA_CELULAR}"
+            return lambda: _resp(texto_corr, _boton_ya_no())
     if paso == "nombre":
         nombre = valor
         for prefijo in ("me llamo ", "mi nombre es ", "soy "):
@@ -521,6 +567,11 @@ def _atender_conversa(sesion, capa: dict, datos: dict, valor: str) -> Optional[C
     if rv.no_corto(valor):
         _guardar(sesion, capa, {**datos, "paso": "cerrado"})
         return lambda: _resp(NO_OFRECE)
+    from . import conductor
+    if conductor.es_fuera_de_alcance(valor):
+        # N26: «¿cuánto cuesta un computador?» tras pedir una persona: fuera de
+        # alcance (no el texto de precios); la oferta sigue abierta.
+        return lambda: _resp(f"{conductor.cfg.FUERA_DE_ALCANCE_CORTO} {RETOMA_CONVERSA}", _botones_e1())
     meta = meta_intencion.detectar(valor)
     if meta is not None and meta[0] in (meta_intencion.QUEJA, meta_intencion.NO_ENTIENDO):
         # «No entiendo» ante E1: se explica en una frase con los mismos botones.

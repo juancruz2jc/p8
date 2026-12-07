@@ -71,9 +71,12 @@ def plazo_global() -> float:
 
 
 def reiniciar() -> None:
-    """Pruebas: circuito global cerrado y sin fallos."""
+    """Pruebas: circuito global cerrado y sin fallos (y los interruptores de
+    proveedor, N18)."""
+    from . import interruptor
     with _lock:
         _global.update(fallos=[], abierto_hasta=0.0, prueba=False)
+    interruptor.reiniciar_todos()
 
 
 def fijar_sesion(n3: Optional[dict]) -> None:

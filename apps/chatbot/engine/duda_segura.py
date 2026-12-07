@@ -20,9 +20,10 @@
 #      respaldo cálido (RESPALDOS, 3 variantes sin repetir, CIERRES) con
 #      origen "respaldo" y motivo (sin_dato, timeout...). Nunca "Ese dato no
 #      lo tengo a la mano".
-#   El portafolio (03_Portafolio) no se usa como pasaje: trae nombres de
-#   clientes que el asesor no debe repetir. Cliente nuevo en el portafolio:
-#   agrégalo a _ORGANIZACIONES.
+#   El portafolio (03_Portafolio) no se usa como pasaje. Cliente nuevo en el
+#   portafolio: agrégalo a _ORGANIZACIONES (lo bloquea) y, si el dueño permite
+#   nombrarlo, a NOMBRES_DOCUMENTO_03: se permite solo si ya está en un texto
+#   aprobado de conocimiento_p8.json (N17-A).
 # - RESPALDO CÁLIDO (último recurso: sin modelo, plazo vencido, sin cupo,
 #   frase descartada o pregunta sin dato aprobado): RESPALDOS (3 variantes,
 #   sin repetir en la sesión, máx. 45 palabras con el cierre). respaldo_calido()
@@ -159,8 +160,36 @@ _ORGANIZACIONES = re.compile(
     r"constructora simbra|simbra|rio verde|la estacion|torres de milano|venezia|monte sol|monte mayor|"
     r"terraplaza|girardot)\b"
 )
+# N17-A (respuestas del dueño, segunda ronda, 6-dic-2026): los clientes del
+# documento 03_Portafolio_Proyectos_P8.txt se pueden nombrar. Un nombre de esta
+# lista deja de bloquearse solo si aparece en un texto APROBADO de la base de
+# conocimiento; cualquier otro nombre (o uno que no esté en el documento 03)
+# sigue bloqueado por _ORGANIZACIONES.
+NOMBRES_DOCUMENTO_03 = (
+    "conjunto residencial la estacion", "la estacion", "condominio torres de milano", "torres de milano",
+    "condominio venezia", "venezia", "monte sol prodigio", "monte sol", "monte mayor", "condominio rio verde",
+    "rio verde", "constructora simbra", "sena cauca", "sena", "uniautonoma", "batallon popayan",
+    "batallon girardot", "carcel de mujeres", "edificio del inpec", "inpec", "itc comfacauca",
+)
 _MODALIDADES = re.compile(r"\bmodalidad\w*\b")
 _CONTACTO = re.compile(r"@|https?://|www\.|wa\.me|\b3\d{2}[\s.-]?\d{3}[\s.-]?\d{4}\b|\[(CORREO|TELEFONO)\]")
+
+
+def nombres_permitidos() -> tuple:
+    """Los nombres del documento 03 que ya están en un texto aprobado (los más
+    largos primero, para quitar «carcel de mujeres» antes que una parte)."""
+    from . import conocimiento
+    aprobados = " ".join(rv.normalizar(conocimiento.texto_aprobado(e)) for e in conocimiento.entradas()
+                         if e.get("estado") == conocimiento.APROBADO)
+    presentes = (n for n in NOMBRES_DOCUMENTO_03 if re.search(rf"\b{re.escape(n)}\b", aprobados))
+    return tuple(sorted(presentes, key=len, reverse=True))
+
+
+def sin_nombres_permitidos(norm: str) -> str:
+    """El texto normalizado sin los nombres permitidos (nombres_permitidos)."""
+    for nombre in nombres_permitidos():
+        norm = re.sub(rf"\b{re.escape(nombre)}\b", " ", norm)
+    return norm
 
 
 def motivo_rechazo(texto: Optional[str]) -> Optional[str]:
@@ -173,7 +202,8 @@ def motivo_rechazo(texto: Optional[str]) -> Optional[str]:
     for nombre, regex in (("dinero", _DINERO), ("plazo", _PLAZO), ("legal", _LEGAL),
                           ("no_incluido", _NEGACION_SERVICIO), ("contacto", _CONTACTO),
                           ("organizacion", _ORGANIZACIONES), ("modalidades", _MODALIDADES)):
-        if regex.search(norm if nombre != "contacto" else texto):
+        objetivo = {"contacto": texto, "organizacion": sin_nombres_permitidos(norm)}.get(nombre, norm)
+        if regex.search(objetivo):
             return nombre
     return None
 
@@ -275,7 +305,7 @@ def sin_modelo(pregunta: str, *, motivo: str = MOTIVO_SIN_DATO) -> str:
     entrada = conocimiento.aprobada_fuerte(pregunta)
     if entrada is not None:
         logger.info("duda_segura aprobada=%s", entrada.get("id"))
-        return conocimiento.texto_aprobado(entrada)
+        return conocimiento.texto_respuesta(entrada, pregunta)  # N25: + «qué incluye» si lo pide
     traza_turno.marcar_respaldo(motivo)
     return respaldo_calido()
 

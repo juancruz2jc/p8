@@ -151,6 +151,10 @@ class ProjectInquiry(models.Model):
     )
 
     estado = models.CharField(max_length=20, choices=EstadoSolicitud.choices, default=EstadoSolicitud.PENDIENTE)
+    # N23: el cliente pidió un cambio por el chat cuando el equipo ya había
+    # revisado la solicitud (el cambio quedó como nota, sin sobrescribir).
+    # Historial: apps/requests_mgmt/models.py (CambioSolicitud).
+    con_cambios_cliente = models.BooleanField(default=False, verbose_name='Con cambios del cliente')
 
     # Exclusivamente del equipo de p8: a diferencia de `observaciones` (lo
     # que el CLIENTE contó en el chat), esto lo escribe un admin tras
@@ -238,6 +242,12 @@ class ProjectInquiry(models.Model):
         explicarle al cliente cómo se calculó su prioridad."""
         from apps.chatbot.engine.rules.calificacion import explicar
         return explicar(self.desglose or {})
+
+    @property
+    def area_por_medir(self) -> bool:
+        """N31: sin área y con algún trabajo «por medir en la visita»."""
+        return self.area_m2 is None and any(
+            isinstance(d, dict) and d.get('area_pendiente') for d in (self.servicios_detalle or []))
 
     @property
     def nivel_o_sin_calificar(self) -> str:

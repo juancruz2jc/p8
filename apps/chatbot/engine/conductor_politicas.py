@@ -13,6 +13,16 @@
 #   esos temas; el validador lo rechaza si nada aprobado lo respalda.
 # Para agregar un tema: su regex de pregunta (TEMAS), las entradas que lo
 # respaldan (RESPALDO) y su regex de afirmación (AFIRMA).
+# N16 (dic-2026): «trabajan en» ya no es cobertura («trabajan en alturas»);
+# cobertura no se activa con alturas ni con pintura exterior; el respaldo de
+# cobertura es solo cobertura_popayan (zona_rural ya no va siempre);
+# horario_visita no se activa con «qué hora es» ni con el horario de atención.
+# texto_seguro(tema): si el tema no tiene entrada aprobada pero su entrada por
+# confirmar trae «respuesta_corta», se usa ese texto en vez de POLITICA_SEGURA;
+# debe contener NUCLEO_SEGURA para pasar el validador.
+# N17-A: duracion_obra ya está aprobada (su texto conserva NUCLEO_SEGURA para
+# las remodelaciones); «factur…» es tema pagos, y la entrada factura llega por
+# palabras clave, no como respaldo.
 # Probar: python manage.py test apps.chatbot.test_conductor --parallel 1
 # =============================================================================
 """Temas de política comercial: detección en la pregunta y en la respuesta."""
@@ -24,12 +34,12 @@ from typing import Optional
 TEMAS = {
     "materiales": re.compile(r"\bmateriale?s?\b"),
     "pagos": re.compile(r"\b(?:anticipos?|abonos?|cuotas?|formas? de pago|como (?:se )?pag\w*|pagar|pago|pagos|"
-                        r"tarjeta|transferencia|financ\w*|de contado|credito)\b"),
+                        r"tarjeta|transferencia|financ\w*|de contado|credito|factur\w*)\b"),
     "garantia": re.compile(r"\bgarant\w*"),
     "plazo_obra": re.compile(r"\b(?:cuanto (?:tiempo )?(?:se )?(?:demora|demoran|tarda|tardan|dura|duran)\w*|"
                              r"duracion|en cuanto tiempo|cuando (?:terminan|acaban|empiezan|inician))\b"),
     "cobertura": re.compile(r"\b(?:cubren|cobertura|zonas? rurales?|rural|veredas?|fuera de popayan|"
-                            r"otros? municipios?|otras? ciudades?|trabajan en|van hasta|llegan hasta)\b"),
+                            r"otros? municipios?|otras? ciudades?|van hasta|llegan hasta)\b"),
     "horario_visita": re.compile(r"\b(?:que dias?|que horas?|horarios?|dias de visita|a que hora)\b"),
     "descuentos": re.compile(r"\b(?:descuentos?|rebajas?|promocion\w*|negociable|negociar)\b"),
     "licencias": re.compile(r"\b(?:licencias?|permisos?|tramites?|tramitan|curaduria)\b"),
@@ -37,16 +47,18 @@ TEMAS = {
 # Temas que NO son de política aunque coincidan (la visita, la cotización).
 _EXCLUYE = {
     "plazo_obra": re.compile(r"\b(?:visita|cotizacion)\b"),
-    "horario_visita": re.compile(r"\b(?:queda|quedo)\b.*\bvisita\b"),
+    "horario_visita": re.compile(r"\b(?:queda|quedo)\b.*\bvisita\b|\bque hora es\b|\batiend\w*|\batencion\b|"
+                                 r"\bwhatsapp\b|\babren\b|\bcierran\b"),
+    "cobertura": re.compile(r"\balturas?\b|\bpintura\b|\bexterior\w*|\bafuera\b"),
 }
 
 # Entradas aprobadas de conocimiento_p8.json que respaldan cada tema.
 RESPALDO = {
     "materiales": ("materiales",),
-    "pagos": ("formas_pago",),
+    "pagos": ("formas_pago",),  # la factura llega por palabras clave (entrada factura), no como respaldo
     "garantia": ("garantia",),
     "plazo_obra": ("duracion_obra",),
-    "cobertura": ("cobertura_popayan", "zona_rural"),
+    "cobertura": ("cobertura_popayan",),
     "horario_visita": ("horario_visita",),
     "descuentos": ("precio_fijo",),
     "licencias": ("requisitos_construccion",),
@@ -104,9 +116,22 @@ def respaldo(tema: Optional[str]) -> list:
     textos = []
     for ident in RESPALDO.get(tema, ()):
         entrada = por_id.get(ident)
-        if entrada and entrada.get("estado") == conocimiento.APROBADO and conocimiento.texto_aprobado(entrada):
-            textos.append(conocimiento.texto_aprobado(entrada))
+        if entrada and entrada.get("estado") == conocimiento.APROBADO and conocimiento.texto_datos(entrada):
+            textos.append(conocimiento.texto_datos(entrada))
     return textos
+
+
+def texto_seguro(tema: Optional[str]) -> str:
+    """Lo que se dice de un tema sin entrada aprobada: el texto seguro de su
+    entrada por confirmar (si lo tiene) o POLITICA_SEGURA."""
+    from . import conductor_config as cfg
+    from . import conocimiento
+    por_id = {e.get("id"): e for e in conocimiento.entradas()}
+    for ident in RESPALDO.get(tema or "", ()):
+        seguro = conocimiento.texto_seguro(por_id.get(ident) or {})
+        if seguro and NUCLEO_SEGURA in norm(seguro):
+            return seguro
+    return cfg.POLITICA_SEGURA
 
 
 def ambas_modalidades(texto_norm: str) -> bool:
@@ -143,7 +168,7 @@ def instruccion(tema: Optional[str]) -> str:
                 + cfg.RESPUESTA_MATERIALES + "»")
     if tema and not respaldo(tema):
         return ("No hay dato aprobado sobre esto. Responde SOLO con esto, sin afirmar ni negar nada más: «"
-                + cfg.POLITICA_SEGURA + "»")
+                + texto_seguro(tema) + "»")
     if tema:
         return "Usa SOLO DATOS_EMPRESA para este tema; no agregues condiciones que no estén ahí."
     return ""

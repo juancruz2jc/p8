@@ -1538,6 +1538,240 @@ CONTENIDO
       Pruebas: python manage.py test apps.chatbot.test_conductor_n14 --parallel 1
                python manage.py test tests.guiones.test_conductor_n14 --parallel 1
                python manage.py test apps.requests_mgmt.test_visita_por_coordinar --parallel 1
+  5.37 Respuestas del dueño y recuperación (N16, 6-dic-2026). Detalle en
+      docs/diagnostico_conocimiento.md, «Después de N16».
+      - Las 15 respuestas del dueño, textuales, y los textos que salen de
+        ellas: docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md. Para
+        cambiar un texto aprobado: cambiarlo ahí Y en conocimiento_p8.json
+        (y en faq_aprobada.json / FAQ_BASE si la entrada los nombra); la
+        prueba tests.guiones.test_conocimiento compara que sean iguales.
+      - Máximo 35 palabras por texto: el chat agrega una frase de cierre y
+        la respuesta no pasa de 45.
+      - Campos opcionales de una entrada: «sinonimos» (más formas de
+        recuperarla; solos nunca dan coincidencia fuerte),
+        «palabras_excluyentes» (si aparecen, la entrada no se usa) y
+        «respuesta_corta» (texto seguro de una entrada por confirmar, p. ej.
+        duracion_obra).
+      - Jerga y verbos: conocimiento.SINONIMOS y FRASES_SINONIMOS. Tipeo:
+        solo palabras de 5+ letras, mismo largo ±1, parecido ≥ 0,82.
+      - Filtros de tema: conductor_politicas._EXCLUYE («qué hora es» no es
+        horario de visita; «alturas» o «pintura exterior» no es cobertura).
+      Pruebas: python manage.py test apps.chatbot.test_recuperacion_n16 --parallel 1
+      Medir: python manage.py probar_conocimiento --lote 100
+             --banco tests/diagnostico/banco_preguntas_v2.csv
+  5.38 Segunda ronda del dueño y borrador de servicios (N17, 6-dic-2026).
+      - Respuestas textuales de la segunda ronda:
+        docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_segunda_ronda.md.
+        Si un id está en las dos rondas, vale el texto de la segunda (la
+        prueba de copia literal lee los dos archivos).
+      - Cambian obra_gris_vs_acabados (redes embebidas, sin aparatos ni
+        acabados), duracion_obra (ya aprobada, sin «mes y medio»; excluye
+        «garantía», «reclamo» y «cotización»), experiencia (nombres exactos
+        del documento 03) y horario_atencion (lunes a sábado). Entrada nueva:
+        factura (tema pagos, por palabras clave).
+      - Nombres de clientes: duda_segura.NOMBRES_DOCUMENTO_03. Un nombre de
+        esa lista pasa el filtro de organizaciones solo si ya está en un texto
+        aprobado. Cualquier otro nombre sigue bloqueado.
+      - Borrador de 39 entradas de servicios, NO cargado en el chat:
+        docs/conocimiento_propuesto/servicios_borrador.json (revisión humana
+        en el .md). Para medirlo sin cargarlo:
+        tests/diagnostico/simular_borrador_servicios.py; resultado en
+        docs/diagnostico_conocimiento/G_simulacion_borrador_N17.md.
+      Pruebas: python manage.py test apps.chatbot.test_segunda_ronda_n17 --parallel 1
+  5.39 Preguntas repetidas, plazos con techo y respaldo por reglas (N18,
+       6-dic-2026). Detalle en docs/modo_conductor.md, «Tiempos».
+      - «no sé / ni idea / no tengo las medidas» con un trabajo anotado: la
+        medida queda «pendiente de visita» (regla, sin el modelo; en el paso
+        del área del árbol, su «No sé las medidas»). Cumple los mínimos y se
+        ofrece seguir con la cotización. Código: conductor._no_sabe_medida.
+      - El trabajo que eligen las reglas o el árbol pasa a la ficha del
+        conductor: conductor_estado.sincronizar_servicios_del_flujo.
+      - Textos de reglas sin anunciar lo que sigue («Anoto todo; después
+        seguimos con…» ya no existe). Con un trabajo elegido, la aclaración
+        no vuelve a preguntar «¿Qué trabajo quieres hacer?».
+      - Plazos: nube LLM_CONDUCTOR_TIMEOUT_S (11), local tibio
+        LLM_LOCAL_TIMEOUT_S (45), local frío LLM_LOCAL_TIMEOUT_FRIO_S (80);
+        techo 85 s. El local hace UN intento.
+      - Si el modelo falla: el turno sigue por las reglas
+        (motivo respaldo_por_timeout); nunca «escríbelo de nuevo» ni
+        «Te lo repito en corto:».
+      - Interruptor por proveedor (engine/interruptor.py): 2 fallos seguidos
+        -> 180 s sin llamar -> una prueba (LLM_INTERRUPTOR_FALLOS / _PAUSA_S).
+      - Latencia de cada llamada: ChatMessage.llamadas_modelo (migración 0013).
+      - Medir el local: LLM_PROVEEDOR=local python manage.py medir_modelo_local
+      Pruebas: python manage.py test apps.chatbot.test_timeouts_n18 tests.guiones.test_n18 --parallel 1
+  5.40 Rango referencial por m² sin medidas (N19, 6-dic-2026). Detalle en
+       docs/modo_conductor.md, «Rango referencial por m² (N19)».
+      - Precios 8b y 8c (tercera ronda del dueño): se cambian en
+        chatbot_p8/data/documentos/04_Precios_Remodelacion_y_Construccion_P8.txt
+        y luego: python chatbot_p8/scripts/parse_arbol_servicios.py
+        Respuestas: docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_tercera_ronda.md
+      - El rango lo calcula engine/estimado_referencial.py (nunca el modelo);
+        el texto fijo está en su constante TEXTO (máximo 55 palabras).
+      - Interruptor: CONDUCTOR_ESTIMADO_ACTIVO (True en development, False en
+        base y producción).
+      - Sin rango: unidad distinta de m², sin precios, servicio incoherente
+        (mano de obra > mínimo con materiales), ya mostrado o con los m².
+      - Auditoría: ChatMessage.eventos (migración 0014), evento
+        «estimado_referencial».
+      Pruebas: python manage.py test apps.chatbot.test_estimado_n19 tests.guiones.test_n19 --parallel 1
+  5.41 Cadena de proveedores Groq -> Gemini -> local -> reglas (N20,
+       6-dic-2026). Detalle en docs/modo_conductor.md, «Cadena de proveedores (N20)».
+      - La cadena está en engine/conductor_modelo.py (cadena(), llamar());
+        el cliente del segundo proveedor en llm_cliente.llamar_nube2().
+      - Variables: LLM_NUBE2_CLAVE, LLM_NUBE2_URL_BASE, LLM_NUBE2_MODELOS,
+        LLM_NUBE2_ESFUERZO, LLM_NUBE2_TIMEOUT_S, LLM_NUBE2_JSON_MODO,
+        LLM_RESPALDO_LOCAL, LLM_PRESUPUESTO_TURNO_S (.env.example). Sin
+        clave o sin modelos, el segundo proveedor queda apagado.
+      - Claves: SOLO en variables de entorno; probar.ps1 -Nube2Modelos las
+        pide ocultas. Nunca en archivos del repositorio.
+      - Interruptor por proveedor: 2 fallos -> 3 min; 429 -> 60 s; 429 diario -> 15 min.
+      - Probar los proveedores reales: python manage.py probar_proveedores
+      Pruebas: python manage.py test apps.chatbot.test_cadena_n20 --parallel 1
+  5.42 Unidades de cobro y rango por unidad (N21, 6-dic-2026).
+      - Cuarta ronda del dueño: ventanas por unidad, mesones por mesón,
+        closets por m² del mueble.
+        Respuestas: docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06_cuarta_ronda.md
+      - Unidad de 24a–24c, 26a, 26b y 27: del 04 (UNIDAD_DESDE_04_REMODELACION
+        en chatbot_p8/scripts/parse_arbol_servicios.py); luego correr el script.
+      - Ventanas y mesones: el árbol pregunta «¿cuántas ventanas son?» /
+        «¿cuántos mesones son?» (perfiles en rules/medidas_ejemplo.py,
+        PERFILES_CONTEO); closets: «¿cuántos m² tendrá el mueble?».
+      - Qué servicios muestran el rango referencial y cómo:
+        apps/chatbot/engine/data/estimado_referencial.json (sin tocar código).
+      - LLM_NUBE2_MAX_TOKENS (500): si Gemini razona y el JSON sale cortado, 1500.
+      - Índice ChromaDB (solo local + «Más información»): docs/base_conocimiento.md.
+      Pruebas: python manage.py test apps.chatbot.test_unidades_n21 --parallel 1
+  5.43 Rango de solo mano de obra y ajustes de alcance (N22, 6-dic-2026).
+      - Servicios con solo precio de mano de obra por m² (31-39, demoliciones
+        1 y 5): «Como referencia, ... cuesta $X por m² solo en mano de obra;
+        si también ponemos los materiales, se define en la visita técnica...».
+      - Mesones 24a-24c: sin rango y sin precio en el árbol (siguen
+        preguntando cuántos); lista «precio_pendiente_del_dueno» en
+        apps/chatbot/engine/data/estimado_referencial.json. El 04 no cambia.
+      - Rampas (30) con rango; construcción 4-6 y 10-12 siguen sin rango.
+      - Lista final de servicios con rango: docs/modo_conductor.md («N22»).
+      Pruebas: python manage.py test apps.chatbot.test_rango_n22 tests.guiones.test_n22 --parallel 1
+  5.44 Después del envío, varios servicios, total y caminos (N23, 6-dic-2026).
+      - Tras enviar, deciden las reglas (engine/post_envio.py): cambiar el
+        área (se sobrescribe si la solicitud no se ha revisado; si ya se
+        revisó, nota + «con cambios del cliente»), datos personales «los
+        ajusta el equipo» y comentario como nota. Historial en el panel
+        (CambioSolicitud, migraciones portal 0018 y requests_mgmt 0005).
+      - Cerrada: texto fijo, sin modelo; «nueva» sigue funcionando.
+      - El validador frena promesas («actualizamos tu cotización») y quita
+        saludos después del primer turno.
+      - «También / además + trabajo» agrega el servicio (texto libre: «por
+        definir en la visita»).
+      - Rango por variante; total con la medida (CONDUCTOR_ESTIMADO_TOTAL_ACTIVO,
+        True en development, False en base).
+      - Matriz: docs/matriz_caminos.md. Caminos: tests/guiones/caminos.
+        Con el proveedor real: python manage.py probar_caminos [--solo c01]
+      Pruebas: python manage.py test apps.chatbot.test_n23 tests.guiones.caminos apps.requests_mgmt.test_cambios_cliente --parallel 1
+  5.45 Medida ambigua, mesones por m² y despliegue (N24, 6-dic-2026).
+      - Con 2 o más trabajos por m² y una medida suelta («30 m²»): si la
+        última pregunta era de un trabajo, se le asigna; si no, se pregunta
+        UNA vez «¿Esos 30 m² son de A o de B?» con botones (conductor.py,
+        _medida_ambigua). Sin modelo.
+      - Cerrada: el texto fijo se repite sin «Sigo aquí contigo.».
+      - Mesones 24a–24c (sexta ronda del dueño): por m² (el 04 sigue
+        diciendo «por mesón»: lo corrige parse_arbol_servicios.py,
+        MESONES_SEXTA_RONDA). $37.000 por m² solo de mano de obra, «el
+        material va aparte» (N24; N25 lo ocultó por error y N26 lo
+        restableció, ver 5.47).
+        Regenerar el árbol: python chatbot_p8/scripts/parse_arbol_servicios.py
+      - probar_caminos: --max, --desde, --pausa (vale con cualquier proveedor
+        si se pasa) y tokens estimados por camino en el informe.
+      - Antes de desplegar: docs/despliegue_checklist.md.
+      Pruebas: python manage.py test apps.chatbot.test_mesones_n24 apps.chatbot.test_probar_caminos tests.guiones.caminos --parallel 1
+  5.46 Servicios en la base de conocimiento (N25, 6-dic-2026).
+      - Las 39 entradas srv_* del borrador (docs/conocimiento_propuesto/
+        servicios_borrador.json y .md) están cargadas en
+        engine/data/conocimiento_p8.json, estado aprobado, sin precios.
+        Se cambian en el borrador y se vuelven a cargar:
+          python tests/diagnostico/cargar_servicios_borrador.py
+      - El chat recibe la respuesta corta; el «qué incluye» solo si el
+        cliente lo pregunta (o pregunta por algo que solo está en el
+        detalle, como «escombros»), solo del primer resultado y dentro de
+        los 220 tokens (conocimiento.py: pide_detalle, detalle_para,
+        texto_respuesta). 8 servicios sin contenido general llevan
+        «sin_detalle»: el alcance se define en la visita técnica.
+      - Respuesta fija de un servicio (sin modelo): solo «¿hacen X?» o
+        «¿qué incluye X?»; no explicaciones ni empates entre servicios
+        (conocimiento.servicio_responde_fijo).
+      - Medir después de cualquier cambio (no se acepta ninguna regresión):
+          python tests/diagnostico/banco_con_servicios.py
+          python manage.py probar_conocimiento --modo recuperacion --banco tests/diagnostico/banco_preguntas_v2_srv.csv
+        Resultado y desvíos corregidos:
+        docs/diagnostico_conocimiento/H_carga_servicios_N25.md.
+      - Sexta ronda, segunda parte: escombros incluidos (demolición, pisos,
+        terreno), calentadores solo eléctricos, obra eléctrica sin
+        certificación, estudio de suelos preferiblemente del cliente,
+        lineales por m². (N25 ocultó el precio de los mesones por error;
+        N26 lo restableció.) Rampas, red hidrosanitaria
+        y demolición: textos validados por el arquitecto (N27, ver 5.48).
+      Pruebas: python manage.py test apps.chatbot.test_conocimiento_n25 apps.chatbot.test_mesones_n24 --parallel 1
+  5.47 Mesones restablecidos, redondeo y toma de datos (N26, 6-dic-2026).
+      - Mesones 24a–24c: $37.000 por m², solo mano de obra, «el material va
+        aparte» (como N24; N25 lo había ocultado por error). La familia
+        «mesones» vuelve a engine/data/estimado_referencial.json.
+      - Totales al millar con la mitad hacia arriba ($92.500 -> $93.000):
+        estimado_referencial.redondear_millar.
+      - Toma de datos: una pregunta fuera de alcance recibe el texto de
+        fuera de alcance y se retoma la pregunta pendiente (conductor.py,
+        es_fuera_de_alcance; contacto_persona.py). Al pedir el teléfono,
+        «me llamo X» / «mi nombre es X» / «corrijo: X» corrige el nombre y
+        vuelve a pedir el teléfono (conductor_datos.nombre_corregido).
+      Pruebas: python manage.py test tests.guiones.test_n26 apps.chatbot.test_mesones_n24 --parallel 1
+  5.48 Textos validados por el arquitecto (N27, 6-dic-2026).
+      - srv_rampas, srv_redes_hidrosanitarias_obra y srv_demolicion: respuesta
+        corta y «qué incluye» del arquitecto, fuente «validación del
+        arquitecto, 6-dic-2026». Se cambian en docs/conocimiento_propuesto/
+        servicios_borrador.json (y .md) y se cargan con
+        tests/diagnostico/cargar_servicios_borrador.py (respeta esa fuente).
+      - srv_demolicion: claves nuevas «muro de carga» y «muro estructural».
+      - conocimiento.py: el «qué incluye» no repite oraciones de la corta.
+      - Medición: igual a N25 (122 aciertos, 25 fallos, 17 secuestradas);
+        docs/diagnostico_conocimiento/H_carga_servicios_N25.md, sección N27.
+      Pruebas: python manage.py test apps.chatbot.test_conocimiento_n25 --parallel 1
+  5.49 Batería con el modelo real, tanda c61–c70 (N29, 6-dic-2026).
+      - Preguntas duplicadas: conductor_validador.sin_preguntas_duplicadas
+        (en conductor.despues) deja una sola pregunta por paso.
+      - «hola» en la fase de datos: regla «¡Hola de nuevo! Seguimos con tu
+        solicitud: » + el paso (conductor.es_solo_saludo); el validador
+        quita «¿En qué podemos ayudarte hoy?» tras el primer turno.
+      - Contacto con una persona: tras agregar un servicio o un precio se
+        vuelve a pedir la autorización, el nombre o el celular
+        (conductor.decidir, contacto_persona.pregunta_pendiente).
+      - Caminos: afirmación «pregunta_con» (motor_caminos; la usa también
+        probar_caminos) para turnos que el modelo real redacta distinto.
+      Pruebas: python manage.py test tests.guiones.test_n29 --parallel 1
+  5.50 Las reglas son dueñas de los servicios, la medida y el paso
+      siguiente (N30, 6-dic-2026; batería de 70 caminos con el modelo real).
+      - Servicios: apps/chatbot/engine/servicios_reglas.py (id canónico,
+        la lista solo crece, quitar con confirmación, medida de la misma
+        frase, sin «(N unidades)» con m²).
+      - «Sí, sigamos» / «dale» inician los datos (conductor.es_avance); con
+        los mínimos la respuesta termina en «¿Seguimos con la cotización?»
+        (conductor._paso_siguiente).
+      - «No sé» la medida por el estado; el área no se pregunta otra vez.
+      - Precio tolerante (conductor.pide_precio), siempre por reglas con un
+        trabajo en la ficha, variantes interior / exterior filtradas, y
+        tras el envío la misma referencia.
+      - Corregir la medida antes de enviar; «nueva» y saludo tras cerrar.
+      - Caminos: afirmaciones «canonicos» y «medidas»; c71–c83.
+      Pruebas: python manage.py test tests.guiones.test_n30 --parallel 1
+  5.51 Repetición de la batería con el modelo real (N31, 6-dic-2026).
+      - Medida sin asignar: se pregunta otra vez al avanzar; si no, queda
+        como nota en las observaciones de la solicitud.
+      - «Área: por medir en la visita» en el resumen, la solicitud
+        (ProjectInquiry.area_por_medir) y el panel.
+      - Toma de datos: las preguntas del modelo se quitan
+        (conductor.sin_preguntas); queda la del paso.
+      - Consentimiento: tercer desvío con CONSENTIMIENTO_INSISTE.
+      - probar_caminos: columna «modelo_usado» y resumen por proveedor
+        (turnos, fallos, p50 y p95 de ms), sin claves.
+      Pruebas: python manage.py test tests.guiones.test_n31 --parallel 1
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q

@@ -248,10 +248,29 @@ LLM_NUBE_MODELO_RESPALDO = os.getenv('LLM_NUBE_MODELO_RESPALDO', '')
 # "reglas" = el motor de siempre (reglas y plantillas, el modelo de apoyo).
 # Fuera de desarrollo, "reglas" hasta que el dueño lo cambie.
 LLM_MODO = os.getenv('LLM_MODO', 'reglas').strip().lower() or 'reglas'
+# N19: rango referencial por m² (lo calcula el código con los precios del
+# catálogo) cuando el cliente no sabe las medidas o pide precio sin medidas.
+# Solo en el modo conductor, una vez por conversación. Apagado fuera de
+# desarrollo hasta que el dueño lo active (engine/estimado_referencial.py).
+CONDUCTOR_ESTIMADO_ACTIVO = os.getenv('CONDUCTOR_ESTIMADO_ACTIVO', 'False').strip().lower() in ('1', 'true', 'si', 'sí')
+# N23: con la medida en m² conocida, el total aproximado al pedir precio (docs/modo_conductor.md).
+CONDUCTOR_ESTIMADO_TOTAL_ACTIVO = os.getenv('CONDUCTOR_ESTIMADO_TOTAL_ACTIVO', 'False').strip().lower() in (
+    '1', 'true', 'si', 'sí')
 # Plazo de la nube para el turno del conductor, en segundos (10 a 12; fuera de
 # ese rango se ajusta al borde). Si vence o falla, UN reintento con el
 # siguiente modelo de LLM_NUBE_MODELOS.
 LLM_CONDUCTOR_TIMEOUT_S = float(os.getenv('LLM_CONDUCTOR_TIMEOUT_S', 11))
+# N18: plazos del modelo LOCAL en el modo conductor (un solo intento). Tibio:
+# el modelo ya está cargado. Frío: la primera llamada tras más de 5 minutos
+# sin uso o tras reiniciar el servidor (carga el modelo en memoria). Ningún
+# plazo pasa de 85 s (el túnel corta a ~100 s): un valor mayor se recorta y se
+# avisa en el registro (llm_cliente.plazo_con_techo).
+LLM_LOCAL_TIMEOUT_S = float(os.getenv('LLM_LOCAL_TIMEOUT_S', 45))
+LLM_LOCAL_TIMEOUT_FRIO_S = float(os.getenv('LLM_LOCAL_TIMEOUT_FRIO_S', 80))
+# N18: interruptor por proveedor (engine/interruptor.py): tras estos fallos
+# seguidos no se llama a ese proveedor durante la pausa; luego, una prueba.
+LLM_INTERRUPTOR_FALLOS = int(os.getenv('LLM_INTERRUPTOR_FALLOS', 2))
+LLM_INTERRUPTOR_PAUSA_S = float(os.getenv('LLM_INTERRUPTOR_PAUSA_S', 180))
 # Esfuerzo de razonamiento que se pide a la nube a los modelos que razonan
 # (entendimiento_modelo.ajustes_modelo: gpt-oss, qwen3, deepseek-r1...). G26:
 # por defecto "low" (vacío dejaba razonar sin límite y agotar los tokens de
@@ -283,6 +302,22 @@ ENTENDIMIENTO_INSTRUCCIONES = os.getenv('ENTENDIMIENTO_INSTRUCCIONES', 'completa
 # llega a su cupo o responde "límite excedido", se pasa al siguiente). Vacía:
 # LLM_NUBE_MODELO y luego LLM_NUBE_MODELO_RESPALDO.
 LLM_NUBE_MODELOS = os.getenv('LLM_NUBE_MODELOS', '')
+# N20: SEGUNDO proveedor en la nube (Gemini, API compatible con OpenAI). Orden
+# del modo conductor: Groq (LLM_NUBE_*) -> este -> local (LLM_RESPALDO_LOCAL=1)
+# -> reglas. Sin clave o sin modelos queda apagado, sin error. La clave SOLO
+# en variables de entorno (nunca en archivos del repositorio).
+LLM_NUBE2_CLAVE = os.getenv('LLM_NUBE2_CLAVE', '')
+LLM_NUBE2_URL_BASE = os.getenv('LLM_NUBE2_URL_BASE',
+                               'https://generativelanguage.googleapis.com/v1beta/openai/')
+LLM_NUBE2_MODELOS = os.getenv('LLM_NUBE2_MODELOS', '')  # sin valor por defecto
+LLM_NUBE2_ESFUERZO = os.getenv('LLM_NUBE2_ESFUERZO', 'low')
+LLM_NUBE2_TIMEOUT_S = float(os.getenv('LLM_NUBE2_TIMEOUT_S', 15))
+LLM_NUBE2_JSON_MODO = os.getenv('LLM_NUBE2_JSON_MODO', 'prompt')  # response_format | prompt
+# N21: tokens de salida del segundo proveedor (si razona, cuentan; probar 1500).
+LLM_NUBE2_MAX_TOKENS = int(os.getenv('LLM_NUBE2_MAX_TOKENS', 500))
+LLM_RESPALDO_LOCAL = os.getenv('LLM_RESPALDO_LOCAL', '0')
+# Presupuesto del turno del conductor (todos los intentos): máximo 85 s.
+LLM_PRESUPUESTO_TURNO_S = float(os.getenv('LLM_PRESUPUESTO_TURNO_S', 85))
 # Cupos de cada modelo, por debajo de los del proveedor: tokens contados
 # (entrada - caché + salida) por minuto y por día, y llamadas por día (las
 # llamadas por minuto son LLM_NUBE_RPM_MAX). LLM_NUBE_LIMITES_POR_MODELO:

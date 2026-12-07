@@ -753,7 +753,7 @@ def _anotar_para_despues(sesion, texto: str) -> dict:
         acuse = f"Sí, es {actual.get('nombre') or 'el servicio'} que estamos cotizando. "
     else:
         sesion.trabajos = list(sesion.trabajos or []) + nuevos
-        acuse = f"Anotado: después de este seguimos con {_lista([_nombre_corto(t) for t in nuevos])}. "
+        acuse = "Anotado para después. "  # N18: sin listar lo que viene
     return _resp(acuse + (paso or ""), opciones, selector=selector)
 
 
@@ -1070,7 +1070,9 @@ def _elegir_todas(sesion, pendiente: dict) -> dict:
     sesion.pregunta_pendiente = None
     sesion.trabajos = trabajos[1:] + [t for t in sesion.trabajos or [] if isinstance(t, dict)]
     nombres = [_nombre_corto(t) for t in trabajos]
-    prefijo = f"Anoto todo; después seguimos con {_lista(nombres[1:])}. " if len(nombres) > 1 else ""
+    # N18 (Parte 2.3): sin anunciar ni listar los servicios que siguen (los
+    # demás quedan en la cola); el paso del primero ya lo nombra.
+    prefijo = ""
     primero = trabajos[0]
     if primero.get("tipo") == "servicio" and primero.get("clave"):
         return _aplicar_servicio(sesion, primero, primero["clave"], prefijo)

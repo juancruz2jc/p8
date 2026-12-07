@@ -25,7 +25,7 @@ from unittest.mock import patch
 
 from django.apps import apps as django_apps
 from django.core import serializers
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from apps.chatbot import privacidad
 from apps.chatbot.engine import router as chatbot_router
@@ -334,9 +334,11 @@ class TestAreaCompartida(_Base):
         self.assertNotIn(SENTINEL_IDEA_CORREGIR_AREA, self.valores(r))
 
 
+@override_settings(LLM_PROVEEDOR="ninguno")
 class TestCelularEnNingunaTabla(TestCase):
     """Un celular o correo escrito en la descripción, antes de autorizar,
-    no queda en ninguna tabla de la base de datos."""
+    no queda en ninguna tabla de la base de datos. Sin modelo (N16): con el
+    proveedor por defecto («local») la ruta de dudas intentaba llamar a Ollama."""
 
     def test_celular_escrito_en_la_descripcion_no_queda_en_ninguna_tabla(self):
         session_id = ""
