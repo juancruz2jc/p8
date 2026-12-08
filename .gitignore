@@ -20,6 +20,7 @@ Thumbs.db
 *.sqlite3-shm
 respaldos/
 logs_produccion/
+logs_piloto/
 
 # Herramienta de build tools/geo-map/ (node_modules, no es dependencia del sitio)
 tools/geo-map/node_modules/
