@@ -158,7 +158,7 @@ UNIDAD_COBRO_OVERRIDE = {
 #   - 27 (closets y muebles): por m² del mueble.
 # Los mesones (24a, 24b, 24c) ya NO toman la unidad del 04: ver
 # MESONES_SEXTA_RONDA, abajo.
-UNIDAD_DESDE_04_REMODELACION = ("26a", "26b", "27")
+UNIDAD_DESDE_04_REMODELACION = ("24a", "24b", "24c", "26a", "26b", "27")  # N46: mesones otra vez por mesón
 
 # Mesones 24a, 24b y 24c: van en m², SOLO MANO DE OBRA. El 04 todavía dice
 # «Por mesón (mesón completo, como paquete)» (cuarta ronda) y trae un precio
@@ -167,7 +167,10 @@ UNIDAD_DESDE_04_REMODELACION = ("26a", "26b", "27")
 # cobra por m², solo mano de obra, $37.000 por m² en los tres tipos». Hasta
 # que se corrija el 04 (no se toca desde aquí), la unidad se fija en m² y se
 # quita el precio con materiales; la mano de obra sigue saliendo del 04.
-MESONES_SEXTA_RONDA = ("24a", "24b", "24c")
+# N46 (8-dic-2026, decisión 3 del dueño: «el 04 es la fuente de precios y se
+# mantiene tal cual»; el prompt N46 pide el rango «por mesón completo, como
+# dice el 04»): ya no se fuerza el m² ni se quita el precio con materiales.
+MESONES_SEXTA_RONDA: tuple = ()
 UNIDAD_MESONES = "m²"
 
 

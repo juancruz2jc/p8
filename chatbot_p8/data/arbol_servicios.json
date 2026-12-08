@@ -155,8 +155,8 @@
       "descripcion": "Cuando el repello (capa de cemento y arena bajo la cerámica) se encuentra en buenas condiciones —sin humedad, sin desprendimientos ni trabajos defectuosos— se instala la nueva cerámica directamente sobre él, sin necesidad de reponerlo.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 70000,
-        "max": 70000
+        "min": 30000,
+        "max": 30000
       },
       "precio_con_materiales": {
         "min": 55000,
@@ -412,8 +412,8 @@
       "descripcion": "Es la aplicación de una sola mano de estuco sobre el repello. Es el acabado mínimo necesario para poder pintar la pared.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 10000,
-        "max": 10000
+        "min": 7000,
+        "max": 7000
       },
       "precio_con_materiales": {
         "min": 10000,
@@ -562,8 +562,8 @@
       "descripcion": "Primera mano o fondeo, también llamada fondo o sellador. Es la capa más económica, prepara la superficie y mejora la adherencia de las manos siguientes.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 6000,
-        "max": 6000
+        "min": 4000,
+        "max": 4000
       },
       "precio_con_materiales": {
         "min": 6000,
@@ -763,8 +763,8 @@
       "descripcion": "Es una placa de yeso. Tiene un acabado liso y elegante. Se puede estucar y pintar igual que una pared normal.",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 36000,
-        "max": 36000
+        "min": 25000,
+        "max": 25000
       },
       "precio_con_materiales": {
         "min": 35000,
@@ -1368,12 +1368,15 @@
       "seccion": "8",
       "nombre": "Instalación de mesón en granito",
       "descripcion": null,
-      "unidad_cobro": "m²",
+      "unidad_cobro": "mesón",
       "precio_solo_mano_obra": {
         "min": 37000,
         "max": 37000
       },
-      "precio_con_materiales": null,
+      "precio_con_materiales": {
+        "min": 250000,
+        "max": 400000
+      },
       "es_sobrecosto": false,
       "roles": [
         "Instalador Especializado",
@@ -1384,7 +1387,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
-        "Mesón: unidad 'm²' y solo mano de obra por la sexta ronda del dueño (el 04_Precios dice 'Por mesón (mesón completo, como paquete)' y trae precio con materiales).",
+        "Unidad de cobro tomada del 04_Precios: 'mesón' (el .md dice 'm²').",
         "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
@@ -1394,12 +1397,15 @@
       "seccion": "8",
       "nombre": "Instalación de mesón en cuarzo",
       "descripcion": null,
-      "unidad_cobro": "m²",
+      "unidad_cobro": "mesón",
       "precio_solo_mano_obra": {
         "min": 37000,
         "max": 37000
       },
-      "precio_con_materiales": null,
+      "precio_con_materiales": {
+        "min": 350000,
+        "max": 550000
+      },
       "es_sobrecosto": false,
       "roles": [
         "Instalador Especializado"
@@ -1409,7 +1415,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
-        "Mesón: unidad 'm²' y solo mano de obra por la sexta ronda del dueño (el 04_Precios dice 'Por mesón (mesón completo, como paquete)' y trae precio con materiales).",
+        "Unidad de cobro tomada del 04_Precios: 'mesón' (el .md dice 'm²').",
         "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
@@ -1419,12 +1425,15 @@
       "seccion": "8",
       "nombre": "Instalación de mesón en mármol / superficie sólida",
       "descripcion": null,
-      "unidad_cobro": "m²",
+      "unidad_cobro": "mesón",
       "precio_solo_mano_obra": {
         "min": 37000,
         "max": 37000
       },
-      "precio_con_materiales": null,
+      "precio_con_materiales": {
+        "min": 400000,
+        "max": 650000
+      },
       "es_sobrecosto": false,
       "roles": [
         "Instalador Especializado"
@@ -1434,7 +1443,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin párrafo de descripción general antes de 'Roles Involucrados'.",
-        "Mesón: unidad 'm²' y solo mano de obra por la sexta ronda del dueño (el 04_Precios dice 'Por mesón (mesón completo, como paquete)' y trae precio con materiales).",
+        "Unidad de cobro tomada del 04_Precios: 'mesón' (el .md dice 'm²').",
         "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte REMODELACIÓN)."
       ]
     },
@@ -1674,8 +1683,8 @@
       "descripcion": "Proceso de ajuste del nivel del suelo para que el terreno quede completamente plano y apto para construir. Dependiendo de la topografía natural del lote, puede requerir retirar tierra (corte) o agregar material (relleno).",
       "unidad_cobro": "m²",
       "precio_solo_mano_obra": {
-        "min": 22000,
-        "max": 22000
+        "min": 15000,
+        "max": 15000
       },
       "precio_con_materiales": {
         "min": 18000,
@@ -1844,8 +1853,8 @@
       "descripcion": "Instalación del sistema de columnas y vigas de concreto reforzado que da rigidez y resistencia sísmica a la edificación. Trabajan en conjunto con los muros de mampostería.",
       "unidad_cobro": "m² de área construida",
       "precio_solo_mano_obra": {
-        "min": 250000,
-        "max": 250000
+        "min": 90000,
+        "max": 90000
       },
       "precio_con_materiales": {
         "min": 150000,
@@ -2071,8 +2080,8 @@
       "descripcion": "Instalación de la conexión eléctrica que trae la energía desde la red pública hasta el inmueble, junto con la ductería que distribuye el cableado por toda la construcción.",
       "unidad_cobro": "Paquete/fijo",
       "precio_solo_mano_obra": {
-        "min": 35000,
-        "max": 35000
+        "min": 300000,
+        "max": 700000
       },
       "precio_con_materiales": {
         "min": 1500000,
@@ -2089,7 +2098,7 @@
       "incluido_sin_costo": false,
       "advertencias": [
         "Sin sección de 'Precio' ni 'Sobrecosto' en el documento fuente.",
-        "Unidad de cobro fijada a 'Paquete/fijo' por UNIDAD_COBRO_OVERRIDE (el 04_Precios dice 'ml').",
+        "Unidad de cobro fijada a 'Paquete/fijo' por UNIDAD_COBRO_OVERRIDE (el 04_Precios dice 'Paquete (según distancia y capacidad)').",
         "Precio cruzado desde 04_Precios_Remodelacion_y_Construccion_P8.txt (parte CONSTRUCCIÓN)."
       ]
     },
@@ -2157,8 +2166,8 @@
       "descripcion": "Estructuras que retienen el terreno en lotes con desnivel, evitando deslizamientos y permitiendo aprovechar el área útil del terreno.",
       "unidad_cobro": "m² de muro",
       "precio_solo_mano_obra": {
-        "min": 466000,
-        "max": 466000
+        "min": 150000,
+        "max": 150000
       },
       "precio_con_materiales": {
         "min": 220000,
