@@ -804,6 +804,9 @@ def _bienvenida(sesion) -> dict:
 def _despedida(sesion) -> dict:
     # La pregunta pendiente NO se borra (dic-2026): la despedida promete
     # «cuando vuelvas, seguimos donde íbamos».
+    if getattr(sesion, "finalizada", False):
+        from . import conductor  # N44 (11b): el texto de la solicitud enviada
+        return _resp(conductor.despedida_enviada(sesion), None, estado="arbol" if sesion.en_arbol else "ai")
     return _resp(_variante(DESPEDIDAS, sesion), None, estado="arbol" if sesion.en_arbol else "ai")
 
 

@@ -580,11 +580,12 @@ class TurnoConductorTests(TestCase):
 
     def test_i1_no_pide_lo_que_ya_sabe(self):
         pide_servicio = salida("Bien. ¿Qué trabajo quieres hacer?")
-        guion = {PINTAR: SERVICIO, "y eso cuanto tarda mas o menos": [pide_servicio, pide_servicio]}
+        # N45 (7): «¿cuánto tarda?» ya lo responden las reglas; otra pregunta libre va al modelo.
+        guion = {PINTAR: SERVICIO, "y que colores manejan": [pide_servicio, pide_servicio]}
         with motor.entorno("ninguno") as modelo, activo(guion):
             c = motor.Cliente(self, modelo)  # el arnés verifica I1–I4 en cada turno
             c.di(PINTAR)
-            t = c.di("y eso cuanto tarda mas o menos")
+            t = c.di("y que colores manejan")
         self.assertFalse(vd.PIDE_CAMPO["servicio"].search(vd.pregunta_final(t["reply"])))
         self.assertIn(vd.DATO_YA_SABIDO, {r["motivo"] for r in _estado_cliente(c)["rechazos"]})
 

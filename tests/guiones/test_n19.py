@@ -160,12 +160,14 @@ class SinCifrasTests(TestCase):
         self.assertNotRegex(t["reply"], CIFRA)
         return t
 
-    def test_unidad_distinta_de_m2(self):
-        t = self._sin_rango("quiero cambiar el inodoro", "cambiar el inodoro")
-        self.assertIn(cfg.PREGUNTA_SEGUIR, t["reply"])  # el mensaje de siempre, sin cifras
-
-    def test_servicio_incoherente(self):
-        self._sin_rango("quiero un cielo raso en drywall", "cielo raso en drywall")
+    # N46 (2a): el sanitario (por unidad) y el cielo raso en drywall (fila
+    # corregida del 04) ya tienen rango; sin rango quedan 7c, 7d, C9 y C20.
+    def test_unidad_con_rango_n46(self):
+        with motor.entorno("ninguno") as modelo, activo(_guion("quiero cambiar el inodoro", "cambiar el inodoro")):
+            c = ClienteConductor(self, modelo)
+            c.di("quiero cambiar el inodoro")
+            t = c.di("no sé")
+        self.assertIn("es el precio de instalación", t["reply"])
 
     @override_settings(CONDUCTOR_ESTIMADO_ACTIVO=False)
     def test_interruptor_apagado(self):

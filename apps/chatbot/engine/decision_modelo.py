@@ -654,6 +654,28 @@ def _estado_resp(sesion) -> str:
     return "contacto" if sesion.en_contacto else ("arbol" if sesion.en_arbol else "ai")
 
 
+def _guardas_del_conductor(sesion, capa: dict, respuesta: str, aprobados: list) -> tuple:
+    """N44 (5a): (motivo, texto de reglas) si la frase promete un plazo o un
+    envío, da por guardado un dato que no está o afirma algo de la empresa."""
+    from . import conductor_config as cfg
+    from . import conductor_estado as ce
+    from . import conductor_validador as vd
+    if not (respuesta or "").strip():
+        return None, None
+    try:
+        estado = ce.sincronizar(sesion, ce.de_capa(capa))
+    except Exception:  # noqa: BLE001 — sin estado, solo las guardas de texto
+        estado = ce.de_capa({})
+    enviada = ce.sabido((estado.get("solicitud") or {}).get("enviada"))
+    if vd.promesa_de_proceso(respuesta) or vd.promesa_de_envio(respuesta, estado):
+        return vd.PROMESA_DE_PROCESO, cfg.PROCESO_ENVIADA if enviada else cfg.PROCESO_SIN_ENVIAR
+    if vd.dato_guardado_falso(respuesta, estado, dict(getattr(sesion, "datos", None) or {})):
+        return vd.DATO_GUARDADO_FALSO, None
+    if vd.afirmacion_sobre_empresa(respuesta, " ".join(a for a in aprobados if a)):
+        return vd.AFIRMACION_SOBRE_EMPRESA, cfg.CONFIRMA_EL_EQUIPO
+    return None, None
+
+
 def frase_validada(sesion, capa: dict, ent: em.Entendimiento, texto: str, estado: dict) -> str:
     """La frase del modelo si pasa las guardas; si no, la respuesta segura."""
     from . import faq_aprobada, preguntas_turno, validador_asesor
@@ -676,6 +698,12 @@ def frase_validada(sesion, capa: dict, ent: em.Entendimiento, texto: str, estado
     motivo = em.motivo_guarda(ent.respuesta, mensaje=texto, aprobados=aprobados, anteriores=anteriores,
                               tema=validador_asesor.tema_de_sesion(sesion), intencion=ent.intencion,
                               accion=ent.accion)
+    seguro_conductor = None
+    if not motivo:
+        # N44 (5a): toda frase del modelo pasa también por las guardas del
+        # conductor (promesas, datos que no están guardados, afirmaciones de la
+        # empresa), también después de enviar la solicitud.
+        motivo, seguro_conductor = _guardas_del_conductor(sesion, capa, ent.respuesta, aprobados)
     if motivo:
         logger.info("entendimiento frase_descartada motivo=%s", motivo)
         traza_turno.marcar_descarte(motivo)
@@ -689,7 +717,8 @@ def frase_validada(sesion, capa: dict, ent: em.Entendimiento, texto: str, estado
             n3["descartada_dev"] = {"turno": int(sesion.contador_turnos or 0), "motivo": motivo,
                                     "texto": em.enmascarar_asistente(ent.respuesta or "")[:300]}
             logger.info("entendimiento frase_descartada_dev motivo=%s texto=%s", motivo, n3["descartada_dev"]["texto"])
-        frase = em.respuesta_segura(ent.intencion, capa.get("ultima") or "", faq=faq, explicacion=explicacion)
+        frase = seguro_conductor or em.respuesta_segura(ent.intencion, capa.get("ultima") or "", faq=faq,
+                                                        explicacion=explicacion)
     else:
         frase = ent.respuesta.strip()
         if ent.intencion.startswith("pregunta_") and conocimiento.pregunta_sin_dato(texto):

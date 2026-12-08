@@ -27,6 +27,8 @@
 # - N32: un servicio libre (fuera del catálogo) nunca recibe en sincronizar()
 #   los m² de la ficha de detalles (eran de otro servicio).
 # Probar: python manage.py test apps.chatbot.test_conductor
+# N45 (2c): sincronizar no pone los m² de la ficha de detalles en un trabajo
+# por unidad (servicio["por_unidad"]).
 # =============================================================================
 """Ficha + solicitud + modo del modo conductor (serializable, en la capa)."""
 
@@ -198,7 +200,10 @@ def sincronizar(sesion, estado: dict) -> dict:
     varios = len([s for s in estado["servicios"] if not s.get("lineal") and not s.get("libre")]) >= 2
     # N32 (Parte 1): un trabajo fuera del catálogo («instalar una piscina») nunca
     # recibe los m² de la ficha de detalles (son de otro servicio).
-    if actual is not None and not sabido(actual.get("medida")) and not varios and not actual.get("libre"):
+    # N45 (2c): ni a un trabajo por unidad (sanitario, ventanas): sus medidas
+    # van en «dimension» (conductor_memoria), no como m² del trabajo.
+    if actual is not None and not sabido(actual.get("medida")) and not varios and not actual.get("libre") \
+            and not actual.get("por_unidad"):
         from . import medidas_obra
         if detalles.get("medidas"):
             actual["medida"] = campo({"valor": medidas_obra.total(detalles["medidas"]), "unidad": "m2"}, DICHO,

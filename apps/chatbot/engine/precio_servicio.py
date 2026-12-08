@@ -20,12 +20,16 @@
 #   los servicios en cuyas palabras clave aparece (máximo MAX_POR_OBJETO).
 # Si el mensaje no nombra ninguno, quien llama sigue como antes (la ficha).
 # Probar: python manage.py test tests.guiones.test_n37 --parallel 1
+# N46 (2): si el servicio nombrado no es del catálogo pero su nombre lleva a
+# UN solo servicio del 04 («2 sanitarios»), también su rango
+# (con la cantidad del mensaje). Pintura de metal: METAL_SIN_PRECIO una vez.
 # =============================================================================
 import copy
 import re
 from typing import Optional
 
 SIN_RANGO = "{nombre} se {verbo} en la visita técnica, según el diseño y la medida."
+SIN_RANGO_MEDIDA = ", según el diseño y la medida."
 _REFERENTE = re.compile(r"\b(?:eso|ese|esa|esos|esas|esto|este|esta|ellas?|ellos?)\b|\bson (?:muy |tan )?car[oa]s\b|"
                         r"\b(?:es|son|sale|salen) (?:muy |tan )?(?:car[oa]s?|barat[oa]s?)\b")
 
@@ -134,8 +138,12 @@ def _plural(nombre: str) -> bool:
     return primera.endswith("s") and primera not in ("mes", "gas", "cesped")
 
 
-def sin_rango(nombre: str) -> str:
-    return SIN_RANGO.format(nombre=_con_articulo(nombre), verbo="cotizan" if _plural(nombre) else "cotiza")
+def sin_rango(nombre: str, servicio_: Optional[dict] = None) -> str:
+    texto = SIN_RANGO.format(nombre=_con_articulo(nombre), verbo="cotizan" if _plural(nombre) else "cotiza")
+    from . import medidas_cliente as mc
+    if servicio_ is not None and mc.unidad(servicio_) == "unidad":
+        texto = texto.replace(SIN_RANGO_MEDIDA, ".")  # N46 (2e): por unidad no hay «diseño y medida»
+    return texto
 
 
 def _servicio_de(m, estado: dict) -> Optional[dict]:
@@ -163,18 +171,112 @@ def _nombrado(texto_precio: str, nombre: str) -> str:
     return f"{_con_articulo(nombre)}: {texto_precio[:1].lower()}{texto_precio[1:]}"
 
 
-def texto(estado: dict, encontradas: list, m2: Optional[float] = None) -> str:
-    """La respuesta de precio, servicio por servicio (sin pregunta final)."""
+_REPARAR = re.compile(r"\b(?:repar|arregl|desali[nñ]|desajust|bota agua|gotea)\w*")
+
+
+_GENERICAS = frozenset({"instalacion", "cambio", "cambiar", "instalar", "poner", "reparar", "arreglar", "metalica",
+                        "seguridad", "interior", "aluminio", "madera"})
+
+
+def medida_del_texto(servicio_: dict, crudo: str) -> dict:
+    """N46 (2a): lo que la pregunta de precio dice de ESTE servicio: la
+    cantidad («2 sanitarios», «4 ventanas») si se cobra por unidad, o el
+    largo («son 10 metros») si se cobra por metro lineal. {} si nada."""
+    from . import conductor_estado as ce
+    from . import medidas_cliente as mc
+    if not crudo or crudo.startswith("__"):
+        return {}
+    unidad = mc.unidad(servicio_)
+    if unidad == "unidad" and not ce.sabido(servicio_.get("cantidad")):
+        # El número justo antes de la pieza («4 ventanas», «2 sanitarios»).
+        nombre = _norm(f"{(servicio_.get('tipo') or {}).get('valor') or ''} {servicio_.get('clave') or ''}")
+        raices = {p[:5] for p in re.split(r"[^a-z]+", nombre) if len(p) >= 5 and p not in _GENERICAS}
+        texto = mc.normalizar(crudo)
+        for raiz in sorted(raices):
+            m = re.search(r"(?:^|\s)(\d{1,3})\s+(?:[a-z]+\s+)?" + re.escape(raiz), texto)
+            if m and 1 <= int(m.group(1)) <= 200:
+                return {"cantidad": ce.campo(int(m.group(1)), ce.DICHO, crudo[:80])}
+        return {}
+    if unidad == "ml" and not ce.sabido(servicio_.get("medida")):
+        texto = mc.normalizar(crudo)
+        lectura = mc.leer(crudo)
+        largo = (lectura.ml or lectura.largo) if lectura is not None else None
+        if largo is None and not re.search(r"\d\s*(?:x|por)\s*\d", texto):
+            metros = mc._METROS.findall(texto)
+            largo = mc._f(metros[0]) if len(metros) == 1 else None
+        if largo and 0 < largo <= 10000:
+            return {"medida": ce.campo({"valor": float(largo), "unidad": "ml"}, ce.DICHO, crudo[:80])}
+    return {}
+
+
+def anotar_medida(estado: dict, encontradas: list, crudo: str) -> None:
+    """N46: la cantidad o el largo dichos en la pregunta de precio quedan en
+    la ficha si el servicio ya estaba anotado sin ese dato (antes se volvía a
+    preguntar «¿Más o menos cuánto mide?»)."""
+    for m in encontradas:
+        if not m.clave_ficha:
+            continue
+        servicio_ = next((s for s in estado.get("servicios") or [] if s.get("clave") == m.clave_ficha), None)
+        if servicio_ is None:
+            continue
+        dato = medida_del_texto(servicio_, crudo)
+        if "medida" in dato:
+            servicio_["medida"], servicio_["lineal"] = dato["medida"], True
+        elif "cantidad" in dato:
+            servicio_["cantidad"], servicio_["por_unidad"] = dato["cantidad"], True
+
+
+def texto(estado: dict, encontradas: list, m2: Optional[float] = None, crudo: str = "") -> str:
+    """La respuesta de precio, servicio por servicio (sin pregunta final).
+    N46: con `crudo`, la cantidad o el largo dichos en la pregunta cuentan
+    para el total (solo en el cálculo) y «reparar» aclara que el precio es
+    de instalación."""
     from . import conductor
+    from . import conductor_memoria as cmem
     partes = []
+    pinta_metal = bool(crudo and cmem.pintura_de_metal(crudo))
     for m in encontradas:
         nombre = nombre_de(m)
         servicio_ = _servicio_de(m, estado)
+        # N46 (7): la pintura de rejas y portones es un servicio adicional sin
+        # precio de referencia (nunca «La reja se cotiza…», que es fabricarla).
+        if (servicio_ or {}).get("canonico_base") == cmem.CANONICO_PINTURA_METAL or (
+                pinta_metal and ((getattr(m, "entrada", None) or {}).get("id") == "srv_rejas_portones"
+                                 or cmem.pintura_de_metal(f"pintar {nombre}"))):
+            if cmem.METAL_SIN_PRECIO not in partes:
+                partes.append(cmem.METAL_SIN_PRECIO)
+            continue
+        if servicio_ is not None and crudo:
+            servicio_ = dict(copy.deepcopy(servicio_), **medida_del_texto(servicio_, crudo))
+            if _REPARAR.search(_norm(crudo)):
+                servicio_["reparacion"] = True
         calculo = None
         if servicio_ is not None and not servicio_.get("libre"):
             parte, calculo = conductor._texto_precio({"servicios": [servicio_]}, m2)
         if calculo is None:
-            partes.append(sin_rango(nombre))
+            # N46 (2): un trabajo de la base de conocimiento o libre («2
+            # sanitarios») también tiene su rango si su nombre lleva a UN solo
+            # servicio del 04 (con la cantidad del mensaje). Si lleva a varios
+            # (techo -> cielos rasos; muros -> drywall) no: no es lo mismo.
+            from . import estimado_referencial as er
+            valores = [getattr(m, "palabra", ""), nombre] + ([crudo] if getattr(m, "det", None) else [])
+            for valor in dict.fromkeys(v for v in valores if v):
+                prueba = {"tipo": {"valor": valor, "origen": "dicho"}, "libre": True}
+                claves, claro, _ = er.claves_del_servicio(prueba)
+                if not (claro and claves):
+                    continue
+                # Un solo servicio del 04: como del catálogo (su unidad, para la cantidad).
+                categoria, _, ident = claves[0].partition(":")
+                prueba = {"tipo": {"valor": valor, "origen": "dicho"}, "flujo_id": ident,
+                          "flujo_categoria": categoria}
+                if crudo:
+                    prueba.update(medida_del_texto(prueba, crudo))
+                parte, calculo = conductor._texto_precio({"servicios": [prueba]}, m2)
+                if calculo is not None:
+                    break
+        if calculo is None:
+            partes.append(sin_rango(nombre, servicio_))
         else:
-            partes.append(_nombrado(parte, nombre))
+            # N46: con el nombre que dice el cálculo («la ventana en aluminio»), no el del catálogo.
+            partes.append(_nombrado(parte, (calculo.get("cubre") or [nombre])[0] or nombre))
     return " ".join(p for p in partes if p)

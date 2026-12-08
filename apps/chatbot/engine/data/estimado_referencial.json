@@ -18,7 +18,16 @@
     "Aunque un servicio esté aquí, no se muestra si la mano de obra supera el mínimo con",
     "materiales (se calcula de los precios, no de una lista).",
     "solo_mano_obra: true = la familia se trata como solo mano de obra aunque el catálogo traiga precio con materiales (N24, mesones).",
-    "material_aparte: true = el texto de solo mano de obra dice «el material va aparte» en vez de ofrecer poner los materiales (N24, mesones)."
+    "material_aparte: true = el texto de solo mano de obra dice «el material va aparte» en vez de ofrecer poner los materiales (N24, mesones).",
+    "N46: unidad también puede ser ml (metro lineal), paquete o baño; unidad_texto es como se dice al cliente.",
+    "N46: instalacion: true = precio de instalación; el aparato va aparte (13a–13d, 40).",
+    "N46: material_cliente: true = solo mano de obra con el material que pone el cliente (10e).",
+    "N46: sin_material: true = el trabajo no lleva materiales (descapote).",
+    "N46: notas: frase por clave tras el rango (paquetes: «para un baño estándar de 3 a 5 m²», del 04).",
+    "N46: advertencia: frase de la familia tras el rango (construcción: no reemplaza un presupuesto con planos).",
+    "N46: sin_total: true = nunca se multiplica por la medida (etapas de construcción: no se dan totales de obra).",
+    "N46: 7c, 7d (sobrecostos), construcción 9 (según proporción) y 20 (incluido) siguen sin rango.",
+    "N46: mesones otra vez por mesón completo, con materiales, como dice el 04 (decisión 3 del dueño, 8-dic-2026); deja sin efecto la sexta ronda (m², solo mano de obra)."
   ],
   "ejemplo_por_defecto": 50,
   "familias": {
@@ -98,8 +107,7 @@
       "ejemplo_m2": 50,
       "servicios": [
         "pisos_paredes_pintura:20",
-        "pisos_paredes_pintura:21",
-        "construccion_nueva:8"
+        "pisos_paredes_pintura:21"
       ]
     },
     "fachadas": {
@@ -112,10 +120,11 @@
     },
     "contrapisos": {
       "unidad": "m2",
-      "ejemplo_m2": 20,
       "servicios": [
         "construccion_nueva:17"
-      ]
+      ],
+      "advertencia": "Es una referencia general de esa etapa y no reemplaza un presupuesto con planos y estudio de suelos.",
+      "sin_total": true
     },
     "demoliciones": {
       "unidad": "m2",
@@ -143,10 +152,8 @@
       ]
     },
     "mesones": {
-      "unidad": "m2",
-      "ejemplo_m2": null,
-      "solo_mano_obra": true,
-      "material_aparte": true,
+      "unidad": "mesón",
+      "unidad_texto": "mesón",
       "nombre_corto": "el mesón",
       "segun": ", según el material del mesón,",
       "servicios": [
@@ -161,6 +168,154 @@
         "carpinteria:26a",
         "carpinteria:26b"
       ]
+    },
+    "tuberias": {
+      "unidad": "ml",
+      "unidad_texto": "metro lineal",
+      "nombre_corto": "la tubería",
+      "segun": ", según el tipo de tubería,",
+      "servicios": [
+        "plomeria_electricidad:11",
+        "plomeria_electricidad:12"
+      ]
+    },
+    "aparatos_sanitarios": {
+      "unidad": "unidad",
+      "instalacion": true,
+      "segun": ", según el aparato,",
+      "servicios": [
+        "plomeria_electricidad:13a",
+        "plomeria_electricidad:13b",
+        "plomeria_electricidad:13c",
+        "plomeria_electricidad:13d"
+      ]
+    },
+    "aparatos_de_bano": {
+      "unidad": "baño",
+      "unidad_texto": "baño",
+      "instalacion": true,
+      "servicios": [
+        "plomeria_electricidad:40"
+      ],
+      "aparte_texto": "los aparatos van aparte"
+    },
+    "puertas": {
+      "unidad": "unidad",
+      "nombre_corto": "la puerta",
+      "servicios": [
+        "carpinteria:25a",
+        "carpinteria:25b"
+      ]
+    },
+    "paquetes": {
+      "unidad": "paquete",
+      "unidad_texto": "paquete",
+      "servicios": [
+        "bano_cocina_integral:22",
+        "bano_cocina_integral:23"
+      ]
+    },
+    "cielo_raso_material_cliente": {
+      "unidad": "m2",
+      "material_cliente": true,
+      "servicios": [
+        "pisos_paredes_pintura:10e"
+      ]
+    },
+    "construccion_terreno": {
+      "unidad": "m2",
+      "advertencia": "Es una referencia general de esa etapa y no reemplaza un presupuesto con planos y estudio de suelos.",
+      "sin_total": true,
+      "servicios": [
+        "construccion_nueva:1"
+      ]
+    },
+    "construccion_descapote": {
+      "unidad": "m2",
+      "advertencia": "Es una referencia general de esa etapa y no reemplaza un presupuesto con planos y estudio de suelos.",
+      "sin_total": true,
+      "sin_material": true,
+      "servicios": [
+        "construccion_nueva:2"
+      ]
+    },
+    "construccion_redes": {
+      "unidad": "ml",
+      "unidad_texto": "metro lineal",
+      "advertencia": "Es una referencia general de esa etapa y no reemplaza un presupuesto con planos y estudio de suelos.",
+      "sin_total": true,
+      "servicios": [
+        "construccion_nueva:3",
+        "construccion_nueva:13",
+        "construccion_nueva:14"
+      ]
+    },
+    "construccion_area": {
+      "unidad": "m2",
+      "unidad_texto": "m² de área construida",
+      "advertencia": "Es una referencia general de esa etapa y no reemplaza un presupuesto con planos y estudio de suelos.",
+      "sin_total": true,
+      "servicios": [
+        "construccion_nueva:4",
+        "construccion_nueva:5",
+        "construccion_nueva:7"
+      ]
+    },
+    "construccion_muros": {
+      "unidad": "m2",
+      "unidad_texto": "m² de muro",
+      "advertencia": "Es una referencia general de esa etapa y no reemplaza un presupuesto con planos y estudio de suelos.",
+      "sin_total": true,
+      "servicios": [
+        "construccion_nueva:6",
+        "construccion_nueva:18"
+      ]
+    },
+    "construccion_liviana": {
+      "unidad": "m2",
+      "unidad_texto": "m² de muro o panel",
+      "advertencia": "Es una referencia general de esa etapa y no reemplaza un presupuesto con planos y estudio de suelos.",
+      "sin_total": true,
+      "servicios": [
+        "construccion_nueva:8"
+      ]
+    },
+    "construccion_placas": {
+      "unidad": "m2",
+      "advertencia": "Es una referencia general de esa etapa y no reemplaza un presupuesto con planos y estudio de suelos.",
+      "sin_total": true,
+      "servicios": [
+        "construccion_nueva:10",
+        "construccion_nueva:11"
+      ]
+    },
+    "construccion_cubierta": {
+      "unidad": "m2",
+      "unidad_texto": "m² de cubierta",
+      "advertencia": "Es una referencia general de esa etapa y no reemplaza un presupuesto con planos y estudio de suelos.",
+      "sin_total": true,
+      "servicios": [
+        "construccion_nueva:12"
+      ]
+    },
+    "construccion_electrica": {
+      "unidad": "paquete",
+      "unidad_texto": "paquete",
+      "advertencia": "Es una referencia general de esa etapa y no reemplaza un presupuesto con planos y estudio de suelos.",
+      "sin_total": true,
+      "servicios": [
+        "construccion_nueva:15",
+        "construccion_nueva:16"
+      ]
+    },
+    "construccion_cerramiento": {
+      "unidad": "ml",
+      "unidad_texto": "metro lineal de cerramiento",
+      "advertencia": "Es una referencia general de esa etapa y no reemplaza un presupuesto con planos y estudio de suelos.",
+      "sin_total": true,
+      "servicios": [
+        "construccion_nueva:19"
+      ]
     }
   },
   "nombres_cliente": {
@@ -172,7 +327,27 @@
     "pisos_paredes_pintura:36": "la pintura de lineales",
     "bano_cocina_integral:24a": "la instalación del mesón en granito",
     "bano_cocina_integral:24b": "la instalación del mesón en cuarzo",
-    "bano_cocina_integral:24c": "la instalación del mesón en mármol o superficie sólida"
+    "bano_cocina_integral:24c": "la instalación del mesón en mármol o superficie sólida",
+    "plomeria_electricidad:13a": "la instalación de un sanitario",
+    "plomeria_electricidad:13b": "la instalación de un lavamanos",
+    "plomeria_electricidad:13c": "la instalación de una ducha o grifería",
+    "plomeria_electricidad:13d": "la instalación de un calentador de agua",
+    "plomeria_electricidad:40": "la instalación de los aparatos de un baño",
+    "plomeria_electricidad:11": "el cambio de tubería de agua potable",
+    "plomeria_electricidad:12": "el cambio de tubería de aguas negras",
+    "carpinteria:25a": "la puerta interior (madera o PVC)",
+    "carpinteria:25b": "la puerta metálica o de seguridad",
+    "bano_cocina_integral:22": "la remodelación integral del baño",
+    "bano_cocina_integral:23": "la remodelación integral de la cocina",
+    "carpinteria:26a": "la ventana en aluminio",
+    "carpinteria:26b": "la ventana en PVC",
+    "construccion_nueva:13": "la red hidráulica",
+    "construccion_nueva:14": "la red sanitaria y de ventilación"
   },
-  "precio_pendiente_del_dueno": []
+  "precio_pendiente_del_dueno": [],
+  "notas": {
+    "bano_cocina_integral:22": "El paquete es para un baño estándar de 3 a 5 m².",
+    "bano_cocina_integral:23": "El paquete es para una cocina estándar de 8 a 12 m².",
+    "construccion_nueva:15": "Varía según la distancia y la capacidad de la acometida."
+  }
 }

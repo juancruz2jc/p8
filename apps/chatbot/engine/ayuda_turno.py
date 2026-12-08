@@ -32,6 +32,7 @@
 # G26 (dic-2026): con el trabajo anotado, la oferta de persona usa
 #   OFERTA_PERSONA_CON_FICHA (no vuelve a pedir el trabajo).
 # Probar: python manage.py test apps.chatbot.test_ayuda_turno
+# N45 (4b): «Mira este ejemplo:» solo si el paso tiene un ejemplo concreto.
 # =============================================================================
 """
 ayuda_turno.py
@@ -491,7 +492,8 @@ def responder_meta(sesion, tipo: str) -> dict:
     simple, ejemplo = explicacion(sesion)
     if tipo_paso(sesion) == "autorizacion":
         return _corto(sesion, _variante(AYUDA_PREFIJO, sesion).strip(), persona=False)
-    if simple in ((sesion.capa or {}).get("ultima") or ""):
+    if simple in ((sesion.capa or {}).get("ultima") or "") and (ejemplo or "").strip():
+        # N45 (4b): «Mira este ejemplo:» solo con un ejemplo concreto.
         frase = _variante(EJEMPLO_PREFIJO, sesion) + ejemplo[:1].upper() + ejemplo[1:]
     else:
         frase = f"{_variante(AYUDA_PREFIJO, sesion)}{simple} Por ejemplo, {ejemplo}"
@@ -601,6 +603,10 @@ def responder_despedida(sesion) -> dict:
     # La pregunta pendiente queda (dic-2026): «cuando vuelvas, seguimos donde
     # íbamos»; los botones no se muestran en la despedida (sin menú).
     estado = "contacto" if sesion.en_contacto else ("arbol" if sesion.en_arbol else "ai")
+    if getattr(sesion, "finalizada", False):
+        # N44 (11b): enviada la solicitud, nunca «queda guardado; seguimos donde íbamos».
+        from . import conductor
+        return ci._resp(conductor.despedida_enviada(sesion), None, estado=estado)
     return ci._resp(_variante(DESPEDIDAS, sesion), None, estado=estado)
 
 

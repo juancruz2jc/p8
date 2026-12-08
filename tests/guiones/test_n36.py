@@ -212,7 +212,7 @@ class NuevaTests(_Conversacion):
         self.assertNotIn("Eso ya lo tengo anotado", t[-4]["reply"])
         self.assertIn("mesones", t[-4]["reply"])
         self.assertIn("Rejas", t[-4]["reply"])
-        self.assertIn("por m²", t[-3]["reply"])
+        self.assertIn("por mesón", t[-3]["reply"])  # N46: como el 04
         self.assertNotIn("30", t[-3]["reply"])  # nada de la solicitud anterior
         self.assertNotIn("30", t[-2]["reply"])
         self.assertIn("en la visita", t[-2]["reply"])
@@ -278,8 +278,10 @@ class VariantesTests(SimpleTestCase):
                 for opciones in (None, [{"label": "x", "value": "x"}]):
                     with self.subTest(texto=texto[:30], opciones=bool(opciones)):
                         variante = capa_intencion._variante(texto, _SesionFalsa(), {"options": opciones})
-                        self.assertIn(texto, variante)
-                        self.assertNotEqual(texto, variante)
+                        # N45 (4c): sin la frase de apoyo delante; a lo sumo se quita el acuse
+                        # corto inicial cuando sigue una pregunta. El resto, completo.
+                        self.assertTrue(texto.endswith(variante), variante)
+                        self.assertFalse(variante.startswith("Sigo aquí contigo") and variante != texto)
                         self.assertFalse(variante.rstrip().endswith(":"))
 
 
@@ -331,7 +333,7 @@ class PreguntaServiciosTests(_Conversacion):
         reply = conv.turnos[-1]["reply"]
         self.assertIn("Mesón:", reply)  # N37: sin inventar «de la cocina»
         self.assertIn("Rejas y portones:", reply)
-        self.assertIn("¿Cuántos m² tiene el mesón", reply)
+        self.assertIn("¿Cuántos mesones son?", reply)  # N46: por mesón (el 04)
         self.assertIn("familia:mesones", _ids(conv))
 
     def test_en_la_toma_de_datos(self):

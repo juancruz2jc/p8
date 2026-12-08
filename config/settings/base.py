@@ -292,6 +292,8 @@ LLM_NUBE_FRAGIL_MIN = float(os.getenv('LLM_NUBE_FRAGIL_MIN', 5))
 # Plazo total de una llamada de entendimiento, llamadas máximas por
 # conversación y espera antes del reintento tras un "límite excedido".
 ENTENDIMIENTO_PLAZO_S = float(os.getenv('ENTENDIMIENTO_PLAZO_S', 6))  # N41: 6 s (antes 4)
+# N46 (3b): tope de todo el turno (todas las llamadas al modelo). Al vencer, reglas.
+CONDUCTOR_PLAZO_TURNO_S = float(os.getenv('CONDUCTOR_PLAZO_TURNO_S', 8))
 ENTENDIMIENTO_MAX_LLAMADAS_SESION = int(os.getenv('ENTENDIMIENTO_MAX_LLAMADAS_SESION', 40))
 ENTENDIMIENTO_ESPERA_LIMITE_S = float(os.getenv('ENTENDIMIENTO_ESPERA_LIMITE_S', 1.5))
 # Instrucciones del modelo: completa (6 ejemplos, predeterminada) o corta

@@ -39,6 +39,10 @@
 # Probar: python manage.py test apps.chatbot  y
 #         python -m pytest apps/chatbot/test_volver_arbol.py apps/chatbot/test_mejoras_conversacion.py
 #         apps/chatbot/test_respuestas_modelo.py
+# N45: aceptación escrita del consentimiento (acepta_escrito: «ah bueno sí»);
+# sin un celular ni un correo válidos no hay resumen ni envío
+# (_tiene_contacto); aviso de viáticos con costo_visita.MUNICIPIOS_SIN_VIATICOS;
+# la nota «Precio de referencia…» solo con un rango; sin «pronto».
 # =============================================================================
 """
 conversation_manager.py
@@ -414,8 +418,9 @@ ETIQUETA_SIN_HORARIO = "Ningún horario me sirve"
 SIN_HORARIO_REGEX = re.compile(
     r"\b(?:no puedo (?:en )?ningun\w*|ningun\w* (?:horario |dia |de esos )?me sirve|no me sirve ningun\w*|"
     r"otro dia|otra fecha|no puedo (?:ese|los|el) (?:dia|lunes)|no puedo los lunes|ningun horario)\b")
-MENSAJE_SIN_HORARIO = ("Listo, registré tu solicitud sin fecha de visita. El equipo se pondrá en contacto "
-                       "contigo para acordarla.")
+# N46 (5b): mismo sentido que el texto de los días de visita.
+MENSAJE_SIN_HORARIO = ("Listo, registré tu solicitud sin fecha de visita. Las visitas técnicas son los lunes; como "
+                       "ese día no te sirve, el equipo acuerda otra fecha contigo.")
 SENTINEL_OTRO_MUNICIPIO = "__otro_municipio__"
 ETIQUETA_SIN_MAPA = "No puedo usar el mapa"
 MENSAJE_UBICACION_INVALIDA = (
@@ -559,7 +564,11 @@ def _requiere_aviso_viaticos(municipio_codigo: Optional[str], zona: Optional[str
     por sentado que no aplica."""
     if zona != "urbana":
         return True
-    return not rv.es_popayan(municipio_codigo)
+    # N45 (12): sin aviso en Popayán y en los municipios cercanos sin viáticos
+    # (Silvia, Piendamó, Timbío, El Tambo), en zona urbana: la misma lista que
+    # responde «¿la visita tiene costo?» (costo_visita.MUNICIPIOS_SIN_VIATICOS).
+    from .. import costo_visita
+    return not costo_visita.sin_viaticos(municipio_codigo)
 
 
 def _opcion_ir_a_rag() -> dict:
@@ -627,6 +636,19 @@ SENTINEL_ACEPTO_DATOS = "__acepto_datos__"
 SENTINEL_NO_ACEPTO_DATOS = "__no_acepto_datos__"
 FRASES_ACEPTO_DATOS = {"acepto", "si acepto", "autorizo", "si autorizo", "si"}
 FRASES_NO_ACEPTO_DATOS = {"no acepto", "no autorizo", "no"}
+
+# N45 (5): «ah bueno sí», «sí, acepto», «sí autorizo», «listo, sí» = «Acepto»
+# (solo si el mensaje no trae nada más). El texto legal no exige el botón: el
+# flujo ya aceptaba «acepto / autorizo / sí» escritos.
+_ACEPTA_ESCRITO = re.compile(r"^(?:(?:ah|a|bueno|ok|okay|listo|vale|claro|dale|pues|entonces|si|ya)\s+)*"
+                             r"(?:si|acepto|autorizo|de acuerdo|esta bien|claro que si|si senor|si senora)"
+                             r"(?:\s+(?:acepto|autorizo|claro|senor|senora|por favor|de una|gracias|esta bien))*$")
+
+
+def acepta_escrito(valor: str) -> bool:
+    frase = re.sub(r"[^\w\s]", "", rv.normalizar(valor or "")).strip()
+    return bool(frase) and bool(_ACEPTA_ESCRITO.match(frase))
+
 
 # (categoria, id) de los 9 servicios (de los 10 totales en
 # arbol_servicios.json con `precio_con_materiales` null) donde la fuente
@@ -2923,7 +2945,7 @@ class ConversationManager:
         dato personal; sale del árbol al asesor sin perder este punto, igual
         que "Tengo una duda" — "quiero cotizar" vuelve a mostrar este paso."""
         frase = re.sub(r"[^\w\s]", "", rv.normalizar(valor)).strip()
-        if valor == SENTINEL_ACEPTO_DATOS or frase in FRASES_ACEPTO_DATOS:
+        if valor == SENTINEL_ACEPTO_DATOS or frase in FRASES_ACEPTO_DATOS or acepta_escrito(valor):
             self._apilar_estado(sesion)
             sesion.datos = {"autorizacion_datos_fecha": datetime.now(timezone.utc).isoformat()}
             if self._modo_conductor():
@@ -3014,7 +3036,7 @@ class ConversationManager:
     @staticmethod
     def _modo_conductor() -> bool:
         from .. import conductor
-        return conductor.activo()
+        return conductor.activo_configurado()  # N44 (3): estable en el turno de respaldo
 
     def _campo_ya_dado(self, sesion: SesionChat, campo: str) -> bool:
         """Modo conductor: el paso ya tiene su dato (dicho antes, fuera de
@@ -3132,7 +3154,8 @@ class ConversationManager:
                 "\n_Uno o más servicios de tu solicitud se cotizan directamente en "
                 "la visita técnica gratuita — no están incluidos en el total de arriba._"
             )
-        lineas.append("\n_Precio de referencia; se confirma tras la visita de inspección gratuita._")
+        if hay_con_precio:  # N45 (13): sin rango no va la nota del precio de referencia
+            lineas.append("\n_Precio de referencia; se confirma tras la visita de inspección gratuita._")
         return "\n".join(lineas)
 
     def _cerrar_fase1_e_iniciar_contacto(self, sesion: SesionChat) -> dict:
@@ -3263,7 +3286,8 @@ class ConversationManager:
 
         if resultado.get("area_pendiente") and not cantidad:
             lineas.append("\n" + (NOTA_SIN_CANTIDAD if self._es_conteo(resultado) else NOTA_SIN_MEDIDAS))
-        lineas.append("\n_Precio de referencia; se confirma tras la visita de inspección gratuita._")
+        if any("$" in linea for linea in lineas):  # N45 (13): solo con un rango a la vista
+            lineas.append("\n_Precio de referencia; se confirma tras la visita de inspección gratuita._")
         return "\n".join(lineas)
 
     # ------------------------------------------------------------------
@@ -3492,10 +3516,21 @@ class ConversationManager:
         # franja en el mismo request que la crea): resumen para confirmar.
         fin_de_datos = (sesion.indice_contacto >= len(campos)
                         or campos[sesion.indice_contacto][0] == CAMPO_HORARIO_VISITA)
+        if fin_de_datos and self._modo_conductor() and not self._tiene_contacto(sesion):
+            # N45 (6): sin un celular ni un correo válidos no hay resumen ni envío.
+            from .. import conductor
+            return conductor.pide_un_contacto(sesion)
         if fin_de_datos and not sesion.resumen_confirmado:
             sesion.en_resumen = True
             return self._respuesta_contacto(sesion, prefijo + self._texto_resumen(sesion))
         return self._siguiente_tras_resumen(sesion, prefijo)
+
+    @staticmethod
+    def _tiene_contacto(sesion: SesionChat) -> bool:
+        """N45 (6): un celular o un correo válido (basta uno)."""
+        datos = sesion.datos or {}
+        return bool(rv.validar_celular(str(datos.get("celular") or ""))
+                    or rv.validar_email(str(datos.get("email") or "")))
 
     def _siguiente_tras_resumen(self, sesion: SesionChat, prefijo: str) -> dict:
         campos = self._campos_contacto_efectivos(sesion)
@@ -4295,6 +4330,9 @@ class ConversationManager:
                 "options": self._opciones_contacto(CAMPO_HORARIO_VISITA), "selector": selector}
 
     def _finalizar_solicitud(self, sesion: SesionChat, prefijo: str) -> dict:
+        if self._modo_conductor() and not self._tiene_contacto(sesion):
+            from .. import conductor
+            return conductor.pide_un_contacto(sesion)  # N45 (6): nunca se envía sin un medio de contacto
         calificacion = self.actualizar_calificacion(sesion)  # final, antes de crear la solicitud
         ficha = self._generar_ficha_proyecto(sesion)
         sesion.finalizada = True
@@ -4378,7 +4416,7 @@ class ConversationManager:
         if valor == SENTINEL_FIN_CONVERSACION or (intencion and intencion.nombre in ("despedida", "cancelar")) \
                 or rv.normalizar(valor) in ("no", "nada", "ninguna", "eso es todo", "no gracias", "listo"):
             sesion.conversacion_cerrada = True
-            return responder("¡Con gusto! Gracias por confiar en p8: nuestro equipo te contactará pronto. "
+            return responder("¡Con gusto! Gracias por confiar en p8: nuestro equipo te contactará. "
                              "Si más adelante necesitas otra cosa, escribe 'nueva'.")
         sesion.conversacion_cerrada = False
         if valor == SENTINEL_COSTO_TOTAL or (rv.es_pregunta_costo(valor) and self._es_pregunta_general(valor)):
@@ -4458,12 +4496,14 @@ class ConversationManager:
             cabeza = (f"Con lo que me contaste, el total estimado de tu solicitud es "
                       f"{rv.formatear_rango_cop({'min': total_min, 'max': total_max})}:")
         else:
-            cabeza = "Tu solicitud no tiene un precio automático; el equipo de p8 la cotiza tras la visita técnica:"
+            # N46 (2f): sin decir que no hay precio; el equipo la cotiza tras la visita.
+            cabeza = "El equipo de p8 cotiza tu solicitud tras la visita técnica, que es gratuita:"
         partes = [cabeza, ""] + lineas
         if falta_plazo and not faltan_medidas:
             partes.append("\nEl plazo quedó pendiente: si la obra se necesita muy rápido, puede requerir "
                           "más personal y eso cambia el precio.")
-        partes.append("\n_Precio de referencia; se confirma tras la visita de inspección gratuita._")
+        if total_min or any("$" in linea for linea in lineas):  # N45 (13): sin rango, sin la nota
+            partes.append("\n_Precio de referencia; se confirma tras la visita de inspección gratuita._")
         return "\n".join(partes)
 
     # ------------------------------------------------------------------

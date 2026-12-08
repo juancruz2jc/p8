@@ -76,7 +76,12 @@ PASO_DE_CAMPO = {
 # «¿Seguimos con la cotización?» (regla).
 SENT_SEGUIR_SI = "__seguir_cotizacion_si__"
 SENT_SEGUIR_NO = "__seguir_cotizacion_no__"
+# N45 (9): «Seguir con mis datos» tras un proyecto grande o institucional.
+SENT_SEGUIR_DATOS = "__n45_seguir_datos__"
 PREGUNTA_SEGUIR = "¿Seguimos con la cotización?"
+# N45: la misma oferta con otra redacción, cuando la anterior ya terminó en PREGUNTA_SEGUIR
+# (conductor_memoria.siguiente): nunca la misma pregunta dos veces seguidas.
+PREGUNTA_SEGUIR_OTRA = "¿Te parece si seguimos con la cotización?"
 BOTONES_SEGUIR = ({"label": "Sí, sigamos", "value": SENT_SEGUIR_SI},
                   {"label": "Todavía no", "value": SENT_SEGUIR_NO})
 TEXTO_TODAVIA_NO = ("Listo, sin afán. Sigo aquí para lo que quieras preguntar; cuando quieras seguir con la "
@@ -148,8 +153,14 @@ POLITICA_SEGURA = ("Eso lo define el equipo de p8 en la visita técnica y queda 
 RESPUESTA_MATERIALES = ("En p8 puedes elegir cómo cotizamos: solo mano de obra, o mano de obra más materiales. "
                         "Si es solo mano de obra, el precio no incluye los materiales. En la visita técnica "
                         "definimos contigo cuál conviene y queda detallado en la cotización.")
+# N44 (5d): lugares, años, obras, garantías, pagos, días de visita o viabilidad del presupuesto.
+CONFIRMA_EL_EQUIPO = "Eso te lo confirma el equipo de p8 cuando revise tu solicitud."
 DATO_SIN_CONFIRMAR = "Ese detalle lo confirma el equipo de p8; prefiero no darte un dato que no esté confirmado."
 YA_ANOTADO = "Eso ya lo tengo anotado. Cuéntame si quieres agregar algo más de tu proyecto."
+# N45 (4a): respaldos según la situación (conductor_memoria.texto_de_respaldo).
+NO_TE_ENTENDI = "No te entendí bien."
+CELULAR_REVISADO = "Lo revisé de nuevo."
+LO_CONFIRMA_EL_EQUIPO = "Eso te lo confirma el equipo de p8."
 # N30: servicios, medida y cierre por reglas.
 CONFIRMA_QUITAR = "¿Quito {servicio} de tu solicitud?"
 SENT_QUITAR_SI = "__quitar_servicio_si__"
@@ -183,6 +194,11 @@ SENT_PERSONA_NO_SEGUIR = "__persona_no_seguir__"
 PERSONA_PIDE_NOMBRE = "¿Cuál es tu nombre?"
 PERSONA_PIDE_TELEFONO = "Gracias, {nombre}. ¿A qué celular te pueden llamar? Si no tienes, escribe «no tengo»."
 PERSONA_PIDE_CORREO = "¿Y tu correo? Si no tienes, escribe «no tengo»."
+# N45 (6): sin celular ni correo: reintentar el celular o una persona.
+SENT_REINTENTAR_CELULAR = "__n45_reintentar_celular__"
+ETIQUETA_REINTENTAR_CELULAR = "Escribir mi celular"
+ETIQUETA_HABLAR_PERSONA = "Hablar con una persona"
+PIDE_CELULAR_DE_NUEVO = "Listo. ¿Cuál es tu número de celular? Escríbelo con sus 10 dígitos, por ejemplo 3001234567."
 PERSONA_PIDE_UNO = ("Sin un teléfono o un correo el equipo no puede contactarte. Escríbeme tu celular o tu "
                     "correo, el que prefieras.")
 PERSONA_NO_ACEPTA = "Entendido, no guardo ningún dato. Si cambias de opinión, aquí estoy."
@@ -251,6 +267,14 @@ FUERA_DE_ALCANCE_TRAS_ENVIO = (FUERA_DE_ALCANCE_CORTO + " Tu solicitud ya está 
 
 # N36 (Parte 4): «no quiero usar esa medida»: se quita y el área queda por medir.
 MEDIDA_DESCARTADA = "Listo, no uso esa medida."
+# N43 (B): el modelo prometió un plazo, un contacto, la agenda o retomar: el
+# texto fijo de las reglas (sin plazos).
+PROCESO_SIN_ENVIAR = ("Cuando envíes tu solicitud, el equipo de p8 la revisa y se pone en contacto contigo para "
+                      "coordinar la visita técnica.")
+PROCESO_ENVIADA = ("Tu solicitud ya está enviada: el equipo de p8 se pondrá en contacto contigo para coordinar la "
+                   "visita técnica.")
+# N43 (A): el cliente retira la medida que dio («no sé las medidas la verdad»).
+MEDIDA_RETIRADA = "Listo: el área de {trabajos} queda por medir en la visita técnica."
 # N36 (Parte 7): los m² dichos dentro de la pregunta de precio solo sirven para
 # ese cálculo; la solicitud no cambia.
 MEDIDA_SUPUESTA_ENVIADA = "Lo calculé con los {m2} m² que me dijiste; tu solicitud sigue con la medida que enviaste."
@@ -258,3 +282,22 @@ MEDIDA_SUPUESTA = "Lo calculé con los {m2} m² que me dijiste; si quieres que q
 # N36 (Parte 2): la respuesta del modelo nombró obras o rasgos sin anclaje y no
 # hay respuesta de la base de conocimiento para la pregunta.
 SIN_ANCLAJE = "Eso lo define el equipo en la visita técnica."
+# N44 (6): el celular que no pasa, con la razón concreta (lo dicen las reglas).
+EJEMPLO_CELULAR = "Por ejemplo 3001234567 o +57 300 123 4567."
+CELULAR_DIGITOS = ("El número que me diste ({numero}) tiene {n} dígitos; un celular en Colombia tiene 10. "
+                   "¿Me lo escribes completo? " + EJEMPLO_CELULAR)
+CELULAR_NO_ES_CELULAR = ("El número que me diste ({numero}) no es un celular de Colombia: empiezan por 3. "
+                         "¿Me lo escribes de nuevo? " + EJEMPLO_CELULAR)
+CELULAR_EXTRANJERO = ("Ese número tiene el indicativo +{indicativo}, de otro país. Por ahora solo puedo registrar "
+                      "celulares de Colombia (" + EJEMPLO_CELULAR[:-1].replace("Por ejemplo", "por ejemplo")
+                      + "). Si no tienes uno, puedes hablar con una persona del equipo.")
+CELULAR_TERCER_INTENTO = ("El número no me está pasando. Sigamos con tu correo como contacto; si prefieres, "
+                          "también puedes hablar con una persona del equipo.")
+# N44 (4): una pregunta o un reclamo en un paso de texto libre: para qué es el
+# dato (y luego la pregunta del paso). Nunca se guarda como dato.
+PARA_QUE_DEL_PASO = {
+    "nombre": "Te pido tu nombre solo para que el equipo sepa con quién habla cuando te contacte.",
+    "direccion": "La dirección es para que el equipo pueda llegar el día de la visita técnica.",
+    "referencia": "La referencia le ayuda al equipo a encontrar el lugar el día de la visita.",
+    "municipio": "El municipio nos dice dónde sería la visita técnica.",
+}

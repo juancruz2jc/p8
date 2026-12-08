@@ -16,6 +16,9 @@
  *   muestra como respuesta y el chat sigue usable (textoDeError).
  * Probar: abrir el sitio, conversar, recargar la página y ver que se conserva.
  *   Prueba automática del 429: python manage.py test apps.chatbot.test_limites
+ * N46 (4d): renderOptions pinta un <a class="chat-option-btn"> cuando la
+ * opción trae href relativo («/proyectos/#projects-grid»); abre en la misma
+ * pestaña (la conversación se reconstruye desde el servidor).
  */
 /* p8 Construcción — Chat Widget JS */
 
@@ -589,6 +592,19 @@ function renderOptions(options) {
   wrap.setAttribute('aria-label', 'Opciones sugeridas');
 
   options.forEach(opt => {
+    // N46 (4d): botón-enlace ({label, value, href}) a una página del propio
+    // sitio (ruta relativa, p. ej. «/proyectos/#projects-grid»). Abre en la
+    // MISMA pestaña: la conversación no se pierde, porque el widget se
+    // reconstruye desde el backend al cargar la página nueva.
+    if (opt && typeof opt.href === 'string' && opt.href.startsWith('/') && !opt.href.startsWith('//')
+        && typeof opt.label !== 'undefined') {
+      const enlace = document.createElement('a');
+      enlace.className = 'chat-option-btn';
+      enlace.href = opt.href;
+      enlace.textContent = opt.label;
+      wrap.appendChild(enlace);
+      return;
+    }
     if (!opt || typeof opt.value === 'undefined' || typeof opt.label === 'undefined') return;
     const btn = document.createElement('button');
     btn.type = 'button';

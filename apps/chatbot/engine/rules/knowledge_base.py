@@ -70,7 +70,8 @@ FAQ_BASE = [
         "categoria": "cobertura",
         "palabras_clave": ["viaticos", "viáticos", "costo desplazamiento", "transporte equipo"],
         "respuesta": (
-            "Fuera de Popayán no cobramos una tarifa de visita fija; en su lugar se "
+            "Fuera de Popayán, Silvia, Piendamó, Timbío y El Tambo, o si la obra queda "
+            "en zona rural, no cobramos una tarifa de visita fija; en su lugar se "
             "acuerdan los viáticos (pasajes, hospedaje si aplica y otros gastos "
             "logísticos). No hay tarifa fija: depende del destino, la duración y el "
             "medio de transporte, y se define directamente contigo."
@@ -193,10 +194,8 @@ FAQ_BASE = [
             "que dias pueden venir", "cuando pueden venir",
         ],
         "respuesta": (
-            "Las visitas técnicas se agendan los lunes, de 8 a. m. a "
-            "6 p. m., en bloques de 2 horas. Al final de tu solicitud de "
-            "cotización te mostramos un menú con los horarios que siguen "
-            "disponibles para que elijas el que te sirva."
+            "Las visitas técnicas son los lunes, de 8 a. m. a 6 p. m.; si ese "
+            "día no te sirve, el equipo acuerda otra fecha contigo."  # N46 (5b)
         ),
     },
     # ---------------- PORTAFOLIO ----------------

@@ -158,7 +158,9 @@ class TestMunicipioDivipola(_BaseFase3):
 
     def test_viaticos_por_codigo(self):
         casos = [("Popayán", "urbana", False), ("Popayán", "rural", True),
-                 ("Timbío", "urbana", True), ("Cali", "urbana", True)]
+                 # N45 (12): Timbío urbano está en la lista sin viáticos; Cajibío no.
+                 ("Timbío", "urbana", False), ("Timbío", "rural", True), ("Cajibío", "urbana", True),
+                 ("Cali", "urbana", True)]
         for municipio, zona, esperado in casos:
             self.setUp()
             r = self.varios(municipio, zona)
@@ -256,7 +258,7 @@ class TestCorreccionDirigida(_BaseFase3):
         self.di("__corregir_dato__")
         self.di("__corregir__ubicacion_municipio")
         self.di("__sin_mapa__")
-        r = self.di("Timbío")
+        r = self.di("Cajibío")  # N45 (12): Timbío urbano ya no lleva viáticos
         self.assertTrue(self.sesion.datos["aplica_viaticos"])
         self.assertIn(AVISO_POLITICA_VIATICOS, r["respuesta"])
         self.assertEqual(self.sesion.datos["direccion"], DIRECCION)

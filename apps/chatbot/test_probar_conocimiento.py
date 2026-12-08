@@ -137,7 +137,7 @@ class ComandoNubeTests(TestCase):
                          pausa=0, reintentos=0, stdout=consola)
             filas = _leer(salida_csv)
             self.assertEqual([f["id"] for f in filas], ["R001", "R002", "N001"])
-            self.assertGreaterEqual(falso.llamadas, 3)
+            self.assertGreaterEqual(falso.llamadas, 2)  # N44 (7): «la visita tiene costo?» la responden las reglas
             self.assertTrue(all(f["respuesta"] for f in filas))
             self.assertTrue(all(f["juicio"] == "" for f in filas))
             self.assertEqual(filas[0]["entradas_recuperadas"], "garantia")

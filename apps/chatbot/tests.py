@@ -1156,13 +1156,10 @@ class TestAreaConMedidasDeEjemplo(unittest.TestCase):
         self.assertIn("paredes", " ".join(e["label"] for e in paredes))
         self.assertNotEqual([e["value"] for e in paredes], [e["value"] for e in piso])
 
-    def test_meson_usa_medidas_de_meson(self):
-        # N24: los mesones se cobran por m² (sexta ronda del dueño): largo × fondo, con ejemplos en m².
-        r, ejemplos = self._ejemplos_de("bano_cocina_integral", "24a")
-        self.assertTrue(all("mesón" in e["label"].lower() for e in ejemplos))
-        self.assertTrue(all("m²" in e["label"] for e in ejemplos))
-        self.assertIn("¿cuántos m² tiene el mesón, aproximadamente?", r["respuesta"])
-        self.assertIn("largo × fondo", r["respuesta"])
+    def test_meson_por_meson_sin_medidas(self):
+        # N46: los mesones van «por mesón» (el 04 tal cual): el árbol no pide m².
+        from apps.chatbot.engine.rules import medidas_ejemplo as medidas
+        self.assertNotIn(("bano_cocina_integral", "24a"), medidas.PERFIL_POR_SERVICIO)
 
 
 class TestPerfilesDeMedidas(unittest.TestCase):

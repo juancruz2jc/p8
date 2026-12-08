@@ -44,6 +44,12 @@
 #   no se promete un tiempo hasta que el dueño lo defina).
 # - Textos: RECONOCIMIENTOS, OFRECER, PIDE_*, LISTO*, ETIQUETA_*.
 # Probar: python manage.py test apps.chatbot.test_alertas apps.chatbot.test_meta_intencion
+# N45 (10): vuelve_al_proyecto («por error», «me equivoqué», «volver», «quiero
+# seguir con la cotización», «no quería hablar con una persona») cierra el
+# contacto y retoma el proyecto con la ficha; una medida o un trabajo nuevo
+# lo cierra y el turno sigue normal.
+# N46 (5c): whatsapp_legible() -> «+57 312 319 8088» (None si el número es
+# de relleno); WHATSAPP_TEXTO: «Puedes escribirnos por WhatsApp o llamarnos al …».
 # =============================================================================
 """Flujo 6C: contacto con una persona, sin cotización, ante un reclamo."""
 
@@ -147,7 +153,7 @@ REFORMULAS_AUTORIZACION = (
     "Sin tu permiso no puedo guardar tus datos; con él, el equipo te contacta.",
 )
 # Último recurso (una vez por sesión, una frase).
-WHATSAPP_TEXTO = "Si prefieres, también puedes escribirnos por WhatsApp al {whatsapp}."
+WHATSAPP_TEXTO = "Puedes escribirnos por WhatsApp o llamarnos al {whatsapp}."  # N46 (5c): decisión del dueño del 8-dic
 SIN_WHATSAPP = ("Cuando quieras, toca «Que me contacten» y dejo tus datos para el equipo; mientras tanto, "
                 "sigo aquí contigo.")
 INMEDIATO_REGEX = re.compile(
@@ -155,7 +161,11 @@ INMEDIATO_REGEX = re.compile(
     r"ya ya|urgente|ahora ya|tener ese contacto aqui|contacto aqui|hablar aqui)\b|^(ya|ahora)$")
 CANAL_REGEX = re.compile(
     r"\b(whatsapp|whatsap|wasap|wasa|wpp|wsp|guasap|numero de (contacto|telefono|ustedes|whatsapp)|"
-    r"otro (canal|medio)|linea telefonica|telefono de ustedes)\b")
+    r"otro (canal|medio)|linea telefonica|telefono de ustedes)\b|"
+    # N44 (2): «¿a qué número los llamo?», «pásame el teléfono».
+    r"\ba (que|cual) numero (los|les|las|lo|le)? ?(llamo|escribo|marco|contacto)\b|"
+    r"\b(pasame|pasa|dame|deme|me da|me das|me pasa|me pasas|regalame|me regala|me regalas|cual es) "
+    r"(?:(el|su|tu) (telefono|numero|celular|contacto)|un (telefono|celular|contacto))\b(?! (es|de mi|mio))")
 POSTERGA_REGEX = re.compile(
     r"\b(otro dia|mas tarde|despues|luego|manana|en otro momento|otra ocasion|ahora no)\b")
 CANCELA = "Listo, lo dejamos así. Si necesitas que te contactemos, escríbeme cuando quieras."
@@ -267,8 +277,20 @@ def whatsapp_valido() -> Optional[str]:
     return None if whatsapp_relleno(numero) else numero
 
 
+def whatsapp_legible() -> Optional[str]:
+    """N46 (5c): el número de la configuración como se lee y se marca
+    («+57 312 319 8088»); None si no es mostrable."""
+    numero = whatsapp_valido()
+    if not numero:
+        return None
+    digitos = re.sub(r"\D", "", numero)
+    if len(digitos) == 12 and digitos.startswith("57"):
+        return f"+57 {digitos[2:5]} {digitos[5:8]} {digitos[8:]}"
+    return numero
+
+
 def _whatsapp() -> str:
-    return whatsapp_valido() or "el número de nuestra página"
+    return whatsapp_legible() or "el número de nuestra página"
 
 
 # ---------------------------------------------------------------------------
@@ -339,7 +361,7 @@ def _ultimo_recurso(sesion, capa: dict, esc: dict) -> Optional[Callable]:
         return None
     esc["whatsapp"] = True
     _guardar_escalera(sesion, capa, esc)
-    texto = WHATSAPP_TEXTO.format(whatsapp=numero)
+    texto = WHATSAPP_TEXTO.format(whatsapp=whatsapp_legible() or numero)
     return lambda: _resp(texto, _boton_contacten())
 
 
@@ -426,6 +448,20 @@ def atender(sesion, capa: dict, texto: str) -> Optional[Callable]:
         return None
     norm = rv.normalizar(valor)
     from . import meta_intencion
+    if not valor.startswith("__") and vuelve_al_proyecto(valor):
+        # N45 (10): «por error», «me equivoqué», «quiero seguir con la
+        # cotización», «volver», «no quería hablar con una persona»: el
+        # contacto se cierra y sigue el proyecto, con la ficha intacta.
+        _guardar(sesion, capa, {**datos, "paso": "cerrado"})
+        from . import conductor_memoria
+        respuesta = conductor_memoria.retomar_proyecto(sesion, capa)
+        return lambda: _resp(respuesta["respuesta"], respuesta["options"])
+    # En «conversa» («Prefiero contarte aquí») contar el trabajo es lo pedido: no cierra.
+    if not valor.startswith("__") and paso in ("autorizacion", "nombre", "celular") and _medida_o_trabajo(valor):
+        # N45 (10): una medida o un trabajo nuevo: vuelve al proyecto y el
+        # turno sigue normal (las reglas anotan la medida o el trabajo).
+        _guardar(sesion, capa, {**datos, "paso": "cerrado"})
+        return None
     if meta_intencion.rechaza_persona(valor):
         # «No quiero que me llamen»: se cancela sin pedir más datos; responde
         # el nivel 1 («Listo, seguimos por aquí.» + la pregunta del paso).
@@ -659,6 +695,25 @@ def _aceptar_contacto(sesion, capa: dict, datos: dict, persona: bool = False) ->
         texto = (PIDE_AUTORIZACION_PERSONA if persona else PIDE_AUTORIZACION).format(url=url)
     capa[CLAVE] = {**capa[CLAVE], "autorizacion_vista": True}
     return lambda: _resp(texto, _botones_autorizacion())
+
+
+# N45 (10): frases para volver al proyecto desde el contacto con una persona.
+_VUELVE = re.compile(r"\b(?:por error|me equivoque|me confundi|fue sin querer|sin querer|no queria (?:hablar|que me|eso)|"
+                     r"(?:quiero |prefiero |mejor )?(?:seguir|continuar|volver)(?: con)? (?:con )?(?:la |mi )?"
+                     r"(?:cotizacion|solicitud|proyecto)|^volver$|^regresar$|^atras$|^devolverme$|"
+                     r"(?:mejor )?sigamos con (?:la|mi) (?:cotizacion|solicitud)|no era eso|me equivoque de boton)\b")
+
+
+def vuelve_al_proyecto(texto: str) -> bool:
+    return bool(_VUELVE.search(rv.normalizar(texto or "").strip()))
+
+
+def _medida_o_trabajo(texto: str) -> bool:
+    from . import medidas_cliente, meta_intencion
+    lectura = medidas_cliente.leer(texto)
+    if lectura is not None and (lectura.m2 or lectura.ml or lectura.largo):
+        return True
+    return meta_intencion.cambia_a_cotizar(texto)
 
 
 def _cancela(norm: str) -> bool:

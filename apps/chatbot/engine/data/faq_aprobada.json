@@ -186,7 +186,7 @@
         "sabado",
         "domingo"
       ],
-      "respuesta": "Las visitas técnicas se hacen los lunes, de 8 a. m. a 6 p. m., en bloques de 2 horas. Al final de tu solicitud eliges el horario que te sirva.",
+      "respuesta": "Las visitas técnicas son los lunes, de 8 a. m. a 6 p. m.; si ese día no te sirve, el equipo acuerda otra fecha contigo.",
       "fuente": "apps/agenda/disponibilidad.py (reglas de horario de visitas)"
     },
     {
@@ -220,7 +220,7 @@
         "su telefono",
         "a que numero"
       ],
-      "respuesta": "Nuestro canal principal es WhatsApp: {whatsapp}. También puedes seguir aquí y dejar tu solicitud para que el equipo te contacte.",
+      "respuesta": "Puedes escribirnos por WhatsApp o llamarnos al {whatsapp}. También puedes seguir aquí y dejar tu solicitud para que el equipo te contacte.",
       "fuente": "05_Proceso_Trabajo_P8.txt, sección 1.1 (WhatsApp, canal principal); número en settings.WHATSAPP_NUMBER"
     },
     {

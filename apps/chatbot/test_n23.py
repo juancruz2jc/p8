@@ -23,6 +23,7 @@ from apps.chatbot.engine import conductor, conductor_estado as ce, conductor_val
 from apps.chatbot.engine import estimado_referencial as er
 from apps.chatbot.engine import llm_cliente, post_envio
 from tests.guiones import motor
+from tests.guiones import precios_04 as p04
 
 
 def _ficha(tipo: str, m2=None, **extra) -> dict:
@@ -150,7 +151,8 @@ class RangoN23Tests(SimpleTestCase):
         r = er.calcular(_ficha("pintar las paredes"))
         self.assertIn("a una mano: $6.000–$9.000; a dos manos: $15.000–$25.000; a tres manos o más: "
                       "$20.000–$30.000", r["texto"])
-        self.assertIn("solo mano de obra: entre $6.000 y $18.000 por m²", r["texto"])
+        mo = p04.mano_de_obra("pisos_paredes_pintura:8a", "pisos_paredes_pintura:8b", "pisos_paredes_pintura:8c")
+        self.assertIn(f"solo mano de obra: {p04.valor(*mo)} por m²", r["texto"])  # N46: del 04
         self.assertLessEqual(len(r["texto"].split()), er.MAX_PALABRAS_VARIANTES)
         self.assertTrue(er.es_texto_estimado(r["texto"]))
 

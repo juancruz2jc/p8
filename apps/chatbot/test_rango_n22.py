@@ -2,12 +2,13 @@
 # GUÍA DE MANTENIMIENTO — apps/chatbot/test_rango_n22.py
 # -----------------------------------------------------------------------------
 # Pruebas N22 (sin red, sin modelo real) del rango referencial:
-# - Mesones: N22 los dejó sin rango; desde N24 (restablecido en N26) van por
-#   m², solo mano de obra (apps/chatbot/test_mesones_n24.py).
+# - Mesones: N22 los dejó sin rango; N24 (N26) los puso por m², solo mano de
+#   obra; N46 (8-dic): el 04 es la fuente tal cual: «por mesón», con materiales.
 # - Solo mano de obra (31–39, demoliciones 1 y 5): texto propio, sin ejemplo,
-#   máximo 55 palabras; 40 (por baño) sin rango.
-# - Pintura de techos (38) y rampas (30) con rango; construcción 4–6 y 10–12
-#   sin rango; incoherentes sin rango.
+#   máximo 55 palabras; N46: 40 (por baño) y 10e (material del cliente) con rango.
+# - Pintura de techos (38) y rampas (30) con rango; N46: construcción 4–6 y
+#   10–12 con rango por etapa, la advertencia del 04 y sin ejemplo; ya no hay
+#   incoherentes (el dueño corrigió el 04). Precios: tests/guiones/precios_04.
 # La conversación A está en tests/guiones/test_n22.py.
 # Correr: python manage.py test apps.chatbot.test_rango_n22 --parallel 1
 # =============================================================================
@@ -18,6 +19,7 @@ from django.test import SimpleTestCase
 from apps.chatbot.engine import estimado_referencial as er
 from apps.chatbot.engine.rules.conversation_manager import (ConversationManager, SENTINEL_AREA_NO_SE,
                                                             SesionChat)
+from tests.guiones import precios_04 as p04
 
 CIFRA = re.compile(r"\$\s?\d")
 FINAL_MO = ("por m² solo en mano de obra; si también ponemos los materiales, se define en la visita técnica, "
@@ -30,38 +32,28 @@ def _ficha(clave: str) -> dict:
 
 
 class MesonesTests(SimpleTestCase):
-    """N22 los sacó; N24 (restablecido en N26) los volvió a poner: por m², solo mano de obra."""
+    """N22 los sacó; N24 (N26) por m², solo mano de obra; N46: como dice el 04,
+    por mesón y con materiales (decisión del dueño del 8-dic: el 04 tal cual)."""
 
-    def test_rango_solo_mano_de_obra(self):
+    def test_rango_por_meson(self):
         for sid in ("24a", "24b", "24c"):
             with self.subTest(sid=sid):
-                r = er.calcular(_ficha(f"bano_cocina_integral:{sid}"))
-                self.assertEqual(r["tipo"], er.SOLO_MANO_OBRA)
-                self.assertFalse(er.precio_oculto(f"bano_cocina_integral:{sid}"))
-                self.assertIn("$37.000 por m² solo en mano de obra; el material va aparte", r["texto"])
+                clave = f"bano_cocina_integral:{sid}"
+                r = er.calcular(_ficha(clave))
+                self.assertEqual(r["tipo"], er.CON_MATERIALES)
+                self.assertFalse(er.precio_oculto(clave))
+                cm = p04.servicio(clave)["precio_con_materiales"]
+                self.assertIn(f"{p04.valor(cm['min'], cm['max'])} por mesón con materiales", r["texto"])
+                self.assertNotIn("Por ejemplo", r["texto"])
 
-    def test_resumen_con_precio_solo_mano_de_obra(self):
-        cm, sesion = ConversationManager(), SesionChat()
-        cm.procesar_mensaje(sesion, "quiero cotizar")
-        cm.procesar_mensaje(sesion, "bano_cocina_integral")
-        cm.procesar_mensaje(sesion, "24a")
-        cm.procesar_mensaje(sesion, "2")
-        if not sesion.servicios_acumulados:
-            sesion.servicios_acumulados.append(dict(sesion.arbol_resultado))
-        resumen = cm._formatear_resumen_servicios(sesion)
-        self.assertIn("Instalación de mesón en granito: $74.000", resumen)
-        self.assertIn("Total estimado: $74.000", resumen)
-
-    def test_el_04_no_cambia(self):
-        # N24: el 04 sigue diciendo «por mesón» (no se toca); el árbol lo corrige a m², solo mano de obra.
+    def test_el_arbol_dice_lo_del_04(self):
         from django.conf import settings
         from apps.chatbot.engine.rules import servicios_catalogo as sc
         ruta = settings.BASE_DIR / "chatbot_p8" / "data" / "documentos" / "04_Precios_Remodelacion_y_Construccion_P8.txt"
         self.assertIn("Por mesón (mesón completo, como paquete)", ruta.read_text(encoding="utf-8"))
         servicio = sc.obtener_servicio("bano_cocina_integral", "24a")
-        self.assertEqual(servicio["unidad_cobro"], "m²")
-        self.assertIsNone(servicio["precio_con_materiales"])
-        self.assertEqual(servicio["precio_solo_mano_obra"], {"min": 37000, "max": 37000})
+        self.assertEqual(servicio["unidad_cobro"], "mesón")
+        self.assertIsNotNone(servicio["precio_con_materiales"])
 
 
 class SoloManoDeObraTests(SimpleTestCase):
@@ -90,11 +82,15 @@ class SoloManoDeObraTests(SimpleTestCase):
                 self.assertIsNone(r["min"])
                 self.assertLessEqual(len(r["texto"].split()), er.MAX_PALABRAS)
 
-    def test_por_bano_sin_rango(self):
-        self.assertIsNone(er.calcular(_ficha("plomeria_electricidad:40")))
+    def test_por_bano_con_rango(self):  # N46 (2a): «aparato aparte»
+        texto = er.calcular(_ficha("plomeria_electricidad:40"))["texto"]
+        self.assertIn(f"{p04.valor(*p04.mano_de_obra('plomeria_electricidad:40'))} por baño", texto)
+        self.assertIn("los aparatos van aparte", texto)
 
-    def test_material_del_cliente_sin_rango(self):
-        self.assertIsNone(er.calcular(_ficha("pisos_paredes_pintura:10e")))
+    def test_material_del_cliente_con_rango(self):  # N46 (2a)
+        texto = er.calcular(_ficha("pisos_paredes_pintura:10e"))["texto"]
+        self.assertIn(f"{p04.valor(*p04.mano_de_obra('pisos_paredes_pintura:10e'))} por m² solo en mano de obra",
+                      texto)
 
     def test_variantes_no_mezclan_los_dos_tipos(self):
         r = er.calcular({"tipo": {"valor": "reparar y pintar las paredes"}})  # 37 y 8a–8c
@@ -123,14 +119,12 @@ class RecuperadosYExcluidosTests(SimpleTestCase):
                       rampas["texto"])
         self.assertNotIn("Por ejemplo", rampas["texto"])
 
-    def test_construccion_estructural_sin_rango(self):
+    def test_construccion_por_etapa_con_advertencia(self):  # N46 (2c)
         for sid in ("4", "5", "6", "10", "11", "12"):
             with self.subTest(sid=sid):
-                self.assertIsNone(er.calcular(_ficha(f"construccion_nueva:{sid}")))
+                texto = er.calcular(_ficha(f"construccion_nueva:{sid}"))["texto"]
+                self.assertIn("no reemplaza un presupuesto con planos y estudio de suelos", texto)
+                self.assertNotIn("Por ejemplo", texto)
 
-    def test_incoherentes_sin_rango(self):
-        self.assertEqual(er.incoherentes(), ["construccion_nueva:1", "construccion_nueva:18", "construccion_nueva:7",
-                                             "pisos_paredes_pintura:10b", "pisos_paredes_pintura:2"])
-        for clave in er.incoherentes():
-            with self.subTest(clave=clave):
-                self.assertIsNone(er.calcular(_ficha(clave)))
+    def test_sin_incoherentes(self):
+        self.assertEqual(er.incoherentes(), [])  # N46: el dueño corrigió el 04

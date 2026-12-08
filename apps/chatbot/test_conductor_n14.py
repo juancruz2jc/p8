@@ -157,8 +157,9 @@ class VisitaTests(SimpleTestCase):
         self.assertTrue(conductor._SIN_HORARIO.search("no puedo en ninguno de los horarios"))
         self.assertTrue(conductor._SIN_HORARIO.search("ningun horario me sirve"))
         self.assertIn("lunes", cmg.TEXTO_DIAS_VISITA)
-        self.assertEqual(cmg.MENSAJE_SIN_HORARIO, "Listo, registré tu solicitud sin fecha de visita. El equipo se "
-                                                  "pondrá en contacto contigo para acordarla.")
+        self.assertEqual(cmg.MENSAJE_SIN_HORARIO, "Listo, registré tu solicitud sin fecha de visita. Las visitas "
+                                                  "técnicas son los lunes; como ese día no te sirve, el equipo "
+                                                  "acuerda otra fecha contigo.")  # N46 (5b)
 
 
 class OfertaPersonaTests(SimpleTestCase):

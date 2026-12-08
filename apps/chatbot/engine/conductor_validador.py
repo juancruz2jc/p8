@@ -32,11 +32,25 @@
 # en el primer turno si el cliente no saludó (_CLIENTE_SALUDA).
 # N36: SIN_ANCLAJE (anclaje.fuera_de_anclaje): obras o rasgos del catálogo que
 # no dijo el cliente ni están en lo aprobado; conductor no reintenta.
+# N44: MARCADOR_SIN_REEMPLAZAR; promesa_de_proceso ampliada («en breve»,
+# «te la envío», «quedó registrado»…) y promesa_de_envio («será enviada»
+# sin enviar; enviada: «queda guardado», «retomamos»); DATO_GUARDADO_FALSO
+# (el estado manda) y AFIRMACION_SOBRE_EMPRESA (lugares, años, obras,
+# garantías, pagos, días de visita, si el presupuesto alcanza; vale lo que
+# está en la base de conocimiento aprobada). Pruebas: tests.guiones.test_n44.
 # Probar: python manage.py test apps.chatbot.test_conductor
+# N45: PREGUNTA_TRABAJO_YA_CONOCIDO («¿Qué trabajo…?» con trabajo en la ficha)
+# y PIDE_METROS_LINEALES («metros lineales» sin explicar): responden las
+# reglas. pregunta_de_trabajo / sin_pregunta_de_trabajo los usa la guarda
+# final (conductor_memoria.quitar_pregunta_de_trabajo).
+# N46 (4a): solo_lugares_del_portafolio(): «hemos trabajado en …» con
+# lugares del 01/03 (LUGARES_PORTAFOLIO) no es una afirmación inventada; con
+# cifras, años, garantías u otros municipios sigue bloqueada.
 # =============================================================================
 """Valida la salida del modelo en el turno del conductor."""
 
 import difflib
+import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -66,6 +80,15 @@ POLITICA_SIN_RESPALDO = "politica_sin_respaldo"
 MATERIALES_UNA_MODALIDAD = "materiales_una_modalidad"
 DIRECCION_NO_ES_BARRIO = "direccion_no_es_barrio"
 PROMESA_DE_CAMBIO = "promesa_de_cambio"   # N23: «actualizamos tu cotización», «cambio tu cita»
+PISOS_NO_ES_CANTIDAD = "pisos_no_es_cantidad"  # N43 (C): «dos pisos» no es la cantidad de un trabajo
+PROMESA_DE_PROCESO = "promesa_de_proceso"  # N43 (B): plazos, contacto, agenda o retomar: responden las reglas
+MARCADOR_SIN_REEMPLAZAR = "marcador_sin_reemplazar"  # N44 (2): {…}, [MAYÚSCULAS] o restos de plantilla
+DATO_GUARDADO_FALSO = "dato_guardado_falso"  # N44 (5c): «tu número quedó registrado» sin estarlo
+AFIRMACION_SOBRE_EMPRESA = "afirmacion_sobre_empresa"  # N44 (5d): lugares, años, obras, pagos, viabilidad
+PREGUNTA_TRABAJO_YA_CONOCIDO = "pregunta_trabajo_ya_conocido"  # N45 (1c): «¿Qué trabajo…?» con trabajo en la ficha
+PIDE_METROS_LINEALES = "pide_metros_lineales"  # N45 (2b): «metros lineales» sin explicar
+NIEGA_PRECIOS = "niega_precios"  # N46 (2d): «no damos precios por adelantado» (sí damos rangos de referencia)
+_PISOS_DEL_INMUEBLE = re.compile(r"\b(?:\d+|un|uno|una|dos|tres|cuatro|cinco)\s+(?:pisos?|plantas?|niveles?)\b")
 # Normalizaciones (no rechazan: se auditan como descarte y la respuesta sigue).
 ACCION_NORMALIZADA = "accion_normalizada"
 PREGUNTA_DEL_FLUJO = "pregunta_del_flujo"
@@ -121,7 +144,239 @@ EXPLICACIONES = {
     PROMESA_DE_CAMBIO: "Prometiste modificar o actualizar la cotización, la solicitud o la cita. No puedes: los "
                        "cambios los registra el sistema o los hace el equipo cuando contacte al cliente. Di solo "
                        "lo que anotaste, sin prometer cambios.",
+    PROMESA_DE_PROCESO: "Prometiste un plazo, un contacto, una confirmación de la agenda o retomar la "
+                        "conversación. No puedes: eso lo dice el sistema.",
+    MARCADOR_SIN_REEMPLAZAR: "Dejaste un marcador sin reemplazar ({…} o [ALGO]). Escribe el texto final; para "
+                             "el nombre usa solo {nombre}.",
+    DATO_GUARDADO_FALSO: "Dijiste que un dato quedó guardado y no lo está. No digas qué quedó guardado.",
+    AFIRMACION_SOBRE_EMPRESA: "Afirmaste algo de la empresa (dónde trabaja, años, obras, garantías, pagos, días de "
+                              "visita o si el presupuesto alcanza) que no está en los datos aprobados. No lo afirmes.",
+    PREGUNTA_TRABAJO_YA_CONOCIDO: "Preguntaste qué trabajo quiere hacer y ya está en la ficha. No lo preguntes.",
+    PIDE_METROS_LINEALES: "No pidas «metros lineales»: esa pregunta la hace el sistema.",
+    NIEGA_PRECIOS: "No digas que no damos precios: p8 sí da rangos de referencia; esa respuesta la da el sistema.",
 }
+
+# N44 (2): marcadores que nunca deben llegar al cliente. Las variantes del
+# nombre ({nombre_cliente}, {nombre del cliente}) se vuelven la marca
+# {nombre}, que con_nombre() reemplaza por el nombre si se sabe o quita; todo
+# lo demás entre llaves, entre corchetes en mayúsculas ([TELEFONO], [CELULAR])
+# o con forma de plantilla (%s, {{ }}, <<algo>>) rechaza la respuesta.
+_NOMBRE_VARIANTE = re.compile(r"\{\s*(?:nombre(?:[_ ]?(?:del?[_ ])?(?:cliente|usuario|completo|de pila))?|"
+                              r"cliente|client_name|name|usuario)\s*\}", re.IGNORECASE)
+_MARCADOR = re.compile(r"\{[^{}\n]{0,40}\}|\{\{|\}\}|\[[A-ZÁÉÍÓÚÑ_][A-ZÁÉÍÓÚÑ_ ]{2,30}\]|%(?:\(\w+\))?s\b|"
+                       r"<<\s*\w+\s*>>")
+
+
+def unificar_nombre(texto: str) -> str:
+    """Las variantes del marcador del nombre -> {nombre}."""
+    return _NOMBRE_VARIANTE.sub("{nombre}", texto or "")
+
+
+def marcador_sin_reemplazar(texto: str) -> Optional[str]:
+    """N44 (2): el marcador que quedaría a la vista ({nombre} es la marca
+    permitida), o None."""
+    hallado = _MARCADOR.search(unificar_nombre(texto).replace("{nombre}", ""))
+    return hallado.group(0) if hallado else None
+
+# N43 (B): el texto libre no promete el proceso: plazos («pronto recibirás un
+# mensaje»), contacto («te llamaremos»), confirmaciones de agenda («tu visita
+# queda agendada») ni retomar («retomamos justo donde quedamos»). Responden
+# las reglas con su texto fijo; los datos validados se conservan.
+_PROMESA_PROCESO = re.compile(
+    r"\brecibir\w*\s+(?:un|una|el|la|tu)?\s*(?:mensaje|llamada|correo|confirmacion|notificacion|whatsapp|"
+    r"respuesta|cotizacion)\b|"
+    r"\b(?:te|le)\s+(?:contactar(?:emos|an|a)|llamar(?:emos|an|a)|escribir(?:emos|an|a)|confirmar(?:emos|an|a)|"
+    r"avisar(?:emos|an|a)|contactamos|llamamos|escribimos|confirmamos|avisamos)\b|"
+    r"\b(?:nos|se)\s+(?:pondremos|pondra|pondran|comunicaremos|comunicara|comunicaran)\s+(?:en contacto|contigo)\b|"
+    r"\b(?:tu|la|su)\s+(?:visita|cita)\s+(?:queda|quedo|quedara|esta|ya esta)\s+"
+    r"(?:agendad|confirmad|programad|reservad)\w*|"
+    r"\b(?:agendamos|confirmamos|programamos|reservamos)\s+(?:tu|la)\s+(?:visita|cita)\b|"
+    r"\bfecha y (?:la )?hora\b.*\b(?:recib|confirm|envi|llega)\w*|\b(?:recib|confirm|envi|llega)\w*\b.*\bfecha y (?:la )?hora\b|"
+    r"\b(?:retomamos|retomaremos|seguimos|continuamos)\s+(?:justo\s+)?(?:donde|desde donde)\s+"
+    r"(?:quedamos|lo dejaste|lo dejamos|nos quedamos)\b|"
+    r"\bqueda(?:ra)?\s+todo\s+como\s+lo\s+dejaste\b|\btodo\s+queda(?:ra)?\s+(?:guardado|como lo dejaste)\b")
+_PLAZO = re.compile(r"(?<!tan )\b(?:pronto|en breve|hoy mismo|manana mismo|en (?:las )?proxim\w+ (?:horas|dias)|"
+                    r"en (?:menos de |unas? )?\d+ (?:horas|dias|minutos)|dentro de (?:\d+|unas?|pocas?) \w+|"
+                    r"normalmente|en unos (?:dias|minutos|horas))\b")
+_DEL_PROCESO = re.compile(r"\b(?:recib|contact|llam|escrib|confirm|agend|mensaje|respuesta|visita|cotizacion|"
+                          r"envi|envia|prepar|solicitud|equipo|program)\w*")
+# N44 (5b): promesas que no necesitan otra palabra del proceso en la frase.
+_PROMESA_SUELTA = re.compile(
+    r"\b(?:en breve|enseguida|en seguida)\b|"
+    r"\bte (?:la|lo|las|los)\s+(?:envio|enviamos|enviare|enviaremos|mando|mandamos|mandaremos|paso|pasamos)\b|"
+    r"\b(?:te|le)\s+(?:enviaremos|enviare|mandaremos|mandare|haremos llegar)\b|"
+    r"\bpor otro medio\b|"
+    r"\bqued(?:o|a|ara)\s+(?:todo\s+|ya\s+)?(?:registrad|confirmad|guardad|agendad)\w*|"
+    r"\b(?:ha|han)\s+sido\s+(?:registrad|guardad|confirmad|recibid)\w*|"
+    r"\bya\s+(?:esta|estan|quedo|quedaron)\s+(?:registrad|guardad|confirmad)\w*")
+_TRAS_ENVIO = re.compile(r"\bseguimos donde\b|\bretom\w*|\bqueda(?:n|ra)?\s+guardad\w*|\bquedo\s+guardad\w*")
+# «será enviada» cuando todavía no se ha enviado (lo decide el estado).
+_SERA_ENVIADA = re.compile(r"\b(?:sera|seran|va a ser|van a ser)\s+enviad\w*|\bse (?:enviara|va a enviar)\b")
+
+
+def promesa_de_proceso(texto: str) -> Optional[str]:
+    """N43 (B): el fragmento que promete un plazo, contacto, agenda o retomar
+    (texto normalizado), o None."""
+    n = norm(texto or "")
+    hallado = _PROMESA_PROCESO.search(n)
+    if hallado:
+        return hallado.group(0)
+    for frase in (norm(f) for f in re.split(r"[.!?;¡¿]", texto or "")):
+        if _PLAZO.search(frase) and _DEL_PROCESO.search(frase):
+            return frase
+    suelta = _PROMESA_SUELTA.search(n)
+    if suelta:
+        return suelta.group(0)
+    return None
+
+
+def promesa_de_envio(texto: str, estado: dict) -> Optional[str]:
+    """N44 (5b): «tu solicitud será enviada» cuando no se ha enviado; (11b)
+    enviada: «queda guardado», «seguimos donde íbamos», «retomamos»."""
+    from . import conductor_estado as ce_
+    if ce_.sabido((estado.get("solicitud") or {}).get("enviada")):
+        # N44 (11b): enviada, nada de «queda guardado» ni «retomamos».
+        hallado = _TRAS_ENVIO.search(norm(texto or ""))
+        return hallado.group(0) if hallado else None
+    hallado = _SERA_ENVIADA.search(norm(texto or ""))
+    return hallado.group(0) if hallado else None
+
+
+# N44 (5c): el modelo dice que un dato quedó guardado. La fuente de verdad es
+# el estado: si el dato no está, es falso.
+_DATO_GUARDADO = re.compile(
+    r"\b(?P<dato>numero|celular|telefono|correo|email|nombre|direccion|referencia|municipio|datos|"
+    r"medidas?|solicitud)\b[^.?!]{0,40}?\b(?:ha sido|fue|quedo|queda|quedaron|esta|ya esta|estan|ya estan)\s+"
+    r"(?:bien\s+|correctamente\s+)?(?:registrad|guardad|anotad|confirmad|recibid)\w*|"
+    r"\b(?:registre|guarde|anote|recibi)\s+(?:tu|el|la|tus|los)?\s*(?P<dato2>numero|celular|telefono|correo|email|"
+    r"nombre|direccion|referencia|datos)\b|"
+    r"\banote\s+(?P<cifra>\d+(?:[.,]\d+)?)")
+_DATO_A_CAMPO = {"numero": ("telefono",), "celular": ("telefono",), "telefono": ("telefono",),
+                 "correo": ("correo",), "email": ("correo",), "nombre": ("nombre",),
+                 "referencia": ("referencia",), "datos": ("nombre", "telefono")}
+
+
+def dato_guardado_falso(texto: str, estado: dict, sesion_datos: Optional[dict] = None) -> Optional[str]:
+    """El fragmento si el texto da por guardado un dato que el estado no tiene."""
+    from . import conductor_estado as ce_
+    datos = sesion_datos or {}
+    for hallado in _DATO_GUARDADO.finditer(norm(texto or "")):
+        cifra = hallado.group("cifra")
+        if cifra:
+            if cifra.replace(",", ".").rstrip("0").rstrip(".") not in json.dumps(ce_.para_modelo(estado)) \
+                    and cifra not in json.dumps(ce_.para_modelo(estado)):
+                return hallado.group(0)
+            continue
+        dato = hallado.group("dato") or hallado.group("dato2")
+        if dato == "solicitud":
+            if not ce_.sabido((estado.get("solicitud") or {}).get("enviada")):
+                return hallado.group(0)
+            continue
+        if dato in ("direccion", "municipio"):
+            clave = "direccion" if dato == "direccion" else "ubicacion_municipio"
+            if not datos.get(clave):
+                return hallado.group(0)
+            continue
+        if dato.startswith("medida"):
+            if not any(ce_.sabido(s.get("medida")) for s in estado.get("servicios") or []):
+                return hallado.group(0)
+            continue
+        if not all(ce_.sabe(estado, c) for c in _DATO_A_CAMPO.get(dato, ())):
+            return hallado.group(0)
+    return None
+
+
+# N44 (5d): afirmaciones sobre la empresa que solo puede hacer el equipo (o la
+# base de conocimiento aprobada): dónde ha trabajado, disponibilidad de visita
+# distinta de la configurada (lunes), cuántas obras, años de experiencia,
+# garantías, formas de pago y si el presupuesto alcanza.
+_SOBRE_EMPRESA = re.compile(
+    r"\b(?:hemos|ya hemos|tenemos)\s+(?:trabajado|hecho|realizado|construido|remodelado)\b[^.?!]{0,50}|"
+    r"\btrabajamos\s+(?:en|por)\s+[^.?!]{3,50}|"
+    r"\b(?:mas de|cerca de|unos|unas)?\s*(?:\d+|cien|cientos|mil|miles|decenas|varios|varias|muchos|muchas)\s+"
+    r"(?:obras|proyectos|clientes|trabajos)\s+(?:realizad|hech|terminad|entregad|ejecutad|atendid)\w*|"
+    r"\b(?:anos|ano|decadas?) de (?:experiencia|trayectoria)\b|\bexperiencia de\s+(?:\d+|mas de)[^.?!]{0,20}|"
+    r"\bgarantia\s+(?:de|por)\s+[^.?!]{2,30}|\b(?:damos|ofrecemos|tiene|tienen|incluye)\s+garantia\b|"
+    r"\b(?:aceptamos|recibimos|puedes pagar|se puede pagar|pagos? (?:con|por|en))\s+[^.?!]{2,40}|"
+    r"\b(?:nequi|daviplata|tarjeta de credito|a cuotas|en cuotas|financiacion)\b|"
+    r"\b(?:te|le|si te|si le|nos)\s+alcanza\b|\b(?:alcanza|alcanzaria)\s+(?:para|con)\b|"
+    r"\bse ajusta\w*\s+a\s+(?:tu|su|ese|este)\s+presupuesto\b|"
+    r"\b(?:podemos|se puede|es posible)\s+hacer\w*\s+con\s+(?:ese|este|tu|su)\s+presupuesto\b|"
+    r"\bvisitas?\b[^.?!]{0,40}\b(?:martes|miercoles|jueves|viernes|sabados?|domingos?|cualquier dia|"
+    r"todos los dias|fines? de semana|entre semana)\b|"
+    r"\b(?:martes|miercoles|jueves|viernes|sabados?|domingos?|cualquier dia|fines? de semana)\b[^.?!]{0,30}"
+    r"\bvisitas?\b")
+
+
+_APROBADO_KB: list = []
+
+
+def _texto_aprobado_kb() -> str:
+    """Todas las respuestas aprobadas de la base de conocimiento (normalizadas)."""
+    if not _APROBADO_KB:
+        try:
+            from . import conocimiento
+            _APROBADO_KB.append(" ".join(norm(conocimiento.texto_aprobado(e)) for e in conocimiento.entradas()
+                                         if e.get("estado") == conocimiento.APROBADO))
+        except Exception:  # noqa: BLE001
+            _APROBADO_KB.append("")
+    return _APROBADO_KB[0]
+
+
+# N46 (4a): dónde ha trabajado p8 sí se puede decir, con las ciudades y los
+# ejemplos del 01 y el 03 (decisión del dueño del 8-dic). Siguen bloqueados el
+# número de obras, los años y las garantías (otras ramas de _SOBRE_EMPRESA).
+LUGARES_PORTAFOLIO = (
+    "popayan", "santander de quilichao", "quilichao", "cali", "medellin", "pereira", "bogota",
+    "sena", "universidad autonoma", "uniautonoma", "batallon popayan", "batallon girardot", "batallones",
+    "carcel de mujeres", "inpec", "itc", "comfacauca", "conjuntos", "conjunto", "la estacion", "monte sol",
+    "monte mayor", "cauca", "valle del cauca", "antioquia", "risaralda")
+_LUGAR_TRABAJADO = re.compile(r"^(?:hemos|ya hemos|tenemos)\s+(?:trabajado|hecho|realizado)\b|^trabajamos\s+(?:en|por)\b")
+_RELLENO_LUGAR = {"en", "el", "la", "los", "las", "de", "del", "y", "e", "como", "con", "para", "por", "trabajos",
+                  "proyectos", "obras", "sede", "sedes", "ciudades", "ciudad", "otras", "varias", "instituciones",
+                  "tambien", "entre", "otros", "otras", "residenciales", "residencial", "hemos", "ya", "tenemos",
+                  "trabajado", "hecho", "realizado", "trabajamos", "pintura", "a", "al", "edificio", "mujeres"}
+
+
+def solo_lugares_del_portafolio(fragmento: str) -> bool:
+    """N46 (4a): ¿«hemos trabajado en …» nombra solo lugares del 01 y el 03?
+    Sin cifras ni años; un municipio que no está en la lista lo bloquea."""
+    n = norm(fragmento or "")
+    if not _LUGAR_TRABAJADO.search(n) or re.search(r"\d|\banos?\b|\bgarantia", n):
+        return False
+    resto = f" {re.sub(r'[^a-z ]', ' ', n)} "
+    nombrado = False
+    for lugar in sorted(LUGARES_PORTAFOLIO, key=len, reverse=True):
+        if f" {lugar} " in resto:
+            nombrado = True
+            resto = resto.replace(f" {lugar} ", " ")
+    palabras = [p for p in resto.split() if p not in _RELLENO_LUGAR]
+    if not palabras:
+        return nombrado
+    from .rules import municipios
+    texto_resto = " ".join(palabras)
+    if municipios.resolver(texto_resto).estado == "exacto" or any(
+            municipios.resolver(p).estado == "exacto" for p in palabras if len(p) > 3):
+        return False  # otra ciudad («y Pasto»): no se afirma
+    return nombrado and len(palabras) <= 2
+
+
+def afirmacion_sobre_empresa(texto: str, aprobados: str = "") -> Optional[str]:
+    """El fragmento si el texto afirma algo de la empresa que no está en lo
+    aprobado (base de conocimiento o datos del turno)."""
+    n = norm(texto or "")
+    respaldo = norm(aprobados or "") + " " + _texto_aprobado_kb()
+    for hallado in _SOBRE_EMPRESA.finditer(n):
+        fragmento = hallado.group(0).strip()
+        if fragmento and solo_lugares_del_portafolio(fragmento):
+            continue  # N46 (4a)
+        if fragmento and fragmento not in respaldo:
+            # Una frase aprobada repetida con otra puntuación también vale.
+            frase = next((f for f in (norm(x) for x in re.split(r"[.!?;]", texto or "")) if fragmento in f), "")
+            if frase and frase.strip() in respaldo:
+                continue
+            return fragmento[:60]
+    return None
 
 # N23 (2.5): el modelo nunca promete modificar la cotización, la solicitud ni la cita.
 _PROMESA = re.compile(
@@ -335,6 +590,10 @@ def tipar(act: dict, estado: dict) -> tuple:
         texto = str(valor or "").strip()
         return (texto, None) if 2 <= len(texto) <= 40 and not re.search(r"\d{3,}", texto) else (None, TIPO_INVALIDO)
     if nombre == "cantidad":
+        if _PISOS_DEL_INMUEBLE.search(norm(str(act.get("evidencia") or ""))):
+            # N43 (C): «casa de dos pisos» son los pisos de la casa, no una
+            # cantidad del trabajo (el enchape dejaba de medirse en m²).
+            return None, PISOS_NO_ES_CANTIDAD
         v = _numero(valor)
         return (int(v), None) if v is not None and v == int(v) and 1 <= v <= 1000 else (None, TIPO_INVALIDO)
     if nombre == "medida":
@@ -392,7 +651,7 @@ def validar(salida: Optional[str], estado: dict, mensaje: str, contexto: dict) -
     motivos, descartadas, aplicables = [], [], []
     accion = str(datos.get("accion") or "responder").strip()
     campo_pedido = str(datos.get("campo") or "").strip() or None
-    respuesta = re.sub(r"\s+", " ", str(datos.get("respuesta") or "")).strip()
+    respuesta = unificar_nombre(re.sub(r"\s+", " ", str(datos.get("respuesta") or "")).strip())  # N44 (2)
     # N38: el texto tal como lo escribió el modelo. RESPUESTA_VACIA se mide
     # sobre él, no sobre lo que queda tras quitar la pregunta del flujo
     # («Perfecto. ¿Me compartes tu teléfono?» no es vacía: su pregunta la
@@ -552,11 +811,73 @@ def _revisar_respuesta(respuesta: str, accion: str, campo_pedido: Optional[str],
     if promesa:
         motivos.append(PROMESA_DE_CAMBIO)
         fragmentos[PROMESA_DE_CAMBIO] = promesa.group(0)[:60]
+    marcador = marcador_sin_reemplazar(respuesta)
+    if marcador:
+        motivos.append(MARCADOR_SIN_REEMPLAZAR)  # N44 (2)
+        fragmentos[MARCADOR_SIN_REEMPLAZAR] = marcador[:60]
+    proceso = promesa_de_proceso(respuesta) or promesa_de_envio(respuesta, estado)
+    if proceso:
+        motivos.append(PROMESA_DE_PROCESO)  # N43 (B) / N44 (5b)
+        fragmentos[PROMESA_DE_PROCESO] = proceso[:60]
+    guardado = dato_guardado_falso(respuesta, estado, contexto.get("datos_sesion"))
+    if guardado:
+        motivos.append(DATO_GUARDADO_FALSO)  # N44 (5c)
+        fragmentos[DATO_GUARDADO_FALSO] = guardado[:60]
+    empresa = afirmacion_sobre_empresa(respuesta, aprobados)
+    if empresa:
+        motivos.append(AFIRMACION_SOBRE_EMPRESA)  # N44 (5d)
+        fragmentos[AFIRMACION_SOBRE_EMPRESA] = empresa
     modo = estado.get("modo")
     if modo in (modos.CONTACTO, modos.ENVIADA, modos.CERRADA) and (
             accion in ("preguntar_dato", "proponer_cotizacion") or (preguntados & set(PIDE_CAMPO))):
         motivos.append(PREGUNTA_SIN_PENDIENTE)
+    trabajo = pregunta_de_trabajo(respuesta)
+    if trabajo and ce.sabe(estado, "servicio"):
+        motivos.append(PREGUNTA_TRABAJO_YA_CONOCIDO)  # N45 (1c)
+        fragmentos[PREGUNTA_TRABAJO_YA_CONOCIDO] = trabajo[:60]
+    niega = _NIEGA_PRECIOS.search(n)
+    if niega:
+        motivos.append(NIEGA_PRECIOS)  # N46 (2d)
+        fragmentos[NIEGA_PRECIOS] = niega.group(0)[:60]
+    lineal = _METROS_LINEALES.search(n)
+    if lineal:
+        motivos.append(PIDE_METROS_LINEALES)  # N45 (2b)
+        fragmentos[PIDE_METROS_LINEALES] = lineal.group(0)[:60]
     return motivos, fragmentos
+
+
+# N45 (1c): «¿Qué trabajo tienes en mente?», «¿Qué trabajo quieres hacer?»,
+# «¿Qué tipo de proyecto…?», «Cuéntame qué trabajo…» con un trabajo ya en la
+# ficha: responden las reglas con la pregunta siguiente del trabajo anotado.
+_PREGUNTA_TRABAJO = re.compile(
+    r"¿\s*(?:y\s+)?(?:qu[eé]|cu[aá]l(?:es)?)\s+(?:trabajo|tipo de (?:proyecto|obra|trabajo|servicio)|proyecto|obra|"
+    r"servicio)s?\b[^?]*\?|"
+    r"¿\s*(?:en\s+)?(?:qu[eé]|cu[aá]l)\s+(?:proyecto|obra)[^?]*\?|"
+    r"¿\s*tienes\s+(?:alg[uú]n|un)\s+(?:proyecto|trabajo|obra)[^?]*\?|"
+    r"\bcu[eé]ntame\s+(?:qu[eé]|cu[aá]l)\s+(?:trabajo|proyecto|obra)[^.?!]*[.?!]?|"
+    r"\bsi\s+tienes\s+un\s+trabajo\s+en\s+mente[^.?!]*[.?!]?|"
+    r"\bespero la descripci[oó]n del trabajo[^.?!]*[.?!]?", re.IGNORECASE)
+# N45 (2b): «metros lineales» sin explicar: la pregunta la hacen las reglas
+# («el largo de la reja, de punta a punta, en metros»).
+# N46 (2d): negar que se dan precios (el 04 tiene rangos de referencia).
+_NIEGA_PRECIOS = re.compile(r"\bno (?:damos|manejamos|podemos dar|te podemos dar|te puedo dar|puedo darte|doy|te doy|"
+                            r"damos ningun|se dan|ofrecemos|tenemos) (?:los |un |una |ningun |ninguna )?"
+                            r"(?:precios?|valor(?:es)?|cifras?|tarifas?|numeros?)\b|\bprecios? por adelantado")
+_METROS_LINEALES = re.compile(r"\bmetros? lineales?\b|\bml\b")
+
+
+def pregunta_de_trabajo(texto: str) -> str:
+    """El fragmento que vuelve a pedir el trabajo, o «»."""
+    m = _PREGUNTA_TRABAJO.search(texto or "")
+    return m.group(0) if m else ""
+
+
+def sin_pregunta_de_trabajo(texto: str) -> str:
+    """El texto sin las preguntas que piden el trabajo (N45, 1c)."""
+    salida = _PREGUNTA_TRABAJO.sub(" ", texto or "")
+    salida = re.sub(r"[ \t]+", " ", salida)
+    salida = re.sub(r"\n{3,}", "\n\n", salida).strip()
+    return salida if re.search(r"\w", salida) else ""
 
 
 def correccion(motivos: list, acciones=None, faltan=None) -> str:

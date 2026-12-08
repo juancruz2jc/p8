@@ -221,9 +221,12 @@ class GuionCanalTests(Afirmaciones, TestCase):
             # Canal: la medida se pide en metros de largo, nunca en m².
             self.assertIn("metros de largo", t["reply"])
             self.assertNotIn("m²", t["reply"])
-            c.di("son como 6 metros")
-            self.assertIn(vd.LINEAL_EN_M2, [r["motivo"] for r in _estado(c)["rechazos"]])
-            c.di("son 6 metros de canal")
+            # N46 (7): tras «¿cuántos metros de largo?» de un trabajo lineal,
+            # «son como 6 metros» es el largo por reglas (antes iba al modelo,
+            # que lo pasaba a m² y el validador lo rechazaba: LINEAL_EN_M2, que
+            # sigue probado en apps/chatbot/test_conductor.py).
+            t = c.di("son como 6 metros")
+            self.assertIn("anoté 6 m de largo", t["reply"])
             medida = ce.servicio_actual(_estado(c))["medida"]
             self.assertEqual(medida["valor"], {"valor": 6.0, "unidad": "ml"})
             self.assertEqual(medida["origen"], ce.DICHO)
@@ -233,7 +236,8 @@ class GuionCanalTests(Afirmaciones, TestCase):
             c.di("ya te dije")
             despues = _estado(c)
             self.assertEqual(ce.servicio_actual(despues)["medida"], ce.servicio_actual(antes)["medida"])
-            self.assertIn(vd.QUEJA_NO_AVANZA, [r["motivo"] for r in despues["rechazos"]])
+            # N45 (2d): «ya te dije» lo responden las reglas con lo anotado (sin el modelo).
+            self.assertIn("6 m", c.turnos[-1]["reply"])
             t = c.di("es en Popayán")
             self.assertTrue(t["reply"].endswith(cfg.PREGUNTA_SEGUIR))
             t = c.di("Sí, sigamos")
@@ -356,9 +360,9 @@ class GuionRealTests(Afirmaciones, TestCase):
             c.di("hi")
             c.di("Quiero arreglar el canal de mi casa")
             t = c.di("de 6 metros de largo")
-            self.assertIn(vd.ACCION_INVALIDA, [r["motivo"] for r in _estado(c)["rechazos"]])
-            self.assertEqual([r.get("accion") for r in _estado(c)["rechazos"]
-                              if r["motivo"] == vd.ACCION_INVALIDA], ["preguntar_dato"])
+            # N45 (2): la medida la anotan las reglas (sin el modelo, que pedía la referencia).
+            self.assertIn("6 m de largo", t["reply"])
+            self.assertNotIn("referencia", t["reply"])
             self.assertNotIn("barrio", t["reply"])  # N14: el barrio o la ciudad no se preguntan
             t = c.di("En popayan")
             self.assertTrue(t["reply"].endswith(cfg.PREGUNTA_SEGUIR))

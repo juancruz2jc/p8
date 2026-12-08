@@ -323,8 +323,8 @@ class TestLLMProponeValor(_Base):
         self.di(SENTINEL_CORREGIR_DATO)
         self.di("__corregir__ubicacion_municipio")
         self.di("__sin_mapa__")
-        r = self.di("Timbío")
-        self.assertEqual(mun.nombre(self.sesion.datos["municipio_codigo"]), "Timbío")
+        r = self.di("Cajibío")  # N45 (12): Timbío urbano ya no lleva viáticos
+        self.assertEqual(mun.nombre(self.sesion.datos["municipio_codigo"]), "Cajibío")
         self.assertTrue(self.sesion.datos["aplica_viaticos"], "recalcula viáticos")
         self.assertTrue(self.sesion.en_resumen)
         self.assertIn("revisa tus datos", r["respuesta"])

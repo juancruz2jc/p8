@@ -936,6 +936,13 @@ img { max-width: 100%; display: block; }
   color: white;
 }
 
+/* N46 (4d): el mismo botón cuando es un enlace a una página del sitio. */
+a.chat-option-btn {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 /* COMPONENTE: selector de horario de visita (static/js/chat.js,
    renderSelector). Menú desplegable propio que se expande en línea dentro
    del log de mensajes; misma familia visual que .chat-option-btn (borde

@@ -107,8 +107,8 @@ def buscar(texto: str) -> Optional[RespuestaFaq]:
     if mejor is None:
         return None
     entrada = mejor[1]
-    from .contacto_persona import whatsapp_valido
-    numero = whatsapp_valido() or "el número de nuestra página"
+    from .contacto_persona import whatsapp_legible
+    numero = whatsapp_legible() or "el número de nuestra página"  # N46 (5c)
     return RespuestaFaq(entrada["id"], entrada["respuesta"].replace("{whatsapp}", numero),
                         list(entrada.get("atajos") or []), entrada.get("fuente", ""))
 

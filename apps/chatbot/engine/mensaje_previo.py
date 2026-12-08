@@ -82,8 +82,8 @@ VERSIONES_CORTAS = (
                                                "porque depende de las medidas y los materiales."),
     ("segun las medidas", "el precio exacto lo da la visita técnica, que es gratis, "
                                            "porque depende de las medidas y los materiales."),
-    ("un numero sin ver el sitio", "sin ver el sitio no damos una cifra; con tus datos te llega la "
-                                   "cotización formal."),
+    ("rango de referencia de casi", "te doy un rango de referencia; el valor exacto lo confirma la visita "
+                                    "técnica, que es gratuita."),
     ("lo confirma el equipo", "eso te lo confirma una persona del equipo; tu pregunta ya quedó anotada."),
     ("te lo confirme el equipo", "eso te lo confirma una persona del equipo; tu pregunta ya quedó anotada."),
     ("agregamos otro servicio", "¿quieres sumar otro trabajo o ya pasamos a la cotización?"),

@@ -5,13 +5,13 @@
 # - Validador: detecta cuando el modelo pide el teléfono (con y sin tilde,
 #   WhatsApp) y lo rechaza si ya se tiene (expresión regular corregida).
 # - Unidades de cobro (cuarta ronda del dueño): ventanas por unidad, closets
-#   por m² del mueble; el árbol pregunta «¿cuántas?» de las ventanas. N24 (y
-#   N26, que deshizo N25): los mesones por m², solo mano de obra
-#   (apps/chatbot/test_mesones_n24.py).
-# - Rango referencial: por unidad sin ejemplo multiplicado; mesones $37.000
-#   por m² solo mano de obra, sin ejemplo; closet
-#   con ejemplo de 4 m²; pintura con el nombre nuevo; puertas y aparatos sin
-#   rango; incoherentes sin rango; la lista de familias se lee de los datos.
+#   por m² del mueble; el árbol pregunta «¿cuántas?» de las ventanas. N46: los
+#   mesones «por mesón», como dice el 04 (apps/chatbot/test_mesones_n24.py).
+# - Rango referencial: por unidad sin ejemplo multiplicado (la mano de obra
+#   también «por unidad»); closet con ejemplo de 4 m²; pintura con el nombre
+#   nuevo; N46: puertas, aparatos (instalación, el aparato aparte) y las filas
+#   corregidas del 04 con rango; la lista de familias se lee de los datos.
+#   Valores del 04: tests/guiones/precios_04.py.
 # - Conductor (guiones): ventanas, mesón y puerta con «no sé».
 # - LLM_NUBE2_MAX_TOKENS y el aviso de respuesta cortada por longitud.
 # Correr: python manage.py test apps.chatbot.test_unidades_n21 --parallel 1
@@ -28,6 +28,7 @@ from apps.chatbot.engine import conductor_estado as ce
 from apps.chatbot.engine import conductor_modelo as cmod
 from apps.chatbot.engine import conductor_validador as vd
 from apps.chatbot.engine import estimado_referencial as er
+from tests.guiones import precios_04 as p04
 from apps.chatbot.engine import llm_cliente
 from apps.chatbot.engine.rules import servicios_catalogo as sc
 from apps.chatbot.engine.rules.conversation_manager import (ConversationManager, SENTINEL_AREA_NO_SE,
@@ -91,8 +92,9 @@ class TelefonoTests(SimpleTestCase):
 class CatalogoTests(SimpleTestCase):
     def test_unidades_confirmadas_por_el_dueno(self):
         for clave, unidad in (("carpinteria:26a", "unidad"), ("carpinteria:26b", "unidad"),
-                              ("bano_cocina_integral:24a", "m²"), ("bano_cocina_integral:24b", "m²"),  # N24: m²
-                              ("bano_cocina_integral:24c", "m²"), ("carpinteria:27", "m² de mueble")):
+                              ("bano_cocina_integral:24a", "mesón"),  # N46: como el 04
+                              ("bano_cocina_integral:24b", "mesón"),
+                              ("bano_cocina_integral:24c", "mesón"), ("carpinteria:27", "m² de mueble")):
             categoria, _, ident = clave.partition(":")
             with self.subTest(clave=clave):
                 self.assertEqual(sc.obtener_servicio(categoria, ident)["unidad_cobro"], unidad)
@@ -135,15 +137,14 @@ class ArbolTests(SimpleTestCase):
                 self.assertIn("la cantidad queda pendiente", r["respuesta"])
                 self.assertNotIn("m²", r["respuesta"])
 
-    def test_meson_pregunta_los_m2_con_total(self):
-        # N24/N26: por m², solo mano de obra ($37.000 por m²); el material va aparte.
-        cm, sesion, r = self._hasta("bano_cocina_integral", "24a")
-        self.assertIn("¿cuántos m² tiene el mesón, aproximadamente?", r["respuesta"])
-        r = cm.procesar_mensaje(sesion, "2")
-        self.assertEqual(sesion.arbol_resultado["area_o_longitud"], 2.0)
-        self.assertIn("Solo mano de obra: $74.000", r["respuesta"])
-        self.assertIn("el material va aparte", r["respuesta"])
-        self.assertNotIn("Con materiales", r["respuesta"])
+    def test_meson_por_meson_sin_pregunta_de_m2(self):
+        # N46: «por mesón» (el 04): el árbol no pregunta m²; pasa a la preferencia de precio.
+        cm, sesion = ConversationManager(), SesionChat()
+        cm.procesar_mensaje(sesion, "quiero cotizar")
+        cm.procesar_mensaje(sesion, "bano_cocina_integral")
+        r = cm.procesar_mensaje(sesion, "24a")
+        self.assertNotIn("m²", r["respuesta"])
+        self.assertEqual(sesion.arbol_paso, "preferencia_precio")
 
     def test_closet_m2_del_mueble(self):
         cm, sesion, r = self._hasta("carpinteria", "27")
@@ -165,8 +166,10 @@ class ArbolTests(SimpleTestCase):
 class RangoTests(SimpleTestCase):
     def test_ventana_por_unidad_sin_ejemplo(self):
         r = er.calcular(_ficha("carpinteria:26a"))
-        self.assertIn("entre $180.000 y $280.000 por unidad con materiales", r["texto"])
-        self.assertIn("(solo mano de obra: entre $50.000 y $80.000)", r["texto"])
+        cm = p04.servicio("carpinteria:26a")["precio_con_materiales"]
+        self.assertIn(f"{p04.valor(cm['min'], cm['max'])} por unidad con materiales", r["texto"])
+        self.assertIn(f"(solo mano de obra: {p04.valor(*p04.mano_de_obra('carpinteria:26a'))} por unidad)",
+                      r["texto"])
         self.assertNotIn("Por ejemplo", r["texto"])
         self.assertNotIn("m²", r["texto"])
         self.assertIsNone(r["ejemplo_min"])
@@ -174,15 +177,14 @@ class RangoTests(SimpleTestCase):
                                             "gratuita. ¿Seguimos con la cotización?"))
         self.assertTrue(er.es_texto_estimado(r["texto"]))
 
-    def test_meson_solo_mano_de_obra(self):
-        # N24/N26: $37.000 por m² en los tres tipos, sin ejemplo y sin precio con materiales.
+    def test_meson_por_meson(self):
+        # N46: como el 04: por mesón, con materiales, sin ejemplo.
         for sid in ("24a", "24b", "24c"):
             with self.subTest(sid=sid):
                 r = er.calcular(_ficha(f"bano_cocina_integral:{sid}"))
-                self.assertEqual(r["tipo"], er.SOLO_MANO_OBRA)
-                self.assertIn("cuesta $37.000 por m² solo en mano de obra; el material va aparte.", r["texto"])
+                self.assertEqual(r["tipo"], er.CON_MATERIALES)
+                self.assertIn("por mesón con materiales", r["texto"])
                 self.assertNotIn("Por ejemplo", r["texto"])
-                self.assertNotIn("con materiales", r["texto"])
 
     def test_closet_ejemplo_de_4_m2(self):
         r = er.calcular(_ficha("carpinteria:27"))
@@ -211,18 +213,23 @@ class RangoTests(SimpleTestCase):
         self.assertIn("según el número de manos", r["resumen"])
         self.assertIn("entre $6.000 y $30.000 por m²", r["resumen"])
 
-    def test_puertas_y_aparatos_sin_rango(self):
-        for clave in ("carpinteria:25a", "carpinteria:25b", "plomeria_electricidad:13a",
-                      "plomeria_electricidad:13b", "plomeria_electricidad:13c", "plomeria_electricidad:13d",
-                      "plomeria_electricidad:40", "construccion_nueva:6"):  # N22: rampas (30) sí
+    def test_puertas_y_aparatos_con_rango(self):  # N46 (2a)
+        for clave in ("carpinteria:25a", "carpinteria:25b"):
             with self.subTest(clave=clave):
-                self.assertIsNone(er.calcular(_ficha(clave)))
+                self.assertIn("por unidad con materiales", er.calcular(_ficha(clave))["texto"])
+        for clave in ("plomeria_electricidad:13a", "plomeria_electricidad:13b", "plomeria_electricidad:13c",
+                      "plomeria_electricidad:13d", "plomeria_electricidad:40"):
+            with self.subTest(clave=clave):
+                texto = er.calcular(_ficha(clave))["texto"]
+                self.assertIn("es el precio de instalación", texto)
+                self.assertRegex(texto, r"(el aparato va|los aparatos van) aparte")
 
-    def test_incoherentes_sin_rango(self):
+    def test_filas_corregidas_con_rango(self):  # N46 (1): el dueño corrigió el 04
         for clave in ("pisos_paredes_pintura:2", "pisos_paredes_pintura:10b", "construccion_nueva:1",
                       "construccion_nueva:7", "construccion_nueva:18"):
             with self.subTest(clave=clave):
-                self.assertIsNone(er.calcular(_ficha(clave)))
+                texto = er.calcular(_ficha(clave))["texto"]
+                self.assertIn(f"solo mano de obra: {p04.valor(*p04.mano_de_obra(clave))}", texto)
 
     def test_maximo_55_palabras(self):
         for categoria, servicios in sc._cargar()["servicios_por_categoria"].items():
@@ -230,7 +237,8 @@ class RangoTests(SimpleTestCase):
                 r = er.calcular(_ficha(f"{categoria}:{ident}"))
                 if r is not None:
                     with self.subTest(clave=f"{categoria}:{ident}"):
-                        self.assertLessEqual(len(r["texto"].split()), er.MAX_PALABRAS, r["texto"])
+                        self.assertLessEqual(len(p04.sin_notas_del_04(r["texto"]).split()), er.MAX_PALABRAS,
+                                             r["texto"])
 
     def test_la_lista_se_lee_de_los_datos(self):
         original = er.configuracion()
@@ -262,16 +270,17 @@ class ConductorTests(TestCase):
         self.assertIn("por unidad con materiales", t["reply"])
         self.assertNotIn("Por ejemplo", t["reply"])
 
-    def test_meson_referencia_por_m2_sin_total(self):  # N24/N26
+    def test_meson_referencia_por_meson_sin_total(self):  # N46: como el 04
         t = self._no_se("quiero cambiar el mesón de la cocina", "cambiar el mesón")
         self.assertTrue(er.es_texto_estimado(t["reply"]), t["reply"])
-        self.assertEqual(t["reply"].count("$37.000 por m²"), 1, t["reply"])
+        self.assertEqual(t["reply"].count("por mesón con materiales"), 1, t["reply"])
         self.assertNotIn("serían aproximadamente", t["reply"])
 
-    def test_puerta_sin_rango(self):
+    def test_puerta_con_rango_por_unidad(self):  # N46 (2a)
         t = self._no_se("quiero cambiar la puerta del baño", "cambiar la puerta")
-        self.assertFalse(er.es_texto_estimado(t["reply"]), t["reply"])
-        self.assertNotRegex(t["reply"], CIFRA)
+        self.assertTrue(er.es_texto_estimado(t["reply"]), t["reply"])
+        self.assertIn("por unidad con materiales", t["reply"])
+        self.assertNotIn("Por ejemplo", t["reply"])
 
 
 # ---------------------------------------------------------------------------

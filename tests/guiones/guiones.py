@@ -75,7 +75,7 @@ def _motivo_guardado(texto):
 
 
 def _whatsapp_una_vez(test, cliente):
-    veces = sum(t["reply"].count(WHATSAPP_REAL) for t in cliente.turnos)
+    veces = sum(t["reply"].count("312 319 8088") for t in cliente.turnos)
     test.assertEqual(veces, 1, "el WhatsApp sale una sola vez en la sesión")
 
 
@@ -143,7 +143,7 @@ GUIONES = [
             {"di": CONTACTEN, "contiene": ["¿Me autorizas?"], "origen": "reglas"},
             {"di": "No acepto", "contiene": [cp.E3_TEXTO], "prohibido": ["WhatsApp"], "origen": "reglas",
              "verificar": lambda test, c: _sin_autorizacion(test, c)},
-            {"di": "entonces quiero hablar con alguien", "contiene": [f"WhatsApp al {WHATSAPP_REAL}"],
+            {"di": "entonces quiero hablar con alguien", "contiene": ["por WhatsApp o llamarnos al +57 312 319 8088"],
              "con_boton": [CONTACTEN], "origen": "reglas"},
             {"di": "quiero hablar con una persona", "prohibido": ["WhatsApp"], "con_boton": [CONTACTEN],
              "origen": "reglas", "verificar": _whatsapp_una_vez},

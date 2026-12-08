@@ -70,10 +70,11 @@ PRECIO_INSISTE = (
     "datos, el equipo arma la cotización formal de {servicio} y te la envía a tu correo.",
 )
 PRECIO_SIN_SERVICIO = (
-    "El valor depende del trabajo, las medidas y los materiales, así que no damos un número sin ver el sitio. "
-    "¿Qué trabajo quieres cotizar? Cuéntamelo con tus palabras y dejo lista tu solicitud.",
-    "Cada obra tiene su precio según las medidas, los materiales y el estado del lugar; sin verla no damos una "
-    "cifra. ¿Qué trabajo tienes en mente? Lo dejo listo para cotizar.",  # N36 (Parte 5): toda variante conserva la pregunta
+    # N46 (2d): sí damos rangos de referencia (documento 04); nunca «no damos un número».
+    "Te doy un rango de referencia de casi cualquier trabajo; el valor exacto se confirma en la visita técnica, "
+    "que es gratuita. ¿Qué trabajo quieres cotizar? Cuéntamelo con tus palabras.",
+    "Tenemos precios de referencia de casi todos los trabajos; el valor final lo confirma la visita técnica, que "
+    "es gratuita. ¿Qué trabajo tienes en mente?",  # N36 (Parte 5): toda variante conserva la pregunta
 )
 PRECIO_REFERENCIA_SIN_TEMA = (
     "Claro. ¿De qué trabajo quieres saber el precio? Cuéntamelo con tus palabras, por ejemplo «pintar la "

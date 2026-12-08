@@ -4,17 +4,21 @@
 # Pruebas N19 (sin red ni modelo) del rango referencial por m²
 # (engine/estimado_referencial.py):
 # - precios 8b y 8c de la tercera ronda del dueño en el catálogo;
-# - servicios incoherentes que quedan (remodelación 2 y 10b; construcción 1,
-#   7 y 18): sin rango;
-# - unidad distinta de m², sobrecosto o sin precios: sin rango;
+# - N46: el dueño corrigió las filas incoherentes del 04 (8-dic): ya no queda
+#   ninguna; los precios que se comparan salen del 04 (tests/guiones/precios_04);
+# - N46: también por unidad, metro lineal, paquete y baño; sin rango solo el
+#   sobrecosto (7c, 7d), «según proporción» (C9), lo incluido (C20) y lo de fuera;
 # - variantes (8a–8c): mínimo y máximo, «según el tipo de acabado»;
-# - ejemplo x 50 m² redondeado a miles; máximo 55 palabras en TODO el catálogo.
+# - ejemplo x 50 m² redondeado a miles; máximo 55 palabras en TODO el catálogo
+#   (sin contar las notas que vienen del 04: advertencia de construcción y
+#   tamaño del paquete).
 # Correr: python manage.py test apps.chatbot.test_estimado_n19 --parallel 1
 # =============================================================================
 from django.test import SimpleTestCase, override_settings
 
 from apps.chatbot.engine import estimado_referencial as er
 from apps.chatbot.engine.rules import servicios_catalogo as sc
+from tests.guiones import precios_04 as p04
 
 
 def _ficha(clave: str) -> dict:
@@ -38,8 +42,7 @@ class PreciosTerceraRondaTests(SimpleTestCase):
         self.assertEqual(s8c["unidad_cobro"], "m²")
 
     def test_incoherentes_que_quedan(self):
-        self.assertEqual(er.incoherentes(), ["construccion_nueva:1", "construccion_nueva:18", "construccion_nueva:7",
-                                             "pisos_paredes_pintura:10b", "pisos_paredes_pintura:2"])
+        self.assertEqual(er.incoherentes(), [])  # N46: el dueño corrigió las filas del 04 (8-dic)
 
 
 class CalcularTests(SimpleTestCase):
@@ -63,7 +66,8 @@ class CalcularTests(SimpleTestCase):
                       "$20.000–$30.000", r["texto"])
         self.assertIn("según el número de manos", r["resumen"])  # N21 (3.5)
         self.assertIn("entre $6.000 y $30.000 por m²", r["resumen"])
-        self.assertIn("solo mano de obra: entre $6.000 y $18.000 por m²", r["texto"])
+        mo = p04.mano_de_obra("pisos_paredes_pintura:8a", "pisos_paredes_pintura:8b", "pisos_paredes_pintura:8c")
+        self.assertIn(f"solo mano de obra: {p04.valor(*mo)} por m²", r["texto"])
 
     def test_coincidencia_clara_por_texto(self):
         r = er.calcular(_texto("pintar la fachada"))
@@ -76,21 +80,27 @@ class CalcularTests(SimpleTestCase):
         self.assertEqual(round(12345 * 50, -3), 617000)
 
     def test_sin_rango(self):
+        # N46 (2a): R2, R10b, C7 (corregidos), el sanitario, la red hidráulica,
+        # el paquete y el 40 ya tienen rango (ver test_con_rango_n46).
         casos = {
-            "incoherente R2": _ficha("pisos_paredes_pintura:2"),
-            "incoherente R10b": _ficha("pisos_paredes_pintura:10b"),
-            "incoherente C7": _ficha("construccion_nueva:7"),
-            "unidad (sanitario)": _ficha("plomeria_electricidad:13a"),
-            "ml (red hidráulica)": _ficha("construccion_nueva:13"),
-            "paquete": _ficha("bano_cocina_integral:22"),
             "sobrecosto": _ficha("pisos_paredes_pintura:7c"),
-            # N22: 37 (solo mano de obra) ya tiene texto propio (test_rango_n22).
-            "sin ningún precio por m²": _ficha("plomeria_electricidad:40"),
+            "sobrecosto 7d": _ficha("pisos_paredes_pintura:7d"),
+            "según proporción": _ficha("construccion_nueva:9"),
+            "incluido": _ficha("construccion_nueva:20"),
             "fuera del catálogo": _texto("arreglar el canal"),
         }
         for nombre, ficha in casos.items():
             with self.subTest(nombre):
                 self.assertIsNone(er.calcular(ficha))
+
+    def test_con_rango_n46(self):
+        for clave in ("pisos_paredes_pintura:2", "pisos_paredes_pintura:10b", "construccion_nueva:7",
+                      "plomeria_electricidad:13a", "construccion_nueva:13", "bano_cocina_integral:22",
+                      "plomeria_electricidad:40"):
+            with self.subTest(clave=clave):
+                r = er.calcular(_ficha(clave))
+                self.assertIsNotNone(r)
+                self.assertIn(p04.valor(*p04.mano_de_obra(clave)), r["texto"])
 
     def test_maximo_55_palabras_en_todo_el_catalogo(self):
         for categoria, servicios in sc._cargar()["servicios_por_categoria"].items():
@@ -98,12 +108,13 @@ class CalcularTests(SimpleTestCase):
                 r = er.calcular(_ficha(f"{categoria}:{ident}"))
                 if r is not None:
                     with self.subTest(clave=f"{categoria}:{ident}"):
-                        self.assertLessEqual(len(r["texto"].split()), er.MAX_PALABRAS, r["texto"])
+                        self.assertLessEqual(len(p04.sin_notas_del_04(r["texto"]).split()), er.MAX_PALABRAS,
+                                             r["texto"])
                         self.assertTrue(r["texto"].endswith("¿Seguimos con la cotización?"))
 
     def test_concordancia(self):
         self.assertIn("los muros en drywall en p8 van", er.calcular(_ficha("pisos_paredes_pintura:20"))["texto"])
-        self.assertIn("la instalación/cambio de ventana en aluminio en p8 va",
+        self.assertIn("la ventana en aluminio en p8 va",  # N46: el nombre para el cliente
                       er.calcular(_ficha("carpinteria:26a"))["texto"])
 
     def test_historial_sin_cifras(self):

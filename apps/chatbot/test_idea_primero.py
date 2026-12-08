@@ -203,7 +203,9 @@ class FaqTests(SimpleTestCase):
 
     def test_whatsapp_de_la_configuracion(self):
         r = faq_aprobada.buscar("¿cuál es su whatsapp?")
-        self.assertIn(settings.WHATSAPP_NUMBER, r.respuesta)
+        # N46 (5c): el número legible («+57 312 319 8088») sale de la configuración.
+        from apps.chatbot.engine import contacto_persona
+        self.assertIn(contacto_persona.whatsapp_legible() or settings.WHATSAPP_NUMBER, r.respuesta)
 
     def test_una_duda_de_un_trabajo_no_es_la_faq_general(self):
         # "¿con qué material trabajan las cocinas?" es de ese trabajo: la responde el asesor.

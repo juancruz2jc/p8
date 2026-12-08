@@ -91,6 +91,11 @@
 # N36: _variante repite el texto COMPLETO con una frase de apoyo delante
 # (nunca recorta listas, cifras ni la pregunta). _es_boton: una medida escrita
 # («30m2», «3x4») no es un botón (_MEDIDA_ESCRITA).
+# N45 (4c): _variante ya no antepone «Sigo aquí contigo.»; un número suelto
+# («2») con una pregunta de cantidad o medida pendiente es texto escrito,
+# no un botón (_es_boton).
+# N46: despedida_enviada tras registrar sin fecha (3d); _variante no
+# repite la pregunta del paso si la salida ya la hizo (8, c128).
 # =============================================================================
 """
 capa_intencion.py
@@ -282,6 +287,9 @@ def _es_boton(texto: str, opciones: list, capa: dict, cm) -> bool:
         return True
     if _MEDIDA_ESCRITA.search(valor.lower()):
         return False  # N36 (Parte 3): «30m2», «40 m²», «3x4» los escribió el cliente
+    pendiente = ((capa.get("conductor") or {}).get("pendiente") or {}).get("campo")
+    if pendiente in ("cantidad", "medida") and re.fullmatch(r"\d{1,4}(?:[.,]\d+)?", valor):
+        return False  # N45 (2c): «2» responde «¿Cuántos sanitarios son?»: lo escribió el cliente
     return cm.es_token_de_arbol(valor) or not re.search(r"[a-záéíóúñ]{2,}", valor.lower())
 
 
@@ -349,6 +357,9 @@ def _anotar_detalles(session, previa, message: str) -> dict:
     texto = (message or "").strip()
     if not texto or texto.startswith("__") or previa.en_contacto or previa.finalizada:
         return {}
+    from . import conductor_memoria
+    if (previa.capa or {}).get("ultima", "").rstrip().endswith(conductor_memoria.PREGUNTA_PAQUETE):
+        return {}  # N46 (2g): «todo completo» es el paquete, no «toda la casa»
     try:
         capa = dict(previa.capa or {})
         nuevos = detalles_obra.actualizar(capa, texto)
@@ -451,6 +462,14 @@ def _atender(session, message: str, procesar: Callable) -> dict:
             # Fase de datos: la respuesta del paso va directo al flujo (sin
             # manejadores que reinterpreten el texto).
             resultado = procesar(session, message)
+            if decision.get("despedida_enviada") and isinstance(resultado, dict):
+                # N46 (3d): cerró en el paso de la visita: la despedida de
+                # solicitud registrada (sin fecha), no el texto de agenda.
+                from . import router
+                sesion_fin = router._cargar_sesion_fsm(session)
+                if getattr(sesion_fin, "finalizada", False):
+                    resultado = {**resultado, "reply": conductor.despedida_enviada(sesion_fin),
+                                 "options": None, "selector": None}
             return _despues(session, message, resultado, None, paso_antes, opciones, None)
     elif conductor.en_modo_conductor():
         conductor.fijar_regla(conductor.regla_del_turno(
@@ -1498,14 +1517,33 @@ def _variante(reply: str, sesion, resultado: dict) -> str:
     5): nunca recorta el cuerpo: una frase de apoyo delante y el texto
     COMPLETO (listas, cifras y la pregunta final). Antes se quedaba con la
     primera línea («…tras la visita técnica:» sin la lista)."""
-    apoyo = VARIANTE_APOYO_2 if reply.startswith(VARIANTE_APOYO) else VARIANTE_APOYO
-    salida = f"{apoyo}\n\n{reply}" if "\n" in reply else f"{apoyo} {reply}"
+    # N45 (4c): sin «Sigo aquí contigo.» delante (no hay lógica de pausa
+    # larga): la respuesta repetida va tal cual, sin prefijo; las reglas del
+    # conductor evitan repetirla (conductor_memoria).
+    salida = reply
+    # Sin prefijo, la variante quita el acuse corto del principio («Listo,
+    # sigamos.», «Perfecto.»): el cuerpo y la pregunta quedan completos.
+    acuse = re.match(r"^\s*[¡]?[^.!?¿\n]{1,25}[.!]\s+(?=\S)", salida)
+    if acuse and len(acuse.group(0).split()) <= 3 and "?" in salida[acuse.end():]:
+        salida = salida[acuse.end():]
     # N24: si hay un paso pendiente (p. ej. el nombre en la toma de datos),
     # la variante no lo pierde.
     from . import conductor_validador
     paso, _, _ = paso_actual(sesion)
+    if paso and salida.rstrip().endswith(paso.strip()):
+        # N45 (4c): sin el prefijo, la variante no repite la pregunta del paso
+        # al final si el texto ya pregunta otra cosa («¿Me lo escribes completo?»).
+        cuerpo = salida.rstrip()[: -len(paso.strip())].rstrip()
+        if "?" in cuerpo:
+            return cuerpo
     if paso and conductor_validador.norm(paso) not in conductor_validador.norm(salida):
-        salida += f"\n\n{paso}"
+        if not (conductor_validador.campos_preguntados(paso) & conductor_validador.campos_preguntados(salida)):
+            salida += f"\n\n{paso}"
+        elif salida == reply and salida[:1].isupper():
+            # N46 (8, c128): el texto ya pide ese dato con otras palabras
+            # («Escríbeme tu celular o tu correo»): sin la pregunta del paso
+            # (sería otra pregunta); para no repetir idéntico, «Como te decía, …».
+            salida = f"Como te decía, {salida[:1].lower()}{salida[1:]}"
     return salida
 
 

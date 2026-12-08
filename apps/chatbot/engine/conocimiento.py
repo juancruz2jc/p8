@@ -390,8 +390,8 @@ def texto_respuesta(entrada: dict, texto: str) -> str:
 
 
 def _whatsapp() -> str:
-    from .contacto_persona import whatsapp_valido
-    return whatsapp_valido() or "el WhatsApp de p8"
+    from .contacto_persona import whatsapp_legible
+    return whatsapp_legible() or "el WhatsApp de p8"  # N46 (5c): «+57 312 319 8088»
 
 
 def texto_aprobado(entrada: dict) -> str:

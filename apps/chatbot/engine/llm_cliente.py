@@ -56,6 +56,10 @@
 # Probar: python manage.py test apps.chatbot.test_llm_cliente
 #         tests.guiones.test_g27_conversacion
 #         apps.chatbot.test_timeouts_n18
+# N46 (3b): plazo del turno. plazo_del_turno() (en views.py) fija un tope
+# para TODO el turno (CONDUCTOR_PLAZO_TURNO_S, 8 s); cada llamada usa
+# recortar_al_turno(su_plazo) y, si quedan menos de MARGEN_TURNO_S, se lanza
+# PlazoVencido (responden las reglas).
 # =============================================================================
 import json
 import logging
@@ -432,6 +436,45 @@ class PlazoVencido(TimeoutError):
     pass
 
 
+# N46 (3b): plazo global del turno. Un turno (todas sus llamadas al modelo:
+# entendimiento, conductor, reintentos y rotación de modelos) no pasa de
+# CONDUCTOR_PLAZO_TURNO_S (8 s por defecto). Cada llamada se recorta a lo que
+# queda; si ya no queda, PlazoVencido sin llamar (el turno sigue por reglas
+# con la pregunta del paso, como con cualquier plazo vencido).
+_limite_turno: ContextVar = ContextVar("limite_turno_llm", default=None)
+MARGEN_TURNO_S = 0.3
+
+
+def plazo_turno_s() -> float:
+    return _float("CONDUCTOR_PLAZO_TURNO_S", 8.0)
+
+
+@contextmanager
+def plazo_del_turno(segundos: Optional[float] = None):
+    """Abre la ventana del turno (views.py, alrededor de router.handle_message)."""
+    token = _limite_turno.set(time.monotonic() + (plazo_turno_s() if segundos is None else float(segundos)))
+    try:
+        yield
+    finally:
+        _limite_turno.reset(token)
+
+
+def restante_del_turno() -> Optional[float]:
+    """Segundos que le quedan al turno, o None fuera de un turno."""
+    limite = _limite_turno.get()
+    return None if limite is None else limite - time.monotonic()
+
+
+def recortar_al_turno(plazo_s: float) -> float:
+    """El plazo de una llamada, recortado a lo que le queda al turno."""
+    restante = restante_del_turno()
+    if restante is None:
+        return plazo_s
+    if restante <= MARGEN_TURNO_S:
+        raise PlazoVencido("plazo del turno vencido")
+    return min(float(plazo_s), restante)
+
+
 def _post_con_plazo(url: str, cuerpo: dict, plazo_s: float, encabezados: Optional[dict] = None) -> dict:
     """POST JSON que no pasa de `plazo_s` aunque el servidor tarde en
     contestar o mande la respuesta a goteo: el tiempo de espera de httpx
@@ -500,7 +543,8 @@ def llamar_local(sistema: str, usuario: str, *, modelo: Optional[str] = None, ur
     if esquema is not None:
         cuerpo["format"] = esquema
     _ultimo_local.set(None)
-    datos = _post_con_plazo(f"{url}/api/chat", cuerpo, plazo_s or _float("LLM_TIMEOUT_LOCAL_S", 25.0))
+    datos = _post_con_plazo(f"{url}/api/chat", cuerpo,
+                            recortar_al_turno(plazo_s or _float("LLM_TIMEOUT_LOCAL_S", 25.0)))
     _ultimo_local.set({k: datos.get(k) for k in ("prompt_eval_count", "eval_count", "eval_duration",
                                                  "prompt_eval_duration", "load_duration", "total_duration")})
     return datos["message"]["content"]
@@ -533,8 +577,8 @@ def llamar_nube(sistema: str, usuario: str, *, url_base: Optional[str] = None, c
         cuerpo["response_format"] = {"type": "json_object"}
     encabezados = {"Authorization": f"Bearer {clave or _cfg('LLM_NUBE_CLAVE', '')}"}
     _ultimo_uso.set(None)
-    datos = _post_con_plazo(f"{url}/chat/completions", cuerpo, plazo_s or _float("LLM_TIMEOUT_NUBE_S", 8.0),
-                            encabezados)
+    datos = _post_con_plazo(f"{url}/chat/completions", cuerpo,
+                            recortar_al_turno(plazo_s or _float("LLM_TIMEOUT_NUBE_S", 8.0)), encabezados)
     _ultimo_uso.set(presupuesto_nube.uso_de_respuesta(datos))
     _ultimo_final.set((datos["choices"][0].get("finish_reason") or None) if datos.get("choices") else None)
     return datos["choices"][0]["message"]["content"]
@@ -692,7 +736,7 @@ def llamar_nube2(sistema: str, usuario: str, *, modelo: str, plazo_s: Optional[f
             "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]}
     encabezados = {"Authorization": f"Bearer {_cfg('LLM_NUBE2_CLAVE', '')}"}
     _parametro_rechazado.set(None)
-    plazo = plazo_s or nube2_plazo()
+    plazo = recortar_al_turno(plazo_s or nube2_plazo())  # N46 (3b)
     try:
         datos = _post_con_plazo(f"{url}/chat/completions", {**base, **opcionales}, plazo, encabezados)
     except httpx.HTTPStatusError as exc:

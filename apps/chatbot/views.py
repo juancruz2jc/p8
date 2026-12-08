@@ -40,7 +40,7 @@ from . import alertas, limites
 from .tablero import dato_del_turno
 from .models import ChatSession, ChatMessage
 from .privacidad import texto_para_transcripcion
-from .engine import llm_cliente, router, traza_turno
+from .engine import guarda_final, llm_cliente, router, traza_turno
 from .engine.rules.conversation_manager import PREGUNTA_DUDAS_FINAL
 from .serializers import (
     ErrorSerializer, EstadoRespuestaSerializer, MensajeEntradaSerializer,
@@ -272,7 +272,10 @@ class ChatMessageView(_ChatAPIView):
         inicio = time.monotonic()
         fallo_turno = False
         try:
-            resultado = router.handle_message(session, message)
+            with llm_cliente.plazo_del_turno():  # N46 (3b): el turno no pasa de CONDUCTOR_PLAZO_TURNO_S
+                resultado = router.handle_message(session, message)
+            # N44 (1): nunca sale un mensaje vacío ni de solo saludo.
+            resultado = guarda_final.asegurar(session, resultado)
         except Exception:
             # El turno falló: nunca un error 500 ni un mensaje del cliente sin
             # respuesta. Se descarta lo que el turno alcanzó a cambiar en la

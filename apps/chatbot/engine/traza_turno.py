@@ -219,7 +219,7 @@ def marcar_fallo(motivo: str) -> None:
 # N41: formas cortas de los motivos de descarte para la etiqueta de 40 caracteres.
 _CORTOS = {"dato_ya_sabido": "ya_sabido", "pregunta_repetida": "repetida", "respuesta_vacia": "vacia",
            "sin_anclaje": "anclaje", "ejemplo_del_prompt": "ejemplo", "dato_no_aprobado": "no_aprobado",
-           "politica_sin_respaldo": "politica"}
+           "politica_sin_respaldo": "politica", "promesa_de_proceso": "promesa"}
 
 
 def _dos_motivos(motivo: str, previo: str, segundo: str) -> str:

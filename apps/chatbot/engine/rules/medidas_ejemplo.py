@@ -6,9 +6,10 @@
 # Servicio nuevo cobrado por m²/ml en arbol_servicios.json -> agrégale su
 # perfil aquí (lo exige una prueba de apps/chatbot/tests.py).
 # N21: las ventanas se CUENTAN (PERFILES_CONTEO): «pregunta» es la pregunta
-# de cantidad; los closets y los mesones usan la «pregunta» de su perfil en
-# m² («como_escribir»: cómo escribir las dos medidas).
-# N24: los mesones volvieron a m² (sexta ronda del dueño, 6-dic-2026).
+# de cantidad; los closets usan la «pregunta» de su perfil en m²
+# («como_escribir»: cómo escribir las dos medidas).
+# N46: los mesones van «por mesón» (el 04 tal cual, decisión del 8-dic): sin
+# perfil (N24 los había puesto en m²).
 # =============================================================================
 """
 medidas_ejemplo.py
@@ -98,17 +99,8 @@ PERFILES = {
                      (25, "la red de desagüe de toda la casa")],
     },
     # --- Baño y cocina ---
-    # N24: los mesones se cobran por m², solo mano de obra (sexta ronda del
-    # dueño, 6-dic-2026; antes, N21, por mesón completo). Se miden: largo ×
-    # fondo (el fondo de un mesón suele ser de unos 0,6 m).
-    "meson": {
-        "como_medir": "largo × fondo del mesón (el fondo suele ser de unos 0,6 m)",
-        "pregunta": "¿cuántos m² tiene el mesón, aproximadamente?",
-        "como_escribir": "el largo por el fondo (por ejemplo, 3 por 0,6)",
-        "ejemplos": [(1.2, "un mesón de baño (2 m × 0,6 m)"),
-                     (1.8, "el mesón de una cocina pequeña (3 m × 0,6 m)"),
-                     (3, "un mesón de cocina en L (5 m × 0,6 m)")],
-    },
+    # N46: los mesones se cobran «por mesón», como dice el 04 (decisión del
+    # dueño del 8-dic): ya no tienen perfil de m² (N24 los había puesto en m²).
     # --- Carpintería ---
     # N21: las ventanas se cobran por unidad (cuarta ronda del dueño).
     "ventana": {
@@ -258,10 +250,7 @@ PERFIL_POR_SERVICIO = {
     (_PISOS, "37"): "pared_acabado",       # empaste y pintura de muros
     (_PISOS, "38"): "cielo_raso",          # pintura y masilla de cielos
     (_PISOS, "39"): "cielo_raso",          # panel de cielos faltantes
-    # Baño o cocina
-    ("bano_cocina_integral", "24a"): "meson",
-    ("bano_cocina_integral", "24b"): "meson",
-    ("bano_cocina_integral", "24c"): "meson",
+    # Baño o cocina: los mesones (24a–24c) van por mesón (N46), sin perfil.
     # Plomería
     ("plomeria_electricidad", "11"): "tuberia_agua",
     ("plomeria_electricidad", "12"): "tuberia_desague",

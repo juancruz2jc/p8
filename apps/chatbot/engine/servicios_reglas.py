@@ -26,6 +26,8 @@
 # N37: canonico() no inventa el espacio del nombre de la familia («Mesón de
 # la cocina» -> «Mesón» si no lo dijo: _sin_espacio_no_dicho); detectar()
 # acepta el pedido justo antes del trabajo o heredado por «y».
+# N45 (1b): pide_trabajo reconoce el trabajo sin verbo en un mensaje corto
+# («enchape para la cocina», «cerámica para el piso») con _NOMINAL.
 # =============================================================================
 """Servicios de la ficha por reglas (N30)."""
 
@@ -146,7 +148,15 @@ def pide_trabajo(texto: str) -> bool:
     from . import idea_primero
     norm = _CLITICO.sub(r"\1", _norm(texto))
     return bool(idea_primero._INTENCION.search(norm) or idea_primero._PEDIDO_EXPLICITO.search(norm)
-                or _AGREGA.search(norm) or _INTRODUCCION.search(norm))
+                or _AGREGA.search(norm) or _INTRODUCCION.search(norm) or _NOMINAL.match(norm))
+
+
+# N45 (1b): el trabajo dicho sin verbo, como pedido corto: «enchape para la
+# cocina», «cerámica para el piso», «pintura para la fachada». Solo el mensaje
+# completo y corto (el trabajo lo confirma idea_primero.entender en detectar);
+# «el piso es de madera» describe el lugar (sin «para / en»).
+_NOMINAL = re.compile(r"^(?:y |tambien |ademas |un |una |el |la |unos |unas )?[a-z]+(?: de [a-z]+| [a-z]+)? "
+                      r"(?:para|en) (?:el|la|los|las|mi|mis|un|una|toda la|todo el) [a-z]+(?: [a-z]+){0,3}$")
 
 
 def detectar(texto: str, exigir_pedido: bool = True) -> list:

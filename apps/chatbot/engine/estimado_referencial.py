@@ -63,6 +63,15 @@
 # árbol, precio sin medidas y con medidas). docs/modo_conductor.md, «Rango referencial».
 # Probar: python manage.py test apps.chatbot.test_estimado_n19 apps.chatbot.test_unidades_n21
 #         apps.chatbot.test_rango_n22 --parallel 1
+# N45 (13): _nombre_con_articulo no pone artículo ante un infinitivo
+# («cambiar techo», nunca «el cambiar techo»): _INFINITIVOS.
+# N46 (2): rangos por unidad de cobro: m², metro lineal, unidad (con la
+# cantidad), paquete (con la nota del tamaño del 04), «por mesón», «por
+# baño» y la instalación con «el aparato va aparte» / «los aparatos van
+# aparte»; la mano de obra siempre con su unidad. Construcción: rango por
+# etapa con la advertencia del 04, sin ejemplo ni total; «construir una
+# casa» -> por_etapas() (cimentación, muros, placa, cubierta). Sin rango
+# solo 7c y 7d (sobrecosto), C9 (según proporción) y C20 (incluido).
 # =============================================================================
 """Rango referencial (por m², por unidad o por mesón) con los precios del catálogo."""
 
@@ -88,7 +97,7 @@ TEXTO = ("Como referencia, {servicio} en p8 {verbo}{acabado} {rango} por {unidad
 EJEMPLO = " Por ejemplo, {ejemplo} m² serían {total}."
 # N21: por unidad o por mesón, sin ejemplo multiplicado.
 TEXTO_UNIDAD = ("Como referencia, {servicio} en p8 {verbo}{acabado} {rango} por {unidad} con materiales (solo mano "
-                "de obra: {mo}). El valor final lo confirmamos en la visita técnica, que es gratuita. "
+                "de obra: {mo} por {unidad}). El valor final lo confirmamos en la visita técnica, que es gratuita. "
                 "¿Seguimos con la cotización?")
 # N22: solo mano de obra (por m², sin ejemplo multiplicado).
 TEXTO_SOLO_MO = ("Como referencia, {servicio} en p8 {verbo}{acabado} {mo} por m² solo en mano de obra; si también "
@@ -98,6 +107,22 @@ TEXTO_SOLO_MO = ("Como referencia, {servicio} en p8 {verbo}{acabado} {mo} por m�
 TEXTO_SOLO_MO_APARTE = ("Como referencia, {servicio} en p8 {verbo}{acabado} {mo} por m² solo en mano de obra; el "
                         "material va aparte. El valor final lo confirmamos en la visita técnica, que es gratuita. "
                         "¿Seguimos con la cotización?")
+# N46: solo mano de obra en cualquier unidad («por metro lineal», «por unidad»).
+TEXTO_SOLO_MO_UNIDAD = ("Como referencia, {servicio} en p8 {verbo}{acabado} {mo} por {unidad} solo en mano de obra; si "
+                        "también ponemos los materiales, se define en la visita técnica, que es gratuita. ¿Seguimos "
+                        "con la cotización?")
+# N46 (2a): instalación de aparatos (13a–13d, 40): el aparato va aparte.
+TEXTO_INSTALACION = ("Como referencia, {servicio} en p8 {verbo}{acabado} {mo} por {unidad}; es el precio de instalación "
+                     "y {aparte_texto}.{reparacion} El valor final lo confirmamos en la visita técnica, que es "
+                     "gratuita. ¿Seguimos con la cotización?")
+REPARACION = " Si es una reparación, el trabajo exacto se define en la visita."
+# N46: 10e (el cliente pone el material) y descapote (no lleva materiales).
+TEXTO_MATERIAL_CLIENTE = ("Como referencia, {servicio} en p8 {verbo}{acabado} {mo} por {unidad} solo en mano de obra, "
+                          "con el material que tú pones. El valor final lo confirmamos en la visita técnica, que es "
+                          "gratuita. ¿Seguimos con la cotización?")
+TEXTO_SIN_MATERIAL = ("Como referencia, {servicio} en p8 {verbo}{acabado} {mo} por {unidad}; este trabajo no lleva "
+                      "materiales. El valor final lo confirmamos en la visita técnica, que es gratuita. ¿Seguimos "
+                      "con la cotización?")
 CON_MATERIALES, SOLO_MANO_OBRA = "con_materiales", "solo_mano_obra"
 SEGUN_ACABADO = ", según el tipo de acabado,"
 # N23: por variante (máximo 70 palabras).
@@ -114,13 +139,16 @@ TOTAL_VARIANTES = "{inicio} serían aproximadamente, con materiales: {lista} (so
 TOTAL_SOLO_MO = ("{inicio} serían aproximadamente {mo} solo en mano de obra; si también ponemos los materiales, se "
                  "define en la visita técnica, que es gratuita.")
 TOTAL_SOLO_MO_APARTE = "{inicio} serían aproximadamente {mo} solo en mano de obra; el material va aparte."
+TOTAL_INSTALACION = "{inicio} serían aproximadamente {mo} de instalación; {aparte}."
 CIERRE_TOTAL = " El valor final se confirma en la visita técnica, que es gratuita."
 FINAL_RESUMEN = "; el valor final se confirma en la visita técnica, que es gratuita."
 # Lo que queda en el historial que ve el modelo (sin cifras).
 TEXTO_HISTORIAL = ("Le di al cliente un rango de referencia (el valor final se confirma en la visita "
                    "técnica gratuita). ¿Seguimos con la cotización?")
-_ES_ESTIMADO = re.compile(r"^(?:Como referencia, .+ por (?:(?:m²|m² del mueble|unidad|mesón) con materiales"
-                          r"|m² solo en mano de obra)|(?:Con|Para .{1,80}, con) \d[\d.,]* m², serían aproximadamente"
+_ES_ESTIMADO = re.compile(r"^(?:Como referencia, .+ por (?:[^.;]{1,40} con materiales"
+                          r"|[^.;]{1,40} solo en mano de obra|[^.;]{1,30}; es el precio de instalación"
+                          r"|[^.;]{1,30}; este trabajo no lleva materiales)"
+                          r"|(?:Con|Para .{1,80}, con) \d[\d.,]* [^,]{1,30}, serían aproximadamente"
                           r"|Como te conté, )")
 
 
@@ -139,7 +167,8 @@ def configuracion() -> dict:
             por_clave[clave] = dict(familia, nombre=nombre)
     return {"por_clave": por_clave, "familias": familias, "nombres": datos.get("nombres_cliente") or {},
             "ejemplo": datos.get("ejemplo_por_defecto", EJEMPLO_M2),
-            "precio_oculto": frozenset(datos.get("precio_pendiente_del_dueno") or [])}
+            "precio_oculto": frozenset(datos.get("precio_pendiente_del_dueno") or []),
+            "notas": datos.get("notas") or {}}
 
 
 def precio_oculto(clave: Optional[str]) -> bool:
@@ -174,12 +203,24 @@ def es_m2(servicio: dict) -> bool:
     return unidad.startswith(("m²", "m2")) and not servicio.get("es_sobrecosto")
 
 
+def unidad_base(servicio: dict) -> str:
+    """N46: la unidad de cobro del árbol en forma corta: m2, ml, unidad,
+    paquete, baño, mesón (o el texto tal cual)."""
+    unidad = str(servicio.get("unidad_cobro") or "").strip().lower()
+    if unidad.startswith(("m²", "m2")):
+        return "m2"
+    for base in ("ml", "unidad", "paquete", "baño", "mesón"):
+        if unidad.startswith(base):
+            return base
+    return unidad
+
+
 def _unidad_coincide(servicio: dict, familia: dict) -> bool:
     if servicio.get("es_sobrecosto"):
         return False
     if familia.get("unidad", "m2") == "m2":
         return es_m2(servicio)
-    return str(servicio.get("unidad_cobro") or "").strip().lower() == familia["unidad"]
+    return unidad_base(servicio) == familia["unidad"]
 
 
 def es_incoherente(servicio: dict) -> bool:
@@ -205,10 +246,10 @@ def tipo_de_rango(servicio: Optional[dict], clave: Optional[str] = None) -> Opti
             or es_incoherente(servicio) or not _completo(servicio.get("precio_solo_mano_obra")):
         return None
     if familia.get("solo_mano_obra"):
-        return SOLO_MANO_OBRA if familia.get("unidad", "m2") == "m2" else None  # N24: mesones
+        return SOLO_MANO_OBRA  # N24: mesones
     if _completo(servicio.get("precio_con_materiales")):
         return CON_MATERIALES
-    return SOLO_MANO_OBRA if familia.get("unidad", "m2") == "m2" else None
+    return SOLO_MANO_OBRA  # N46: en cualquier unidad (instalaciones por unidad, aparatos por baño)
 
 
 def apto(servicio: Optional[dict], clave: Optional[str] = None) -> bool:
@@ -251,6 +292,15 @@ def nombre_cliente(clave: Optional[str], nombre: str) -> str:
     return configuracion()["nombres"].get(clave or "") or _nombre_con_articulo(nombre)
 
 
+# N45 (13): un trabajo dicho con el verbo («Cambiar techo») va sin artículo.
+_INFINITIVOS = frozenset({
+    "cambiar", "pintar", "instalar", "arreglar", "reparar", "construir", "hacer", "poner", "quitar", "enchapar",
+    "remodelar", "impermeabilizar", "demoler", "levantar", "cerrar", "techar", "ampliar", "adecuar", "mejorar",
+    "resanar", "revocar", "pañetar", "estucar", "colocar", "montar", "fabricar", "limpiar", "desmontar", "tumbar",
+    "subir", "tapar", "sellar", "reforzar", "nivelar", "fundir", "echar", "picar", "retirar", "renovar", "reformar",
+})
+
+
 def _nombre_con_articulo(nombre: str) -> str:
     """«Pintura — 2ª mano (acumulado)» -> «la pintura de 2ª mano»;
     «Muros en drywall (2 caras)» -> «los muros en drywall»."""
@@ -262,6 +312,8 @@ def _nombre_con_articulo(nombre: str) -> str:
     if re.match(r"(?:el|la|los|las|este|esta|un|una|unos|unas)\b", limpio):
         return limpio
     primera = re.split(r"[\s/,]", limpio)[0]
+    if primera in _INFINITIVOS:
+        return limpio  # N45 (13): «cambiar el techo», nunca «el cambiar el techo»
     if primera.endswith("as"):
         articulo = "las"
     elif primera.endswith("s"):
@@ -305,6 +357,44 @@ def _ejemplo_de(familias: list) -> Optional[float]:
     return float(tamano) if tamano else None
 
 
+# N46 (2c): «construir una casa»: la referencia por etapas (las principales
+# del 04, con materiales) y la advertencia del 04; nunca un total de obra.
+ETAPAS = (("construccion_nueva:4", "la cimentación"), ("construccion_nueva:6", "los muros en mampostería"),
+          ("construccion_nueva:10", "la placa de entrepiso"), ("construccion_nueva:12", "la estructura de cubierta"))
+POR_ETAPAS = ("Como referencia, una construcción en p8 se cotiza por etapas, con materiales: {lista}. {advertencia} "
+              "El valor final lo confirmamos en la visita técnica, que es gratuita. ¿Seguimos con la cotización?")
+# La advertencia del 04 (sección B, construcción), para varias etapas.
+ADVERTENCIA_ETAPAS = ("Son rangos de referencia general (vivienda de 1 o 2 pisos, suelo en condiciones normales) y no "
+                      "reemplazan un presupuesto basado en planos y estudio de suelos.")
+RESUMEN_POR_ETAPAS = "Como te conté, la construcción se cotiza por etapas" + "{final}"
+
+
+def por_etapas() -> Optional[dict]:
+    partes, servicios = [], []
+    for clave, nombre in ETAPAS:
+        servicio_ = _por_clave(clave)
+        cm = (servicio_ or {}).get("precio_con_materiales") or {}
+        if not cm.get("min"):
+            continue
+        familia = familia_de(clave) or {}
+        unidad = familia.get("unidad_texto") or "m²"
+        partes.append(f"{nombre}, {_rango(cm['min'], cm['max'])} por {unidad}")
+        servicios.append((clave, servicio_))
+    if not servicios:
+        return None
+    texto = POR_ETAPAS.format(lista="; ".join(partes), advertencia=ADVERTENCIA_ETAPAS)
+    cm_min = min(s["precio_con_materiales"]["min"] for _, s in servicios)
+    cm_max = max(s["precio_con_materiales"]["max"] for _, s in servicios)
+    mo_min = min(s["precio_solo_mano_obra"]["min"] for _, s in servicios)
+    mo_max = max(s["precio_solo_mano_obra"]["max"] for _, s in servicios)
+    return {"texto": texto, "claves": [c for c, _ in servicios], "variantes": True, "unidad": "m2",
+            "instalacion": False, "sin_total": True, "tipo": CON_MATERIALES, "nombre": "la construcción",
+            "material_aparte": False, "detalle": [], "unidad_texto": "m²", "por_etapas": True,
+            "resumen": RESUMEN_POR_ETAPAS.format(final=FINAL_RESUMEN),
+            "min": cm_min, "max": cm_max, "mo_min": mo_min, "mo_max": mo_max,
+            "ejemplo_min": None, "ejemplo_max": None, "ejemplo_m2": None}
+
+
 def calcular(servicio_ficha: Optional[dict]) -> Optional[dict]:
     """{"texto", "claves", "tipo", "min", "max", "mo_min", "mo_max", "ejemplo_min",
     "ejemplo_max", "variantes", "unidad"} o None si no aplica (ver la guía).
@@ -318,6 +408,13 @@ def calcular(servicio_ficha: Optional[dict]) -> Optional[dict]:
             return None
         tipo = tipo_de_rango(servicios[0][1], servicios[0][0])
     else:
+        # N46 (2c): las etapas de construcción solo se dan si se nombra la
+        # etapa; nunca mezcladas como precio de «construir una casa». Si todo
+        # es construcción, la referencia por etapas (sin total de obra).
+        con_familia = [c for c, _ in servicios if familia_de(c)]  # 9 y 20 no tienen (proporción, incluido)
+        if len(con_familia) >= 3 and all(familia_de(c).get("sin_total") for c in con_familia):
+            return por_etapas()
+        servicios = [(c, s) for c, s in servicios if not (familia_de(c) or {}).get("sin_total")]
         tipos = {c: tipo_de_rango(s, c) for c, s in servicios}
         tipo = CON_MATERIALES if CON_MATERIALES in tipos.values() else SOLO_MANO_OBRA
         servicios = [(c, s) for c, s in servicios if tipos[c] == tipo]
@@ -342,15 +439,33 @@ def calcular(servicio_ficha: Optional[dict]) -> Optional[dict]:
     if mismo_precio:
         acabado = ""
     aparte = not con_mat and all(f.get("material_aparte") for f in familias)
-    tamano = _ejemplo_de(familias) if unidad == "m2" and con_mat else None
+    instalacion = not con_mat and all(f.get("instalacion") for f in familias)
+    material_cliente = not con_mat and all(f.get("material_cliente") for f in familias)
+    sin_material = not con_mat and all(f.get("sin_material") for f in familias)
+    reparacion = bool(servicio_ficha.get("reparacion"))
+    tamano = (_ejemplo_de(familias) if unidad == "m2" and con_mat
+              and not any(f.get("sin_total") for f in familias) else None)  # N46: sin totales de obra
     ej_min = redondear_millar(cm_min * tamano) if tamano else None
     ej_max = redondear_millar(cm_max * tamano) if tamano else None
     nombre_al_cliente = nombre_cliente(servicios[0][0], nombre) if claro else _nombre_con_articulo(nombre)
 
     def armar(servicio: str) -> str:
         if tipo == SOLO_MANO_OBRA:
-            return (TEXTO_SOLO_MO_APARTE if aparte else TEXTO_SOLO_MO).format(servicio=servicio, verbo=_verbo_costar(servicio), acabado=acabado,
-                                        mo=_valor(mo_min, mo_max))
+            formato = dict(servicio=servicio, verbo=_verbo_costar(servicio), acabado=acabado,
+                           mo=_valor(mo_min, mo_max), unidad=unidad_texto)
+            if instalacion:
+                # N46: «los aparatos van aparte» en la familia de un baño completo (40).
+                aparte_texto = next((f["aparte_texto"] for f in familias if f.get("aparte_texto")),
+                                    "el aparato va aparte")
+                return TEXTO_INSTALACION.format(**formato, reparacion=REPARACION if reparacion else "",
+                                                aparte_texto=aparte_texto)
+            if material_cliente:
+                return TEXTO_MATERIAL_CLIENTE.format(**formato)
+            if sin_material:
+                return TEXTO_SIN_MATERIAL.format(**formato)
+            if unidad != "m2":
+                return TEXTO_SOLO_MO_UNIDAD.format(**formato)
+            return (TEXTO_SOLO_MO_APARTE if aparte else TEXTO_SOLO_MO).format(**formato)
         if unidad != "m2":
             return TEXTO_UNIDAD.format(servicio=servicio, verbo=_verbo(servicio), acabado=acabado,
                                        rango=_rango(cm_min, cm_max), unidad=unidad_texto, mo=_valor(mo_min, mo_max))
@@ -370,7 +485,7 @@ def calcular(servicio_ficha: Optional[dict]) -> Optional[dict]:
                 "mo_min": s["precio_solo_mano_obra"]["min"], "mo_max": s["precio_solo_mano_obra"]["max"]}
                for (c, s), e in zip(servicios, _etiquetas([nombre_cliente(c, s.get("nombre") or "")
                                                           for c, s in servicios]))]
-    mo_unidad = " por m²" if unidad == "m2" else ""
+    mo_unidad = f" por {unidad_texto}"  # N46 (2b): también «por mesón», «por unidad»
     if not claro and con_mat and 2 <= len(servicios) <= 4:
         # N23 (4.1): por variante, no mezclado.
         lista = "; ".join(f"{d['etiqueta']}: {_guion(d['cm_min'], d['cm_max'])}" for d in detalle)
@@ -382,6 +497,7 @@ def calcular(servicio_ficha: Optional[dict]) -> Optional[dict]:
             if len(candidato.split()) <= MAX_PALABRAS_VARIANTES:
                 texto = candidato
                 break
+    texto = _con_notas(texto, [c for c, _ in servicios] if claro else [], familias)
     usado = nombre_al_cliente if nombre_al_cliente in texto else (corto if corto and corto in texto
                                                                   else "este trabajo")
     segun = "" if claro or mismo_precio else (acabado.rstrip(",") if acabado else "")
@@ -392,10 +508,34 @@ def calcular(servicio_ficha: Optional[dict]) -> Optional[dict]:
         resumen = (f"Como te conté, {usado} {_verbo_costar(usado)} {_valor(mo_min, mo_max)} por m² solo en mano "
                    f"de obra{segun}" + (" (el material va aparte)" if aparte else "") + FINAL_RESUMEN)
     return {"texto": texto, "claves": [c for c, _ in servicios], "variantes": not claro, "unidad": unidad,
+            "instalacion": instalacion, "sin_total": any(f.get("sin_total") for f in familias),
             "tipo": tipo, "nombre": usado, "material_aparte": aparte, "detalle": detalle, "resumen": resumen, "unidad_texto": unidad_texto,
             "min": cm_min, "max": cm_max, "mo_min": mo_min, "mo_max": mo_max,
             "ejemplo_min": int(ej_min) if ej_min else None, "ejemplo_max": int(ej_max) if ej_max else None,
             "ejemplo_m2": tamano}
+
+
+def _antes_del_cierre(texto: str, frase: str) -> str:
+    """Pone la frase antes de «El valor final…» (o de la pregunta final)."""
+    for marca in (" El valor final lo confirmamos", " ¿Seguimos con la cotización?"):
+        if marca in texto:
+            i = texto.index(marca)
+            return f"{texto[:i]} {frase}{texto[i:]}"
+    return f"{texto} {frase}"
+
+
+def _con_notas(texto: str, claves: list, familias: list) -> str:
+    """N46: la nota del 04 de cada servicio (tamaño estándar del paquete) y la
+    advertencia de la familia (construcción). Van después del límite de
+    palabras: nunca se recortan."""
+    notas = configuracion()["notas"]
+    for clave in claves:
+        if notas.get(clave):
+            texto = _antes_del_cierre(texto, notas[clave])
+    advertencias = {f.get("advertencia") for f in familias if f.get("advertencia")}
+    for advertencia in sorted(advertencias):
+        texto = _antes_del_cierre(texto, advertencia)
+    return texto
 
 
 # ---------------------------------------------------------------------------
@@ -458,11 +598,25 @@ def _cobertura(plantilla: str, cubiertos: list, otros: list) -> str:
         "solo de el ", "solo del ")
 
 
+def _calcular_ficha(servicio_ficha: dict) -> Optional[dict]:
+    """calcular() del servicio de la ficha. N46 (2a): un texto libre que lleva
+    a servicios del catálogo («cambiar el techo» -> cielos rasos y tejas)
+    también tiene referencia; uno que no lleva a ninguno («pintura de
+    reja», «instalar una piscina»), no."""
+    if servicio_ficha.get("libre"):
+        consulta = str((servicio_ficha.get("tipo") or {}).get("valor") or servicio_ficha.get("clave") or "")
+        if not consulta or servicio_ficha.get("adicional"):
+            return None
+        return calcular(dict(servicio_ficha, consulta=consulta, flujo_id=None))
+    return calcular(servicio_ficha)
+
+
 def para_ficha(servicios_ficha: list) -> Optional[dict]:
     """N23 (4.2): la referencia de los servicios de la ficha que la tengan y,
     si hay otros, cuáles se cotizan aparte. Un solo servicio: calcular()."""
-    # Un servicio guardado como texto libre (N23, «por definir en la visita») nunca lleva referencia.
-    calculos = [(s, None if s.get("libre") else calcular(s)) for s in servicios_ficha if s]
+    # Un servicio guardado como texto libre (N23, «por definir en la visita») no lleva referencia,
+    # salvo que su texto lleve a servicios del catálogo (N46: «cambiar el techo» -> cielos rasos).
+    calculos = [(s, _calcular_ficha(s)) for s in servicios_ficha if s]
     con = [(s, c) for s, c in calculos if c]
     sin = [_nombre_ficha(s) for s, c in calculos if not c]
     if not con:
@@ -510,6 +664,44 @@ def _por(rango_min, rango_max, m2: float) -> tuple:
     return redondear_millar(rango_min * m2), redondear_millar(rango_max * m2)
 
 
+def _numero(valor: float) -> str:
+    return f"{valor:g}".replace(".", ",")  # N24: «2,5 m²»
+
+
+def _cuanto(servicio_ficha: dict, calculo: Optional[dict]) -> tuple:
+    """N46: (cantidad, texto) para multiplicar el rango: m² con la medida en
+    m², metros lineales con el largo, unidades con la cantidad. (None, "")
+    si no hay con qué o la familia no da totales (construcción)."""
+    if not calculo or calculo.get("sin_total"):
+        return None, ""
+    unidad = calculo["unidad"]
+    if unidad == "m2":
+        m2 = _m2_de(servicio_ficha)
+        return (m2, f"{_numero(m2)} m²") if m2 else (None, "")
+    medida = servicio_ficha.get("medida") or {}
+    valor = medida.get("valor") if isinstance(medida, dict) else None
+    if unidad == "ml" and isinstance(valor, dict) and valor.get("unidad") == "ml" and not valor.get("pendiente_visita"):
+        try:
+            largo = float(valor.get("valor"))
+        except (TypeError, ValueError):
+            return None, ""
+        return (largo, f"{_numero(largo)} metros lineales") if largo > 0 else (None, "")
+    if unidad in ("unidad", "baño", "mesón"):
+        cantidad = servicio_ficha.get("cantidad") or {}
+        try:
+            n = float((cantidad or {}).get("valor")) if isinstance(cantidad, dict) else None
+        except (TypeError, ValueError):
+            n = None
+        if n and n > 0:
+            texto = "1 unidad" if n == 1 else f"{_numero(n)} unidades"
+            if unidad == "baño":
+                texto = "1 baño" if n == 1 else f"{_numero(n)} baños"
+            elif unidad == "mesón":
+                texto = "1 mesón" if n == 1 else f"{_numero(n)} mesones"
+            return n, texto
+    return None, ""
+
+
 def total_para_ficha(servicios_ficha: list) -> Optional[dict]:
     """N23 (4.3): con la medida en m² conocida, el total aproximado de cada
     servicio de la ficha que tenga referencia por m²; los demás se cotizan
@@ -521,24 +713,29 @@ def total_para_ficha(servicios_ficha: list) -> Optional[dict]:
     for s in servicios_ficha:
         if not s:
             continue
-        c = None if s.get("libre") else calcular(s)
-        m2 = _m2_de(s)
-        if not c or not m2 or c["unidad"] != "m2":
+        c = _calcular_ficha(s)
+        m2, medida_txt = _cuanto(s, c)
+        if not c or not m2:
             otros.append(_nombre_ficha(s))
             continue
-        m2_txt = f"{m2:g}".replace(".", ",")  # N24: «2,5 m²»
-        inicio = f"Para {c['nombre']}, con {m2_txt} m²," if varios else f"Con {m2_txt} m²,"
+        inicio = f"Para {c['nombre']}, con {medida_txt}," if varios else f"Con {medida_txt},"
         mo = _valor(*_por(c["mo_min"], c["mo_max"], m2))
         if c["tipo"] == CON_MATERIALES and c["variantes"] and len(c["detalle"]) > 1:
             lista = "; ".join(f"{d['etiqueta']}: {_guion(*_por(d['cm_min'], d['cm_max'], m2))}" for d in c["detalle"])
             parte = TOTAL_VARIANTES.format(inicio=inicio, lista=lista, mo=mo)
         elif c["tipo"] == CON_MATERIALES:
             parte = TOTAL_CON_MATERIALES.format(inicio=inicio, total=_rango(*_por(c["min"], c["max"], m2)), mo=mo)
+        elif c.get("instalacion"):
+            # N46: «el aparato va aparte»; con varios (o un baño completo), «los aparatos».
+            aparte = ("el aparato va aparte" if (m2 or 1) <= 1 and c.get("unidad") != "baño"
+                      else "los aparatos van aparte")
+            parte = TOTAL_INSTALACION.format(inicio=inicio, mo=mo, aparte=aparte)
         elif c.get("material_aparte"):
             parte = TOTAL_SOLO_MO_APARTE.format(inicio=inicio, mo=mo)  # N24: mesones
         else:
             parte = TOTAL_SOLO_MO.format(inicio=inicio, mo=mo)
-        hay_materiales = hay_materiales or c["tipo"] == CON_MATERIALES or bool(c.get("material_aparte"))
+        hay_materiales = hay_materiales or c["tipo"] == CON_MATERIALES or bool(c.get("material_aparte")) \
+            or bool(c.get("instalacion"))
         partes.append(parte)
         cubiertos.append(c["nombre"])
         claves += c["claves"]

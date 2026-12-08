@@ -911,6 +911,9 @@ def _llamar_rotando(sistema: str, usuario: str, prompt: int, n3: dict) -> Option
             if datos is None:
                 logger.info("entendimiento motivo=json_invalido reintento=%s", json_reintentado)
                 if json_reintentado:
+                    # N44 (3): visible en producción (nivel WARNING) para saber
+                    # qué fue cada «excepcion:nube:entendimiento».
+                    logger.warning("entendimiento motivo=json_invalido_dos_veces modelo=%s", etiqueta)
                     _fallo(n3, "excepcion")
                     n3["json_invalido"] = True  # respondió (sin esperar): no abre el cortacircuitos
                     return None
@@ -930,7 +933,7 @@ def _llamar_rotando(sistema: str, usuario: str, prompt: int, n3: dict) -> Option
     if errores_http:
         # G26: se agotaron todos los modelos con errores que rotan: ahora sí
         # cuenta como falla (motivo con el código HTTP enmascarado).
-        logger.info("entendimiento motivo=rotacion_agotada errores=%s",
+        logger.warning("entendimiento motivo=rotacion_agotada errores=%s",  # N44 (3): visible en producción
                     ",".join(f"{e['http']}:{e['code'] or '-'}" for e in errores_http))
         _fallo(n3, "excepcion")
         return None
