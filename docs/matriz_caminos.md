@@ -151,6 +151,122 @@ Decisiones del dueño (N39):
 - **c93**: usa la salida real del turno 1 (`MODELO_N39`); los 30 m² quedan como
   nota (`notas_ficha`, afirmación nueva de `motor_caminos`).
 
+### N46 — decisiones del dueño (8 dic), precios de referencia y batería 20261208_113638
+
+| Camino | Qué cubre |
+|---|---|
+| c131 | «cuánto cuesta pintar una fachada de 6x20»: se anotan 120 m² para la pintura exterior y, en el mismo turno, el total aproximado. |
+| c132 | Sanitario: la instalación por unidad con «el aparato va aparte» y la aclaración de la reparación; «2 sanitarios» da el total de instalación. |
+| c133 | Baño integral: rango del paquete con la nota del tamaño (04) y «¿paquete completo o solo una parte?» con botones. |
+| c134 | «construir una casa»: referencia por etapas (cimentación, muros, placa, cubierta) con la advertencia del 04; sin ejemplo ni total. |
+| c135 | «¿cuáles son sus precios?»: rangos de referencia por reglas; nunca «no damos precios». |
+| c136 | Después del envío, «cuánto me costaría?»: el mismo rango que antes; sin «se cotiza en la visita técnica». |
+| c137 | Costo de la visita con «¿Seguimos con la cotización?» (c112) y luego «si es rural»: viáticos acordados. |
+| c138 | Hipótesis de municipio: Silvia gratis; Cali «no hay una tarifa fija». |
+| c139 | «quiero hacer una bodega»: proyecto grande explicado (obra gris por etapas, planos y licencia) y la recomendación de hablar con una persona. |
+| c140 | «pintar la baranda»: «Pintura de rejas, portones y estructuras metálicas», servicio adicional sin precio. |
+| c141 | «¿han hecho obras en batallones?»: respuesta corta del portafolio, sin el bloque completo. |
+| c142 | «¿qué días hacen las visitas?»: los lunes; si no sirve, otra fecha con el equipo. |
+| c143 | «no ya bien» en el paso de la visita: registra sin fecha y se despide (c117). |
+
+Ajustados: c109 (bodega/proyecto grande explicativo), c110 (WhatsApp
+«escribirnos por WhatsApp o llamarnos al +57 312 319 8088»), c112 («¿Seguimos…?» tras el
+costo), c114 (faltaba la visita), c120 («cuántas ventanas»), c121 (pintura de
+metal con un solo nombre), c126 (Bogotá se afirma con el 03; bloque una vez),
+c128 (sin la pregunta del correo repetida).
+Para la batería con el modelo real: c131–c143 y c01, c112, c114, c117, c120,
+c126. Pruebas: `tests.guiones.test_n46`; precios leídos del 04 con
+`tests/guiones/precios_04.py` (prueba de congruencia de todas las filas).
+
+### N45 — memoria y respuestas del piloto interno, segunda parte (8 dic)
+
+| Camino | Qué cubre |
+|---|---|
+| c118 | Trabajo + presupuesto en el mismo mensaje: se anotan los dos; nunca si alcanza; «Si, por favor» a la medida repite la pregunta con un ejemplo. |
+| c119 | «enchape para la cocina» con el modelo preguntando «¿Qué trabajo…?»: el trabajo queda anotado y la pregunta se reemplaza. |
+| c120 | Ventanas: «¿Cuántas ventanas son?», 4 de 2 × 6 m (12 m² por unidad, se confirma), «ya te dije» devuelve lo anotado. |
+| c121 | «pintar una reja»: servicio libre «Pintura de reja», 6 m de largo y 3 m de alto en la idea; «no sé qué es eso» explica «¿Seguimos…?». |
+| c122 | Baño de 10x20: confirmación única; «no sé» lo deja por medir con nota. |
+| c123 | «reparar un sanitario»: se pregunta cuántos; «2» se anota. |
+| c124 | Plazo: la duración la define el equipo; «para diciembre» va a observaciones. |
+| c125 | Aeropuerto / torre de control: lo revisa el dueño; sin medidas técnicas. |
+| c126 | Confianza: enlaces del portal; Bogotá no se afirma. |
+| c127 | Consentimiento: «cómo así» se explica; «ah bueno sí» acepta. |
+| c128 | Sin celular ni correo: no hay resumen; «Escribir mi celular» vuelve al paso. |
+| c129 | «me equivoqué» en el contacto con una persona: vuelve al proyecto con la ficha. |
+| c130 | Piendamó urbano: sin aviso de viáticos. |
+
+Decisiones y datos:
+
+- **Área con cantidad**: la ficha guarda la cantidad y, en `dimension`, el área
+  por unidad (`por_unidad: True`); los trabajos por m² guardan el área total.
+- **Umbrales de medida poco creíble** (`medidas_cliente.UMBRALES`, m²): baño
+  40, cocina 60, cuarto 60, sala 150, patio 400, ventana 8 (por unidad), puerta
+  6, mesón 15, techo 400, fachada 800, general 2000.
+- **Pintura de estructuras metálicas**: el catálogo (`arbol_servicios.json`)
+  no tiene ningún servicio de pintura de rejas, portones o barandas; solo
+  menciona «bases para portones o rejas» en los cerramientos de construcción
+  nueva. Por eso «pintar una reja» es el servicio libre «Pintura de reja»
+  (también portón, baranda, pasamanos).
+- **Consentimiento escrito**: el flujo ya aceptaba «acepto», «autorizo» y
+  «sí» escritos; el texto legal no exige el botón. Se agregan «ah bueno sí»,
+  «sí, acepto», «listo, sí» (solo si el mensaje no trae nada más).
+- **Textos aprobados usados** (sin cifras nuevas): entradas `experiencia`,
+  `cobertura_popayan` y `visita_costo` de `conocimiento_p8.json`; enlaces
+  `/proyectos/` y `/sobre-nosotros/`; los textos fijos nuevos están en
+  `conductor_memoria.py` (PROYECTO_GRANDE, CONFIANZA_ENLACES,
+  PRESUPUESTO_ANOTADO, PLAZO_RESPUESTA, EXPLICA_PASO).
+- **Viáticos**: la contradicción de Piendamó anotada en N44 queda resuelta:
+  el aviso y la respuesta de «¿la visita tiene costo?» usan la misma lista
+  `costo_visita.MUNICIPIOS_SIN_VIATICOS` (zona rural: siempre aviso).
+
+### N44 — bloqueantes del piloto interno (17 conversaciones, 7–8 dic)
+
+| Camino | Qué cubre |
+|---|---|
+| c109 | «quiero hacer una bodega» y «hola» con el modelo devolviendo solo la pregunta de la medida: nunca una respuesta vacía (antes el turno salía en blanco). |
+| c110 | «Dame el WhatsApp de P8»: el número configurado, sin `[TELEFONO]` ni `{nombre_cliente}`. Sin modelo. |
+| c111 | Dirección escrita: «pero venga, osea que me van a cobrar» recibe primero el costo de la visita y no se guarda; «vea es carrera 8 con 45…» se guarda sin «vea es»; «pero respondame» no queda como referencia. |
+| c112 | «y la visita tiene costo» en la exploración y «venga y esa tal visita es cara» en el consentimiento: primero «No, la visita técnica es gratis…» y luego la pregunta del paso. Sin modelo. |
+| c113 | «es 345678909» y «pero ese es mi número» en el celular: la razón concreta (9 dígitos contra 10), nunca «registrado». Sin modelo. |
+| c114 | «no se» en el correo da «Listo, sin correo.»; «si señor todo esta correcto» confirma el resumen (antes el modelo decía «será enviada»). |
+| c115 | «sabe qué, mejor dejemos así» en la toma de datos: el cierre de las reglas («Lo que me diste queda guardado; tu solicitud todavía no se ha enviado…»). |
+| c116 | «solo quería información»: cierre amable sin preguntar por el proyecto. |
+| c117 | Enviada la solicitud, «no ya bien» da el cierre de la solicitud enviada (antes: «queda guardado… seguimos donde íbamos»). |
+
+**Punto 7: los textos sobre la visita fuera de Popayán (sin cambiar la política).**
+
+| Dónde | Qué dice | Municipios |
+|---|---|---|
+| `engine/data/conocimiento_p8.json`, `visita_costo` (aprobado; también en `faq_aprobada.json`) | Gratis en Popayán y en zonas aledañas a las que se va y vuelve en horas; más lejos, los viáticos se acuerdan. | Silvia, Piendamó, Timbío, El Tambo sin costo. |
+| `conocimiento_p8.json`, `zona_rural` | En zona rural depende del lugar: aledañas gratis; más lejos se acuerda el desplazamiento. | Los mismos cuatro. |
+| `conocimiento_p8.json`, `cobertura_viaticos` | Fuera de Popayán no hay tarifa fija de visita; se acuerdan viáticos. | Todo lo que no es Popayán (contradice a Piendamó gratis). |
+| `rules/conversation_manager.py`, `AVISO_POLITICA_VIATICOS` (con `_requiere_aviso_viaticos`) | Fuera de Popayán **o** zona rural, no hay tarifa fija de visita; los costos de desplazamiento se acuerdan. | Todo municipio distinto de 19001 y toda zona rural (Piendamó incluido). |
+| `chatbot_p8/data/documentos/01_Cobertura_Geografica_P8.txt` (fuente) | Gratis en Popayán «y sus zonas aledañas» (sin nombrarlas); fuera de Popayán, viáticos acordados. | No nombra municipios. |
+
+La respuesta de reglas a «¿la visita tiene costo?» (`engine/costo_visita.py`) usa
+una sola fuente, `visita_costo`. Pendiente del dueño: decidir si Piendamó y los
+otros tres municipios llevan el aviso de viáticos en la toma de datos (hoy sí,
+por `_requiere_aviso_viaticos`).
+
+Pruebas: `tests.guiones.test_n44`.
+
+### N43 — batería 15:52 (c84, c100) y conversación manual de las 16:00
+
+| Camino | Qué cubre |
+|---|---|
+| c104 | En el resumen, «El area no es de 30m2, no sé las medidas la verdad»: las dos áreas quedan por medir, el resumen lo vuelven a mostrar las reglas («• Servicios: Pintura; Enchape de cerámica», «• Área: por medir en la visita») y el precio posterior ya no usa los 30 m². Sin modelo. |
+| c105 | c84 con la salida real del turno 1: el modelo anotaba «dos pisos» como cantidad y el enchape dejaba de medirse en m² («Listo, anoté 30 m² para la pintura.» sin preguntar). Ahora «30m2» es ambiguo. |
+| c106 | c100 con la pregunta real del modelo («la pintura y el enchape, ¿cuántos…?»): la coma impedía reconocer el enchape y los 30 m² iban solo a la pintura. Ahora «30m2» es ambiguo. |
+| c107 | El modelo promete plazos, contacto o retomar («pronto recibirás un mensaje con la fecha y hora», «retomamos justo donde quedamos»): responden las reglas con el texto fijo. |
+| c108 | «Vale, antes de la cotización, la verdad no sé las medidas» con 30 m² anotados: quedan por medir (antes pasaba al consentimiento con los 30 m² y la solicitud se guardaba con área 30). |
+
+Causas: c84, la `cantidad` del modelo con evidencia «dos pisos» (ahora
+`pisos_no_es_cantidad` en el validador); c100, `_servicio_de_la_pregunta`
+partía la pregunta por espacios («enchape,» no era «enchape»); ahora
+`_nombrados_en` compara palabras sin signos y por raíz. Pruebas:
+`tests.guiones.test_n43`.
+
 ### N40 — rejas duplicadas, «en general» y resumen (prueba en vivo)
 
 | Camino | Qué cubre |

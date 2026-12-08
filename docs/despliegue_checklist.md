@@ -81,8 +81,8 @@ ni pegarlas en el chat o en registros.
 
 Modo y estimados:
 
-- [ ] `LLM_MODO`: `reglas` (por defecto en base) o `conductor`. Decidir con el
-  dueño; en development el valor por defecto es `conductor`.
+- [ ] `LLM_MODO=conductor` (**obligatoria**, confirmada en N42b; ver
+  «Variables obligatorias» abajo). Sin ella, base.py usa `reglas`.
 - [ ] `CONDUCTOR_ESTIMADO_ACTIVO` (False por defecto): rango referencial por m²
   cuando el cliente pide precio.
 - [ ] `CONDUCTOR_ESTIMADO_TOTAL_ACTIVO` (False por defecto): total aproximado
@@ -91,6 +91,11 @@ Modo y estimados:
 Plazos y cortacircuitos:
 
 - [ ] `LLM_CONDUCTOR_TIMEOUT_S` (11)
+- [ ] `CONDUCTOR_PLAZO_TURNO_S` (8), N46: tope de TODO el turno (todas las
+  llamadas al modelo del mismo mensaje juntas). Cada llamada usa lo que queda
+  del turno (si es menos que su propio plazo); con menos de 0,3 s no se llama
+  y responden las reglas. Así un turno no pasa de ~8 s aunque haya
+  entendimiento + conductor + reintento.
 - [ ] `LLM_LOCAL_TIMEOUT_S` (45) y `LLM_LOCAL_TIMEOUT_FRIO_S` (80): elegir con
   el p95 de `python manage.py medir_modelo_local`.
 - [ ] `LLM_INTERRUPTOR_FALLOS` (2) y `LLM_INTERRUPTOR_PAUSA_S` (180)
@@ -114,6 +119,16 @@ Proveedor principal:
 - [ ] `LLM_PROVEEDOR`: `local`, `nube` o `ninguno`, según lo decidido. Con
   `nube`, la configuración y la clave de `LLM_NUBE_*` tienen que estar.
 
+**Variables obligatorias del despliegue final** (sin ellas el chat no
+funciona como se probó; valores en 3b):
+
+- [ ] `LLM_MODO=conductor`
+- [ ] Groq: `LLM_PROVEEDOR=nube`, `LLM_NUBE_URL_BASE`, `LLM_NUBE_MODELOS`,
+  `LLM_NUBE_CLAVE` (la escribe el dueño) y los topes `LLM_NUBE_TPM_MAX`,
+  `LLM_NUBE_TPD_MAX`, `LLM_NUBE_RPM_MAX`, `LLM_NUBE_RPD_MAX`.
+- [ ] Gemini: `LLM_NUBE2_MODELOS`, `LLM_NUBE2_URL_BASE`, `LLM_NUBE2_CLAVE`
+  (la escribe el dueño), `LLM_NUBE2_ESFUERZO`, `LLM_NUBE2_JSON_MODO`.
+
 ### 3b. Valores recomendados para el piloto (N41, ~5 sesiones a la vez)
 
 Desde N41 TODAS las llamadas a la nube pasan por los cupos locales
@@ -134,6 +149,7 @@ La tabla de capacidad simulada está en `tests/diagnostico/simular_capacidad.py`
 | `LLM_NUBE_MAX_TOKENS` | `600` | Sigue siendo el techo de cada llamada (los modelos que razonan gastan parte). |
 | `ENTENDIMIENTO_PLAZO_S` | `6` | N41 (antes 4): con 4 s el entendimiento caía al respaldo con la nube algo lenta («timeout:nube:entendimiento» a 4,3 s en la prueba en vivo). |
 | `LLM_CONDUCTOR_TIMEOUT_S` / `LLM_TIMEOUT_NUBE_S` | `11` / `8` | Sin cambio. |
+| `CONDUCTOR_PLAZO_TURNO_S` | `8` | N46: plazo total del turno; recorta cada llamada a lo que queda (hallazgo 3b de la batería 20261208_113638: varias llamadas seguidas alargaban el turno). |
 | `LLM_NUBE2_MODELOS` | `gemini-3.5-flash-lite` | Segundo proveedor: absorbe lo que Groq no alcanza. |
 | `LLM_NUBE2_URL_BASE` | `https://generativelanguage.googleapis.com/v1beta/openai/` | La de Gemini compatible con OpenAI. |
 | `LLM_NUBE2_ESFUERZO` / `LLM_NUBE2_JSON_MODO` | `low` / `prompt` | Los de las baterías. |
@@ -142,6 +158,73 @@ La tabla de capacidad simulada está en `tests/diagnostico/simular_capacidad.py`
 
 Para probar a mano con estos valores: `.\operacion\probar.ps1 -Modo nube`
 (pregunta por Gemini y muestra en el banner los topes y plazos activos).
+
+### 3c. Piloto por túnel (N42)
+
+`operacion\start_piloto.ps1` levanta el sitio para el piloto (personas
+externas desde el celular) con Waitress y un túnel rápido de Cloudflare,
+sobre `db.piloto.sqlite3`. No usa `db.sqlite3` ni cambia nada de producción:
+carga `.env.produccion` (clave secreta) y pisa, solo en su proceso, la base,
+`LLM_MODO=conductor`, las variables `LLM_*` del piloto y los ajustes:
+`config.settings.piloto` = los de producción **sin envío de correo** (cada
+correo queda como archivo en `logs_piloto/correos/`).
+
+**Arrancar** (desde `Web_p8`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File operacion\start_piloto.ps1 -Seco   # primero: qué haría, sin arrancar nada
+powershell -ExecutionPolicy Bypass -File operacion\start_piloto.ps1
+```
+
+- La primera vez copia `db.mejoras.sqlite3` y limpia en la copia los datos de
+  pruebas (conversaciones, solicitudes, citas, cotizaciones, accesos,
+  sesiones); muestra cuántos registros salieron de cada tabla. Si
+  `db.piloto.sqlite3` ya existe, pregunta antes de sobrescribirla (por
+  defecto la conserva: así no se pierden los datos del piloto al reiniciar).
+- Pide la clave de Groq y, si se quiere, la de Gemini (no se muestran ni se
+  guardan).
+- Comparte la URL pública solo si el banner dice **LISTO**: el script ya
+  comprobó la portada por HTTPS, la cookie CSRF segura y un POST con token.
+- La URL cambia en cada arranque: avísala de nuevo si reinicias.
+- **Contraseñas del panel**: el panel queda accesible por la URL pública. Si
+  las de los administradores copiados a `db.piloto.sqlite3` no son fuertes,
+  cámbialas antes de compartir la URL (en otra consola; solo afecta a
+  `db.piloto.sqlite3`):
+
+  ```powershell
+  . .\operacion\_entorno.ps1
+  $env:DJANGO_SETTINGS_MODULE = 'config.settings.piloto'
+  $env:DJANGO_SQLITE_PATH = "$PWD\db.piloto.sqlite3"; $env:LLM_PROVEEDOR = 'ninguno'
+  .\venv\Scripts\python.exe manage.py shell -c "from django.contrib.auth.models import User; print(list(User.objects.filter(is_active=True, is_staff=True).values_list('username', flat=True)))"
+  .\venv\Scripts\python.exe manage.py changepassword <usuario>
+  ```
+
+**Apagar**: Ctrl+C en la ventana del script: detiene Waitress y el túnel.
+Si la ventana se cerró con la X, quedan corriendo; ciérralos con
+`taskkill /IM cloudflared.exe /F` y `taskkill /IM waitress-serve.exe /T /F`
+(ojo: también cerrarían los de producción si corre en la misma máquina).
+
+**Ver los datos**: el panel (`<URL pública>/admin-p8/`, o
+`http://127.0.0.1:8766/admin-p8/` mientras corre) muestra las solicitudes y
+las conversaciones del piloto.
+
+**Exportar** (con el piloto apagado, en una consola nueva):
+
+```powershell
+. .\operacion\_entorno.ps1
+$env:DJANGO_SETTINGS_MODULE = 'config.settings.piloto'
+$env:DJANGO_SQLITE_PATH = "$PWD\db.piloto.sqlite3"; $env:LLM_PROVEEDOR = 'ninguno'
+.\venv\Scripts\python.exe manage.py dumpdata portal.ProjectInquiry chatbot.ChatSession chatbot.ChatMessage agenda.Appointment --indent 2 -o piloto_datos.json
+```
+
+O copia `db.piloto.sqlite3` entero. Ambos tienen datos personales de los
+participantes (Ley 1581): guárdalos fuera del repositorio y bórralos cuando
+ya no hagan falta.
+
+**Limpiar después**: borra `db.piloto.sqlite3` (y `-wal`/`-shm` si existen),
+o arranca otra vez el script y responde «s» a sobrescribir. Los registros y
+los correos (`logs_piloto/correos/`) quedan en `logs_piloto/` (no se
+versiona; los correos tienen datos personales: bórralos también).
 
 ## 4. Archivos estáticos
 

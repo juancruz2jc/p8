@@ -1899,6 +1899,197 @@ CONTENIDO
       medida ambigua pendiente o si el mensaje no nombra un trabajo del
       catálogo (servicios_reglas.detectar); si lo nombra, guía el flujo de
       siempre. N41 no intervenía (el modelo falso no consume cuota).
+  5.63 N43 (7-dic-2026). Batería 15:52 y conversación manual de las 16:00.
+      A) «no sé las medidas la verdad» con la medida ya anotada (antes de los
+      datos o en el resumen) la retira: los trabajos quedan por medir en la
+      visita (ficha y solicitud, sin «de unos 30 m²» ni «Área: 30 m²»), la
+      estimación posterior ya no usa los 30 m² y, en el resumen, las reglas
+      lo vuelven a mostrar con su formato; «muéstrame los datos de nuevo»
+      también (conductor._retira_medidas / _quitar_medidas /
+      _medida_retirada_en_datos). La nota de una medida sin asignar que ya
+      existía se conserva; no se crea otra.
+      B) Motivo nuevo del validador, promesa_de_proceso: el texto libre que
+      promete plazos, contacto, agenda o retomar («pronto recibirás un
+      mensaje…», «retomamos justo donde quedamos») se descarta sin
+      reintento; responden las reglas (PROCESO_SIN_ENVIAR / PROCESO_ENVIADA
+      si el cliente preguntó; si no, la pregunta siguiente) y los datos
+      validados se aplican.
+      C) c84: «dos pisos» llegaba del modelo como cantidad del enchape
+      (dejaba de medirse en m²): ahora pisos_no_es_cantidad. c100: «el
+      enchape,» con coma no se reconocía en la pregunta del modelo y los
+      30 m² iban a la pintura: conductor._nombrados_en (sin signos y por
+      raíz). Caminos c104–c108; tests.guiones.test_n43.
+      D) Diagnóstico: el contador de probar_caminos cuenta cada paso por el
+      cliente del conductor, también los modelos saltados por cupo, y no
+      cuenta el entendimiento; los tokens estimados suman también el prompt
+      de esos saltos.
+  5.64 N42 (7-dic-2026). Arranque del piloto: operacion/start_piloto.ps1
+      (Waitress + túnel rápido de Cloudflare, settings de producción, sin
+      tocar start_produccion.ps1 ni _entorno.ps1). Base db.piloto.sqlite3:
+      copia de db.mejoras.sqlite3 limpiada de datos de pruebas con
+      operacion/preparar_piloto.py (solo escribe en un archivo con ese
+      nombre; el APU conserva todo salvo el vínculo a la solicitud de prueba;
+      ConsumoNubeDia se conserva). Variables LLM_* del piloto solo en el
+      proceso (LLM_MODO=conductor), claves con Read-Host oculto; mientras se
+      prepara corre con LLM_PROVEEDOR=ninguno porque apps/chatbot/apps.py no
+      arranca con nube sin clave. Verifica portada, HTTPS, cookie CSRF segura
+      y un POST con token por la URL pública antes de mostrarla como LISTO.
+      -Seco muestra el plan sin copiar ni arrancar. Uso, exportar y limpiar:
+      docs/despliegue_checklist.md (3c). Pruebas:
+      tests.diagnostico.test_preparar_piloto.
+      N42b: config/settings/piloto.py (producción + correo a archivos en
+      logs_piloto/correos/, sin credenciales SMTP); el script lo usa solo en
+      su proceso. Panel sin cambios; el banner recuerda cambiar contraseñas
+      débiles de db.piloto (comando en 3c). LLM_MODO=conductor pasa a la
+      lista de variables obligatorias del despliegue final.
+  5.65 N44 (8-dic-2026). Bloqueantes del piloto interno (17 conversaciones).
+      1) Guarda final (engine/guarda_final.py, en views.py): ninguna
+         respuesta sale vacía ni de solo saludo (motivo
+         respuesta_vacia_final); responde la pregunta del paso. Causa: con
+         la ficha sin trabajos, _paso_siguiente quitaba la única pregunta
+         del modelo.
+      2) Marcadores: {nombre_cliente} y variantes se vuelven {nombre} (el
+         nombre si se sabe; si no, se quita); cualquier otro marcador
+         ({…}, [MAYÚSCULAS], %s) descarta la respuesta
+         (marcador_sin_reemplazar). «¿a qué número los llamo?», «pásame el
+         teléfono» piden el canal. Sin número configurado, «Hablar con una
+         persona».
+      3) El respaldo pregunta el paso vigente: el orden de campos del flujo
+         ya no cambia cuando un corte deja el turno sin modelo
+         (conductor.activo_configurado). Los avisos de la nube (JSON inválido
+         dos veces, rotación agotada) pasan a WARNING.
+      4) En nombre, dirección, referencia y municipio escrito, una pregunta
+         o un reclamo no se guarda (conductor_datos.no_es_dato_libre): se
+         dice para qué es el dato y se repite la pregunta. «vea es …» se
+         quita de la dirección.
+      5) Validador: promesa_de_proceso ampliada («en breve», «enseguida»,
+         «te la envío», «por otro medio», «quedó registrado»…; «será
+         enviada» sin enviar; después de enviar, «queda guardado»,
+         «seguimos donde», «retomamos»). Motivos nuevos
+         dato_guardado_falso (el estado manda) y afirmacion_sobre_empresa
+         («Eso te lo confirma el equipo de p8…»). La frase del entendimiento
+         (decision_modelo) también pasa por estas guardas, también tras el
+         envío.
+      6) Celular: la razón la dan las reglas (dígitos contra 10, indicativo
+         de otro país + «Hablar con una persona»), también para el número
+         escrito solo; el reclamo repite la razón; al tercer intento sigue
+         con el correo. Abandono («ya no quiero cotizar», «chao»…) en
+         cualquier paso: la despedida de las reglas.
+      7) costo_visita: «¿la visita tiene costo?» en cualquier paso responde
+         primero desde la entrada aprobada visita_costo (y la del municipio
+         si se sabe) y retoma el paso. Contradicción de Piendamó
+         documentada en docs/matriz_caminos.md (N44); política sin cambios.
+      8) Resumen: «sí señor, todo está correcto», «dale», «ok»… confirman;
+         «cuáles datos», «repíteme todo» lo vuelven a mostrar.
+      9) Correo: «no sé», «no me acuerdo», «paso»… = sin correo («Listo,
+         sin correo.»), sin modelo.
+      10) Visita: «no puedo», «trabajo los lunes», «¿pueden un sábado?»…
+          = ningún horario; el día pedido queda en las observaciones («El
+          cliente prefiere: sábado en la mañana»). Sin la retoma duplicada.
+      11) Cierres: «solo quería información», «no por ahora»… cierran sin
+          preguntar por el proyecto; enviada la solicitud, cualquier cierre
+          usa el texto de la solicitud enviada.
+      Caminos c109–c117; pruebas tests.guiones.test_n44.
+  5.66 N45 (8-dic-2026). Memoria y respuestas del piloto interno, segunda
+      parte. Reglas nuevas en engine/conductor_memoria.py (antes del modelo,
+      solo en la exploración) y engine/medidas_cliente.py (lector de medidas).
+      1) Trabajo ya conocido: el trabajo dicho sin verbo («enchape para la
+         cocina», «cerámica para el piso», «pintura para la fachada») se
+         anota (servicios_reglas._NOMINAL). Motivo del validador
+         pregunta_trabajo_ya_conocido y guarda final en despues(): con un
+         trabajo en la ficha ninguna respuesta vuelve a pedir el trabajo.
+         «sí / dale» tras «¿Seguimos con la cotización?» pasa al
+         consentimiento (_si_a_seguir).
+      2) Medidas: «1 metro de alto por 1 y medio», «10x20», «unas 4 de 2 por
+         6», «1,5 x 2»… Con cantidad, la ficha guarda la cantidad y el área
+         POR UNIDAD en servicio["dimension"]; los trabajos por m² guardan el
+         área total. Rejas, mesones y muebles: el largo como metros de largo
+         y el alto en la idea; nunca «metros lineales» (motivo
+         pide_metros_lineales). Sanitario, puertas y ventanas: se pregunta
+         cuántos (y «2» escrito solo ya no se toma como botón). «ya te dije»
+         responde lo anotado; «no sé qué es eso» explica y no borra nada.
+      3) Medida poco creíble: se confirma una vez (umbrales en
+         medidas_cliente.UMBRALES: baño 40 m², cocina 60, ventana 8 por
+         unidad, puerta 6…). «sí» la deja, otra medida la reemplaza, «no sé»
+         la deja por medir con nota en observaciones.
+      4) Respaldos: «Eso ya lo tengo anotado.» solo si lo repetido está en la
+         ficha; una pregunta sin respuesta conocida: «Eso te lo confirma el
+         equipo de p8.»; si no: «No te entendí bien.» + la pregunta del
+         paso. Sin «Sigo aquí contigo.» (no hay lógica de pausa larga).
+         «Mira este ejemplo:» solo con un ejemplo concreto.
+      5) Pasos de la toma de datos: «cómo así», «qué es eso», «no entiendo»,
+         «explíqueme» reciben una explicación corta (EXPLICA_PASO) y la
+         pregunta del paso. «ah bueno sí», «sí, acepto», «sí autorizo» =
+         «Acepto» (el flujo ya aceptaba «acepto» escrito; el texto legal no
+         exige el botón).
+      6) Contacto: sin celular ni correo válidos no hay resumen ni envío
+         (conversation_manager._tiene_contacto); se ofrecen «Escribir mi
+         celular» y «Hablar con una persona».
+      7) Presupuesto y fecha deseada van a observaciones («El cliente
+         mencionó un presupuesto de $1.000.000»); nunca si alcanza ni días.
+      8) «reparar un sanitario»: el servicio del catálogo y la palabra del
+         cliente en observaciones. «pintar una reja / el portón / la
+         baranda»: el catálogo no tiene pintura de estructuras metálicas;
+         se anota «Pintura de reja» como servicio libre.
+      9) Proyectos grandes (aeropuerto, torre, licitación, batallón,
+         hospital, edificio de más de 3 pisos, mediador): lo revisa el dueño
+         de p8; botones de persona y «Seguir con mis datos»; sin medidas.
+      10) Contacto con una persona: «por error», «me equivoqué», «volver»,
+          «quiero seguir con la cotización» vuelven al proyecto con la ficha.
+      11) Confianza: textos aprobados, enlaces a /proyectos/ y
+          /sobre-nosotros/, visita gratuita; sin ciudades no aprobadas.
+      12) Viáticos: sin aviso en Popayán, Silvia, Piendamó, Timbío y El Tambo
+          en zona urbana; una sola lista (costo_visita.MUNICIPIOS_SIN_VIATICOS).
+      13) Sin «Precio de referencia…» cuando no hay rango; «12:00 m.» sin
+          punto doble; sin artículo ante un verbo («cambiar el techo»); sin
+          «pronto».
+      Caminos c118–c130; pruebas tests.guiones.test_n45.
+  5.67 N46 (8-dic-2026). Decisiones del dueño del 8-dic, precios de
+      referencia y hallazgos de la batería 20261208_113638.
+      Decisiones: visita gratis en Popayán, Silvia, Piendamó, Timbío y El
+      Tambo (más lejos o en zona rural, viáticos acordados); visitas los
+      lunes; el 04 es la fuente de precios tal cual (salvo 8 filas
+      corregidas); se puede decir lo del 01 y el 03 (con botón a
+      proyectos); WhatsApp oficial +57 312 319 8088 (también llamadas);
+      proyectos grandes: explicar y recomendar hablar con una persona;
+      pintura de rejas y portones: servicio adicional.
+      1) 04: corregidas (con autorización) R2, R7a, R8a, R10b, C1, C7, C15 y
+         C18. Recargar: python chatbot_p8/scripts/parse_arbol_servicios.py
+         (regenera chatbot_p8/data/arbol_servicios.json) y reindexar con
+         scripts/indexar.py. OJO: indexar.py AGREGA a la colección
+         p8_conocimiento (no la reemplaza); antes de reindexar hay que
+         borrarla (chromadb.PersistentClient(path='data/chromadb')
+         .delete_collection('p8_conocimiento')) o quedan los textos viejos. Prueba de congruencia de TODAS las filas
+         (tests/guiones/precios_04.py): falla si la mano de obra es mayor o
+         igual al mínimo con materiales; queda R7d (decisión del dueño). Las
+         pruebas leen los precios del 04, nunca escritos a mano.
+      2) Rangos por unidad de cobro (engine/estimado_referencial.py): m²,
+         metro lineal, unidad con la cantidad («2 sanitarios», «4
+         ventanas»), paquete con la nota del tamaño, «por mesón» (como el
+         04; deja sin efecto los m² de la sexta ronda), «por baño»,
+         instalación con «el aparato va aparte»; 31–40 «solo mano de obra».
+         Construcción: rango por etapa con la advertencia del 04, sin
+         ejemplo ni total; «construir una casa» por etapas. «¿cuáles son
+         sus precios?» por reglas; «fachada de 6x20» anota y da el total;
+         baño/cocina: el paquete y «¿paquete completo o solo una parte?».
+         Después del envío, los mismos rangos. Sin rango: 7c, 7d, C9, C20.
+      3) Batería: el respaldo no repite el trabajo ya anotado (c114); plazo
+         del turno CONDUCTOR_PLAZO_TURNO_S (8 s) para todas las llamadas
+         del mensaje; la invitación a la visita no se repite con otras
+         palabras; «no ya bien» en la visita registra sin fecha (c117);
+         «si es rural», «y en Cajibío?» sobre el costo de la visita;
+         «¿Seguimos con la cotización?» tras el costo (c112).
+      4) Portafolio: ciudades y lugares del 01/03 con respuesta corta;
+         el bloque completo una sola vez; botón «Ver nuestros proyectos»
+         (misma pestaña); el validador deja pasar esos lugares.
+      5) Textos de la visita (01, base de conocimiento, FAQ): municipios sin
+         costo y zona rural; lunes; «escribirnos por WhatsApp o llamarnos al …».
+      6) «bodega» y proyectos grandes: explicación (obra gris por etapas,
+         planos y licencia) y la recomendación de hablar con una persona.
+      7) «Pintura de rejas, portones y estructuras metálicas»: un solo
+         servicio adicional, sin precio.
+      8) c128: sin la pregunta del correo repetida tras «tampoco».
+      Caminos c131–c143; pruebas tests.guiones.test_n46.
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q
