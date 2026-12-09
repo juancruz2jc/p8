@@ -219,11 +219,18 @@ def texto_respuesta(menciones: list, texto: str) -> str:
                     "" if "alcance" in rv.normalizar(base) else kb.SIN_DETALLE)
             else:
                 detalle = kb.detalle_para(m.entrada, texto)
-            parte = f"{base} {detalle}".strip()
+            if detalle.startswith(kb.PREFIJO_DETALLE):
+                from . import enlaces_servicios
+                parte = enlaces_servicios.detalle_corto(m.entrada, base)  # N49 (2): 3 puntos cortos
+            else:
+                parte = f"{base} {detalle}".strip()
         else:
             plantilla = SIN_ENTRADA_TIPOS if tipos else SIN_ENTRADA
             parte = plantilla.format(nombre=_con_articulo(rv.normalizar(m.nombre) and m.nombre.lower()))
         if len(menciones) > 1:
             parte = f"{m.nombre[:1].upper()}{m.nombre[1:]}: {parte[:1].lower()}{parte[1:]}"
+        from . import enlaces_servicios
+        ident = (m.entrada or {}).get("id") or (m.det or {}).get("id") or m.clave_ficha or ""
+        enlaces_servicios.marcar(str(ident), parte)  # N49 (2): el botón «Ver el servicio»
         partes.append(parte)
     return " ".join(partes)

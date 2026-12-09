@@ -589,6 +589,20 @@ def es_negacion(texto: str) -> bool:
     return bool(NEGACION_REGEX.match(normalizar(texto)))
 
 
+# N48 (6b): en el paso de la referencia, «Ok, no», «no, gracias», «nada»,
+# «ninguna», «no hace falta» = sin referencia (nunca se guardan tal cual).
+_SIN_REFERENCIA = re.compile(
+    r"^(?:(?:ok|okey|okay|bueno|listo|pues|mmm*|eh|ah|no se|la verdad)\s*)*"
+    r"(?:no|nop|nada|ninguna|ninguno|no hay|no tengo|no tengo ninguna|no hace falta|no es necesario|"
+    r"no se necesita|sin referencia|ninguna referencia|no hay referencia|asi esta bien|asi esta bien gracias)"
+    r"(?:\s*(?:gracias|muchas gracias|por ahora|asi esta bien|todo bien))*$")
+
+
+def es_sin_referencia(texto: str) -> bool:
+    limpio = re.sub(r"[^a-z0-9ñ\s]", " ", normalizar(texto or ""))
+    return bool(_SIN_REFERENCIA.match(re.sub(r"\s+", " ", limpio).strip()))
+
+
 # Respuesta limpia estricta (docs/orden_decision_turno.md): en un paso con
 # botones o sí/no, un texto libre responde la pregunta SOLO si es una de
 # estas palabras (hasta 3, con «por favor» de cortesía). «No, ahora mismo
@@ -957,7 +971,7 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
     # "referencia" (para llegar): texto libre como "observaciones"; "no" es
     # una respuesta válida. Máximo = ProjectInquiry.referencia.
     if campo == "referencia":
-        if not texto or es_negacion(texto):
+        if not texto or es_negacion(texto) or es_sin_referencia(texto):
             return ResultadoValidacion(True, "")
         if len(texto) >= 3:
             return ResultadoValidacion(True, texto[:255])

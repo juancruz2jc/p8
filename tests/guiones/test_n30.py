@@ -184,7 +184,8 @@ class PrecioTests(_Conversacion):
     def test_interior_sin_exterior(self):
         conv = self.charla([e.SALA, "cuanto me saldría?"])
         respuesta = conv.turnos[-1]["reply"]
-        self.assertIn("Con 40 m², serían aproximadamente", respuesta)
+        # N47 (1c): el total ya salió con la medida: aquí su resumen («Como te conté, con 40 m²…»).
+        self.assertIn("40 m², serían aproximadamente", respuesta)
         self.assertNotIn("exterior", respuesta)
 
     def test_casa_ambigua_con_ambas(self):

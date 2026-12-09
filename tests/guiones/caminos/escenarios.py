@@ -290,11 +290,14 @@ CAMINOS = [
 
     # -- Precio y rango ------------------------------------------------------
     camino("c29", "Precio con la medida conocida: el total", [SALA, "cuanto me saldría?"], {
-        "contiene": {"cuanto me saldría?": ["Con 40 m², serían aproximadamente", "visita técnica"]},
+        # N47 (1c): el total ya salió con la medida: aquí «Como te conté, con 40 m²…».
+        "contiene": {"cuanto me saldría?": ["40 m², serían aproximadamente", "visita técnica"]},
         "sin_modelo": ["cuanto me saldría?"]}),
     camino("c30", "Pide el precio dos veces: la segunda, el resumen en una frase", [
         SALA, "cuanto me saldría?", "y en cuánto queda todo?"], {
-        "contiene": {"y en cuánto queda todo?": "Como te conté"}}),
+        # N47: la tercera vez, «Es lo mismo que te dije: …» (nunca el mismo texto).
+        "contiene": {"y en cuánto queda todo?": "40 m², serían aproximadamente"},
+        "no_contiene": {"y en cuánto queda todo?": "Como te conté"}}),
     camino("c31", "Precio sin medida: la referencia por variante", [CASA, "cuanto cuesta?"], {
         "contiene": {"cuanto cuesta?": ["a una mano", "a dos manos"]}}),
     camino("c32", "Precio en mayúsculas y con errores", [CASA, "KUANTO VALE ESO?", "por cuanto me saldria"], {
@@ -361,15 +364,17 @@ CAMINOS = [
                                                                     "¿y ustedes venden celulares?"], {"enviada": False}),
 
     # -- N24: medida suelta con varios trabajos por m² -----------------------
-    camino("c54", "Medida suelta con dos trabajos: pregunta una vez y el botón la asigna", [
-        CASA, "No la sé", "Si, también enchaparla, se puede?", TREINTA, "La pintura", "cuanto me saldría?"], {
-        "contiene": {TREINTA: "¿Esos 30 m² son de la pintura o del enchape de cerámica?",
+    # N47 (4): «Si, también enchaparla» ahora pregunta la medida del enchape (la
+    # medida siguiente ya no queda suelta): la ambigua sale de «pintar y enchapar».
+    camino("c54", "Medida suelta con dos trabajos: pregunta una vez y el botón la asigna", N37_INICIO + [
+        "La pintura", "cuanto me saldría?"], {
+        "contiene": {"30m2": "¿Esos 30 m² son de la pintura o del enchape de cerámica?",
                      "La pintura": "Listo, anoté 30 m² para la pintura.",
-                     "cuanto me saldría?": "Para la pintura, con 30 m², serían aproximadamente"},
-        "sin_modelo": [TREINTA, "La pintura"]}),
-    camino("c55", "Medida suelta con dos trabajos: responde escribiendo el nombre", [
-        CASA, "No la sé", "Si, también enchaparla, se puede?", TREINTA, "es de la cerámica"], {
-        "contiene": {"es de la cerámica": "anoté 30 m² para el enchape de cerámica"}}),
+                     "cuanto me saldría?": "con 30 m², serían aproximadamente"},
+        "sin_modelo": ["30m2", "La pintura"]}, MODELO_N39),
+    camino("c55", "Medida suelta con dos trabajos: responde escribiendo el nombre", N37_INICIO + [
+        "es de la cerámica"], {
+        "contiene": {"es de la cerámica": "anoté 30 m² para el enchape de cerámica"}}, MODELO_N39),
     camino("c56", "La pregunta era de un trabajo concreto: se asigna sin preguntar", [
         SALA, "también quiero enchapar el baño", "Sí, sigamos", "son 12 metros cuadrados"], {
         "no_contiene": {"son 12 metros cuadrados": "¿Esos"},
@@ -379,14 +384,13 @@ CAMINOS = [
     # N39 (decisión del dueño): los 20 m² son una medida nueva (la de 30 m² se
     # cerró con «no sé»): se pregunta de cuál son, sin volver a los 30 m²; los
     # 30 m² siguen como nota y el nombre de un servicio recibe los 20 m².
-    camino("c57", "Medida nueva tras cerrar la ambigua con «no sé»: se pregunta solo por la nueva", [
-        CASA, "No la sé", "Si, también enchaparla, se puede?", TREINTA, "no sé, tú dime",
-        "son 20 metros cuadrados", "de la pintura"], {
+    camino("c57", "Medida nueva tras cerrar la ambigua con «no sé»: se pregunta solo por la nueva", N37_INICIO + [
+        "no sé, tú dime", "son 20 metros cuadrados", "de la pintura"], {
         "contiene": {"son 20 metros cuadrados": "¿Esos 20 m² son de la pintura o del enchape de cerámica?",
                      "de la pintura": "anoté 20 m² para la pintura"},
         "no_contiene": {"son 20 metros cuadrados": "30 m²"},
         "notas_ficha": ["El cliente mencionó unos 30 m² sin precisar a qué servicio pertenecen"],
-        "medidas": {"pintura": 20}}),
+        "medidas": {"pintura": 20}}, MODELO_N39),
     camino("c58", "Un solo trabajo: la medida suelta se asigna como siempre", [CASA, TREINTA], {
         "no_contiene": {TREINTA: "¿Esos"}}),
 
@@ -462,7 +466,8 @@ CAMINOS = [
         "sin_modelo": ["KUANTO VALE ESO?", "por cuanto me saldria"], "canonicos": ["pintura"]}),
     camino("c72", "«cuanto bale» con la sala de 40 metros: total sin exterior", [
         "kiero pintar la sala son 40 metros", "cuanto bale?"], {
-        "contiene": {"cuanto bale?": "Con 40 m², serían aproximadamente"},
+        # N47 (1c): el total ya salió al dar la medida: al preguntar, su resumen.
+        "contiene": {"cuanto bale?": "40 m², serían aproximadamente"},
         "no_contiene": {"cuanto bale?": "exterior"},
         "sin_modelo": ["cuanto bale?"], "medidas": {"pintura_interior": 40}}),
     camino("c73", "Fachada: solo la variante exterior", ["quiero pintar la fachada", "cuanto cuesta?"], {
@@ -790,9 +795,10 @@ CAMINOS = [
     camino("c120", "Ventanas: cantidad y medida por unidad, confirmación de la medida grande y reclamo", [
         "Quiero poner unas ventanas en mi casa", "Unas 4 de unos 2 metros de alto y unos 6 de ancho", "sí",
         "Ya te dije las medidas"], {
-        # N46 (3e): la pregunta de cantidad por sentido (el modelo la redacta
-        # «¿Cuántas ventanas necesitas instalar?»), no la frase exacta.
-        "pregunta_con": {"Quiero poner unas ventanas en mi casa": "cuántas ventanas"},
+        # N46 (3e) / N46b (7): la primera pregunta del modelo por sentido: la
+        # cantidad («¿Cuántas ventanas…?») o el tamaño («¿De qué tamaño son…?»).
+        "pregunta_alguna": {"Quiero poner unas ventanas en mi casa": [
+            "cuántas", "cuántos", "tamaño", "medida", "mide", "miden", "grandes", "dimensiones"]},
         "contiene": {"Unas 4 de unos 2 metros de alto y unos 6 de ancho": "bastante grande",
                      "Ya te dije las medidas": "Tengo anotado: 4 ventanas"},
         "sin_modelo": ["Unas 4 de unos 2 metros de alto y unos 6 de ancho", "sí", "Ya te dije las medidas"]}),
@@ -832,7 +838,8 @@ CAMINOS = [
         "Cuantas obras han realizado ustedes?", "Han trabajado en Bogotá?", "quisiera saber si son confiables"], {
         "contiene": {"Cuantas obras han realizado ustedes?": "[Proyectos](/proyectos/)",
                      "Han trabajado en Bogotá?": "Sí, hemos trabajado en Bogotá: pintura en la Cárcel de Mujeres",
-                     "quisiera saber si son confiables": "[Sobre nosotros](/sobre-nosotros/)"},
+                     # N49 (3): la respuesta corta con el botón «Ver nuestros proyectos».
+                     "quisiera saber si son confiables": "Hemos trabajado en conjuntos como La Estación"},
         "no_contiene": {"Han trabajado en Bogotá?": ["te lo confirma", "Hemos trabajado en conjuntos"],
                         "Cuantas obras han realizado ustedes?": "Hemos trabajado en conjuntos"},
         "sin_modelo": ["Cuantas obras han realizado ustedes?", "Han trabajado en Bogotá?",
@@ -871,7 +878,10 @@ CAMINOS = [
                                                             "Si es una reparación"],
                      "cuánto cuestan 2 sanitarios": "Con 2 unidades, serían aproximadamente"},
         "no_contiene": {"cuánto cuesta reparar un sanitario": "según el diseño y la medida",
-                        "cuánto cuestan 2 sanitarios": "se cotizan en la visita técnica, según"}}),
+                        # N46b (3): la cantidad del mensaje queda guardada: no se vuelve a preguntar.
+                        "cuánto cuestan 2 sanitarios": ["se cotizan en la visita técnica, según",
+                                                        "¿Cuántos sanitarios son?"]},
+        "pregunta_con": {"cuánto cuestan 2 sanitarios": "seguimos con la cotización"}}),
     camino("c133", "Baño integral: el rango del paquete y «¿paquete completo o solo una parte?»", [
         "cuánto cuesta remodelar el baño", "Solo una parte"], {
         "contiene": {"cuánto cuesta remodelar el baño": ["por paquete con materiales",
@@ -881,7 +891,9 @@ CAMINOS = [
         "sin_modelo": ["cuánto cuesta remodelar el baño", "Solo una parte"]}),
     camino("c134", "Construir una casa: por etapas, con la advertencia del 04, sin total", [
         "cuánto cuesta construir una casa"], {
-        "contiene": {"cuánto cuesta construir una casa": ["se cotiza por etapas", "estudio de suelos"]},
+        # N46b (6): tras los rangos, la recomendación de hablar con una persona (como la bodega).
+        "contiene": {"cuánto cuesta construir una casa": ["se cotiza por etapas", "estudio de suelos",
+                                                          "te recomiendo hablar con una persona del equipo"]},
         "no_contiene": {"cuánto cuesta construir una casa": ["Por ejemplo", "serían aproximadamente"]}}),
     camino("c135", "Precios en general: rangos de referencia por reglas (nunca «no damos precios»)", [
         "¿cuáles son sus precios?"], {
@@ -922,10 +934,226 @@ CAMINOS = [
         "sin_modelo": ["han hecho obras en batallones?", "y son confiables?"]}),
     camino("c142", "Días de visita: los lunes; si no sirve, otra fecha con el equipo", [
         "qué días hacen las visitas?"], {
-        "contiene": {"qué días hacen las visitas?": "Las visitas técnicas son los lunes"}}),
+        # N46b (7): por sentido: los lunes y la otra fecha con el equipo.
+        "sentido": {"qué días hacen las visitas?": [
+            ["lunes"], ["otra fecha", "otro día", "otro dia", "otro horario"],
+            ["equipo", "acuerd", "acord", "coordin", "cuadr"]]}}),
     camino("c143", "«no ya bien» en el paso de la visita: registra sin fecha y se despide", [
         SALA, "Sí, sigamos", DATOS, "no ya bien"], {
         "contiene": {"no ya bien": "Tu solicitud ya está registrada"},
         "sin_modelo": ["no ya bien"],
         "enviada": True}),
+    # -- N46b: precio con el trabajo y la cantidad; saludo a mitad -----------
+    camino("c144", "«cuánto cuestan 4 ventanas»: anota 4 ventanas, total del 04 y «¿Seguimos…?»", [
+        "cuánto cuestan 4 ventanas"], {
+        "contiene": {"cuánto cuestan 4 ventanas": ["Con 4 unidades", "en aluminio:"]},
+        "no_contiene": {"cuánto cuestan 4 ventanas": ["¿Qué trabajo quieres hacer?", "según el diseño y la medida"]},
+        "pregunta_con": {"cuánto cuestan 4 ventanas": "seguimos con la cotización"},
+        "ficha": ["Ventana"], "sin_modelo": ["cuánto cuestan 4 ventanas"]}),
+    camino("c145", "«cuánto vale una puerta»: anota 1 puerta y la referencia por unidad", [
+        "cuánto vale una puerta"], {
+        "contiene": {"cuánto vale una puerta": "por unidad con materiales"},
+        "no_contiene": {"cuánto vale una puerta": "¿Qué trabajo quieres hacer?"},
+        "pregunta_con": {"cuánto vale una puerta": "seguimos con la cotización"},
+        "ficha": ["Puerta"], "sin_modelo": ["cuánto vale una puerta"]}),
+    camino("c146", "«precio de 3 sanitarios»: anota 3 y el total de instalación", [
+        "precio de 3 sanitarios"], {
+        "contiene": {"precio de 3 sanitarios": "Con 3 unidades"},
+        "no_contiene": {"precio de 3 sanitarios": ["¿Qué trabajo quieres hacer?", "¿Cuántos sanitarios son?"]},
+        "pregunta_con": {"precio de 3 sanitarios": "seguimos con la cotización"},
+        "ficha": ["sanitario"], "sin_modelo": ["precio de 3 sanitarios"]}),
+    camino("c147", "«cuánto cuesta un mesón»: anota 1 mesón y la referencia por mesón", [
+        "cuánto cuesta un mesón"], {
+        "contiene": {"cuánto cuesta un mesón": "por mesón con materiales"},
+        "no_contiene": {"cuánto cuesta un mesón": "¿Qué trabajo quieres hacer?"},
+        "pregunta_con": {"cuánto cuesta un mesón": "seguimos con la cotización"},
+        "ficha": ["Mesón"], "sin_modelo": ["cuánto cuesta un mesón"]}),
+    camino("c148", "«hola» con un trabajo anotado: saludo corto y la pregunta del paso, por reglas", [
+        "quiero cambiar el piso", "hola"], {
+        "contiene": {"hola": "¡Hola de nuevo!"},
+        "no_contiene": {"hola": ["No te entendí", "¿Qué trabajo quieres hacer?"]},
+        "sin_modelo": ["hola"]}),
+    camino("c149", "«buenas» con un trabajo anotado: saludo corto y la pregunta del paso", [
+        "quiero cambiar el piso", "buenas"], {
+        "contiene": {"buenas": "¡Hola de nuevo!"},
+        "no_contiene": {"buenas": "No te entendí"},
+        "sin_modelo": ["buenas"]}),
+    camino("c150", "«hola?» con la medida anotada: saludo y «¿Seguimos con la cotización?»", [
+        "quiero cambiar el piso", "son 20 m2", "hola?"], {
+        "contiene": {"hola?": "¡Hola de nuevo!"},
+        "no_contiene": {"hola?": "No te entendí"},
+        "pregunta_con": {"hola?": "seguimos con la cotización"},
+        "sin_modelo": ["hola?"]}),
+    # -- N47: estimados en la mayoría de los casos (piloto del 8-dic) ---------
+    camino("c151", "Piloto 2: goteras sin fila del 04: texto honesto, seguir o una persona", [
+        "Quiero tapar una goteras de mi casa", "Unos 6x5m2", "Me puedes decir cuanto vale ?",
+        "Ni un estimado me puedes dar ?"], {
+        "contiene": {"Me puedes decir cuanto vale ?": "no tenemos un precio de referencia, porque depende de la causa",
+                     "Ni un estimado me puedes dar ?": "Como te conté, para las goteras"},
+        "no_contiene": {"Me puedes decir cuanto vale ?": ["El valor depende de las medidas", "PVC", "$"],
+                        "Ni un estimado me puedes dar ?": ["El valor depende de las medidas", "$"]},
+        "sin_modelo": ["Me puedes decir cuanto vale ?", "Ni un estimado me puedes dar ?"]}),
+    camino("c152", "Piloto 2: la pintura agregada no hereda los 30 m² de las goteras", [
+        "Quiero tapar una goteras de mi casa", "Unos 6x5m2", "También quiero pintar mi casa",
+        "De eso me puedes decir el precio ?"], {
+        "contiene": {"También quiero pintar mi casa": "¿Más o menos cuánto mide lo que quieres pintar?",
+                     "De eso me puedes decir el precio ?": ["exterior: $14.000–$22.000", "a dos manos"]},
+        "no_contiene": {"De eso me puedes decir el precio ?": "30 m²"}}),
+    camino("c153", "«lo mismo» a la medida del trabajo nuevo: copia la del otro y da el total", [
+        "Quiero tapar una goteras de mi casa", "Unos 6x5m2", "También quiero pintar mi casa", "lo mismo"], {
+        "contiene": {"lo mismo": ["anoté la misma medida, unos 30 m², para la pintura", "serían aproximadamente"]},
+        "sin_modelo": ["lo mismo"]}),
+    camino("c154", "Piloto 6: fachada con «precios que manejan»: 8d y la alternativa 28", [
+        "QUiero pintar la fachada de mi casa, pero quisiera saber los precios que manejan"], {
+        "contiene": {"QUiero pintar la fachada de mi casa, pero quisiera saber los precios que manejan": [
+            "entre $14.000 y $22.000 por m²", "Remodelación con reparación y estuco: entre $40.000 y $70.000"]},
+        "no_contiene": {"QUiero pintar la fachada de mi casa, pero quisiera saber los precios que manejan":
+                        "El valor depende de las medidas"}}),
+    camino("c155", "Piloto 6: fachada de 20×6: el total al medir y el mismo estimado tras enviar", [
+        "QUiero pintar la fachada de mi casa que mide unos 20 de ancho por 6 de alto", "Sí, sigamos", DATOS, VISITA,
+        "Pero me prometieron un presupuesto inicial"], {
+        "contiene": {"QUiero pintar la fachada de mi casa que mide unos 20 de ancho por 6 de alto":
+                     "entre $1.680.000 y $2.640.000",
+                     "Pero me prometieron un presupuesto inicial": "$1.680.000"},
+        "no_contiene": {"Pero me prometieron un presupuesto inicial": "El valor depende de las medidas"},
+        "enviada": True}),
+    camino("c156", "Piloto 9: ya compró los materiales de la cocina: solo mano de obra y la nota", [
+        "Ya compré todos los materiales para remodelar mi cocina. ¿Es posible contratar únicamente la mano de obra?",
+        "El paquete completo", "Sí, sigamos", DATOS, VISITA], {
+        "contiene": {"Ya compré todos los materiales para remodelar mi cocina. ¿Es posible contratar únicamente "
+                     "la mano de obra?": ["Sí, cotizamos solo la mano de obra",
+                                          "entre $2.500.000 y $5.500.000 por paquete solo en mano de obra"]},
+        "sin_modelo": ["Ya compré todos los materiales para remodelar mi cocina. ¿Es posible contratar "
+                       "únicamente la mano de obra?"],
+        "observaciones": "El cliente ya tiene los materiales", "enviada": True}),
+    camino("c157", "Casa desde cero + «Y cuanto costaría??»: los rangos por etapa", [
+        "Cuanto tiempo se demoraría en hacer una casa desde cero ?", "Y cuanto costaría??"], {
+        "contiene": {"Y cuanto costaría??": "$"},
+        "no_contiene": {"Y cuanto costaría??": "El valor depende de las medidas"}}),
+    camino("c158", "«pintar la casa por fuera»: solo la exterior", ["cuánto cuesta pintar la casa por fuera"], {
+        "contiene": {"cuánto cuesta pintar la casa por fuera": "exterior"},
+        "no_contiene": {"cuánto cuesta pintar la casa por fuera": ["a una mano", "El valor depende de las medidas"]},
+        "sin_modelo": ["cuánto cuesta pintar la casa por fuera"]}),
+    camino("c159", "«pintar el interior»: por número de manos, sin la exterior", ["cuánto cuesta pintar el interior"], {
+        "contiene": {"cuánto cuesta pintar el interior": ["a una mano", "a dos manos"]},
+        "no_contiene": {"cuánto cuesta pintar el interior": ["exterior", "El valor depende de las medidas"]},
+        "sin_modelo": ["cuánto cuesta pintar el interior"]}),
+    camino("c160", "Piso de la sala de 20 m²: el total y los botones por tipo de piso", [
+        "cuánto cuesta cambiar el piso de la sala de 20 m²", "Porcelanato"], {
+        "contiene": {"cuánto cuesta cambiar el piso de la sala de 20 m²": "serían aproximadamente",
+                     "Porcelanato": "entre $1.400.000 y $2.000.000"},
+        "no_contiene": {"cuánto cuesta cambiar el piso de la sala de 20 m²": "El valor depende de las medidas"}}),
+    camino("c161", "«baño completo»: el rango por paquete", ["cuánto vale un baño completo"], {
+        "contiene": {"cuánto vale un baño completo": "$"},
+        "no_contiene": {"cuánto vale un baño completo": "El valor depende de las medidas"},
+        "sin_modelo": ["cuánto vale un baño completo"]}),
+    camino("c162", "«solo la mano de obra del enchape»: el rango de mano de obra", [
+        "quiero enchapar el baño, solo la mano de obra del enchape, cuánto sería"], {
+        "contiene": {"quiero enchapar el baño, solo la mano de obra del enchape, cuánto sería": [
+            "Sí, cotizamos solo la mano de obra", "solo en mano de obra"]},
+        "no_contiene": {"quiero enchapar el baño, solo la mano de obra del enchape, cuánto sería": "con materiales:"},
+        "sin_modelo": ["quiero enchapar el baño, solo la mano de obra del enchape, cuánto sería"]}),
+    # N48 — comprensión y alcance (piloto del 8-dic)
+    camino("c163", "Silla y «Una gamer»: fuera de alcance, sin cantidad ni medida", [
+        "cuanto vale una silla", "Una gamer"], {
+        "contiene": {"cuanto vale una silla": "nos dedicamos a la construcción", "Una gamer": "nos dedicamos"},
+        "no_contiene": {"cuanto vale una silla": ["¿Cuánt", "mide"], "Una gamer": ["¿Cuánt", "mide"]},
+        "sin_modelo": ["cuanto vale una silla", "Una gamer"]}),
+    camino("c164", "Lavadora: el precio no es el lavamanos; instalarla es el punto hidráulico", [
+        "cuanto cuesta una lavadora", "quiero instalar la lavadora"], {
+        "contiene": {"cuanto cuesta una lavadora": "nos dedicamos", "quiero instalar la lavadora": "punto hidráulico"},
+        "no_contiene": {"cuanto cuesta una lavadora": "lavamanos", "quiero instalar la lavadora": "lavamanos"},
+        "sin_modelo": ["cuanto cuesta una lavadora", "quiero instalar la lavadora"]}),
+    camino("c165", "Zapatos ≠ zapatas", ["venden zapatos?"], {
+        "contiene": {"venden zapatos?": "nos dedicamos"}, "no_contiene": {"venden zapatos?": "zapata"},
+        "sin_modelo": ["venden zapatos?"]}),
+    camino("c166", "Cobertura en la exploración: Palmira y Timbío", ["trabajan en palmira?", "van hasta Timbío?"], {
+        "contiene": {"trabajan en palmira?": ["Palmira", "viáticos"], "van hasta Timbío?": "gratis"},
+        "sin_modelo": ["trabajan en palmira?", "van hasta Timbío?"]}),
+    camino("c167", "«solo trabajan en Popayán?» en el paso del celular: responde y repite el paso", [
+        SALA, "Sí, sigamos", "Acepto", NOMBRE_N44, "ustedes solo trabajan en Popayán?"], {
+        "contiene": {"ustedes solo trabajan en Popayán?": ["No solo en Popayán", "celular"]},
+        "no_contiene": {"ustedes solo trabajan en Popayán?": "apenas confirmemos"},
+        "sin_modelo": ["ustedes solo trabajan en Popayán?"]}),
+    camino("c168", "Dónde están: sede en Popayán y WhatsApp, sin visitas a la oficina", ["dónde están ubicados?"], {
+        "contiene": {"dónde están ubicados?": ["Popayán", "WhatsApp"]},
+        "no_contiene": {"dónde están ubicados?": "visítanos"}, "sin_modelo": ["dónde están ubicados?"]}),
+    camino("c169", "Quiere la visita ya: se agenda al final de la solicitud", [
+        SALA, "quiero agendar una visita para mañana"], {
+        "contiene": {"quiero agendar una visita para mañana": "se agenda al final de la solicitud"},
+        "sin_modelo": ["quiero agendar una visita para mañana"]}),
+    # N49 (8a): por sentido (el modelo real dice «esos son los principales servicios…»).
+    camino("c170", "«Solo eso ?» tras la lista de servicios", ["qué servicios tienen?", "Solo eso ?"], {
+        "sentido": {"Solo eso ?": [["principales"], ["trabajo", "proyecto", "servicio"]]},
+        "pregunta_alguna": {"Solo eso ?": ["trabajo", "proyecto", "necesitas", "en mente"]},
+        "no_contiene": {"Solo eso ?": ["Eso lo define el equipo", "Con calma"]}}),
+    camino("c171", "«no quiero seguir entonces» con la fachada medida: el cierre con el estimado", [
+        "quiero pintar la fachada, son 120 m2", "no quiero seguir entonces"], {
+        "contiene": {"no quiero seguir entonces": "Antes de irte: la pintura exterior de 120 m² estaría entre"},
+        "sin_modelo": ["no quiero seguir entonces"]}),
+    camino("c172", "«qué trae ese servicio» de una habitación adicional", [
+        "quiero construir una habitación adicional", "qué trae ese servicio?"], {
+        "contiene": {"qué trae ese servicio?": ["cimentación", "acabados"]},
+        "sin_modelo": ["qué trae ese servicio?"]}),
+    camino("c173", "Materiales que necesita un closet (no la modalidad)", ["quiero un closet", "qué materiales necesito?"], {
+        # N49b (4): cualquier pregunta por el tamaño o la medida; sin el arranque «¡Claro!».
+        "contiene": {"qué materiales necesito?": ["melamínico o madera", "cantidades exactas"]},
+        "sentido": {"qué materiales necesito?": [["mide", "miden", "tamaño", "metros"]]},
+        "no_contiene": {"qué materiales necesito?": ["¡Claro", "¡Perfecto", "Entendido."]}}),
+    camino("c174", "«no quiero darlo» en el celular: para qué es y seguir con el correo", [
+        SALA, "Sí, sigamos", "Acepto", NOMBRE_N44, "no quiero darlo"], {
+        "contiene": {"no quiero darlo": ["publicidad", "correo"]},
+        "no_contiene": {"no quiero darlo": ["cómodo", "¿Cuál es tu número de celular"]},
+        "sin_modelo": ["no quiero darlo"]}),
+    camino("c175", "Referencia «Ok, no»: queda ninguna", [
+        SALA, "Sí, sigamos", "Acepto", NOMBRE_N44, CELULAR_N44, CORREO_N44, PASOS_DATOS[4], "Sí, es correcto",
+        "Urbana", "Ok, no"], {"contiene": {"Ok, no": "• Referencia: ninguna"}}),
+    camino("c176", "Otra pregunta de servicio en el resumen: se ofrece y se agrega", [
+        SALA, "Sí, sigamos", "Acepto", NOMBRE_N44, CELULAR_N44, CORREO_N44, PASOS_DATOS[4], "Sí, es correcto",
+        "Urbana", "no", "Y lo de la cerámica?", "Agregar a mi solicitud"], {
+        "contiene": {"Y lo de la cerámica?": "¿Quieres agregarlo a tu solicitud?",
+                     "Agregar a mi solicitud": ["Enchape de cerámica",
+                                                # N49 (8b): el área por trabajo
+                                                "por medir en la visita para el enchape de cerámica"]},
+        "sin_modelo": ["Y lo de la cerámica?", "Agregar a mi solicitud"]}),
+    camino("c177", "Estudio de suelos: el texto aprobado, no el piso", ["Hacen el estudio de suelos?"], {
+        "contiene": {"Hacen el estudio de suelos?": "lo aporta el cliente"},
+        "no_contiene": {"Hacen el estudio de suelos?": "piso"}, "sin_modelo": ["Hacen el estudio de suelos?"]}),
+    # N49 — respuestas cortas y enlaces a la página
+    camino("c178", "«qué incluye exactamente» el closet: 3 puntos cortos, sin el bloque", [
+        "quiero un closet", "qué incluye exactamente?"], {
+        "contiene": {"qué incluye exactamente?": "Incluye, en resumen:"},
+        "no_contiene": {"qué incluye exactamente?": ["Qué incluye:", "los closets y muebles a medida?"]},
+        "sin_modelo": ["qué incluye exactamente?"]}),
+    camino("c179", "Muros de contención: la respuesta corta", ["hacen muros de contención?"], {
+        "contiene": {"hacen muros de contención?": ["muros de contención",
+                                                    "¿Quieres que te dé un estimado? Dime más o menos cuánto mide"]},
+        "no_contiene": {"hacen muros de contención?": ["Qué incluye:", "lloraderos", "¿Qué trabajo quieres hacer?"]}}),
+    camino("c180", "Confianza: dos frases con tres ejemplos, sin el bloque largo", ["quisiera saber si son confiables"], {
+        "contiene": {"quisiera saber si son confiables": ["La Estación", "SENA", "Batallón Popayán"]},
+        "no_contiene": {"quisiera saber si son confiables": ["INPEC", "Cárcel de Mujeres"]},
+        "sin_modelo": ["quisiera saber si son confiables"]}),
+    camino("c181", "«hola» con la medida del closet pendiente: sin el arranque repetido", ["quiero un closet", "hola"], {
+        "contiene": {"hola": "¡Hola de nuevo! ¿"},
+        "sentido": {"hola": [["mide", "miden", "tamaño", "metros"]]},  # N49b (4)
+        "no_contiene": {"hola": ["¡Claro", "los closets y muebles a medida"]}, "sin_modelo": ["hola"]}),
+    camino("c182", "Enchape de cerámica: la explicación corta (el botón lo prueba test_n49)", [
+        "hacen enchape de pisos en cerámica?"], {
+        "contiene": {"hacen enchape de pisos en cerámica?": ["enchape", "¿Quieres que te dé un estimado?"]},
+        "no_contiene": {"hacen enchape de pisos en cerámica?": ["Qué incluye:", "¿Qué trabajo quieres hacer?"]}}),
+    # N49b — ajustes de la batería 20261208_202135
+    camino("c183", "«¿eso es todo?» tras la lista de servicios: las reglas, sin el comodín", [
+        "qué servicios tienen?", "¿eso es todo?"], {
+        "contiene": {"¿eso es todo?": "trabajos principales"},
+        "no_contiene": {"¿eso es todo?": ["Eso lo define el equipo", "Con gusto. Si más adelante"]},
+        "sin_modelo": ["¿eso es todo?"]}),
+    camino("c184", "«¿hacen enchape?» y «sí»: se anota y se pide la medida", [
+        "hacen enchape de pisos en cerámica?", "sí"], {
+        "contiene": {"sí": "mide"}, "canonicos": ["familia:ceramica"]}),
+    camino("c185", "«¿hacen enchape?» y «30»: el estimado de 30 m²", [
+        "hacen enchape de pisos en cerámica?", "30"], {
+        "contiene": {"30": "Con 30 m²"}, "canonicos": ["familia:ceramica"]}),
+    camino("c186", "«¿hacen muros de contención?» y «no, gracias»: no se anota nada", [
+        "hacen muros de contención?", "no, gracias"], {
+        "canonicos": [], "no_contiene": {"no, gracias": "¿Más o menos cuánto mide"}}),
 ]

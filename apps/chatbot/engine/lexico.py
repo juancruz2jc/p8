@@ -19,6 +19,10 @@
 # - resolver(texto) decide UN trabajo: servicio claro, opciones para elegir
 #   (familia o varios servicios), trabajo especial o nada. Nunca inventa un
 #   servicio: solo devuelve claves que existen en el catálogo.
+# - N48 (1b): ajena(): un objeto que no es obra (preguntas_reglas.OBJETOS:
+#   lavadora, zapatos, silla…) nunca se corrige por tipeo ni por prefijo
+#   hacia el catálogo («lavadora» no es «lavabo», «zapatos» no es «zapata»);
+#   «estudio de suelos» se quita antes de buscar (no es sala ni piso).
 # Probar: python manage.py test apps.chatbot.test_lexico
 # =============================================================================
 """
@@ -157,11 +161,25 @@ def parecida(palabra: str, objetivo: str) -> bool:
     nunca en una palabra común (PROTEGIDAS) ni conocida del léxico."""
     if palabra == objetivo:
         return True
+    if ajena(palabra):
+        return False  # N48 (1b): «lavadora» no es «lavabo», «zapatos» no es «zapata»
     if palabra in PROTEGIDAS or palabra in vocabulario():
         return False  # palabra conocida: solo vale igual ("lavamanos" no es "pasamanos")
     if suena_igual(palabra, objetivo):
         return True
     return es_tipeo(palabra, objetivo)
+
+
+def ajena(palabra: str) -> bool:
+    """N48 (1b): objetos que no son obra (preguntas_reglas.OBJETOS): nunca se
+    corrigen hacia el catálogo; solo valen iguales."""
+    from .preguntas_reglas import _es_objeto
+    return _es_objeto(palabra)
+
+
+# N48 (1b): «estudio de suelos» no es «estudio» (sala) ni «suelo» (piso).
+_ESTUDIO_SUELOS = re.compile(r"\bestudios?\s+(?:de\s+(?:los\s+)?)?(?:suelos?|geot[eé]cnic\w*)\b|"
+                             r"\bestudio\s+geot[eé]cnico\b", re.IGNORECASE)
 
 
 def es_tipeo(palabra: str, objetivo: str) -> bool:
@@ -275,7 +293,8 @@ _PRIORIDAD = {"especial": 0, "ambiguo": 1, "familia": 2, "servicio": 3, "espacio
 
 def _calza(palabra: str, parte: str, prefijo: bool) -> bool:
     if prefijo:
-        return palabra.startswith(parte) or (len(palabra) >= 6 and parecida(palabra[:len(parte)], parte))
+        return palabra.startswith(parte) or (len(palabra) >= 6 and not ajena(palabra)
+                                             and parecida(palabra[:len(parte)], parte))
     return parecida(palabra, parte)
 
 
@@ -290,7 +309,7 @@ def buscar(texto: str) -> list:
     """Coincidencias del léxico en el texto. Una frase más larga tapa a las
     más cortas que caen en las mismas palabras ("muro perimetral" gana a
     "muro"); a igual largo gana el tipo más específico (_PRIORIDAD)."""
-    crudas = tokens(texto, con_stopwords=True)
+    crudas = tokens(_ESTUDIO_SUELOS.sub(" ", texto or ""), con_stopwords=True)
     # Índices de palabras con significado (sin stopwords) para las frases.
     utiles = [i for i, t in enumerate(crudas) if t not in STOPWORDS]
     palabras = [crudas[i] for i in utiles]

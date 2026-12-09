@@ -326,7 +326,7 @@ class TestArbolServicios(unittest.TestCase):
         resultado = None
         for paso in pasos:
             resultado = cm.procesar_mensaje(sesion, paso)
-            self.assertNotIn("tarifa fija de visita", resultado["respuesta"])
+            self.assertNotIn("viáticos de la visita", resultado["respuesta"])  # N49 (4)
 
         self.assertTrue(sesion.finalizada)
         ficha = resultado["ficha_proyecto"]
@@ -387,8 +387,8 @@ class TestArbolServicios(unittest.TestCase):
 
         r = cm.procesar_mensaje(sesion, "Cali")  # ubicacion_municipio
         r = cm.procesar_mensaje(sesion, "urbana")  # ubicacion_zona -> dispara el aviso
-        self.assertIn("no cobramos una tarifa fija de visita", r["respuesta"])
-        self.assertIn("caso a caso", r["respuesta"])
+        self.assertIn("los viáticos de la visita se acuerdan contigo", r["respuesta"])  # N49 (4)
+        self.assertIn("fuera de Popayán y sus municipios cercanos", r["respuesta"])  # N49 (4)
 
         pasos = [DIRECCION, "no", "80 m2", "20 millones", "2 meses", "no", "Cualquier día en la tarde",
                  "Carlos Ruiz", "3201234567", "carlos@correo.com", "__perfil__propietario_vivienda", "__confirmar_resumen__"]
@@ -413,7 +413,7 @@ class TestArbolServicios(unittest.TestCase):
 
         cm.procesar_mensaje(sesion, "Popayán")  # ubicacion_municipio
         r = cm.procesar_mensaje(sesion, "rural")  # ubicacion_zona -> dispara el aviso
-        self.assertIn("no cobramos una tarifa fija de visita", r["respuesta"])
+        self.assertIn("los viáticos de la visita se acuerdan contigo", r["respuesta"])  # N49 (4)
 
         pasos = [DIRECCION, "no", "80 m2", "20 millones", "2 meses", "no", "Cualquier día en la tarde",
                  "Laura Gil", "3157654321", "laura@correo.com", "__perfil__propietario_vivienda", "__confirmar_resumen__"]
@@ -1221,7 +1221,7 @@ class TestDireccion(unittest.TestCase):
         cm.procesar_mensaje(sesion, "Cali")
         r = cm.procesar_mensaje(sesion, "urbana")
         # El aviso de viáticos va pegado a la pregunta de dirección.
-        self.assertIn("tarifa fija de visita", r["respuesta"])
+        self.assertIn("los viáticos de la visita se acuerdan contigo", r["respuesta"])  # N49 (4)
         self.assertIn("dirección exacta", r["respuesta"])
         r = None
         for paso in (DIRECCION, "no", "80 m2", "2 meses", "no", "Ana Torres", "3109876543", "ana@correo.com", "__perfil__propietario_vivienda", "__confirmar_resumen__"):

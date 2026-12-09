@@ -58,6 +58,12 @@
 # (vd.sin_preguntas_duplicadas); «hola» en la fase de datos: SALUDO_EN_DATOS
 # + el paso, sin modelo (es_solo_saludo); decidir() retoma la pregunta del
 # contacto con una persona tras un servicio o un precio (retomar_contacto).
+# N46b (dic-2026): «hola» con un trabajo anotado (fase del proyecto):
+# SALUDO_EN_PROYECTO + la misma pregunta pendiente (_saludo_en_proyecto, regla
+# «saludo_en_proyecto», exenta de I2); _precio_nombrado anota el trabajo y la
+# cantidad de «¿cuánto cuestan 4 ventanas?» con la ficha vacía
+# (_anotar_de_la_pregunta) o la cantidad del trabajo ya anotado (c132);
+# decidir() agrega la recomendación de una persona tras los rangos por etapa.
 # N26 (dic-2026), fase de datos (_decidir_fase): una pregunta fuera de alcance
 # (es_fuera_de_alcance) recibe FUERA_DE_ALCANCE_CORTO + la pregunta pendiente
 # (nunca el texto de precios); al pedir el teléfono, «me llamo X» corrige el
@@ -119,6 +125,40 @@
 # _cierre_en_horario); hipótesis del costo de la visita (3f); «¿Seguimos
 # con la cotización?» tras el costo (3g); «¿cuánto me costaría?» es
 # pregunta de precio (2f); el paquete sin el rango repetido (2g).
+# N47 (estimados en la mayoría de los casos, ver estimado_siempre.py): la
+# respuesta guiada sin cifras (_precio_guiado) solo sin ningún trabajo; con
+# trabajos, estimado_siempre.respuesta_precio (el estimado o, sin fila del
+# 04, decirlo con honestidad y los botones de seguir o una persona; también
+# tras rechazar al modelo y con el trabajo del mensaje anterior). La
+# modalidad («ya compré los materiales») y «lo mismo» a la medida, por
+# reglas antes del modelo; decidir() pone los botones de variante (más de
+# 4 filas) y el total al recibir la medida (total_al_medir). Un trabajo
+# agregado sin medida pregunta la suya (_trabajo_a_medir: «lo que quieres
+# pintar»); _anotar_libres no duplica el mismo trabajo («cambiar el piso»
+# con el piso anotado). preferencia_precio de la solicitud = la modalidad.
+# Pruebas: tests/guiones/test_n47.py.
+# N48 (comprensión y alcance, ver preguntas_reglas.py): _pregunta_por_reglas
+# (tras el costo de la visita, en cualquier paso menos el de la visita):
+# fuera de alcance, punto de un aparato, estudio de suelos, cobertura,
+# ubicación, materiales, visita fuera del flujo, «Solo eso?», «qué incluye»
+# y otro servicio en los datos (botones «Agregar a mi solicitud»);
+# _responder_en_paso pone la pregunta del paso. Pasos cerrados: la respuesta
+# aprobada antes que DUDA_DESPUES. «no quiero darlo» (_NO_QUIERE_DAR) en el
+# celular. Despedida por abandono con el estimado (_estimado_al_irse). El
+# mismo comodín dos veces: la persona (_comodin_repetido). _nombrados_en:
+# palabra entera o FAMILIAS_VERBO. Motivo agenda_fuera_de_flujo -> reglas.
+# Pruebas: tests/guiones/test_n48.py.
+# N49 (ver enlaces_servicios.py): despues pone «Ver el servicio» a la
+# explicación de un servicio (_con_boton_servicio; nunca en la toma de datos)
+# y «Ver nuestros proyectos» a CONFIANZA_CORTA; minúscula tras coma en una
+# pregunta pegada (minuscula_tras_coma); nombre corto en las preguntas
+# (nombre_corto) y «miden» con plural (_pregunta_medida_de); «¡Hola de
+# nuevo!» sin el arranque de la pregunta anterior; el cierre por abandono:
+# «Con gusto.», el estimado y el resto. Pruebas: tests/guiones/test_n49.py.
+# N49b: sin_arranque (la pregunta pendiente reutilizada sin «¡Claro!»,
+# «Entendido.»…); «¿hacen X?» sin trabajos: _ofrecer_estimado y, en el turno
+# siguiente, texto_tras_oferta («sí» o la medida anotan el trabajo; otra cosa
+# olvida la oferta). Pruebas: tests/guiones/test_n49b.py.
 # =============================================================================
 """Modo conductor: el modelo conversa, el código decide lo concreto y valida."""
 
@@ -141,6 +181,8 @@ from . import conductor_modos as modos
 from . import conductor_validador as vd
 from . import costo_visita, llm_cliente, traza_turno
 from . import precio_servicio as ps
+from . import estimado_siempre  # N47
+from . import preguntas_reglas  # N48
 
 logger = logging.getLogger(__name__)
 
@@ -180,12 +222,22 @@ _RELLENO_CIERRE = r"^(?:(?:no|bueno|ok|listo|vale|sabe que|sabes que|mejor|graci
 _CIERRE_ABANDONO = re.compile(
     _RELLENO_CIERRE + r"(?:ya no(?: quiero(?: cotizar| seguir| nada| mas)?| estamos interesados| me interesa| "
     r"estoy interesad[oa])?|dejelo asi|dejalo asi|dejemos(?:lo)? asi|mejor dejemos asi|mejor no|"
-    r"no quiero seguir|no quiero cotizar|no estamos interesados|chao|chau|adios)(?:\s+(?:gracias|muchas gracias))?$")
+    r"no quiero seguir|no quiero cotizar|no estamos interesados|chao|chau|adios)"
+    # N48 (4a): «no quiero seguir entonces», «ya no quiero nada más así».
+    r"(?:\s+(?:gracias|muchas gracias|entonces|asi|mejor|por ahora|con esto|con eso))*$")
 _CIERRE_INFORMACION = re.compile(
     _RELLENO_CIERRE + r"(?:solo (?:queria|quiero|era) (?:informacion|saber|preguntar|una pregunta|una consulta|eso)|"
     r"eso era todo|eso es todo|no por ahora|por ahora no|(?:despues|luego|mas tarde) (?:les|le|te) escribo|"
     r"ya no gracias|que no|no gracias|(?:no )?ya (?:bien|esta|esta bien)|asi esta bien)"
     r"(?:\s+(?:gracias|muchas gracias))?$")
+
+
+def es_abandono(texto: str) -> bool:
+    """N48 (4a): «no quiero seguir (entonces)», «ya no quiero cotizar»: el
+    cierre por abandono (no «solo quería información»)."""
+    from .rules import regex_validators as rv
+    n = re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", rv.normalizar(texto or ""))).strip()
+    return bool(n) and bool(_CIERRE_ABANDONO.match(n)) and not _CIERRE_INFORMACION.match(n)
 
 
 def es_cierre(texto: str, paso: Optional[str]) -> bool:
@@ -212,6 +264,9 @@ _PIDE_PRECIO = re.compile(r"\b(?:cuanto (?:cuesta|cuestan|vale|valen|sale|salen|
                           r"costaria|valdria|seria|es)|precios?|valor|costos?|tarifas?|un estimado|estimados?|"
                           # N45 (4): «quisiera una cifra antes de seguir».
                           r"(?:una|alguna|la) cifra|un numero aproximado)\b|"
+                          # N47 (3b): «me prometieron un presupuesto inicial».
+                          r"\b(?:un|el|algun|ningun) presupuesto (?:inicial|aproximado|estimado|previo|de referencia)\b|"
+                          r"\bprometieron (?:un |el )?(?:presupuesto|estimado|precio)\b|"
                           # N23: «en cuánto», «por cuánto me saldría», «cuánto podría salirme».
                           r"\b(?:en|por) cuanto\b|\bcuanto (?:podria|puede|va a|iria a|me va a|me podria) "
                           r"(?:salir|costar|valer|cobrar)\w*|\bsalirme\b|\bsaldria\b")
@@ -273,6 +328,8 @@ def abrir_turno() -> None:
     fijar_regla(None)
     _persona_ok.set(False)
     _persona_forzada.set(False)
+    from . import enlaces_servicios
+    enlaces_servicios.tomar_marcado()  # N49: sin la marca de otro turno
     _paso_a_conservar.set("")
     llm_cliente.fijar_sin_modelo(False)
     cmod.iniciar_turno()  # N20: presupuesto del turno y proveedores fallidos
@@ -445,14 +502,15 @@ def _consultar(sesion, capa: dict, estado: dict, texto: str):
         estado["motivos_fallo"] = list(revision.motivos)
         if {vd.SIN_ANCLAJE, vd.RESPUESTA_VACIA, vd.EJEMPLO_DEL_PROMPT, vd.PROMESA_DE_PROCESO,
                 vd.DATO_GUARDADO_FALSO, vd.PREGUNTA_TRABAJO_YA_CONOCIDO, vd.PIDE_METROS_LINEALES,
-                vd.NIEGA_PRECIOS} \
+                vd.NIEGA_PRECIOS, vd.AGENDA_FUERA_DE_FLUJO, vd.COMODIN_DEL_MODELO} \
                 & set(revision.motivos):
             # N36 (Parte 2): sin reintento: la respuesta la ponen las reglas
             # (base de conocimiento o «lo define el equipo en la visita»).
             # N45: también la pregunta del trabajo ya anotado y «metros lineales».
             if set(revision.motivos) <= {vd.RESPUESTA_VACIA, vd.EJEMPLO_DEL_PROMPT, vd.PROMESA_DE_PROCESO,
                                               vd.DATO_GUARDADO_FALSO, vd.PREGUNTA_TRABAJO_YA_CONOCIDO,
-                                              vd.PIDE_METROS_LINEALES, vd.NIEGA_PRECIOS} \
+                                              vd.PIDE_METROS_LINEALES, vd.NIEGA_PRECIOS,
+                                              vd.AGENDA_FUERA_DE_FLUJO, vd.COMODIN_DEL_MODELO} \
                     and revision.actualizaciones:
                 # N38: «vacía» juzga el texto, no los datos: las actualizaciones
                 # ya validadas (con evidencia) se aplican; si no, «quiero
@@ -610,7 +668,7 @@ def _aplicar(sesion, capa: dict, estado: dict, revision, opciones: Optional[list
         elif int(pendiente.get("retomas") or 0) == 0:
             modos.aplicar(estado, modos.DESVIO)
             pendiente["retomas"] = 1
-            retomar = pendiente.get("texto") or ""
+            retomar = sin_arranque(pendiente.get("texto") or "")
         else:
             modos.aplicar(estado, modos.DESVIO_REPETIDO)
     accion, campo = plan["accion"], plan.get("campo")
@@ -848,12 +906,24 @@ def decidir(session, sesion, capa: dict, texto: str, opciones: Optional[list], p
     turno atendió una acción lateral, se vuelve a hacer esa pregunta (nunca
     «¿Seguimos con la cotización?»)."""
     from . import contacto_persona
+    from . import estimado_referencial as er
+    er.opciones_del_turno()  # N47: sin opciones de variante de otro turno
+    estimado_siempre.recordar_firma(ce.de_capa(capa))  # N47 (1c): lo usa despues (total_al_medir)
     paso_contacto = contacto_persona.paso_de_datos(capa)
     decision = _decidir_turno(session, sesion, capa, texto, opciones, paso_texto, es_boton=es_boton, limpio=limpio)
     if (paso_contacto and "respuesta" in decision and decision.get("regla") in REGLAS_LATERALES
             and contacto_persona.paso_de_datos(capa) == paso_contacto):
         decision = {**decision, "respuesta": retomar_contacto(capa, decision["respuesta"])}
         traza_turno.marcar_decision(1, "retoma_contacto", paso_contacto, campos=[])
+    elif "respuesta" in decision and not paso_contacto:
+        # N46b (6), c134: después de los rangos por etapa de una obra nueva,
+        # la recomendación de hablar con una persona (como la bodega).
+        from . import conductor_memoria
+        nueva = conductor_memoria.obra_nueva_con_persona(sesion, capa, decision["respuesta"])
+        if nueva is not None:
+            decision = {**decision, "respuesta": nueva}
+        # N47 (1b): con más de 4 variantes del 04, los botones para elegir una.
+        decision = {**decision, "respuesta": estimado_siempre.botones_variantes(sesion, capa, decision["respuesta"])}
     return decision
 
 
@@ -876,8 +946,14 @@ def _decidir_turno(session, sesion, capa: dict, texto: str, opciones: Optional[l
     from .rules import conversation_manager as cmg
     from .rules import regex_validators as rv
     crudo = (texto or "").strip()
-    norm = rv.normalizar(crudo)
     estado = ce.sincronizar(sesion, ce.de_capa(capa))
+    if estado.get("estimado_ofrecido") and (not es_boton or _SOLO_NUMERO.match(rv.normalizar(crudo))):
+        tras_oferta = texto_tras_oferta(estado, crudo)  # N49b (3)
+        _guardar(sesion, capa, estado)
+        if tras_oferta:
+            traza_turno.marcar_decision(1, "acepta_estimado", tras_oferta[:40], campos=[])
+            crudo, es_boton = tras_oferta, False
+    norm = rv.normalizar(crudo)
     paso = cd.paso_fase(sesion)
     finalizada = bool(getattr(sesion, "finalizada", False))
     if not es_boton and crudo and not crudo.startswith("__"):
@@ -906,6 +982,10 @@ def _decidir_turno(session, sesion, capa: dict, texto: str, opciones: Optional[l
             return _propio("medida_ambigua", respuesta)
     if crudo == cfg.SENT_SEGUIR_SI:
         return _propio("seguir_si", _avanzar(sesion, capa, estado))  # N30: sin medida, por medir en la visita
+    if crudo.startswith(estimado_siempre.SENT_VARIANTE):
+        elegida = estimado_siempre.elegir_variante(sesion, capa, estado, crudo)  # N47 (1b)
+        if elegida is not None:
+            return _propio("variante_elegida", elegida)
     if crudo == cfg.SENT_SEGUIR_DATOS:
         # N45 (9): «Seguir con mis datos» tras un proyecto grande (la ficha ya
         # tiene el proyecto como trabajo libre, por medir con el dueño).
@@ -920,12 +1000,22 @@ def _decidir_turno(session, sesion, capa: dict, texto: str, opciones: Optional[l
     if crudo in (preguntas_turno.SENT_COTIZAR_TEMA, cmg.SENTINEL_IR_COTIZACION) and paso is None \
             and ce.sabe(estado, "servicio") and not finalizada:
         return _propio("cotizar", iniciar_fase_datos(sesion, capa, estado))
-    if not es_boton and es_cierre(crudo, paso) and not cp.activo(estado):
+    if not es_boton and es_cierre(crudo, paso) and not cp.activo(estado) \
+            and not (paso is None and preguntas_reglas.solo_eso(crudo, capa.get("ultima") or "")):
+        # N49b (1b): «¿eso es todo?» justo después de una lista de servicios es una pregunta.
         # N44 (6e, 11): abandono o cierre: la despedida de las reglas según el
         # estado (sin enviar: «Lo que me diste queda guardado…»; enviada: el
         # texto de la solicitud enviada; solo preguntó: sin preguntar por el proyecto).
         traza_turno.marcar_decision(1, "cierre", paso or ("enviada" if finalizada else "exploracion"), campos=[])
-        return _propio("cierre_cliente", _despedida(sesion, capa, estado))
+        return _propio("cierre_cliente", _despedida(sesion, capa, estado, abandono=es_abandono(crudo)))
+    if crudo in (preguntas_reglas.SENT_AGREGAR, preguntas_reglas.SENT_NO_AGREGAR):
+        agregado = _agregar_ofrecido(sesion, capa, estado, paso, crudo == preguntas_reglas.SENT_AGREGAR)  # N48 (6c)
+        if agregado is not None:
+            return _propio("agregar_en_datos", agregado)
+    if not es_boton:
+        fija = _pregunta_por_reglas(sesion, capa, estado, paso, finalizada, crudo)  # N48
+        if fija is not None:
+            return _propio(fija[0], fija[1])
     hip_visita = None if es_boton else costo_visita.hipotesis(crudo, capa.get("ultima"))  # N46 (3f)
     if hip_visita is not None or (not es_boton and costo_visita.es_pregunta(crudo, en_datos=paso is not None
                                                                             or finalizada)):
@@ -968,6 +1058,14 @@ def _decidir_turno(session, sesion, capa: dict, texto: str, opciones: Optional[l
     if not es_boton and not finalizada and not contacto_persona_activo(capa):
         # N45: proyecto grande, confianza, medida poco creíble, «no sé qué es
         # eso», presupuesto y plazo, medidas y cantidades, «ya te dije».
+        # N47 (2b): «ya compré los materiales… ¿solo la mano de obra?» y (4)
+        # «lo mismo» a la medida de un trabajo nuevo: por reglas.
+        modalidad = estimado_siempre.atender_modalidad(sesion, capa, estado, crudo)
+        if modalidad is not None:
+            return _propio("modalidad", modalidad)
+        igual = estimado_siempre.medida_igual(sesion, capa, estado, crudo)
+        if igual is not None:
+            return _propio("medida_igual", igual)
         from . import conductor_memoria
         memoria = conductor_memoria.atender_exploracion(sesion, capa, estado, crudo)
         if memoria is not None:
@@ -1019,6 +1117,15 @@ def _decidir_turno(session, sesion, capa: dict, texto: str, opciones: Optional[l
         return _propio("despedida", _despedida(sesion, capa, estado))
     if regla is not None:
         return _flujo(regla)
+    if not es_boton and not finalizada and estado["servicios"] and es_solo_saludo(crudo) \
+            and not contacto_persona_activo(capa):
+        # N46b (4): «hola», «buenas», «hola?» con un trabajo anotado: regla,
+        # sin modelo (nunca «No te entendí bien»): saludo corto y la pregunta
+        # del paso actual.
+        texto, botones = _saludo_en_proyecto(sesion, capa, estado)
+        _guardar(sesion, capa, estado)
+        traza_turno.marcar_decision(1, "saludo_en_proyecto", "saludo", campos=[])
+        return _propio("saludo_en_proyecto", {"respuesta": texto, "options": botones, "selector": None})
     # «¿Para cuándo quedó la visita?»: desde el estado de la solicitud.
     if finalizada and _PREGUNTA_VISITA.search(norm):
         _guardar(sesion, capa, estado)
@@ -1065,11 +1172,26 @@ def _decidir_turno(session, sesion, capa: dict, texto: str, opciones: Optional[l
                 sesion, capa, estado, conductor_memoria.METAL_SIN_PRECIO))
     if precio and ce.sabe(estado, "servicio"):
         # N30 (Parte 4b): con un trabajo en la ficha el precio no depende del
-        # modelo: sin rango del catálogo, la respuesta guiada (sin cifras).
+        # modelo. N47 (3a): el estimado que haya (o, sin fila del 04, decirlo
+        # con honestidad); la respuesta guiada sin cifras solo sin trabajos.
+        siempre = estimado_siempre.respuesta_precio(sesion, capa, estado, crudo)
+        if siempre is not None:
+            return _propio("estimado_siempre", siempre)
         return _propio("precio_guiado", _precio_guiado(sesion, capa))
+    if precio and not es_boton:
+        # N47 (3e): sin trabajo en la ficha pero con uno en el mensaje anterior
+        # («¿cuánto tarda una casa desde cero?» + «Y cuánto costaría??»): el
+        # estimado de las reglas, sin pasar por el modelo.
+        siempre = estimado_siempre.respuesta_precio(sesion, capa, estado, crudo)
+        if siempre is not None:
+            return _propio("estimado_siempre", siempre)
     respuesta = atender(session, sesion, capa, crudo, opciones, paso_texto)
     if precio and not _sabe_medida(sesion, capa):
         # Preguntó el precio sin medidas: respuesta guiada (sin cifras) y dos botones.
+        estado = ce.sincronizar(sesion, ce.de_capa(capa))
+        siempre = estimado_siempre.respuesta_precio(sesion, capa, estado, crudo)  # N47 (3e)
+        if siempre is not None:
+            return _propio("estimado_siempre", siempre)
         return _propio("precio_guiado", _precio_guiado(sesion, capa))
     if respuesta is not None:
         return _propio(None, respuesta)
@@ -1345,7 +1467,7 @@ def _seguir_cotizacion(sesion, capa: dict, estado: dict) -> dict:
         # N24: con varios trabajos, la pregunta dice de cuál (y la respuesta
         # suelta se le asigna a ese).
         actual = ce.servicio_actual(estado)
-        pregunta = PREGUNTA_MEDIDA_DE.format(trabajo=_nombre_trabajo(actual))
+        pregunta = _pregunta_medida_de(_nombre_trabajo(actual))
         estado["pendiente"] = {"campo": campo, "texto": pregunta, "retomas": 0, "servicio": actual["clave"]}
     _guardar(sesion, capa, estado)
     botones = [dict(BOTON_NO_SE)] if pregunta == PREGUNTA_MEDIDA_MESON else None  # N24
@@ -1401,7 +1523,7 @@ def despedida_enviada(sesion) -> str:
             else cfg.DESPEDIDA_ENVIADA_SIN_FECHA.format(nombre=coma))
 
 
-def _despedida(sesion, capa: dict, estado: dict) -> dict:
+def _despedida(sesion, capa: dict, estado: dict, abandono: bool = False) -> dict:
     """La despedida según el estado (N14, punto 8): solo preguntó, datos sin
     enviar, solicitud enviada o persona solicitada."""
     from . import contacto_persona
@@ -1419,10 +1541,32 @@ def _despedida(sesion, capa: dict, estado: dict) -> dict:
         texto = cfg.DESPEDIDA_SIN_ENVIAR.format(nombre=coma)
     else:
         texto = cfg.DESPEDIDA_SOLO_PREGUNTO
+    if abandono and not getattr(sesion, "finalizada", False) and not contacto_persona.registrado(capa):
+        antes = _estimado_al_irse(estado)  # N48 (4a): solo en el abandono
+        if antes:
+            # N49 (8c): «Con gusto.», el estimado y luego el resto de la despedida.
+            primera, _, resto = texto.partition(". ")
+            texto = f"{primera}. {antes} {resto}".strip() if resto else f"{antes} {texto}"
     estado["cierre"] = None
     estado["pendiente"] = None
     _guardar(sesion, capa, estado)
     return {"respuesta": texto, "options": None, "selector": None}
+
+
+def _estimado_al_irse(estado: dict) -> str:
+    """N48 (4a): «Antes de irte: la pintura exterior de 120 m² estaría entre…»
+    con los trabajos anotados que tienen medida y referencia; "" si no hay."""
+    from . import estimado_referencial as er
+    if not (er.activo() and er.total_activo()):
+        return ""
+    try:
+        calculo = er.total_para_ficha(list(estado.get("servicios") or []))
+    except Exception:  # noqa: BLE001 — la despedida nunca se rompe por el estimado
+        return ""
+    frases = (calculo or {}).get("al_irse") or []
+    if not frases:
+        return ""
+    return "Antes de irte: " + "; ".join(frases) + ", como referencia."
 
 
 def _texto_visita(estado: dict) -> str:
@@ -1471,6 +1615,8 @@ _TEXTO_MOTIVO = (
     (vd.PREGUNTA_TRABAJO_YA_CONOCIDO, POR_REGLAS, False),  # N45 (1c): la pregunta siguiente del trabajo anotado
     (vd.PIDE_METROS_LINEALES, POR_REGLAS, False),  # N45 (2b): la pregunta del largo, explicada
     (vd.NIEGA_PRECIOS, POR_REGLAS, False),  # N46 (2d): sí damos rangos de referencia
+    (vd.AGENDA_FUERA_DE_FLUJO, POR_REGLAS, False),  # N48 (3b): la visita se agenda al final; nada de envíos
+    (vd.COMODIN_DEL_MODELO, POR_REGLAS, False),  # N49b (1a): el comodín sin motivo: responden las reglas
     (vd.AFIRMACION_SOBRE_EMPRESA, cfg.CONFIRMA_EL_EQUIPO, False),  # N44 (5d)
     (vd.POLITICA_SIN_RESPALDO, cfg.POLITICA_SEGURA, False),
     (vd.DATO_NO_APROBADO, cfg.DATO_SIN_CONFIRMAR, False),
@@ -1623,6 +1769,152 @@ def red_de_seguridad(sesion, capa: dict, texto: str, extra: Optional[dict] = Non
     return {"respuesta": texto_red, "options": botones, "selector": (extra or {}).get("selector")}
 
 
+def _responder_en_paso(sesion, capa: dict, estado: dict, paso: Optional[str], finalizada: bool, texto: str,
+                       sin_servicios: Optional[str] = None) -> dict:
+    """N48: la respuesta de las reglas y luego la pregunta del paso (como el
+    costo de la visita, N44 punto 7): en la toma de datos, la del paso; tras
+    enviar, «¿Tienes alguna otra pregunta…?»; sin trabajos, «¿Qué trabajo
+    tienes en mente?» (o `sin_servicios`); con trabajos, la siguiente."""
+    if paso is not None:
+        texto_paso, opciones_paso, selector = _paso_vigente(sesion)
+        _guardar(sesion, capa, estado)
+        return {"respuesta": f"{texto} {texto_paso or ''}".strip(), "options": opciones_paso, "selector": selector}
+    if finalizada:
+        _guardar(sesion, capa, estado)
+        return {"respuesta": f"{texto} {cfg.PREGUNTA_FINALIZAR}", "options": None, "selector": None}
+    if not estado["servicios"]:
+        _guardar(sesion, capa, estado)
+        cola = cfg.SIN_SERVICIOS if sin_servicios is None else sin_servicios
+        return {"respuesta": f"{texto} {cola}".strip(), "options": None, "selector": None}
+    respuesta, botones = _paso_siguiente(sesion, capa, estado, texto, None, "responder")
+    pendiente = estado.get("pendiente") or {}
+    if "?" not in respuesta and pendiente.get("texto"):
+        respuesta = f"{respuesta} {sin_arranque(pendiente['texto'])}"  # la pregunta abierta (p. ej. la medida)
+    oferta = estado.get("oferta") or {}
+    if "?" not in respuesta and oferta.get("estado") == "pendiente" and not vd.faltan_minimos(estado):
+        respuesta = f"{respuesta} {cfg.PREGUNTA_SEGUIR}"
+        botones = [dict(b) for b in cfg.BOTONES_SEGUIR]
+    if "?" not in respuesta:
+        respuesta = f"{respuesta} {OTRA_COSA_O_SEGUIR}"  # siempre con la pregunta del paso
+    _guardar(sesion, capa, estado)
+    return {"respuesta": respuesta, "options": botones, "selector": None}
+
+
+def _pregunta_por_reglas(sesion, capa: dict, estado: dict, paso: Optional[str], finalizada: bool,
+                         crudo: str) -> Optional[tuple]:
+    """N48: (regla, respuesta) para las preguntas que responden las reglas en
+    cualquier paso (preguntas_reglas.py), o None."""
+    pr = preguntas_reglas
+    if not crudo or crudo.startswith("__"):
+        return None
+    if paso == "horario":
+        return None  # el paso de la visita lo atienden sus reglas
+    from . import contacto_persona
+    if cp.activo(estado) or contacto_persona.activo(capa):
+        return None  # «Hablar con una persona»: lo atiende su propio flujo (N26)
+    turnos = int(estado.get("turnos") or 0)
+    enviada = finalizada or estado.get("modo") in (modos.ENVIADA, modos.CERRADA)
+    # Tras enviar, el fuera de alcance lo atiende su texto propio (N32).
+    objeto = None if enviada else pr.objeto_fuera(crudo, estado, en_datos=paso is not None)
+    if objeto is not None:
+        # 1a: nunca cantidad ni medida de algo que no es obra.
+        estado["fuera_alcance_turno"] = turnos
+        estado["pendiente"] = None
+        traza_turno.marcar_decision(1, "fuera_de_alcance", objeto, campos=[])
+        return "fuera_de_alcance", _responder_en_paso(sesion, capa, estado, paso, finalizada,
+                                                      cfg.FUERA_DE_ALCANCE_CORTO,
+                                                      sin_servicios=cfg.FUERA_DE_ALCANCE[len(cfg.FUERA_DE_ALCANCE_CORTO):]
+                                                      .strip())
+    punto = pr.punto_de_aparato(crudo) if not finalizada else None
+    if punto is not None and paso is None:
+        # 1a (excepción): «instalar la lavadora» es el punto hidráulico; se anota.
+        texto_punto, trabajo = punto
+        if not any(rv_norm(trabajo) == rv_norm(str((s.get("tipo") or {}).get("valor") or ""))
+                   for s in estado["servicios"]):
+            nuevo = ce.agregar_servicio(estado, trabajo, ce.DICHO, crudo[:80])
+            nuevo["libre"] = True
+            estado["servicio_por_regla"] = estado.get("turnos")
+        traza_turno.marcar_decision(1, "punto_de_aparato", trabajo, campos=[])
+        return "punto_de_aparato", _responder_en_paso(sesion, capa, estado, paso, finalizada, texto_punto)
+    if pr.estudio_suelos(crudo):
+        traza_turno.marcar_decision(1, "estudio_suelos", paso or "exploracion", campos=[])
+        return "estudio_suelos", _responder_en_paso(sesion, capa, estado, paso, finalizada, pr.ESTUDIO_SUELOS)
+    hallado = pr.cobertura(crudo)
+    if hallado is not None:
+        traza_turno.marcar_decision(1, "cobertura", hallado.get("lugar") or "general", campos=[])
+        return "cobertura", _responder_en_paso(sesion, capa, estado, paso, finalizada, pr.texto_cobertura(hallado))
+    if pr.ubicacion_empresa(crudo):
+        traza_turno.marcar_decision(1, "ubicacion_empresa", paso or "exploracion", campos=[])
+        return "ubicacion_empresa", _responder_en_paso(sesion, capa, estado, paso, finalizada, pr.texto_ubicacion())
+    materiales = pr.materiales_necesarios(crudo, estado)
+    if materiales is not None:
+        traza_turno.marcar_decision(1, "materiales_necesarios", paso or "exploracion", campos=[])
+        return "materiales_necesarios", _responder_en_paso(sesion, capa, estado, paso, finalizada, materiales)
+    if not finalizada and paso is None and pr.quiere_visita(crudo):
+        if estado["servicios"] and not vd.faltan_minimos(estado):
+            # Con lo mínimo del trabajo: la visita se agenda al final, y se empieza.
+            inicio = iniciar_fase_datos(sesion, capa, estado)
+            inicio["respuesta"] = f"{pr.VISITA_AL_FINAL} {inicio.get('respuesta') or ''}".strip()
+            traza_turno.marcar_decision(1, "visita_al_final", "datos", campos=[])
+            return "visita_al_final", inicio
+        traza_turno.marcar_decision(1, "visita_al_final", "exploracion", campos=[])
+        return "visita_al_final", _responder_en_paso(sesion, capa, estado, paso, finalizada, pr.VISITA_AL_FINAL)
+    if paso is None and pr.solo_eso(crudo, capa.get("ultima") or ""):
+        traza_turno.marcar_decision(1, "solo_eso", "lista", campos=[])
+        return "solo_eso", _responder_en_paso(sesion, capa, estado, paso, finalizada, pr.SOLO_ESO,
+                                              sin_servicios="¿Qué trabajo necesitas?")
+    # En la toma de datos, «qué incluye» lo responde la base de conocimiento (N36).
+    incluye = pr.que_incluye(crudo, estado, tuple(capa.get("anteriores") or ())) if paso is None else None
+    if incluye is not None:
+        traza_turno.marcar_decision(1, "que_incluye", paso or "exploracion", campos=[])
+        return "que_incluye", _responder_en_paso(sesion, capa, estado, paso, finalizada, incluye)
+    if paso is not None and paso not in ("consentimiento",):
+        det = pr.otro_servicio_en_datos(crudo, estado)
+        if det is not None:
+            return "otro_servicio_en_datos", _ofrecer_agregar(sesion, capa, estado, det, crudo)
+    return None
+
+
+def rv_norm(texto: str) -> str:
+    from .rules import regex_validators as rv
+    return rv.normalizar(texto or "").strip()
+
+
+def _ofrecer_agregar(sesion, capa: dict, estado: dict, det: dict, crudo: str) -> dict:
+    """N48 (6c): responde por el servicio y ofrece agregarlo (botones)."""
+    from . import conocimiento
+    entrada = conocimiento.aprobada_fuerte(crudo)
+    texto = conocimiento.texto_respuesta(entrada, crudo) if entrada and str(entrada.get("id", "")).startswith("srv_") \
+        else f"Sí, también hacemos {det.get('nombre', 'ese trabajo').lower()}."
+    estado["agregar_ofrecido"] = {k: det.get(k) for k in ("id", "nombre", "consulta", "segmento", "m2")}
+    _guardar(sesion, capa, estado)
+    traza_turno.marcar_decision(1, "otro_servicio_en_datos", "ofrecer", campos=[])
+    return {"respuesta": f"{texto} {preguntas_reglas.OFRECE_AGREGAR}",
+            "options": [dict(b) for b in preguntas_reglas.BOTONES_AGREGAR], "selector": None}
+
+
+def _agregar_ofrecido(sesion, capa: dict, estado: dict, paso: Optional[str], agregar: bool) -> Optional[dict]:
+    """N48 (6c): «Agregar a mi solicitud» / «No, gracias»: se agrega (y sale
+    en el resumen) o no, y sigue el paso."""
+    from . import router
+    from . import servicios_reglas as sr
+    det = estado.pop("agregar_ofrecido", None)
+    if not det:
+        return None
+    texto = preguntas_reglas.NO_AGREGADO
+    if agregar:
+        servicio_, _ = sr.agregar(estado, det, str(det.get("consulta") or det.get("nombre") or "")[:80])
+        _servicios_a_la_solicitud(sesion, estado)
+        ce.espejo_idea(sesion, estado)
+        texto = preguntas_reglas.AGREGADO.format(servicio=_con_articulo(servicio_))
+    if paso == "resumen":
+        texto_paso, opciones_paso, selector = _paso_vigente(sesion)
+        _guardar(sesion, capa, estado)
+        resumen = router._manager._texto_resumen(sesion)
+        return {"respuesta": f"{texto}\n\n{resumen}", "options": opciones_paso, "selector": selector}
+    return _responder_en_paso(sesion, capa, estado, paso, bool(getattr(sesion, "finalizada", False)), texto)
+
+
 def _costo_visita(sesion, capa: dict, estado: dict, paso: Optional[str], finalizada: bool,
                   hipotesis: Optional[dict] = None) -> dict:
     """N44 (7): «¿la visita tiene costo?»: primero la respuesta (una sola
@@ -1689,7 +1981,8 @@ def _servicios_a_la_solicitud(sesion, estado: dict) -> None:
             "servicio_id": f"personalizado-{numero}", "documento_fuente": "", "nombre": nombre[:1].upper() + nombre[1:],
             "categoria": None, "roles": [], "unidad_cobro": None, "precio_solo_mano_obra": None,
             "precio_con_materiales": None, "incluido_sin_costo": False, "area_o_longitud": None,
-            "precio_total_solo_mano_obra": None, "precio_total_con_materiales": None, "preferencia_precio": None,
+            "precio_total_solo_mano_obra": None, "precio_total_con_materiales": None,
+            "preferencia_precio": s.get("modalidad") or estado.get("modalidad"),  # N47 (2a): el campo del flujo antiguo
             "personalizado": True, "descripcion_cliente": nombre, "conductor_clave": s["clave"],
             # N40: un libre sin medida («Rejas») también queda por medir en la visita.
             **({"area_pendiente": True} if (ce.sabido(medida) and medida["valor"].get("pendiente_visita"))
@@ -1747,7 +2040,9 @@ def _paso_vigente(sesion) -> tuple:
 # N32: reglas de la toma de datos que las invariantes (I2–I4) no reescriben.
 # N45: «memoria» (conductor_memoria) tampoco: su respuesta ya es la pregunta siguiente
 # de las reglas (si no, I2 la cambiaba por la del flujo antiguo: «¿Qué trabajo…?»).
-REGLAS_DATOS_PROPIAS = ("molestia_en_datos", "precio_en_datos", "molestia_persona", "molestia_no", "memoria")
+# N46b (4): «saludo_en_proyecto» repite a propósito la pregunta pendiente tras el saludo.
+REGLAS_DATOS_PROPIAS = ("molestia_en_datos", "precio_en_datos", "molestia_persona", "molestia_no", "memoria",
+                        "saludo_en_proyecto")
 # N34: «molestia_persona» (el texto fijo de la tercera «no entiendo») va solo:
 # dos preguntas seguidas confunden el «sí».
 _SIN_PREGUNTA_DEL_PASO = ("salida", "despedida", "sin_telefono", "sin_correo", "paso_cerrado",
@@ -1827,7 +2122,7 @@ def _precio_en_datos(sesion, capa: dict, estado: dict, crudo: str = "") -> dict:
         texto, calculo = _texto_precio(estado, medida_en_pregunta_de_precio(crudo))  # N36 (Parte 7)
     if calculo is not None and vd.norm(texto)[:60] in vd.norm(capa.get("ultima") or ""):
         texto = sin_preguntas(calculo.get("resumen") or texto)  # ya se lo dijo: en una frase
-    texto = texto or cfg.PRECIO_EN_DATOS_SIN_CIFRAS
+    texto = texto or estimado_siempre.texto_precio(estado, crudo)[0] or cfg.PRECIO_EN_DATOS_SIN_CIFRAS  # N47
     texto_paso, opciones_paso, selector = _paso_vigente(sesion)
     _guardar(sesion, capa, estado)
     traza_turno.marcar_decision(1, "precio", "precio_en_datos", campos=[])
@@ -2097,6 +2392,14 @@ def _decidir_fase_reglas(session, sesion, capa: dict, estado: dict, paso: str, c
         traza_turno.marcar_decision(1, "pregunta_en_paso", paso, campos=[])
         respuesta = " ".join(p for p in (cfg.PARA_QUE_DEL_PASO.get(paso, cfg.TE_ENTIENDO), texto_paso) if p)
         return _propio("pregunta_en_paso", {"respuesta": respuesta, "options": opciones_paso, "selector": selector})
+    if paso == "telefono" and not es_boton and _NO_QUIERE_DAR.search(norm):
+        # N48 (6a): «no quiero darlo»: para qué se pide y seguir solo con el
+        # correo (nunca «cuando te sientas cómodo» y la misma pregunta).
+        respuesta = _sin_dato(sesion, capa, estado, paso, [])
+        if respuesta["respuesta"].startswith(cfg.SIN_TELEFONO):
+            respuesta["respuesta"] = cfg.CELULAR_PARA_QUE + " " + respuesta["respuesta"][len(cfg.SIN_TELEFONO):]
+        traza_turno.marcar_decision(1, "celular_reservado", paso, campos=[])
+        return _propio("celular_reservado", respuesta)
     valor = cd.valor_del_paso(sesion, paso, crudo)
     guardados = cd.fuera_de_orden(sesion, paso, crudo)
     if valor is not None:
@@ -2162,6 +2465,17 @@ def _decidir_fase_reglas(session, sesion, capa: dict, estado: dict, paso: str, c
     # paso (nunca en el teléfono ni el correo; N14, puntos 6 y 7).
     ofrecer = quejas >= 2 and paso not in ("telefono", "correo") and not capa.get("pidio_persona")
     persona = [meta_intencion.boton_persona()] if ofrecer else []
+    if cd.es_cerrado(paso) and pregunta and not queja:
+        # N48 (2): una pregunta con respuesta aprobada se responde ya; «te
+        # respondo esa duda apenas confirmemos tus datos» solo si no la hay.
+        from . import conocimiento
+        entrada = conocimiento.aprobada_fuerte(crudo)
+        if entrada is not None:
+            _guardar(sesion, capa, estado)
+            traza_turno.marcar_decision(1, "duda_aprobada_en_paso", str(entrada.get("id") or ""), campos=[])
+            respuesta = f"{conocimiento.texto_respuesta(entrada, crudo)} {texto_paso or ''}".strip()
+            return _propio("duda_aprobada_en_paso", {"respuesta": respuesta, "options": opciones_paso,
+                                                     "selector": selector})
     if cd.es_cerrado(paso):
         if pregunta and not queja:
             estado["dudas"] = (list(estado.get("dudas") or []) + [cd.enmascarar(crudo)[:200]])[-3:]
@@ -2315,6 +2629,13 @@ _NEGATIVA_CORTA = re.compile(r"^(?:no|tampoco|ninguno|ninguna|nada|no tengo|no t
                              r"no tengo ninguna|ni uno ni otro|ninguno de los dos)[.!]*$")
 
 
+# N48 (6a): no quiere dar el celular (no es «no tengo»).
+_NO_QUIERE_DAR = re.compile(
+    r"\b(?:no (?:lo |la |te lo |se lo )?(?:quiero|deseo|quisiera|voy a) (?:dar\w*|compartir\w*|poner\w*|pasar\w*)|"
+    r"prefiero no (?:dar\w*|compartir\w*|poner\w*|pasar\w*)|no (?:lo |la )?doy|no me gusta dar\w*|"
+    r"(?:sin|no) dar (?:mi |el )?(?:celular|numero|telefono)|no quiero que me llamen)\b")
+
+
 def _sin_dato(sesion, capa: dict, estado: dict, paso: str, guardados: list) -> dict:
     """«No tengo correo» (o celular): se guarda «sin correo» y se sigue; basta
     uno de los dos. Sin ninguno, se explica y se pide uno (N14, punto 6)."""
@@ -2362,6 +2683,11 @@ def despues(session, texto: str, regla: Optional[str], resultado: dict) -> dict:
     estado["turnos"] = int(estado.get("turnos") or 0) + 1
     ce.espejo_idea(sesion, estado)  # el flujo pudo rehacer idea_aplicada (p. ej. al tocar «Cotizar»)
     reply = (resultado or {}).get("reply") or ""
+    minuscula = minuscula_tras_coma(reply)
+    if minuscula != reply:
+        # N49 (8d): «Para la habitación adicional, ¿Qué…» -> «¿qué…».
+        reply = minuscula
+        resultado = {**resultado, "reply": reply}
     sin_duplicadas = vd.sin_preguntas_duplicadas(reply)
     if sin_duplicadas != reply:
         # N29 (Parte 1): la pregunta del paso una sola vez (la de la regla).
@@ -2375,6 +2701,12 @@ def despues(session, texto: str, regla: Optional[str], resultado: dict) -> dict:
         reply = reply.replace(cfg.PREGUNTA_SEGUIR, f"{acuse} {cfg.PREGUNTA_SEGUIR}", 1)
         resultado = {**resultado, "reply": reply}
         traza_turno.marcar_decision(1, "acuse_primer_turno", "agregado", campos=[])
+    con_total = estimado_siempre.total_al_medir(sesion, estado, reply)
+    if con_total != reply:
+        # N47 (1c): el turno dejó la medida de un trabajo con precio: su total.
+        reply = con_total
+        resultado = {**resultado, "reply": reply}
+        capa["ultima"] = reply
     aviso = estado.pop("aviso_nota_medida", None)
     if aviso and reply and "anotados en tu solicitud" not in reply:
         # N39 (tope): la medida ambigua quedó como nota en este turno: se dice.
@@ -2423,6 +2755,7 @@ def despues(session, texto: str, regla: Optional[str], resultado: dict) -> dict:
     estado["molestias"] = int(estado.get("molestias") or 0) + 1 if molestia else 0
     if estado["molestias"] >= 2:
         _persona_ok.set(True)  # la segunda queja o molestia seguida (I4)
+    resultado = _comodin_repetido(estado, resultado)  # N48 (4c)
     resultado = _guarda_persona(estado, capa, regla, resultado)
     reply = (resultado or {}).get("reply") or ""
     conservar = _paso_a_conservar.get()
@@ -2434,6 +2767,7 @@ def despues(session, texto: str, regla: Optional[str], resultado: dict) -> dict:
         traza_turno.marcar_decision(1, "pregunta_del_paso", "restaurada", campos=[])
     from . import conductor_memoria
     resultado = conductor_memoria.quitar_pregunta_de_trabajo(sesion, capa, estado, resultado)  # N45 (1c)
+    resultado = _con_boton_servicio(sesion, resultado)  # N49 (2)
     reply = (resultado or {}).get("reply") or ""
     if regla != "evento" and texto and not texto.startswith("__"):
         estado["historial"] = (list(estado.get("historial") or []) + [
@@ -2441,7 +2775,7 @@ def despues(session, texto: str, regla: Optional[str], resultado: dict) -> dict:
     if reply:
         from . import estimado_referencial as er
         # N19: el modelo nunca ve las cifras del rango referencial.
-        visible = er.TEXTO_HISTORIAL if er.es_texto_estimado(reply) else reply
+        visible = er.TEXTO_HISTORIAL if er.es_texto_estimado(reply) or "$" in reply else reply  # N47: cifras en medio
         estado["historial"] = (list(estado.get("historial") or []) + [{"rol": "asistente", "texto": visible[:300]}])
     estado["historial"] = estado["historial"][-MAX_HISTORIAL:]
     if pregunta:
@@ -2500,6 +2834,82 @@ def persona_reciente(capa: dict) -> bool:
 def es_oferta_persona(opcion: dict) -> bool:
     from . import capa_intencion
     return (opcion or {}).get("value") in (capa_intencion.SENTINEL_CAPA_PERSONA, cfg.SENT_PERSONA_PRECIO)
+
+
+_ARRANQUE = re.compile(r"^(?:(?:¡[^!¿?]*!|(?:entendido|perfecto|claro(?: que s[ií])?|listo|genial|de acuerdo|"
+                       r"muy bien|qu[eé] bien|excelente|vale|ok|okay)\s*[.,!]+)\s*)+", re.IGNORECASE)
+
+
+def sin_arranque(texto: str) -> str:
+    """N49/N49b (2): la pregunta pendiente que se reutiliza, sin el arranque
+    del mensaje en que salió («¡Claro! ¿De qué tamaño…?» -> «¿De qué
+    tamaño…?»; también «¡Claro que sí!», «¡Perfecto!», «Entendido.»)."""
+    limpio = _ARRANQUE.sub("", texto or "").strip()
+    if not limpio:
+        return texto or ""
+    return limpio[:1].upper() + limpio[1:] if limpio[:1].isalpha() else limpio
+
+
+_MAYUSCULA_TRAS_COMA = re.compile(r"([,;:]\s*[¿¡])([A-ZÁÉÍÓÚÑ])(?=[a-záéíóúñ])")
+
+
+def minuscula_tras_coma(texto: str) -> str:
+    """N49 (8d): una pregunta pegada detrás de una coma va en minúscula
+    («Para la habitación adicional, ¿qué dimensiones…?»)."""
+    return _MAYUSCULA_TRAS_COMA.sub(lambda m: m.group(1) + m.group(2).lower(), texto or "")
+
+
+def _con_boton_servicio(sesion, resultado: dict) -> dict:
+    """N49 (2): la explicación de un servicio lleva el botón «Ver el servicio»
+    a su sección de la página (no en la toma de datos ni si ya hay un enlace)."""
+    from . import enlaces_servicios
+    marcado = enlaces_servicios.tomar_marcado()
+    reply = (resultado or {}).get("reply") or ""
+    if not reply or getattr(sesion, "en_contacto", False):
+        return resultado
+    opciones = list(resultado.get("options") or [])
+    if any(isinstance(o, dict) and o.get("href") for o in opciones):
+        return resultado
+    from . import conductor_memoria
+    if conductor_memoria.CONFIANZA_CORTA in reply:
+        return {**resultado, "options": opciones + [conductor_memoria.boton_proyectos()]}  # N49 (3)
+    ident = enlaces_servicios.servicio_en_texto(reply)
+    if ident is None and marcado and marcado[1] in reply:
+        ident = marcado[0]  # respuesta_servicios explicó este servicio (sin entrada propia)
+    if ident is None:
+        return resultado
+    traza_turno.marcar_decision(1, "boton_servicio", ident, campos=[])
+    return {**resultado, "options": opciones + [enlaces_servicios.boton(ident)]}
+
+
+# N48 (4c): respuestas comodín. La misma dos veces seguidas: la segunda
+# ofrece «Hablar con una persona».
+COMODINES = (cfg.SIN_ANCLAJE, "Con calma, vamos paso a paso y te ayudo.",
+             "Eso prefiero que te lo confirme el equipo para no decirte algo errado", cfg.CONFIRMA_EL_EQUIPO,
+             cfg.DATO_SIN_CONFIRMAR, cfg.LO_CONFIRMA_EL_EQUIPO, cfg.YA_ANOTADO,
+             "No estoy seguro de haberte entendido")
+COMODIN_PERSONA = "Para no darte vueltas, si quieres te pongo en contacto con una persona del equipo."
+
+
+def _comodin_de(texto: str) -> Optional[str]:
+    return next((c for c in COMODINES if c in (texto or "")), None)
+
+
+def _comodin_repetido(estado: dict, resultado: dict) -> dict:
+    from . import meta_intencion
+    reply = (resultado or {}).get("reply") or ""
+    comodin = _comodin_de(reply)
+    if not comodin:
+        return resultado
+    anteriores = [h for h in estado.get("historial") or [] if h.get("rol") == "asistente"]
+    if not anteriores or _comodin_de(anteriores[-1].get("texto") or "") != comodin:
+        return resultado
+    opciones = [o for o in (resultado.get("options") or []) if not es_oferta_persona(o)]
+    opciones.append(meta_intencion.boton_persona(cfg.ETIQUETA_HABLAR_PERSONA))
+    _persona_forzada.set(True)
+    traza_turno.marcar_decision(1, "comodin_repetido", comodin[:40], campos=[])
+    nuevo = reply.replace(comodin, COMODIN_PERSONA, 1)
+    return {**resultado, "reply": nuevo, "options": opciones}
 
 
 def _guarda_persona(estado: dict, capa: dict, regla: Optional[str], resultado: dict) -> dict:
@@ -2582,6 +2992,26 @@ def minuscula_inicial(texto: str) -> str:
     return texto[:i] + texto[i:i + 1].lower() + texto[i + 1:]
 
 
+def _saludo_en_proyecto(sesion, capa: dict, estado: dict) -> tuple:
+    """N46b (4): (texto, botones): «¡Hola de nuevo!» y la MISMA pregunta que
+    quedó pendiente (no cuenta como una pregunta repetida ni marca nada «por
+    medir»); con la oferta pendiente, «¿Seguimos con la cotización?»."""
+    from . import conductor_memoria
+    pendiente = estado.get("pendiente") or {}
+    oferta = estado.get("oferta") or {}
+    if pendiente.get("texto"):
+        # N49 (5): sin el arranque del mensaje anterior («¡Claro que sí! ¿Cuántos…?»).
+        pregunta, botones = sin_arranque(pendiente["texto"]), None
+        if pregunta == PREGUNTA_MEDIDA_MESON:
+            botones = [dict(BOTON_NO_SE)]
+        elif pregunta.endswith(conductor_memoria.PREGUNTA_PAQUETE):
+            botones = [dict(b) for b in conductor_memoria.BOTONES_PAQUETE]
+        return f"{cfg.SALUDO_EN_PROYECTO} {pregunta}", botones
+    if oferta.get("estado") == "pendiente" or not vd.faltan_minimos(estado):
+        return f"{cfg.SALUDO_EN_PROYECTO} {cfg.PREGUNTA_SEGUIR}", _ofrecer(estado)
+    return _con_pregunta_siguiente(sesion, capa, estado, cfg.SALUDO_EN_PROYECTO)
+
+
 def es_solo_saludo(crudo: str) -> bool:
     """N29: «hola», «buenas tardes», «hola, ¿cómo estás?»: solo un saludo
     (empieza por un saludo y no trae nada más que charla)."""
@@ -2654,6 +3084,20 @@ def _total_por_precio(sesion, capa: dict, crudo: str = "") -> Optional[dict]:
     estado["estimado"] = estado.get("estimado") or {"claves": calculo["claves"], "turno": estado.get("turnos", 0),
                                                     "resumen": calculo["resumen"]}
     botones = _ofrecer(estado)
+    por_medir = [s for s in estado["servicios"] if s.get("clave") in (calculo.get("por_medir") or [])
+                 and not ((s.get("medida") or {}).get("valor") or {}).get("pendiente_visita")]
+    if texto.endswith(cfg.PREGUNTA_SEGUIR) and not por_medir \
+            and vd.misma_pregunta(vd.norm(cfg.PREGUNTA_SEGUIR), vd.pregunta_final(capa.get("ultima") or "")):
+        # N48 (7b): la pregunta del paso en su otra forma (la anterior ya era «¿Seguimos…?»).
+        texto = texto[:-len(cfg.PREGUNTA_SEGUIR)].rstrip() + " " + OTRA_COSA_O_SEGUIR
+    if por_medir and texto.endswith(cfg.PREGUNTA_SEGUIR):
+        # N48 (7a): el trabajo con precio y sin medida: su rango (en el texto) y su medida.
+        objetivo = por_medir[0]
+        pregunta = _pregunta_medida_de(_trabajo_a_medir(objetivo))
+        texto = texto[:-len(cfg.PREGUNTA_SEGUIR)].rstrip() + " " + pregunta
+        estado["oferta"] = {}
+        estado["pendiente"] = {"campo": "medida", "texto": pregunta, "retomas": 0, "servicio": objetivo["clave"]}
+        botones = None
     _guardar(sesion, capa, estado)
     traza_turno.marcar_decision(1, "precio", "estimado_total")
     return {"respuesta": texto, "options": botones, "selector": None}
@@ -2692,7 +3136,10 @@ def _resumen_una_vez(resumen: str, capa: dict) -> str:
     nucleo = resumen[len(_COMO_TE_CONTE):] if resumen.startswith(_COMO_TE_CONTE) else resumen
     if vd.norm(nucleo)[:60] in vd.norm(ultima) and not ultima.startswith(_LO_MISMO):
         resumen = _LO_MISMO + nucleo
-    pregunta = "" if vd.misma_pregunta(vd.norm(cfg.PREGUNTA_SEGUIR), vd.pregunta_final(ultima)) else er.CIERRE_SEGUIR
+    # N48 (7b): siempre con la pregunta del paso; si la anterior ya era
+    # «¿Seguimos…?», su otra forma (sin repetir la misma pregunta seguida).
+    pregunta = (" " + OTRA_COSA_O_SEGUIR if vd.misma_pregunta(vd.norm(cfg.PREGUNTA_SEGUIR), vd.pregunta_final(ultima))
+                else er.CIERRE_SEGUIR)
     return resumen + pregunta
 
 
@@ -2888,6 +3335,19 @@ def _agregado_por_reglas(sesion, capa: dict, estado: dict, crudo: str, nuevos: l
     texto = " ".join(p for p in partes if p)
     botones = None
     oferta = estado.get("oferta") or {}
+    sin_medida = next((s for s in reversed(estado["servicios"]) if nuevos and not s.get("libre")
+                       and not (ce.sabido(s.get("medida")) or ce.sabido(s.get("cantidad")))), None)
+    if sin_medida is not None and oferta.get("estado") != "aceptada" and not contacto_persona.paso_de_datos(capa)             and not _ambigua_abierta(estado):  # con la medida ambigua abierta, primero esa (N39)
+        # N47 (4): el trabajo nuevo no hereda la medida de otro: se pregunta la suya.
+        if _por_unidad(sin_medida):
+            from . import conductor_memoria
+            campo, pregunta = "cantidad", conductor_memoria.pregunta_cantidad(sin_medida)
+        else:
+            campo, pregunta = "medida", _pregunta_medida_de(_trabajo_a_medir(sin_medida))
+        estado["pendiente"] = {"campo": campo, "texto": pregunta, "retomas": 0, "servicio": sin_medida["clave"]}
+        _guardar(sesion, capa, estado)
+        traza_turno.marcar_decision(1, "servicio_agregado", "pide_medida", campos=["servicio"])
+        return {"respuesta": f"{texto} {pregunta}", "options": None, "selector": None}
     if oferta.get("estado") != "aceptada" and not contacto_persona.paso_de_datos(capa):
         botones = _ofrecer(estado)
         if not vd.misma_pregunta(vd.norm(cfg.PREGUNTA_SEGUIR), vd.pregunta_final(capa.get("ultima") or "")):
@@ -2972,9 +3432,42 @@ _RELLENO_MEDIDA = re.compile(r"\b(?:mide|miden|medida|son|es|como|unos|unas|apro
                              r"area|todo|seria|serian|creo|que|al rededor|alrededor|cerca|casi)\b")
 
 
+# N49 (5): en las preguntas, el nombre corto del trabajo («la ventana en
+# PVC», «el closet»), nunca el del catálogo («Instalación/cambio de …»).
+_PREFIJO_CATALOGO = re.compile(r"^(?:instalaci[oó]n\s*/\s*cambio de|instalaci[oó]n o cambio de|instalaci[oó]n de|"
+                               r"cambio de|suministro e instalaci[oó]n de|fabricaci[oó]n de)\s+")
+NOMBRES_CORTOS = {"closets y muebles a medida": "el closet", "closets": "el closet"}
+
+
+def nombre_corto(nombre: str) -> str:
+    from . import estimado_referencial as er
+    sin_articulo = re.sub(r"^(?:el|la|los|las)\s+", "", (nombre or "").strip())
+    if sin_articulo.lower() in NOMBRES_CORTOS:
+        return NOMBRES_CORTOS[sin_articulo.lower()]
+    corto = _PREFIJO_CATALOGO.sub("", sin_articulo)
+    if corto == sin_articulo:
+        return nombre
+    if re.match(r"(?:lava|pasa)manos\b", corto):
+        return f"el {corto}"  # singular terminado en s
+    return er._nombre_con_articulo(corto)
+
+
 def _nombre_trabajo(servicio_: dict) -> str:
     from . import estimado_referencial as er
-    return er._nombre_ficha(servicio_)
+    return nombre_corto(er._nombre_ficha(servicio_))
+
+
+def _pregunta_medida_de(trabajo: str) -> str:
+    """N49 (5): «¿Más o menos cuánto miden los muros…?» con plural."""
+    verbo = "miden" if re.match(r"(?:los|las)\s", trabajo or "") else "mide"
+    return PREGUNTA_MEDIDA_DE.replace("cuánto mide ", f"cuánto {verbo} ").format(trabajo=trabajo)
+
+
+def _trabajo_a_medir(servicio_: dict) -> str:
+    """N47 (4): «lo que quieres pintar» para la pintura; si no, el nombre."""
+    if "pintura" in str(servicio_.get("clave") or "") and not servicio_.get("lineal"):
+        return "lo que quieres pintar"
+    return _nombre_trabajo(servicio_)
 
 
 def _alguna_medida(estado: dict) -> bool:
@@ -3040,13 +3533,48 @@ def _servicio_de_la_pregunta(estado: dict, capa: dict, servicios: list) -> Optio
     return nombrados[0] if len(nombrados) == 1 else None
 
 
+# N48 (1b): la raíz solo vale para estos pares verbo–sustantivo; lo demás
+# necesita la palabra entera (o su singular). «zapatos» no es «zapatas»,
+# «lavadora» no es «lavamanos». Sin verbos genéricos (instalar, cambiar…).
+FAMILIAS_VERBO = (
+    ("pintar", "pintura", "pinturas", "pinte", "pinten", "pintado", "pintada", "pintamos", "pintemos"),
+    ("enchapar", "enchape", "enchapes", "enchapado", "enchapada", "enchapen"),
+    ("estucar", "estuco", "estucado", "estucada", "estuquen"),
+    ("repellar", "repello", "repellado", "repellada"),
+    ("impermeabilizar", "impermeabilizacion", "impermeabilizado", "impermeabilizada"),
+    ("demoler", "demolicion", "demolido", "demolida"),
+    ("remodelar", "remodelacion", "remodelado", "remodelada"),
+    ("techar", "techo", "techos", "techado"),
+    ("embaldosar", "baldosa", "baldosas"),
+    ("enmallar", "malla", "mallas"),
+    ("cercar", "cerca", "cercas", "cerramiento"),
+)
+_GENERICAS_NOMBRADOS = frozenset({"instalacion", "instalar", "cambio", "cambiar", "arreglo", "arreglar",
+                                  "reparacion", "reparar", "trabajo", "servicio", "obra", "nuevo", "nueva",
+                                  "para", "con", "del", "los", "las", "una", "uno"})
+
+
+def _formas(palabra: str) -> set:
+    formas = {palabra}
+    for corte in ("es", "s"):
+        if palabra.endswith(corte) and len(palabra) - len(corte) > 3:
+            formas.add(palabra[:-len(corte)])
+    for familia in FAMILIAS_VERBO:
+        if palabra in familia:
+            formas |= set(familia)
+    return formas
+
+
 def _nombrados_en(texto: str, servicios: list) -> list:
-    """N43 (C): los trabajos que nombra el texto, por palabras sin signos («el
-    enchape, ¿cuántos…?») y por raíz («pintar» = «pintura», «enchapar» =
-    «enchape»)."""
-    raices = {p[:4] for p in re.findall(r"\w+", vd.norm(texto or "")) if len(p) > 3}
+    """N43 (C), N48 (1b): los trabajos que nombra el texto: por palabra entera
+    o su singular («el enchape, ¿cuántos…?») y por los pares verbo–sustantivo
+    de FAMILIAS_VERBO («pintar» = «pintura»). Nunca por cuatro letras sueltas."""
+    del_texto = set()
+    for p in re.findall(r"\w+", vd.norm(texto or "")):
+        if len(p) > 3 and p not in _GENERICAS_NOMBRADOS:
+            del_texto |= _formas(p)
     return [s for s in servicios
-            if any(len(p) > 3 and p[:4] in raices
+            if any(len(p) > 3 and p not in _GENERICAS_NOMBRADOS and _formas(p) & del_texto
                    for p in re.findall(r"\w+", vd.norm(f"{s['clave']} {_nombre_trabajo(s)}")))]
 
 
@@ -3132,7 +3660,7 @@ def _asignar_medida(sesion, capa: dict, estado: dict, servicio_: dict, m2: float
     if sin_medida:
         # Otro trabajo sigue sin medida: se pregunta por ese, con su nombre.
         otro = sin_medida[0]
-        pregunta = PREGUNTA_MEDIDA_DE.format(trabajo=_nombre_trabajo(otro))
+        pregunta = _pregunta_medida_de(_nombre_trabajo(otro))
         estado["pendiente"] = {"campo": "medida", "texto": pregunta, "retomas": 0, "servicio": otro["clave"]}
         texto += " " + pregunta
     elif not faltan and not vd.misma_pregunta(vd.norm(cfg.PREGUNTA_SEGUIR),
@@ -3644,7 +4172,7 @@ def _con_pregunta_siguiente(sesion, capa: dict, estado: dict, texto: str) -> tup
         if campo == "medida" and objetivo is not None and len(estado["servicios"]) >= 2:
             # Con varios trabajos, la pregunta dice de cuál (el mesón, con su botón «No sé»).
             pregunta = PREGUNTA_MEDIDA_MESON if es_meson(objetivo) else \
-                PREGUNTA_MEDIDA_DE.format(trabajo=_nombre_trabajo(objetivo))
+                _pregunta_medida_de(_trabajo_a_medir(objetivo))  # N47: «lo que quieres pintar»
             estado["pendiente"] = {"campo": campo, "texto": pregunta, "retomas": 0, "servicio": objetivo["clave"]}
         from . import conductor_memoria as _cmem
         if pregunta.endswith(_cmem.PREGUNTA_PAQUETE) and "por paquete" in texto:
@@ -3685,7 +4213,20 @@ def _precio_nombrado(sesion, capa: dict, estado: dict, crudo: str, prefijo: str 
     if not menciones or contacto_persona.activo(capa):
         return None
     ps.anotar_medida(estado, menciones, crudo)  # N46: «son 10 metros» queda anotado
+    anotado = _anotar_de_la_pregunta(estado, pregunta or crudo, crudo)  # N46b (2)
+    if anotado is None:
+        # N46b (3), c132: «¿cuánto cuestan 2 sanitarios?» con el sanitario ya
+        # anotado: la cantidad queda guardada (no se vuelve a preguntar).
+        from . import conductor_memoria
+        conductor_memoria.cantidad_del_pedido(estado, list(estado["servicios"]), crudo)
     texto = ps.texto(estado, menciones, medida_en_pregunta_de_precio(crudo), crudo)
+    if anotado is not None and ps.SIN_RANGO_MEDIDA in texto:
+        # N46b (2): «cuánto cuestan 4 ventanas» (la familia, sin material):
+        # el nombre suelto no trae rango; con el trabajo y la cantidad ya en la
+        # ficha, el texto de la ficha (los rangos del 04 con la cantidad).
+        parte, calculo = _texto_precio(estado)
+        if calculo is not None:
+            texto = parte
     if pregunta is not None and rv.es_no_se(dato):
         # N37 (Parte 2): «no lo sé, son muy caras?»: primero el dato (el área
         # queda por medir) y luego la pregunta.
@@ -3694,10 +4235,52 @@ def _precio_nombrado(sesion, capa: dict, estado: dict, crudo: str, prefijo: str 
     texto = f"{prefijo} {texto}".strip()
     _anotar_libres(estado, crudo, menciones)  # N38: «cuánto cuesta arreglar la canal»: la canal queda anotada
     _marcar_precio(estado)
+    if "$" not in texto and "no tenemos un precio de referencia" in texto:
+        # N47 (3c): goteras: sin fila del 04 (depende de la causa): seguir o una persona.
+        return estimado_siempre.respuesta_sin_fila(sesion, capa, estado, texto)
     texto, botones = _con_pregunta_siguiente(sesion, capa, estado, texto)
     _guardar(sesion, capa, estado)
     traza_turno.marcar_decision(1, "precio", "precio_servicio", campos=[])
     return {"respuesta": texto, "options": botones, "selector": None}
+
+
+_ARTICULO_UNO = r"\b(?:un|una)\s+(?:\w+\s+)?{raiz}\w*"
+
+
+def _anotar_de_la_pregunta(estado: dict, texto: str, crudo: str) -> Optional[dict]:
+    """N46b (2): «¿cuánto cuestan 4 ventanas?», «¿cuánto vale una puerta?»
+    con la ficha vacía: la pregunta de precio nombra UN trabajo del catálogo;
+    se anota con la cantidad del mensaje («un / una» en una pregunta de precio
+    = 1) para dar el total y seguir con la pregunta siguiente (nunca «¿Qué
+    trabajo quieres hacer?»). None si la ficha ya tiene trabajos o el mensaje
+    nombra varios o ninguno."""
+    from . import conductor_memoria
+    from . import medidas_cliente as mc
+    from . import servicios_reglas as sr
+    if estado["servicios"]:
+        return None
+    detectados = sr.detectar(texto, exigir_pedido=False)
+    if not detectados and re.search(r"\b\d{1,3}\s+[a-záéíóúñ]", texto, re.IGNORECASE):
+        # «cuánto cuestan 4 ventanas»: sin verbo, «4 ventanas» parece la
+        # descripción del lugar («dos baños»); en una pregunta de precio es lo
+        # que se cotiza. Se busca sin el número; la cantidad se lee abajo.
+        detectados = sr.detectar(re.sub(r"\b\d{1,3}\s+", "", texto), exigir_pedido=False)
+    if len(detectados) != 1:
+        return None
+    servicio_, _ = sr.agregar(estado, detectados[0], crudo[:80])
+    if detectados[0].get("m2"):
+        sr.asignar_m2(servicio_, detectados[0]["m2"], crudo[:80])
+        estado["medida_por_regla"] = estado.get("turnos")
+    conductor_memoria.nota_reparacion(estado, [servicio_], crudo)
+    conductor_memoria.cantidad_del_pedido(estado, [servicio_], crudo)
+    if mc.unidad(servicio_) == "unidad" and not ce.sabido(servicio_.get("cantidad")):
+        raiz = conductor_memoria._norm(conductor_memoria.plural(servicio_)).split(" ")[0][:5]
+        if len(raiz) >= 4 and re.search(_ARTICULO_UNO.format(raiz=re.escape(raiz)), mc.normalizar(crudo)):
+            servicio_["cantidad"] = ce.campo(1, ce.DICHO, crudo[:80])
+            servicio_["por_unidad"] = True
+            conductor_memoria._reconocer(estado, servicio_)
+    estado["servicio_por_regla"] = estado.get("turnos")
+    return servicio_
 
 
 _SEPARA = re.compile(r"\s*(?:[,;]|\.\s|\bpero\b|\by\b)\s*")
@@ -3732,7 +4315,7 @@ def _respuesta_contenida(estado: dict, pregunta: str) -> Optional[str]:
         menciones = ps.menciones(pregunta, estado)
         texto = ps.texto(estado, menciones) if menciones else _texto_precio(estado)[0]
         _marcar_precio(estado)
-        return texto or cfg.PRECIO_EN_DATOS_SIN_CIFRAS
+        return texto or estimado_siempre.texto_precio(estado, "")[0] or cfg.PRECIO_EN_DATOS_SIN_CIFRAS  # N47
     return _respuesta_de_servicios(estado, pregunta)
 
 
@@ -3823,6 +4406,53 @@ def _correccion_de_referente(sesion, capa: dict, estado: dict, crudo: str) -> Op
     return {"respuesta": texto, "options": botones, "selector": None}
 
 
+OFRECE_ESTIMADO_M2 = "¿Quieres que te dé un estimado? Dime más o menos cuánto mide."
+OFRECE_ESTIMADO_CANTIDAD = "¿Quieres que te dé un estimado? Dime más o menos cuántos necesitas."
+_ACEPTA_ESTIMADO = re.compile(r"^(?:si|sii+|claro|dale|ok|okay|vale|de una|bueno|listo|por favor|porfa|"
+                              r"me gustaria|quiero|si quiero|si por favor|si claro|si señor|si senor)\b")
+_NUMERO = re.compile(r"\d")
+_SOLO_NUMERO = re.compile(r"^(?:unos |como |mas o menos |aprox\w* )?\d+(?:[.,]\d+)?$")
+
+
+def _ofrecer_estimado(estado: dict, crudo: str) -> str:
+    """N49b (3): la oferta del estimado tras «¿hacen X?» (un servicio del
+    catálogo, sin trabajos anotados ni pedido explícito); "" si no aplica."""
+    from . import idea_primero
+    from . import respuesta_servicios as rs
+    from . import servicios_reglas as sr
+    from .rules import regex_validators as rv
+    if estado.get("servicios") or idea_primero._PEDIDO_EXPLICITO.search(rv.normalizar(crudo)):
+        return ""
+    menciones = rs.pregunta_de_servicios(crudo, estado)
+    if len(menciones) != 1 or (menciones[0].entrada is None and not menciones[0].det):
+        return ""
+    nombre = menciones[0].palabra or menciones[0].nombre
+    detectados = [menciones[0].det] if menciones[0].det else sr.detectar(f"quiero {nombre}", exigir_pedido=False)
+    if len(detectados) != 1:
+        return ""
+    por_m2 = sr._por_m2(detectados[0])
+    estado["estimado_ofrecido"] = {"id": detectados[0]["id"], "consulta": nombre, "m2": por_m2}
+    return OFRECE_ESTIMADO_M2 if por_m2 else OFRECE_ESTIMADO_CANTIDAD
+
+
+def texto_tras_oferta(estado: dict, crudo: str) -> Optional[str]:
+    """N49b (3): la respuesta a la oferta del estimado: «sí» -> «quiero X»;
+    con la medida -> «quiero X, <medida>»; otra cosa: None (y la oferta se
+    olvida)."""
+    from .rules import regex_validators as rv
+    oferta = estado.pop("estimado_ofrecido", None)
+    if not oferta or not crudo or crudo.startswith("__"):
+        return None
+    norm = rv.normalizar(crudo)
+    if _NUMERO.search(norm) and len(norm) <= 60:
+        if oferta.get("m2") and _SOLO_NUMERO.match(norm):
+            return f"quiero {oferta['consulta']}, {crudo} m2"  # «30» -> 30 m²
+        return f"quiero {oferta['consulta']}, {crudo}"
+    if _ACEPTA_ESTIMADO.match(norm) and len(norm) <= 40:
+        return f"quiero {oferta['consulta']}"
+    return None
+
+
 def _pregunta_de_servicios_en_exploracion(sesion, capa: dict, estado: dict, crudo: str, salida: dict) -> dict:
     """N36 (Parte 6): en la exploración, la respuesta por servicio y la
     pregunta siguiente de las reglas (el dato que falta o «¿Seguimos…?»)."""
@@ -3844,6 +4474,16 @@ def _pregunta_de_servicios_en_exploracion(sesion, capa: dict, estado: dict, crud
     if texto is None:
         return salida
     ce.espejo_idea(sesion, estado)
+    ofrecido = _ofrecer_estimado(estado, crudo)
+    if ofrecido:
+        # N49b (3): «¿hacen X?» sin trabajos anotados: la explicación corta (el
+        # botón «Ver el servicio» lo pone despues) y la oferta del estimado; el
+        # trabajo se anota solo si responde que sí o da la medida.
+        _guardar(sesion, capa, estado)
+        traza_turno.marcar_decision(1, "ofrece_estimado", estado["estimado_ofrecido"]["id"], campos=[])
+        salida.update(regla="pregunta_servicio", respuesta={"respuesta": f"{texto} {ofrecido}", "options": None,
+                                                           "selector": None})
+        return salida
     texto, botones = _con_pregunta_siguiente(sesion, capa, estado, texto)
     _guardar(sesion, capa, estado)
     salida.update(regla="pregunta_servicio", respuesta={"respuesta": texto, "options": botones, "selector": None})
@@ -3881,6 +4521,8 @@ def _anotar_libres(estado: dict, crudo: str, menciones: list, exigir_pedido: boo
         canonico = m.entrada.get("id")
         if any(s.get("canonico_base") == canonico for s in estado["servicios"]):
             continue  # N40: el mismo servicio de la base, con otra palabra
+        if any(ps.mismo_trabajo(m.palabra or m.nombre, ce.texto_servicio(s)) for s in estado["servicios"]):
+            continue  # N47: «cambiar el piso» con el piso ya anotado (no un trabajo libre aparte)
         if canonico == "srv_rejas_portones" and any(s.get("canonico_base") == "pintura_metal"
                                                     for s in estado["servicios"]):
             continue  # N45 (8): «pintar una reja» ya es la pintura de la reja, no la reja
@@ -4027,7 +4669,8 @@ def _precio_tras_envio(sesion, capa: dict, estado: dict, crudo: str = "") -> Opt
         from . import estimado_referencial as er
         if not er.activo() or not any(ce.sabido(s.get("tipo")) for s in estado["servicios"]):
             return None
-        texto = cfg.PRECIO_EN_DATOS_SIN_CIFRAS  # N36 (Parte 7): como antes del envío, sin cifras
+        # N36 (Parte 7): como antes del envío. N47 (3d): sin fila, dicho con honestidad.
+        texto = estimado_siempre.texto_precio(estado, "")[0] or cfg.PRECIO_EN_DATOS_SIN_CIFRAS
     traza_turno.marcar_decision(1, "precio", "estimado_tras_envio")
     return {"respuesta": texto + post_envio.CIERRE_ENVIADA, "options": None, "selector": None}
 

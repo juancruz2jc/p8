@@ -26,7 +26,7 @@ from django.test import TestCase
 from apps.chatbot.engine.rules import municipios as mun
 from apps.chatbot.engine.rules import regex_validators as rv
 from apps.chatbot.engine.rules.conversation_manager import (
-    AVISO_POLITICA_VIATICOS, AVISO_SIN_VIATICOS, CAMPOS_CONTACTO, ETIQUETA_SEGUIR_SIN_CAMBIOS,
+    AVISO_POLITICA_VIATICOS, AVISO_SIN_VIATICOS, AVISO_VIATICOS_RURAL, CAMPOS_CONTACTO, ETIQUETA_SEGUIR_SIN_CAMBIOS,
     ETIQUETAS_CAMPO, INDICACION_SELECTOR_TRAS_SUGERENCIA, MENSAJE_HORARIO_USAR_MENU,
     MENSAJE_MUNICIPIO_AMBIGUO, MENSAJE_MUNICIPIO_INEXISTENTE, MENSAJE_MUNICIPIO_SELECTOR,
     SENTINEL_ACEPTO_DATOS, SENTINEL_CORREGIR_CANCELAR, SENTINEL_IR_COTIZACION, SENTINEL_SEGUIMOS,
@@ -165,7 +165,9 @@ class TestMunicipioDivipola(_BaseFase3):
             self.setUp()
             r = self.varios(municipio, zona)
             self.assertEqual(self.sesion.datos["aplica_viaticos"], esperado, (municipio, zona))
-            self.assertEqual(AVISO_POLITICA_VIATICOS in r["respuesta"], esperado, (municipio, zona))
+            # N49 (4): en zona rural de un municipio cercano, la variante rural.
+            aviso = AVISO_POLITICA_VIATICOS in r["respuesta"] or AVISO_VIATICOS_RURAL in r["respuesta"]
+            self.assertEqual(aviso, esperado, (municipio, zona))
 
     def test_volver_desde_zona_borra_codigo_y_departamento(self):
         self.varios("Cali", "← Volver")

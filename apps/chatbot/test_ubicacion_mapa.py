@@ -31,7 +31,7 @@ from apps.chatbot.engine import router as chatbot_router
 from apps.chatbot.engine.rules import municipios as mun
 from apps.chatbot.engine.rules import ubicacion as ub
 from apps.chatbot.engine.rules.conversation_manager import (
-    AVISO_POLITICA_VIATICOS, CAMPOS_CONTACTO, MENSAJE_UBICACION_INVALIDA, MENSAJE_UBICACION_USAR_MAPA,
+    AVISO_POLITICA_VIATICOS, AVISO_VIATICOS_RURAL, CAMPOS_CONTACTO, MENSAJE_UBICACION_INVALIDA, MENSAJE_UBICACION_USAR_MAPA,
     SENTINEL_ACEPTO_DATOS, SENTINEL_CONFIRMAR_RESUMEN, SENTINEL_CORREGIR_DATO, SENTINEL_GUARDAR_OBSERVACION,
     SENTINEL_IR_COTIZACION, SENTINEL_OTRO_MUNICIPIO, SENTINEL_SEGUIMOS, SENTINEL_SIN_MAPA,
     ConversationManager, SesionChat,
@@ -154,7 +154,7 @@ class TestVereda(_Base):
         self.di(mun.valor_boton("19001"))
         r = self.di("rural")
         self.assertTrue(self.sesion.datos["aplica_viaticos"])
-        self.assertIn(AVISO_POLITICA_VIATICOS, r["respuesta"])
+        self.assertIn(AVISO_VIATICOS_RURAL, r["respuesta"])  # N49 (4): zona rural de Popayán
 
 
 class TestOtroMunicipio(_Base):

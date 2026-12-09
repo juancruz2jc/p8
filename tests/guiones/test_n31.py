@@ -25,7 +25,10 @@ from tests.guiones.test_n30 import _Conversacion
 
 PREGUNTA_30 = "¿Esos 30 m² son de la pintura o del enchape de cerámica?"
 NOTA_30 = "El cliente mencionó unos 30 m² sin precisar a qué servicio pertenecen"  # N39: texto del dueño
-ANTES = [e.CASA, "No la sé", "Si, también enchaparla, se puede?", e.TREINTA, "Pero quisiera antes el precio"]
+# N47 (4): «también enchaparla» ahora pregunta la medida del enchape (la de 30 m²
+# ya no queda suelta): la medida ambigua sale de «pintar y enchapar» en un solo mensaje.
+ANTES = list(e.N37_INICIO) + ["Pero quisiera antes el precio"]
+MODELO = e.MODELO_N39
 
 
 class MedidaSinAsignarTests(_Conversacion):
@@ -35,33 +38,33 @@ class MedidaSinAsignarTests(_Conversacion):
     # veces (al dar los 30 m² y al cerrar «Pero quisiera antes el precio»): el
     # «Sí, sigamos» siguiente la deja como nota y pasa a los datos.
     def test_repregunta_y_nota(self):
-        conv = self.charla(ANTES + ["Sí, sigamos", "no sé", mc.DATOS, mc.VISITA])
-        self.assertIn("30 m² que me dijiste", conv.turnos[4]["reply"])
-        self.assertIn("dejo los 30 m² anotados", conv.turnos[5]["reply"])
-        self.assertIn("datos personales", conv.turnos[5]["reply"])
+        conv = self.charla(ANTES + ["Sí, sigamos", "no sé", mc.DATOS, mc.VISITA], MODELO)
+        self.assertIn("30 m² que me dijiste", conv.turnos[2]["reply"])
+        self.assertIn("dejo los 30 m² anotados", conv.turnos[3]["reply"])
+        self.assertIn("datos personales", conv.turnos[3]["reply"])
         solicitud = conv.solicitud()
         self.assertIsNotNone(solicitud)
         self.assertIn(NOTA_30, solicitud.observaciones)
 
     def test_repregunta_y_sigue_sin_responder(self):
-        conv = self.charla(ANTES + ["Sí, sigamos", "Sí, sigamos"])
-        self.assertIn("datos personales", conv.turnos[5]["reply"])
+        conv = self.charla(ANTES + ["Sí, sigamos", "Sí, sigamos"], MODELO)
+        self.assertIn("datos personales", conv.turnos[3]["reply"])
         self.assertEqual(conv.estado().get("notas_solicitud"), [NOTA_30])
 
     def test_repregunta_una_sola_vez(self):
-        conv = self.charla(ANTES + ["Sí, sigamos", "no sé", "Acepto"])
+        conv = self.charla(ANTES + ["Sí, sigamos", "no sé", "Acepto"], MODELO)
         veces = sum(1 for t in conv.turnos if "30 m² son de la pintura" in t["reply"] or "30 m² que me dijiste" in t["reply"])
         self.assertEqual(veces, 2)
 
     def test_al_avanzar_la_asigna(self):
         # Sin la pregunta de precio de por medio: «Sí, sigamos» la pregunta por
         # segunda vez y el nombre de un trabajo la asigna y sigue a los datos.
-        conv = self.charla(ANTES[:-1] + ["Sí, sigamos", "La pintura"])
+        conv = self.charla(ANTES[:-1] + ["Sí, sigamos", "La pintura"], MODELO)
         # La segunda vez, con la otra forma (no repite el texto del turno anterior).
-        self.assertEqual(conv.turnos[4]["reply"], "Y los 30 m² que me dijiste, ¿son de la pintura o del enchape de cerámica?")
-        self.assertTrue(conv.turnos[5]["reply"].startswith("Listo, anoté 30 m² para la pintura."),
-                        conv.turnos[5]["reply"])
-        self.assertIn("datos personales", conv.turnos[5]["reply"])
+        self.assertEqual(conv.turnos[2]["reply"], "Y los 30 m² que me dijiste, ¿son de la pintura o del enchape de cerámica?")
+        self.assertTrue(conv.turnos[3]["reply"].startswith("Listo, anoté 30 m² para la pintura."),
+                        conv.turnos[3]["reply"])
+        self.assertIn("datos personales", conv.turnos[3]["reply"])
         self.assertFalse(conv.estado().get("notas_solicitud"))
 
 
@@ -112,18 +115,18 @@ class PreguntaDelModeloEnDatosTests(_Conversacion):
     """Parte 3."""
 
     def test_quita_la_pregunta_ajena(self):
-        modelo = {"¿y ustedes venden celulares?": salida(
-            "No, nosotros no vendemos celulares. ¿Te puedo ayudar con algo de tu obra?", "responder")}
-        conv = self.charla([e.SALA, "Sí, sigamos", "Acepto", "Ana Prueba", "¿y ustedes venden celulares?"], modelo)
+        modelo = {"¿y ustedes venden seguros?": salida(
+            "No, nosotros no vendemos seguros. ¿Te puedo ayudar con algo de tu obra?", "responder")}
+        conv = self.charla([e.SALA, "Sí, sigamos", "Acepto", "Ana Prueba", "¿y ustedes venden seguros?"], modelo)
         respuesta = conv.turnos[-1]["reply"]
-        self.assertIn("No, nosotros no vendemos celulares.", respuesta)
+        self.assertIn("No, nosotros no vendemos seguros.", respuesta)
         self.assertNotIn("Te puedo ayudar", respuesta)
         self.assertTrue(respuesta.endswith("¿Cuál es tu número de celular de contacto?"), respuesta)
         self.assertEqual(respuesta.count("?"), 1)
 
     def test_solo_pregunta(self):
-        modelo = {"¿y ustedes venden celulares?": salida("¿Te interesa algún celular?", "responder")}
-        conv = self.charla([e.SALA, "Sí, sigamos", "Acepto", "Ana Prueba", "¿y ustedes venden celulares?"], modelo)
+        modelo = {"¿y ustedes venden seguros?": salida("¿Te interesa algún seguro?", "responder")}
+        conv = self.charla([e.SALA, "Sí, sigamos", "Acepto", "Ana Prueba", "¿y ustedes venden seguros?"], modelo)
         self.assertEqual(conv.turnos[-1]["reply"], cfg.TE_ENTIENDO + " ¿Cuál es tu número de celular de contacto?")
 
 

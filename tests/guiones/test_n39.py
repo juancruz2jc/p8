@@ -66,7 +66,7 @@ class EjemploEnConversacionTests(_Conversacion):
                 reply = conv.turnos[0]["reply"]
                 self.assertNotIn("ej.", reply)
                 self.assertNotIn("etc.", reply)
-                self.assertNotIn("(", reply)
+                self.assertNotIn("(ej", reply)  # N47: el total sí lleva «(solo mano de obra: …)»
                 self.assertIn("40 m²", reply)
                 self.assertTrue(reply.endswith("¿Seguimos con la cotización?"), reply)
 

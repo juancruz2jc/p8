@@ -29,6 +29,8 @@
 # Probar: python manage.py test apps.chatbot.test_conductor
 # N45 (2c): sincronizar no pone los m² de la ficha de detalles en un trabajo
 # por unidad (servicio["por_unidad"]).
+# N47 (4): ni en un trabajo agregado después de otro que ya tiene medida o
+# cantidad (esos m² son del otro trabajo; el nuevo se pregunta).
 # =============================================================================
 """Ficha + solicitud + modo del modo conductor (serializable, en la capa)."""
 
@@ -194,6 +196,9 @@ def sincronizar(sesion, estado: dict) -> dict:
     if detalles.get("plazo_dias") and not sabido(general.get("plazo")):
         general["plazo"] = campo(detalles["plazo_dias"], DICHO, "detalles")
     sincronizar_servicios_del_flujo(sesion, estado)
+    if estado.get("modalidad"):
+        for s in estado["servicios"]:
+            s.setdefault("modalidad", estado["modalidad"])  # N47 (2c): también los trabajos nuevos
     actual = servicio_actual(estado)
     # N24: con dos o más trabajos sin medida lineal, una medida suelta es
     # ambigua: no se le asigna sola al último (la decide conductor._medida_ambigua).
@@ -202,8 +207,13 @@ def sincronizar(sesion, estado: dict) -> dict:
     # recibe los m² de la ficha de detalles (son de otro servicio).
     # N45 (2c): ni a un trabajo por unidad (sanitario, ventanas): sus medidas
     # van en «dimension» (conductor_memoria), no como m² del trabajo.
+    # N47 (4): ni al trabajo que se agrega después de otro que ya tiene su
+    # medida (goteras de 30 m² + «también quiero pintar»: la pintura no es de
+    # 30 m²); esos m² de la ficha de detalles son del otro trabajo.
+    otro_con_medida = any(s is not actual and (sabido(s.get("medida")) or sabido(s.get("cantidad")))
+                          for s in estado["servicios"])
     if actual is not None and not sabido(actual.get("medida")) and not varios and not actual.get("libre") \
-            and not actual.get("por_unidad"):
+            and not actual.get("por_unidad") and not otro_con_medida:
         from . import medidas_obra
         if detalles.get("medidas"):
             actual["medida"] = campo({"valor": medidas_obra.total(detalles["medidas"]), "unidad": "m2"}, DICHO,

@@ -23,6 +23,8 @@
 # N46 (2): si el servicio nombrado no es del catálogo pero su nombre lleva a
 # UN solo servicio del 04 («2 sanitarios»), también su rango
 # (con la cantidad del mensaje). Pintura de metal: METAL_SIN_PRECIO una vez.
+# N47: la modalidad de la ficha (solo mano de obra) cuenta en el rango; sin
+# fila y dependiente de la causa (goteras): estimado_siempre.SIN_PRECIO_CAUSA.
 # =============================================================================
 import copy
 import re
@@ -139,6 +141,10 @@ def _plural(nombre: str) -> bool:
 
 
 def sin_rango(nombre: str, servicio_: Optional[dict] = None) -> str:
+    from . import estimado_siempre
+    por_causa = estimado_siempre.sin_precio_por_causa(nombre)
+    if por_causa:
+        return por_causa  # N47 (3c): goteras: depende de la causa
     texto = SIN_RANGO.format(nombre=_con_articulo(nombre), verbo="cotizan" if _plural(nombre) else "cotiza")
     from . import medidas_cliente as mc
     if servicio_ is not None and mc.unidad(servicio_) == "unidad":
@@ -226,6 +232,13 @@ def anotar_medida(estado: dict, encontradas: list, crudo: str) -> None:
             servicio_["cantidad"], servicio_["por_unidad"] = dato["cantidad"], True
 
 
+def mismo_trabajo(a: str, b: str) -> bool:
+    """N47: «Piso» y «cambiar el piso» son el mismo trabajo (comparten una
+    raíz de 4 letras o más que no es un verbo genérico)."""
+    raices = lambda t: {p[:5] for p in re.split(r"[^a-z]+", _norm(t)) if len(p) >= 4 and p not in _GENERICAS}  # noqa: E731
+    return bool(raices(a) & raices(b))
+
+
 def texto(estado: dict, encontradas: list, m2: Optional[float] = None, crudo: str = "") -> str:
     """La respuesta de precio, servicio por servicio (sin pregunta final).
     N46: con `crudo`, la cantidad o el largo dichos en la pregunta cuentan
@@ -234,6 +247,7 @@ def texto(estado: dict, encontradas: list, m2: Optional[float] = None, crudo: st
     from . import conductor
     from . import conductor_memoria as cmem
     partes = []
+    con_precio, sin_precio = [], []  # N47: nombres con rango y partes sin rango
     pinta_metal = bool(crudo and cmem.pintura_de_metal(crudo))
     for m in encontradas:
         nombre = nombre_de(m)
@@ -246,6 +260,8 @@ def texto(estado: dict, encontradas: list, m2: Optional[float] = None, crudo: st
             if cmem.METAL_SIN_PRECIO not in partes:
                 partes.append(cmem.METAL_SIN_PRECIO)
             continue
+        if servicio_ is not None and estado.get("modalidad"):
+            servicio_ = dict(servicio_, modalidad=estado["modalidad"])  # N47 (2c)
         if servicio_ is not None and crudo:
             servicio_ = dict(copy.deepcopy(servicio_), **medida_del_texto(servicio_, crudo))
             if _REPARAR.search(_norm(crudo)):
@@ -268,7 +284,7 @@ def texto(estado: dict, encontradas: list, m2: Optional[float] = None, crudo: st
                 # Un solo servicio del 04: como del catálogo (su unidad, para la cantidad).
                 categoria, _, ident = claves[0].partition(":")
                 prueba = {"tipo": {"valor": valor, "origen": "dicho"}, "flujo_id": ident,
-                          "flujo_categoria": categoria}
+                          "flujo_categoria": categoria, "modalidad": estado.get("modalidad")}
                 if crudo:
                     prueba.update(medida_del_texto(prueba, crudo))
                 parte, calculo = conductor._texto_precio({"servicios": [prueba]}, m2)
@@ -276,7 +292,14 @@ def texto(estado: dict, encontradas: list, m2: Optional[float] = None, crudo: st
                     break
         if calculo is None:
             partes.append(sin_rango(nombre, servicio_))
+            sin_precio.append((partes[-1], nombre))
         else:
+            con_precio.append(nombre)
             # N46: con el nombre que dice el cálculo («la ventana en aluminio»), no el del catálogo.
             partes.append(_nombrado(parte, (calculo.get("cubre") or [nombre])[0] or nombre))
+    # N47: el mismo trabajo dicho de dos formas («Piso» y «cambiar el piso»):
+    # si uno tiene rango, el otro no dice «se cotiza en la visita».
+    for parte, nombre in sin_precio:
+        if any(mismo_trabajo(nombre, otro) for otro in con_precio) and parte in partes:
+            partes.remove(parte)
     return " ".join(p for p in partes if p)

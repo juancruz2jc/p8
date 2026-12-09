@@ -141,13 +141,18 @@ class NoSeYPrecioTests(TestCase):
         return c.turnos
 
     def test_con_los_m2_no_sale(self):
-        # Sin el total (N23 apagado): con la medida no sale la referencia por m².
-        self.assertEqual(_con_rango(self._con_los_m2(False)), [])
+        # Sin el total (N23 apagado): no sale el total. N47 (3): la pregunta de
+        # precio da la referencia por m² (nunca el texto genérico).
+        turnos = self._con_los_m2(False)
+        self.assertFalse(any("serían aproximadamente" in t["reply"] for t in turnos))
+        self.assertIn("$", turnos[-1]["reply"])
 
     def test_con_los_m2_sale_el_total(self):
         # N23 (4.3): con el interruptor, el total aproximado con los 40 m².
+        # N47 (1c): el total sale al dar la medida; al pedir el precio, su resumen.
         turnos = self._con_los_m2(True)
-        self.assertTrue(turnos[-1]["reply"].startswith("Con 40 m², serían aproximadamente"), turnos[-1]["reply"])
+        self.assertIn("Con 40 m², serían aproximadamente", turnos[-2]["reply"])
+        self.assertIn("con 40 m², serían aproximadamente", turnos[-1]["reply"])
 
 
 class SinCifrasTests(TestCase):

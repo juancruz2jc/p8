@@ -205,7 +205,9 @@ class N14PersonaTests(Afirmaciones, TestCase):
         with motor.entorno("ninguno") as modelo, activo(G3) as falso:
             c = ClienteConductor(self, modelo)
             t = c.di(TECHO)
-            self.assertEqual(t["reply"], cfg.PRECIO_GUIADO)
+            # N47 (3c): el techo no tiene fila del 04 (N46): el texto honesto, no el genérico.
+            self.assertIn("se cotiza en la visita", t["reply"])
+            self.assertTrue(t["reply"].endswith("¿Cómo quieres seguir?"), t["reply"])
             self.assertEqual(t["botones"], ["Seguir con la cotización", "Hablar con una persona"])
             llamadas = falso.llamadas
             t = c.di("Hablar con una persona")

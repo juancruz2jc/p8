@@ -58,8 +58,9 @@
 # Pruebas: tests/guiones/test_n45.py.
 # N46 (8-dic):
 #   · confianza (4): ciudad del portafolio (01/03) con respuesta corta
-#     (texto_ciudad), batallones, «¿cuántas obras?»; el bloque «experiencia»
-#     UNA sola vez (confianza_dicha); botón «Ver nuestros proyectos»
+#     (texto_ciudad), batallones, «¿cuántas obras?»; N49 (3): CONFIANZA_CORTA
+#     (dos frases, tres ejemplos), nunca el bloque «experiencia»; repetida,
+#     CONFIANZA_OTRA_VEZ (confianza_dicha); botón «Ver nuestros proyectos»
 #     (boton_proyectos, enlace a /proyectos/#projects-grid, misma pestaña).
 #   · proyecto grande (6): texto explicativo (obra gris por etapas, planos y
 #     licencia, hablar con una persona); «bodega» (_BODEGA) también.
@@ -69,6 +70,9 @@
 #   · precios en general (2d): «¿cuáles son sus precios?», «cuánto cobran?».
 #   · _con_precio_si_pidio (2): medida + «¿cuánto cuesta?» en el mismo
 #     mensaje: se anota y se da el total aproximado.
+# N46b: obra_nueva_con_persona (casa desde cero, c134): tras los rangos por
+# etapa, OBRA_NUEVA_PERSONA y los botones de N45 (como la bodega), una vez;
+# plural() entiende «Instalación/cambio de …» («ventanas en aluminio»).
 # =============================================================================
 """Memoria del proyecto por reglas (N45)."""
 
@@ -127,6 +131,13 @@ NOTA_PROYECTO_GRANDE = "Proyecto grande o institucional: lo revisa directamente 
 CONFIANZA_ENLACES = ("Puedes ver algunos de nuestros trabajos en [Proyectos](/proyectos/) y conocer la empresa en "
                      "[Sobre nosotros](/sobre-nosotros/). En la visita técnica, que es gratuita, el equipo te muestra "
                      "trabajos anteriores.")
+# N49 (3): la respuesta de confianza o experiencia, corta (dos frases, tres
+# ejemplos del 03) y con el botón «Ver nuestros proyectos»; nunca el bloque
+# largo de la entrada «experiencia». Repetida, CONFIANZA_OTRA_VEZ.
+CONFIANZA_CORTA = ("Hemos trabajado en conjuntos como La Estación, en el SENA y en el Batallón Popayán. En la visita "
+                   "técnica, que es gratuita, el equipo te muestra trabajos anteriores.")
+CONFIANZA_OTRA_VEZ = ("Con el botón de abajo ves algunos de nuestros trabajos; en la visita técnica, que es gratuita, "
+                      "el equipo te muestra otros.")
 CIUDAD_SIN_CONFIRMAR = "Si hemos trabajado en esa ciudad te lo confirma el equipo de p8."
 # N46 (4b): respuestas cortas por reglas, con lo que dicen el 01 y el 03
 # (decisión del dueño del 8-dic: se puede decir). Nunca un número de obras,
@@ -275,8 +286,10 @@ def plural(servicio_: dict) -> str:
     nombre = re.sub(r"\s*\([^)]*\)", "", er._nombre_ficha(servicio_))
     nombre = re.sub(r"^(?:el|la|los|las)\s+", "", nombre.strip())
     # «Instalación de sanitario» -> «sanitarios» (lo que se cuenta es la pieza).
-    nombre = re.sub(r"^(?:instalaci[oó]n|cambio|reparaci[oó]n|arreglo|suministro)\s+de(?:l| la| el)?\s+", "", nombre,
-                    flags=re.IGNORECASE)
+    # N46b: también «Instalación/cambio de ventana en aluminio» -> «ventanas en aluminio».
+    nombre = re.sub(r"^(?:instalaci[oó]n|cambio|reparaci[oó]n|arreglo|suministro)"
+                    r"(?:\s*/\s*(?:instalaci[oó]n|cambio|reparaci[oó]n|arreglo|suministro))?\s+de(?:l| la| el)?\s+",
+                    "", nombre, flags=re.IGNORECASE)
     if not nombre:
         return "unidades"
     primera, _, resto = nombre.partition(" ")
@@ -748,6 +761,40 @@ def _proyecto_grande(sesion, capa, estado, crudo, norm) -> Optional[dict]:
             "selector": None}
 
 
+# N46b (6, c134): «cuánto cuesta construir una casa»: tras los rangos por
+# etapa (estimado_referencial.POR_ETAPAS), la recomendación de hablar con una
+# persona y los botones de N45, como la bodega. Una sola vez por conversación.
+OBRA_NUEVA_PERSONA = ("Para un proyecto de ese tamaño te recomiendo hablar con una persona del equipo; si prefieres, "
+                      "seguimos con tus datos para que te contacten.")
+_MARCA_POR_ETAPAS = "se cotiza por etapas, con materiales"
+_FIN_REFERENCIA = "que es gratuita."
+
+
+def obra_nueva_con_persona(sesion, capa: dict, respuesta: dict) -> Optional[dict]:
+    """La respuesta con la recomendación en lugar de la pregunta siguiente, o
+    None si no trae los rangos por etapa o ya se recomendó."""
+    from . import conductor, meta_intencion
+    texto = (respuesta or {}).get("respuesta") or ""
+    if _MARCA_POR_ETAPAS not in texto:
+        return None
+    estado = ce.sincronizar(sesion, ce.de_capa(capa))
+    if estado.get("proyecto_grande") is not None:
+        return None
+    fin = texto.find(_FIN_REFERENCIA, texto.find(_MARCA_POR_ETAPAS))
+    base = texto[:fin + len(_FIN_REFERENCIA)] if fin >= 0 else texto
+    estado["proyecto_grande"] = _turno(estado)
+    anotar_nota(estado, NOTA_PROYECTO_GRANDE)
+    estado["pendiente"] = None
+    conductor._persona_forzada.set(True)
+    conductor._persona_ok.set(True)
+    conductor._guardar(sesion, capa, estado)
+    traza_turno.marcar_decision(1, "obra_nueva_persona", "persona_o_datos", campos=[])
+    return {**respuesta, "respuesta": f"{base} {OBRA_NUEVA_PERSONA}",
+            "options": [meta_intencion.boton_persona(), {"label": "Seguir con mis datos",
+                                                        "value": cfg.SENT_SEGUIR_DATOS}],
+            "selector": None}
+
+
 # 11 ------------------------------------------------------------------------
 def es_pregunta_confianza(norm: str) -> bool:
     return bool(_PREGUNTA_EXPERIENCIA.search(norm))
@@ -817,8 +864,8 @@ def texto_confianza(norm: str, ya_dicho: bool = False) -> str:
     if _CUANTAS_OBRAS.search(norm):
         return CUANTAS_OBRAS
     if ya_dicho:
-        return CONFIANZA_ENLACES
-    return " ".join(p for p in (_aprobada("experiencia"), CONFIANZA_ENLACES) if p)
+        return CONFIANZA_OTRA_VEZ
+    return CONFIANZA_CORTA  # N49 (3)
 
 
 def _confianza(sesion, capa, estado, crudo, norm) -> Optional[dict]:
@@ -826,8 +873,7 @@ def _confianza(sesion, capa, estado, crudo, norm) -> Optional[dict]:
     if not es_pregunta_confianza(norm):
         return None
     texto = texto_confianza(norm, ya_dicho=bool(estado.get("confianza_dicha")))
-    bloque = _aprobada("experiencia")
-    if bloque and bloque in texto:
+    if CONFIANZA_CORTA in texto:
         estado["confianza_dicha"] = True  # N46 (4c): el bloque completo, una sola vez
     botones = [boton_proyectos()]  # N46 (4d)
     if not conductor.persona_reciente(capa):
@@ -1057,6 +1103,12 @@ def _presupuesto_y_plazo(sesion, capa, estado, crudo, norm) -> Optional[dict]:
     if valor is None and fecha is None and not plazo:
         return None
     partes = []
+    if plazo and not estado["servicios"] and not estado.get("fase_datos"):
+        # N48 (7c): «¿cuánto se demora hacer una casa desde cero?» nombra UN
+        # trabajo: se anota como la pregunta de precio (N46b, 2), y sigue su
+        # pregunta (nunca «¿Qué trabajo tienes en mente?»).
+        sin_plazo = re.sub(r"^\s*(?:en|para|de)\s+", "", _PIDE_PLAZO.sub(" ", norm)).strip(" ?")
+        conductor._anotar_de_la_pregunta(estado, sin_plazo, crudo)
     if valor is not None:
         anotar_nota(estado, NOTA_PRESUPUESTO.format(valor=pesos(valor)))
         partes.append(PRESUPUESTO_ANOTADO)

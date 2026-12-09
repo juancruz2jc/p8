@@ -22,6 +22,7 @@
     "N46: unidad también puede ser ml (metro lineal), paquete o baño; unidad_texto es como se dice al cliente.",
     "N46: instalacion: true = precio de instalación; el aparato va aparte (13a–13d, 40).",
     "N46: material_cliente: true = solo mano de obra con el material que pone el cliente (10e).",
+    "N47: alternativa: {servicio, texto, texto_total}: otra fila del 04 para el mismo trabajo (pintura exterior -> remodelación de la fachada), en una frase con su rango y su total.",
     "N46: sin_material: true = el trabajo no lleva materiales (descapote).",
     "N46: notas: frase por clave tras el rango (paquetes: «para un baño estándar de 3 a 5 m²», del 04).",
     "N46: advertencia: frase de la familia tras el rango (construcción: no reemplaza un presupuesto con planos).",
@@ -85,6 +86,12 @@
       "unidad": "m2",
       "ejemplo_m2": 50,
       "nombre_corto": "la pintura exterior",
+      "alternativa": {
+        "_nota": "N47: la remodelación de la fachada (28) como alternativa de la pintura exterior (8d).",
+        "servicio": "fachada_exteriores:28",
+        "texto": "Remodelación con reparación y estuco: {rango} por m².",
+        "texto_total": "Si además hay que reparar y estucar, la remodelación de la fachada sería {total} con materiales."
+      },
       "servicios": [
         "fachada_exteriores:8d"
       ]

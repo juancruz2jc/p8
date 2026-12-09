@@ -36,6 +36,10 @@ def textos_aprobados(ident: str) -> list:
     textos = [conocimiento.texto_aprobado(entrada)] if entrada.get("respuesta_aprobada") else []
     fuente = entrada.get("fuente") or ""
     textos += [e["respuesta"] for e in FAQ_BASE if f"#{e['id']}" in fuente]
+    if ident == "experiencia":
+        # N49 (3): en el chat, la versión corta del portafolio (dos frases).
+        from apps.chatbot.engine.conductor_memoria import CONFIANZA_CORTA
+        textos.append(CONFIANZA_CORTA)
     return [t for t in textos if t]
 
 

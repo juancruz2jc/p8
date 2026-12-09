@@ -19,6 +19,9 @@
 # - revisar_final(camino, conversador): lo que espera cada camino (ver
 #   escenarios.py, campo «espera»).
 # Cambiar una afirmación común: revisar_turno. Una nueva espera: revisar_final.
+# N46b: esperas por sentido para turnos que redacta el modelo real:
+# «pregunta_alguna» (alguno de varios textos en la pregunta final) y
+# «sentido» (cada grupo de alternativas en la respuesta).
 # =============================================================================
 """Motor común de la batería de caminos (N23)."""
 
@@ -169,7 +172,11 @@ def revisar_final(espera: dict, conv: Conversador) -> list:
     cualquier orden y sin otros (no depende de la redacción del modelo).
     medidas (N30): {id canónico: m²} la medida de cada servicio.
     notas_ficha (N39): [textos] en las notas del conductor para la solicitud
-    (estado["notas_solicitud"]), sin necesidad de enviarla."""
+    (estado["notas_solicitud"]), sin necesidad de enviarla.
+    pregunta_alguna (N46b): {mensaje[#n]: [textos]} la pregunta final contiene
+    AL MENOS UNO (normalizado): una primera pregunta del modelo por sentido.
+    sentido (N46b): {mensaje[#n]: [[alternativas], ...]} cada grupo aparece
+    en la respuesta con alguna de sus alternativas (normalizado)."""
     fallas = []
     turnos = conv.turnos
     for clave, textos in (espera.get("contiene") or {}).items():
@@ -199,6 +206,18 @@ def revisar_final(espera: dict, conv: Conversador) -> list:
             if turno is None or vd.norm(texto) not in final:
                 fallas.append(f"«{clave}»: la pregunta final no dice «{texto}» "
                               f"({(turno or {}).get('reply', '(sin turno)')[:120]})")
+    for clave, textos in (espera.get("pregunta_alguna") or {}).items():
+        turno = _turno_de(turnos, clave)
+        final = vd.pregunta_final((turno or {}).get("reply") or "")
+        if turno is None or not any(vd.norm(t) in final for t in textos):
+            fallas.append(f"«{clave}»: la pregunta final no dice ninguno de {textos} "
+                          f"({(turno or {}).get('reply', '(sin turno)')[:120]})")
+    for clave, grupos in (espera.get("sentido") or {}).items():
+        turno = _turno_de(turnos, clave)
+        respuesta = vd.norm((turno or {}).get("reply") or "")
+        for grupo in grupos:
+            if turno is None or not any(vd.norm(t) in respuesta for t in grupo):
+                fallas.append(f"«{clave}»: no dice nada de {grupo} en «{(turno or {}).get('reply', '(sin turno)')[:160]}»")
     for clave in espera.get("sin_modelo") or []:
         turno = _turno_de(turnos, clave)
         if turno is None or turno["conductor"]:

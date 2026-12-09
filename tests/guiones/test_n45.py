@@ -469,9 +469,9 @@ class ViaticosTests(_Conversacion):
     def test_conversacion(self):
         base = ACEPTO_DATOS + ["Acepto", "Juan Pérez", mcam.CELULAR, mcam.CORREO, PIN_PIENDAMO, "Sí, es correcto"]
         urbana = self.charla(base + ["Urbana"])
-        self.assertNotIn("Ten en cuenta", _ultimo(urbana))
+        self.assertNotIn("viáticos de la visita", _ultimo(urbana))  # N49 (4): el aviso en una frase
         rural = self.charla(base + ["Rural"])
-        self.assertIn("Ten en cuenta", _ultimo(rural))
+        self.assertIn("Como la obra queda en zona rural", _ultimo(rural))
 
 
 # ---------------------------------------------------------------------------

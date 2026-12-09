@@ -544,14 +544,20 @@ MENSAJE_BIENVENIDA = (
 # DE POPAYÁN"): mensaje determinístico, NUNCA generado por el LLM, porque
 # tiene implicación económica directa para el cliente — mismo criterio que
 # ya se sigue con los precios (ver `_formatear_precio_resultado`).
-AVISO_POLITICA_VIATICOS = (
-    "Ten en cuenta: como el proyecto es fuera de Popayán o en zona rural, "
-    "no cobramos una tarifa fija de visita. En su lugar, los costos de "
-    "desplazamiento del equipo (transporte y, si aplica, hospedaje) se "
-    "acuerdan directamente contigo antes de confirmar la visita o el "
-    "proyecto — cada solicitud se evalúa caso a caso según su rentabilidad "
-    "y accesibilidad."
-)
+# N49 (4): una sola frase. La variante rural es para la zona rural de
+# Popayán o de un municipio cercano (ahí la obra no queda «fuera»).
+AVISO_POLITICA_VIATICOS = ("Como la obra queda fuera de Popayán y sus municipios cercanos, los viáticos de la "
+                           "visita se acuerdan contigo antes de confirmarla.")
+AVISO_VIATICOS_RURAL = ("Como la obra queda en zona rural, los viáticos de la visita se acuerdan contigo antes de "
+                        "confirmarla.")
+
+
+def texto_aviso_viaticos(municipio_codigo: Optional[str], zona: Optional[str]) -> str:
+    """N49 (4): el aviso de una frase según por qué aplica."""
+    from .. import costo_visita
+    if zona == "rural" and costo_visita.sin_viaticos(municipio_codigo):
+        return AVISO_VIATICOS_RURAL
+    return AVISO_POLITICA_VIATICOS
 
 
 def _requiere_aviso_viaticos(municipio_codigo: Optional[str], zona: Optional[str]) -> bool:
@@ -3493,7 +3499,8 @@ class ConversationManager:
             )
             sesion.datos["aplica_viaticos"] = aplica
             if aplica:
-                aviso_viaticos = AVISO_POLITICA_VIATICOS + "\n\n"
+                aviso_viaticos = texto_aviso_viaticos(
+                    sesion.datos.get("municipio_codigo"), sesion.datos.get("ubicacion_zona")) + "\n\n"
 
         # Bandera interna de urgencia (addendum): se escanea el texto de
         # "observaciones" con palabras clave determinísticas (nunca el LLM)
@@ -4190,10 +4197,41 @@ class ConversationManager:
         texto = ", ".join(f"{m2} m² para {_enumerar(nombres)}" for m2, nombres in grupos.items())
         return texto, sum(len(n) for n in grupos.values()) > 1
 
+    @staticmethod
+    def _area_por_trabajo(sesion: SesionChat) -> str:
+        """N49 (8b): con varios trabajos en la ficha del conductor y medidas
+        distintas o faltantes, el área por trabajo: «40 m² para la pintura
+        interior; por medir en la visita para el enchape de cerámica». "" si
+        no hace falta (un trabajo, o todos con la misma medida)."""
+        from .. import conductor_estado as ce
+        from .. import estimado_referencial as er
+        medidos: dict = {}
+        sin_medida = []
+        trabajos = 0
+        for s in _estado_conductor(sesion).get("servicios") or []:
+            if not ce.sabido(s.get("tipo")) or ce.sabido(s.get("cantidad")):
+                continue
+            medida = s.get("medida")
+            valor = (medida or {}).get("valor") if ce.sabido(medida) else None
+            if isinstance(valor, dict) and valor.get("unidad") not in (None, "m2") and not valor.get("pendiente_visita"):
+                continue  # lineal o por unidad: no va en el área
+            trabajos += 1
+            nombre = er._nombre_con_articulo(str(s["tipo"]["valor"]))
+            if isinstance(valor, dict) and valor.get("valor") and not valor.get("pendiente_visita"):
+                medidos.setdefault(f"{float(valor['valor']):g}".replace(".", ","), []).append(nombre)
+            else:
+                sin_medida.append(nombre)
+        if trabajos < 2 or (len(medidos) <= 1 and not sin_medida):
+            return ""
+        partes = [f"{m2} m² para {_enumerar(nombres)}" for m2, nombres in medidos.items()]
+        if sin_medida:
+            partes.append(f"{AREA_POR_MEDIR} para {_enumerar(sin_medida)}")
+        return "; ".join(partes)
+
     def _area_del_resumen_base(self, sesion: SesionChat, valor: str) -> str:
         por_medir = self._por_medir(sesion)
         if not por_medir:
-            return valor
+            return self._area_por_trabajo(sesion) or valor
         if len(por_medir) < len(sesion.servicios_acumulados):
             # N40: varios trabajos medidos por el conductor (pintura y enchape de
             # 30 m²) y otros por medir: «30 m² para pintura y enchape de
@@ -4252,7 +4290,7 @@ class ConversationManager:
             ahora = _requiere_aviso_viaticos(datos.get("municipio_codigo"), datos.get("ubicacion_zona"))
             datos["aplica_viaticos"] = ahora
             if ahora and not antes:
-                return AVISO_POLITICA_VIATICOS + "\n\n"
+                return texto_aviso_viaticos(datos.get("municipio_codigo"), datos.get("ubicacion_zona")) + "\n\n"
             if antes and not ahora:
                 return AVISO_SIN_VIATICOS + "\n\n"
         if campo == "observaciones" and "urgencia_detectada" in datos:

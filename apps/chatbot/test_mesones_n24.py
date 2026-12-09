@@ -83,7 +83,10 @@ class ConductorTests(_Conversacion):
         self.assertNotIn("serían aproximadamente", reply)
 
     def test_con_cantidad_el_total(self):
-        reply = self.charla([self.TRABAJO, "son 2", "¿cuánto me saldría?"]).turnos[-1]["reply"]
+        turnos = self.charla([self.TRABAJO, "son 2", "¿cuánto me saldría?"]).turnos
+        # N47 (1c): el total por variante sale con la cantidad; al pedir el precio, su resumen.
+        self.assertIn("con 2 mesones, serían aproximadamente", turnos[-1]["reply"])
+        reply = turnos[-2]["reply"]
         self.assertIn("Con 2 mesones, serían aproximadamente", reply)
         self.assertIn(f"en granito: {p04.pesos(p04.servicio('bano_cocina_integral:24a')['precio_con_materiales']['min'] * 2)}",
                       reply)

@@ -216,13 +216,15 @@ class AcuseTests(_Conversacion):
 
     def test_primer_turno(self):
         conv = self.charla([e.SALA], {e.SALA: self.SOLO_SEGUIR})
-        self.assertEqual(conv.turnos[0]["reply"],
-                         "Anoto: pintura interior de la sala, 40 m². ¿Seguimos con la cotización?")
+        # N47 (1c): después del acuse, el total con la medida.
+        self.assertTrue(conv.turnos[0]["reply"].startswith(
+            "Anoto: pintura interior de la sala, 40 m². Con 40 m², serían aproximadamente"), conv.turnos[0]["reply"])
+        self.assertTrue(conv.turnos[0]["reply"].endswith("¿Seguimos con la cotización?"))
 
     def test_con_saludo(self):
         modelo = {e.SALA: salida("¡Hola! ¿Seguimos con la cotización?", "proponer_cotizacion", "")}
         conv = self.charla([e.SALA], modelo)
-        self.assertIn("Anoto: pintura interior de la sala, 40 m². ¿Seguimos", conv.turnos[0]["reply"])
+        self.assertIn("Anoto: pintura interior de la sala, 40 m². Con 40 m²", conv.turnos[0]["reply"])
 
     def test_enchape_del_bano(self):
         texto = "quiero enchapar el baño de 12 m2"

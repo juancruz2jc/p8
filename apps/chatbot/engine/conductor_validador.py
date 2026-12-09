@@ -46,6 +46,13 @@
 # N46 (4a): solo_lugares_del_portafolio(): «hemos trabajado en …» con
 # lugares del 01/03 (LUGARES_PORTAFOLIO) no es una afirmación inventada; con
 # cifras, años, garantías u otros municipios sigue bloqueada.
+# N48 (3b): agenda_fuera_de_flujo(): el modelo ofrece o agenda visitas
+# («¿te gustaría agendar…?», «¿a qué hora…?», «te visitamos mañana») o
+# promete enviar fotos o mensajes; exento si el texto está aprobado. Lo
+# responden las reglas (la visita se agenda al final de la solicitud).
+# N49b (1a): comodin_del_modelo(): «Eso lo define el equipo en la visita
+# técnica» y variantes sin que el cliente preguntara por precio exacto,
+# material, diseño o duración; lo responden las reglas.
 # =============================================================================
 """Valida la salida del modelo en el turno del conductor."""
 
@@ -88,6 +95,8 @@ AFIRMACION_SOBRE_EMPRESA = "afirmacion_sobre_empresa"  # N44 (5d): lugares, año
 PREGUNTA_TRABAJO_YA_CONOCIDO = "pregunta_trabajo_ya_conocido"  # N45 (1c): «¿Qué trabajo…?» con trabajo en la ficha
 PIDE_METROS_LINEALES = "pide_metros_lineales"  # N45 (2b): «metros lineales» sin explicar
 NIEGA_PRECIOS = "niega_precios"  # N46 (2d): «no damos precios por adelantado» (sí damos rangos de referencia)
+AGENDA_FUERA_DE_FLUJO = "agenda_fuera_de_flujo"  # N48 (3b): ofrece o agenda visitas, o promete enviar cosas
+COMODIN_DEL_MODELO = "comodin_del_modelo"  # N49b (1a): «Eso lo define el equipo en la visita» sin motivo
 _PISOS_DEL_INMUEBLE = re.compile(r"\b(?:\d+|un|uno|una|dos|tres|cuatro|cinco)\s+(?:pisos?|plantas?|niveles?)\b")
 # Normalizaciones (no rechazan: se auditan como descarte y la respuesta sigue).
 ACCION_NORMALIZADA = "accion_normalizada"
@@ -154,7 +163,71 @@ EXPLICACIONES = {
     PREGUNTA_TRABAJO_YA_CONOCIDO: "Preguntaste qué trabajo quiere hacer y ya está en la ficha. No lo preguntes.",
     PIDE_METROS_LINEALES: "No pidas «metros lineales»: esa pregunta la hace el sistema.",
     NIEGA_PRECIOS: "No digas que no damos precios: p8 sí da rangos de referencia; esa respuesta la da el sistema.",
+    AGENDA_FUERA_DE_FLUJO: "No ofrezcas ni agendes visitas (la visita se agenda al final de la solicitud) ni "
+                           "prometas enviar fotos, catálogos o mensajes por WhatsApp.",
+    COMODIN_DEL_MODELO: "No respondas «eso lo define el equipo en la visita» si el cliente no preguntó por algo "
+                        "que se define en la visita.",
 }
+
+# N48 (3b): el modelo ofrece o agenda una visita fuera del paso de la visita
+# («¿te gustaría agendar…?», «¿cuándo te conviene…?», «¿a qué hora…?», «te
+# visitamos mañana») o promete enviar cosas («puedo enviarte fotos», «te la
+# comparte por WhatsApp»). Lo responden las reglas.
+_AGENDA_FUERA = re.compile(
+    r"\b(?:te gustaria|quieres|deseas|te parece si|podemos|puedo|te puedo|le gustaria|desea)\s+(?:que\s+)?"
+    r"(?:agend\w*|program\w*|coordin\w*|cuadr\w*|reserv\w*|separ\w*)\b|"
+    r"\b(?:cuando|que dia|que dias|a que hora|en que horario)\s+(?:te|le)\s+(?:conviene|queda|sirve|"
+    r"vendria|viene|acomoda|funciona)\w*\b|"
+    r"\ba que hora (?:te|le|podemos|puedo|quieres|prefieres|seria)\b|"
+    r"\b(?:te|le|los|las)\s+(?:visitamos|visitaremos|visitaria|visitariamos)\b|"
+    r"\b(?:pasamos|pasaremos|vamos|iremos|llegamos)\s+(?:manana|hoy|el lunes|el martes|el miercoles|el jueves|"
+    r"el viernes|el sabado|esta semana)\b|"
+    r"\b(?:puedo|podemos|te puedo|te podemos|le puedo)\s+(?:enviar|mandar|compartir|pasar)(?:te|le|les)?\s+"
+    r"(?:unas?\s+|algunas?\s+|las\s+|los\s+)?(?:fotos?|imagen\w*|catalogo\w*|videos?|ejemplos?|planos?|"
+    r"portafolio|cotizacion\w*|informacion|detalles?)\b|"
+    r"\b(?:puedo|podemos)\s+(?:enviar|mandar|compartir)\w*\s+(?:te|le)?\s*(?:fotos?|imagen\w*|catalogo\w*)\b|"
+    r"\b(?:te|se|le)\s+(?:la|lo|las|los)\s+(?:comparte|compartimos|compartira|envia|enviara|manda|mandara)\s+"
+    r"(?:por|al|a tu)\s+(?:whatsapp|correo|celular)\b|"
+    r"\b(?:te|le)\s+(?:comparto|compartimos|envio|enviamos|mando|mandamos)\s+(?:unas?\s+|algunas?\s+)?"
+    r"(?:fotos?|imagen\w*|catalogo\w*|videos?)\b")
+
+
+# N49b (1a): el comodín «Eso lo define el equipo en la visita técnica» (y
+# variantes) solo vale si el cliente preguntó por algo que de verdad se define
+# en la visita: precio exacto, material, diseño, duración.
+_COMODIN = re.compile(r"\b(?:eso|esto|todo eso|eso ya|lo demas)\s+(?:lo\s+|se\s+)?(?:define|definen|decide|"
+                      r"deciden|definimos|determina|revisa|evalua|mira)\b[^.?!]{0,40}\b(?:equipo|visita)\b|"
+                      r"^(?:eso|esto) (?:se|lo) (?:define|revisa|ve|mira)\w* en la visita\b")
+_SE_DEFINE_EN_VISITA = re.compile(r"\b(?:precio\w*|valor\w*|cost\w*|cuanto (?:cuesta|vale|sale|cobra\w*|seria)|"
+                                  r"presupuest\w*|material\w*|diseno\w*|color\w*|acabado\w*|modelo\w*|marca\w*|"
+                                  r"tipo de|referencia\w*|cuanto (?:tiempo|demora\w*|tarda\w*|dura\w*)|"
+                                  r"duracion|plazo\w*|demora\w*|tarda\w*|exact\w*)\b")
+
+
+def comodin_del_modelo(texto: str, mensaje: str, aprobados: str = "") -> Optional[str]:
+    """N49b (1a): el fragmento del comodín si el cliente no preguntó por algo
+    que se define en la visita; None si no lo hay, si está justificado o si
+    viene de un texto aprobado."""
+    from . import conductor_config as cfg
+    hallado = _COMODIN.search(norm(texto or ""))
+    if not hallado or _SE_DEFINE_EN_VISITA.search(norm(mensaje or "")):
+        return None
+    if norm(cfg.POLITICA_SEGURA)[:60] in norm(texto):
+        return None  # la frase segura de las políticas sin respaldo (N14): es la exigida
+    if hallado.group(0) in norm(aprobados or ""):
+        return None
+    return hallado.group(0)
+
+
+def agenda_fuera_de_flujo(texto: str, aprobados: str = "") -> Optional[str]:
+    """N48 (3b): el fragmento que ofrece o agenda una visita, o promete enviar
+    algo; None si no lo hay o si está en un texto aprobado."""
+    hallado = _AGENDA_FUERA.search(norm(texto or ""))
+    if not hallado:
+        return None
+    if hallado.group(0) in norm(aprobados or ""):
+        return None
+    return hallado.group(0)
 
 # N44 (2): marcadores que nunca deben llegar al cliente. Las variantes del
 # nombre ({nombre_cliente}, {nombre del cliente}) se vuelven la marca
@@ -835,6 +908,14 @@ def _revisar_respuesta(respuesta: str, accion: str, campo_pedido: Optional[str],
     if trabajo and ce.sabe(estado, "servicio"):
         motivos.append(PREGUNTA_TRABAJO_YA_CONOCIDO)  # N45 (1c)
         fragmentos[PREGUNTA_TRABAJO_YA_CONOCIDO] = trabajo[:60]
+    agenda = agenda_fuera_de_flujo(respuesta, aprobados) if contexto.get("paso") != "horario" else None
+    if agenda:
+        motivos.append(AGENDA_FUERA_DE_FLUJO)  # N48 (3b)
+        fragmentos[AGENDA_FUERA_DE_FLUJO] = agenda[:60]
+    comodin = comodin_del_modelo(respuesta, mensaje, aprobados)
+    if comodin:
+        motivos.append(COMODIN_DEL_MODELO)  # N49b (1a)
+        fragmentos[COMODIN_DEL_MODELO] = comodin[:60]
     niega = _NIEGA_PRECIOS.search(n)
     if niega:
         motivos.append(NIEGA_PRECIOS)  # N46 (2d)

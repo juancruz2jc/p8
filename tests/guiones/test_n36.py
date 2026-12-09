@@ -339,7 +339,7 @@ class PreguntaServiciosTests(_Conversacion):
     def test_en_la_toma_de_datos(self):
         conv = self.charla([CASA, "30m2", "de todo", "Sí, sigamos", "Acepto", "¿qué incluye la pintura?"])
         reply = conv.turnos[-1]["reply"]
-        self.assertIn("Qué incluye", reply)
+        self.assertIn("Incluye, en resumen:", reply)  # N49 (2): 3 puntos cortos
         self.assertIn("nombre", reply.lower())  # se retoma el paso
 
     def test_tras_el_envio(self):

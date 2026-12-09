@@ -74,11 +74,15 @@ class PrecioPorServicioTests(_Conversacion):
 
     def test_sin_rango_se_cotiza_en_la_visita(self):
         estado = self._estado()
-        for palabra in ("las rejas", "los portones", "las tejas", "las goteras", "los canales"):
+        for palabra in ("las rejas", "los portones", "las tejas", "los canales"):
             with self.subTest(palabra=palabra):
                 texto = ps.texto(estado, ps.menciones(f"¿cuánto valen {palabra}?", estado))
                 self.assertIn("en la visita técnica, según el diseño y la medida", texto)
                 self.assertFalse(_CIFRA.search(texto), texto)
+        # N47 (3c): las goteras dependen de la causa.
+        texto = ps.texto(estado, ps.menciones("¿cuánto valen las goteras?", estado))
+        self.assertIn("no tenemos un precio de referencia, porque depende de la causa", texto)
+        self.assertFalse(_CIFRA.search(texto), texto)
 
     def test_en_conversacion_cada_pregunta_su_servicio(self):
         casos = {

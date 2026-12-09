@@ -177,6 +177,9 @@ def _parecida(a: str, b: str) -> bool:
         return True
     if len(a) < LARGO_MIN_TIPEO or len(b) < LARGO_MIN_TIPEO or a[0] != b[0]:
         return False  # el error de tipeo casi nunca está en la primera letra
+    from .preguntas_reglas import _es_objeto
+    if _es_objeto(a) or _es_objeto(b):
+        return False  # N48 (1b): «zapatos» no es «zapatas»
     if abs(len(a) - len(b)) > DIFERENCIA_MAX_TIPEO:
         return False  # «esta» no es «estafa»
     return difflib.SequenceMatcher(None, a, b).ratio() >= UMBRAL_TIPEO
@@ -384,8 +387,14 @@ def _sin_lo_ya_dicho(incluye: str, corta: str) -> str:
 def texto_respuesta(entrada: dict, texto: str) -> str:
     """N25: la respuesta fija de una entrada aprobada para este mensaje: el
     texto aprobado y, si pregunta qué incluye, el detalle (o SIN_DETALLE)."""
+    if entrada.get("id") == "experiencia":
+        from .conductor_memoria import CONFIANZA_CORTA
+        return CONFIANZA_CORTA  # N49 (3): nunca el bloque largo del portafolio en el chat
     base = texto_aprobado(entrada)
     detalle = detalle_para(entrada, texto)
+    if detalle.startswith(PREFIJO_DETALLE):
+        from . import enlaces_servicios
+        return enlaces_servicios.detalle_corto(entrada, base)  # N49 (2): 3 puntos cortos como máximo
     return f"{base} {detalle}" if detalle else base
 
 

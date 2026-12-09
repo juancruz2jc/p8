@@ -213,6 +213,9 @@ SIGUE_PREGUNTANDO = "Claro, cuéntame."
 # Correo o teléfono no obligatorios (basta uno de los dos).
 SIN_CORREO = "Listo, sin correo. "
 SIN_TELEFONO = "Listo, sin celular. "
+# N48 (6a): no quiere dar el celular: para qué se pide y seguir con el correo.
+CELULAR_PARA_QUE = ("El celular lo pedimos solo para coordinar la visita técnica; no lo usamos para publicidad. "
+                    "Si prefieres, seguimos solo con tu correo.")
 
 # Visita: respuesta desde el estado de la solicitud.
 VISITA_CON_FECHA = "Tu visita técnica quedó para el {fecha}. El equipo te contactará para confirmarla."
@@ -239,6 +242,9 @@ USO_NOMBRE = 3
 # fuera de alcance (texto fijo).
 # N29: saludo con un paso pendiente en la fase de datos (regla, sin modelo).
 SALUDO_EN_DATOS = "¡Hola de nuevo! Seguimos con tu solicitud: "
+# N46b (4): saludo a mitad de la conversación del proyecto (regla, sin modelo);
+# va seguido de la pregunta del paso actual.
+SALUDO_EN_PROYECTO = "¡Hola de nuevo!"
 # N29: «también…» en el contacto con una persona, con el trabajo ya en la ficha.
 YA_ANOTADO_CONTACTO = "Eso ya lo tengo anotado en tu solicitud: {servicio}."
 # N26: la versión corta, sin la pregunta final, va en la fase de datos seguida
