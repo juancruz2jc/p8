@@ -117,7 +117,7 @@ Incluye:
 - Registrar la cita en la agenda del maestro.
 - Confirmar la cita con el cliente cerca de la fecha acordada.
 
-Nota: la visita de inspección es completamente gratuita cuando el proyecto está ubicado en Popayán.
+Nota: la visita de inspección es completamente gratuita cuando el proyecto está ubicado en Popayán o en los municipios cercanos de Silvia, Piendamó, Timbío y El Tambo. Más lejos, o si la obra queda en zona rural, los viáticos se acuerdan con el cliente.
 
 --------------------------------------------------------------------------------
 3.3 Visita de inspección — la etapa más importante
@@ -167,7 +167,7 @@ Incluye:
 
 3.6.2 El cliente no acepta la cotización
 - El proceso concluye sin ningún problema ni penalización para el cliente.
-- No se genera ningún costo por la visita de inspección cuando el proyecto está en Popayán, sin importar si el cliente acepta o no el presupuesto.
+- No se genera ningún costo por la visita de inspección cuando el proyecto está en Popayán, Silvia, Piendamó, Timbío o El Tambo, sin importar si el cliente acepta o no el presupuesto.
 - Queda abierta la posibilidad de que el cliente vuelva a contactar a la empresa más adelante para este u otro proyecto.
 
 
@@ -176,7 +176,7 @@ SECCIÓN 4. PREGUNTAS FRECUENTES SOBRE EL PROCESO
 ================================================================================
 
 P: ¿La visita de inspección tiene costo?
-R: No, la visita de inspección es gratuita cuando el proyecto está ubicado en Popayán.
+R: No, la visita de inspección es gratuita cuando el proyecto está ubicado en Popayán o en los municipios cercanos de Silvia, Piendamó, Timbío y El Tambo. Más lejos, o si la obra queda en zona rural, los viáticos se acuerdan con el cliente.
 
 P: ¿Cuánto tiempo tarda en llegar la cotización después de la visita?
 R: Puede tomar desde el día siguiente hasta algunos días, dependiendo de la complejidad del proyecto.
