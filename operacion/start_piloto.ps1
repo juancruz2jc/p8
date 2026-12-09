@@ -86,6 +86,10 @@ $env:LLM_NUBE_TPD_MAX = '180000'
 $env:LLM_NUBE_RPM_MAX = '25'
 $env:LLM_NUBE_RPD_MAX = '950'
 $env:CHATBOT_PRECARGAR = '0'
+# N47: estimados encendidos (base.py los deja en False). Sin ellos toda
+# pregunta de precio terminaba en «El valor depende de las medidas…».
+$env:CONDUCTOR_ESTIMADO_ACTIVO = 'True'
+$env:CONDUCTOR_ESTIMADO_TOTAL_ACTIVO = 'True'
 $Gemini = $false
 
 
@@ -184,6 +188,7 @@ try {
             Write-Host  '  Gemini:          APAGADO: si Groq se queda sin cupo, responden las reglas.' -ForegroundColor Yellow
         }
         Write-Host  '  Respaldo local:  no (sin Ollama)'
+        Write-Host ("  Estimados:       rango {0}, total {1}" -f $env:CONDUCTOR_ESTIMADO_ACTIVO, $env:CONDUCTOR_ESTIMADO_TOTAL_ACTIVO)
         Write-Host ("  Base de datos:   {0}   (el piloto NO usa db.sqlite3)" -f $env:DJANGO_SQLITE_PATH)
         Write-Host ("  URL local:       http://127.0.0.1:{0}/" -f $Puerto)
         Write-Host ("  URL publica:     {0}" -f $urlPublica)

@@ -87,6 +87,7 @@ Modo y estimados:
   cuando el cliente pide precio.
 - [ ] `CONDUCTOR_ESTIMADO_TOTAL_ACTIVO` (False por defecto): total aproximado
   cuando ya se conocen los m².
+  Las dos en `True` son **obligatorias** desde N47 (ver «Variables obligatorias»).
 
 Plazos y cortacircuitos:
 
@@ -128,6 +129,12 @@ funciona como se probó; valores en 3b):
   `LLM_NUBE_TPD_MAX`, `LLM_NUBE_RPM_MAX`, `LLM_NUBE_RPD_MAX`.
 - [ ] Gemini: `LLM_NUBE2_MODELOS`, `LLM_NUBE2_URL_BASE`, `LLM_NUBE2_CLAVE`
   (la escribe el dueño), `LLM_NUBE2_ESFUERZO`, `LLM_NUBE2_JSON_MODO`.
+- [ ] `CONDUCTOR_ESTIMADO_ACTIVO=True` y `CONDUCTOR_ESTIMADO_TOTAL_ACTIVO=True`
+  (N47). **Sin ellas el chatbot no da estimados**: base.py las deja en False y
+  todo pedido de precio recibe el texto sin cifras. Fue la causa del fallo del
+  piloto del 8 de diciembre de 2026 (el lanzador del piloto no las encendía;
+  `operacion/start_piloto.ps1` ya las enciende). En producción van en
+  `.env.produccion` (las escribe el dueño).
 
 ### 3b. Valores recomendados para el piloto (N41, ~5 sesiones a la vez)
 
@@ -233,6 +240,35 @@ versiona; los correos tienen datos personales: bórralos también).
   `templates/components/chat_widget.html`.
 - [ ] Después de arrancar, abrir el chat con recarga forzada (Ctrl+F5) para
   descartar un `chat.js` viejo en la caché.
+
+## 4b. Base de conocimiento (ChromaDB): reindexar sin duplicar (N46)
+
+> **Advertencia:** `chatbot_p8/scripts/indexar.py` **agrega** los fragmentos a
+> la colección `p8_conocimiento`; **no la reemplaza**. Si se corre sin borrarla
+> antes, quedan juntos los textos viejos y los nuevos (por ejemplo, precios
+> anteriores del 04), y el chatbot puede recuperar los viejos.
+
+Con el servidor **detenido** (la aplicación mantiene abierta la base), desde
+`Web_p8\` en PowerShell:
+
+- [ ] Copia de la base actual (por si hay que volver):
+  `Copy-Item -Recurse chatbot_p8\data\chromadb chatbot_p8\data\chromadb_respaldo_AAAAMMDD`
+- [ ] Borrar la colección:
+  ```powershell
+  cd chatbot_p8
+  ..\venv\Scripts\python.exe -c "import chromadb; chromadb.PersistentClient(path='data/chromadb').delete_collection('p8_conocimiento')"
+  ```
+- [ ] Reindexar (sigue en `chatbot_p8\`):
+  `..\venv\Scripts\python.exe scripts\indexar.py`
+- [ ] Comprobar que el número de vectores es igual al de fragmentos: la salida
+  dice «Total fragmentos generados: N» y «Base vectorial creada con N
+  vectores» (el 8-dic-2026: 342 y 342). Si los vectores son más que los
+  fragmentos, la colección no se borró: repetir los dos pasos anteriores.
+- [ ] `cd ..` para volver a `Web_p8\`.
+
+La ruta es la misma para producción y para el piloto:
+`<CHATBOT_PATH>\data\chromadb`, con `CHATBOT_PATH=chatbot_p8` (en `.env` y
+`.env.produccion`), es decir `Web_p8\chatbot_p8\data\chromadb`.
 
 ## 5. Arranque y verificación
 
