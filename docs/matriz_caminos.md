@@ -151,6 +151,130 @@ Decisiones del dueño (N39):
 - **c93**: usa la salida real del turno 1 (`MODELO_N39`); los 30 m² quedan como
   nota (`notas_ficha`, afirmación nueva de `motor_caminos`).
 
+### N49b — ajustes de la batería 20261208_202135 (8 dic)
+
+| Camino | Qué cubre |
+|---|---|
+| c183 | «¿eso es todo?» tras la lista de servicios: «trabajos principales» (reglas), no la despedida ni el comodín. |
+| c184 | «¿hacen enchape de cerámica?» y «sí»: se anota y se pide la medida. |
+| c185 | «¿hacen enchape de cerámica?» y «30»: el estimado de 30 m². |
+| c186 | «¿hacen muros de contención?» y «no, gracias»: no se anota nada. |
+
+Ajustados: c173 y c181 (por sentido: «mide», «tamaño», «metros»; sin «¡Claro!»),
+c179 y c182 (terminan en «¿Quieres que te dé un estimado?…», nunca en «¿Qué
+trabajo quieres hacer?»). Motivo nuevo del validador: `comodin_del_modelo`.
+
+**Lista para la batería con el modelo real:**
+- N47: c151–c162.
+- N48: c163–c177.
+- N49: c178–c182.
+- N49b: c183–c186 (y c170, c173, c179, c181, c182).
+- Control: c01, c112, c126, c131, c134, c144.
+Revisar: que el modelo no responda «Eso lo define el equipo…» sin motivo
+(motivo `comodin_del_modelo` en la traza) y que «¿Solo eso?» tras una lista
+del modelo lo respondan las reglas. Pruebas: `tests.guiones.test_n49b`.
+
+### N49 — respuestas cortas y enlaces a la página (8 dic)
+
+| Camino | Qué cubre |
+|---|---|
+| c178 | «qué incluye exactamente?» del closet: «Incluye, en resumen:» con 3 puntos; nunca «Qué incluye:»; «el closet». |
+| c179 | «hacen muros de contención?»: la respuesta corta, sin el detalle (lloraderos). |
+| c180 | «son confiables»: dos frases con La Estación, SENA y Batallón Popayán; sin el bloque largo. |
+| c181 | «hola» con la medida del closet pendiente: «¡Hola de nuevo! ¿Más o menos cuánto mide…», sin «¡Claro…!». |
+| c182 | «hacen enchape de pisos en cerámica?»: explicación corta (el botón «Ver el servicio», en test_n49). |
+
+Ajustados: c170 (por sentido: «principales» y la pregunta por el trabajo, sin
+exigir reglas), c176 (el área por trabajo en el resumen), c171 (el cierre
+empieza por «Con gusto.»).
+Anclas del portal: /servicios/remodelacion/#pisos, #paredes, #pintura,
+#cielos-rasos; /servicios/construccion/#terreno, #cimentacion, #estructura,
+#instalaciones; /proyectos/#projects-grid; /sobre-nosotros/; /servicios/.
+
+**Lista para la batería con el modelo real (N47, N48, N49 y control):**
+- N47: c151–c162.
+- N48: c163–c177.
+- N49: c178–c182 (y c170, c171, c176 ajustados).
+- Control: c01, c112, c126, c131, c134, c144.
+Revisar en las respuestas reales: los botones «Ver el servicio» / «Ver
+nuestros proyectos», el largo de las explicaciones y que el modelo no ofrezca
+visitas ni envíos (motivo `agenda_fuera_de_flujo`). Pruebas: `tests.guiones.test_n49`.
+
+### N48 — comprensión y alcance (8 dic)
+
+| Camino | Qué cubre |
+|---|---|
+| c163 | «cuanto vale una silla» y «Una gamer»: fuera de alcance con la pregunta; nunca cantidad ni medida. |
+| c164 | «cuanto cuesta una lavadora»: fuera de alcance (no el lavamanos); «instalar la lavadora»: el punto hidráulico, anotado. |
+| c165 | «venden zapatos?»: fuera de alcance, nunca las zapatas. |
+| c166 | Cobertura en la exploración: Palmira (viable, viáticos) y Timbío (visita gratis). |
+| c167 | «ustedes solo trabajan en Popayán?» en el paso del celular: la cobertura y la pregunta del celular, sin aplazar. |
+| c168 | «dónde están ubicados?»: sede en Popayán y WhatsApp; sin visitas a la oficina. |
+| c169 | «quiero agendar una visita para mañana»: se agenda al final de la solicitud. |
+| c170 | «Solo eso ?» tras la lista de servicios: sin «Eso lo define el equipo» ni «Con calma». |
+| c171 | «no quiero seguir entonces» con la fachada de 120 m²: «Antes de irte: … estaría entre…». |
+| c172 | «qué trae ese servicio?» de una habitación adicional: cimentación, muros, placa o cubierta, redes; acabados aparte. |
+| c173 | «qué materiales necesito?» con un closet: melamínico o madera y herrajes, las cantidades en la visita y la medida pendiente. |
+| c174 | «no quiero darlo» en el celular: para qué es (no publicidad) y sigue con el correo. |
+| c175 | Referencia «Ok, no»: «Referencia: ninguna». |
+| c176 | «Y lo de la cerámica?» en el resumen: «¿Quieres agregarlo…?» y, agregado, sale en el resumen. |
+| c177 | «Hacen el estudio de suelos?»: lo aporta el cliente o se revisa en la visita; nunca el piso. |
+
+Punto 7 (batería 20261208_175236): c54 ya no dice «se cotiza aparte» del
+trabajo sin medida (su rango por m² y la pregunta de su medida, o «¿Quieres
+agregar algo más…?» si se mide en la visita); c29/c72 terminan con la
+pregunta; c157 anota la casa desde cero desde la pregunta del plazo;
+«sería» en la alternativa de la fachada.
+Para la batería con el modelo real: c163–c177, y como control c29, c54, c72,
+c134, c144 y c157 (además, ver que el modelo no ofrezca visitas ni envíos:
+motivo `agenda_fuera_de_flujo`). Pruebas: `tests.guiones.test_n48`.
+
+### N47 — estimados en la mayoría de los casos (8 dic)
+
+| Camino | Qué cubre |
+|---|---|
+| c151 | Piloto 2: goteras: «no tenemos un precio de referencia, porque depende de la causa», sin cifras ni PVC; repetida, «Como te conté, …». |
+| c152 | Piloto 2: la pintura agregada no hereda los 30 m²: «¿Más o menos cuánto mide lo que quieres pintar?»; «De eso…» da exterior y manos. |
+| c153 | «lo mismo» a la medida del trabajo nuevo: copia los 30 m² y da el total. |
+| c154 | Piloto 6: fachada con «precios que manejan»: 8d ($14.000–$22.000) y la alternativa 28 («Remodelación con reparación y estuco: entre $40.000 y $70.000 por m²»), dentro del tope de 55 palabras. |
+| c155 | Piloto 6: fachada de 20×6: $1.680.000–$2.640.000 al dar la medida; tras enviar, «me prometieron un presupuesto inicial» da el mismo estimado. |
+| c156 | Piloto 9: ya compró los materiales de la cocina: «Sí, cotizamos solo la mano de obra», $2.500.000–$5.500.000 y la nota en la solicitud. |
+| c157 | Casa desde cero + «Y cuanto costaría??»: los rangos por etapa. |
+| c158 | «pintar la casa por fuera»: solo la exterior. |
+| c159 | «pintar el interior»: por número de manos, sin la exterior. |
+| c160 | Piso de la sala de 20 m²: total combinado, botones por tipo; «Porcelanato» → $1.400.000–$2.000.000. |
+| c161 | «baño completo»: el rango por paquete. |
+| c162 | «solo la mano de obra del enchape»: el rango de mano de obra. |
+
+Ajustados: c29 y c30 (el total ya sale al dar la medida: la pregunta de precio
+da su resumen, nunca el mismo texto), c72 (igual), c54, c55 y c57 y
+`test_n31` (la medida ambigua sale de «pintar y enchapar» en un mensaje: tras
+«también enchaparla» ahora se pregunta la medida del enchape). Con la medida
+ambigua abierta, el trabajo agregado no pregunta la suya (c98).
+Para la batería con el modelo real: c151–c162, y como control c29, c54, c72,
+c98, c134 y c144. Pruebas: `tests.guiones.test_n47`.
+
+### N46b — ajustes finales antes del piloto v2 (8 dic)
+
+| Camino | Qué cubre |
+|---|---|
+| c144 | «cuánto cuestan 4 ventanas»: anota Ventana × 4, los rangos del 04 con la cantidad y «¿Seguimos con la cotización?»; nunca «¿Qué trabajo quieres hacer?». |
+| c145 | «cuánto vale una puerta»: anota 1 puerta y la referencia por unidad. |
+| c146 | «precio de 3 sanitarios»: anota 3 y el total de instalación; no repregunta la cantidad. |
+| c147 | «cuánto cuesta un mesón»: anota 1 mesón y la referencia por mesón. |
+| c148 | «hola» con un trabajo anotado: «¡Hola de nuevo!» y la pregunta pendiente, por reglas. |
+| c149 | «buenas» con un trabajo anotado: igual que c148. |
+| c150 | «hola?» con la medida anotada: «¡Hola de nuevo! ¿Seguimos con la cotización?» con sus botones. |
+
+Ajustados: c132 (la cantidad del mensaje se guarda: sin «¿Cuántos sanitarios
+son?»), c134 (tras los rangos por etapa, la recomendación de hablar con una
+persona), c120 (`pregunta_alguna`: la cantidad o el tamaño), c142 (`sentido`:
+los lunes y otra fecha con el equipo).
+Documentos: el 05 y el 01 alineados con el costo de la visita; reindexado
+(343 fragmentos = 343 vectores).
+Para la batería con el modelo real: c144–c150, c120, c132, c134, c142, y
+como control c01, c109, c112, c137 y c138. Pruebas: `tests.guiones.test_n46b`.
+
 ### N46 — decisiones del dueño (8 dic), precios de referencia y batería 20261208_113638
 
 | Camino | Qué cubre |

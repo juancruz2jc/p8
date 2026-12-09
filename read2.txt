@@ -2090,6 +2090,204 @@ CONTENIDO
          servicio adicional, sin precio.
       8) c128: sin la pregunta del correo repetida tras «tampoco».
       Caminos c131–c143; pruebas tests.guiones.test_n46.
+  5.68 N46b (8-dic-2026). Ajustes finales antes del piloto v2.
+      1) Costo de la visita alineado con el 01 en el 05 (líneas 120, 170 y
+         179: gratis en Popayán, Silvia, Piendamó, Timbío y El Tambo; más
+         lejos o en zona rural, viáticos acordados) y en el 01 (línea 58).
+         Reindexado con la sección 4b de docs/despliegue_checklist.md
+         (borrar la colección, indexar, comprobar): 343 fragmentos y 343
+         vectores. Las respuestas aprobadas (conocimiento_p8.json,
+         faq_aprobada.json, knowledge_base.py) ya decían lo mismo.
+      2) Pregunta de precio con el trabajo y la cantidad («cuánto cuestan 4
+         ventanas», «cuánto vale una puerta», «precio de 3 sanitarios»,
+         «cuánto cuesta un mesón»): con la ficha vacía se anota el trabajo
+         y la cantidad («un / una» = 1), se da el total con el 04 y sigue
+         «¿Seguimos con la cotización?» (conductor._anotar_de_la_pregunta).
+         Sin verbo, «4 ventanas» parecía la descripción del lugar; se
+         busca sin el número. conductor_memoria.plural entiende
+         «Instalación/cambio de …» («¿Cuántas ventanas en aluminio son?»).
+      3) c132: «cuánto cuestan 2 sanitarios» con el sanitario anotado
+         guarda la cantidad; no vuelve a preguntar «¿Cuántos sanitarios
+         son?».
+      4) «hola», «buenas», «hola?» con un trabajo anotado: por reglas,
+         «¡Hola de nuevo!» y la misma pregunta pendiente (o «¿Seguimos con
+         la cotización?» con sus botones); no marca nada «por medir» y la
+         invariante I2 no la reescribe (REGLAS_DATOS_PROPIAS).
+      5) «Las referencias y fotos las comparte el equipo por WhatsApp»
+         viene de un texto aprobado por el dueño
+         (docs/fuentes_p8_2026-12/respuestas_dueno_2026-12-06.md, respuesta
+         14, y la segunda ronda, punto 3: «Se mantiene…»). Se queda.
+      6) Casa desde cero (c134): tras los rangos por etapa, «Para un
+         proyecto de ese tamaño te recomiendo hablar con una persona del
+         equipo…» con «Prefiero hablar con una persona» / «Seguir con mis
+         datos», una sola vez (conductor_memoria.obra_nueva_con_persona).
+      7) Caminos por sentido: motor_caminos acepta «pregunta_alguna» (la
+         pregunta final con alguno de varios textos) y «sentido» (grupos
+         de alternativas); c120 acepta la cantidad o el tamaño; c142, los
+         lunes y otra fecha con el equipo.
+      Caminos c144–c150; pruebas tests.guiones.test_n46b.
+  5.69 N47 (8-dic-2026). Volver a dar estimados en la mayoría de los casos.
+      Causa: en el piloto los interruptores del estimado estaban apagados
+      (operacion/start_piloto.ps1 no los encendía; base.py los deja en
+      False) y la respuesta guiada «El valor depende…» salía siempre.
+      0) start_piloto.ps1 enciende CONDUCTOR_ESTIMADO_ACTIVO y
+         CONDUCTOR_ESTIMADO_TOTAL_ACTIVO y los muestra al arrancar. En
+         producción hay que ponerlos en .env.produccion (no se tocó).
+      1) Varias filas del 04 para un trabajo: hasta 4 se listan con su
+         rango; más de 4, el rango combinado y un botón por variante
+         (estimado_siempre.botones_variantes / elegir_variante; la elegida
+         queda en la ficha y como nota «Variante elegida: …»). Fachada: 8d
+         y, como alternativa, la 28 («Remodelación con reparación y
+         estuco: …», familia pintura_exterior del JSON; sin el «Por
+         ejemplo» si pasa de 55 palabras). Con la medida, el
+         total por variante en el mismo turno (total_al_medir, desde
+         conductor.despues, después del acuse «Anoto: …»). Techo y
+         goteras siguen sin fila (N46).
+      2) Modalidad: «ya compré los materiales», «ya tengo la cerámica»,
+         «yo pongo los materiales», «tengo la pintura»: por reglas, «Sí,
+         cotizamos solo la mano de obra…», la nota «El cliente ya tiene
+         los materiales» y el rango de mano de obra. Se guarda en la ficha
+         (modalidad) y en la solicitud (preferencia_precio y
+         observaciones); los estimados siguientes la usan. Recuperado del
+         flujo antiguo (rules/conversation_manager.py): los valores
+         solo_mano_obra / con_materiales y el campo preferencia_precio.
+         Sin botones de modalidad: los textos ya muestran los dos valores.
+      3) Nunca el texto genérico si hay precio: con trabajos, el estimado
+         (también tras rechazar al modelo, en la toma de datos y tras
+         enviar); sin fila del 04 (goteras), «no tenemos un precio de
+         referencia, porque depende de la causa…» con «Seguir con la
+         cotización» / «Hablar con una persona»; la pregunta repetida
+         lleva «Como te conté, …». Sin trabajo en la ficha, el del mensaje
+         anterior («Y cuanto costaría??» tras la casa desde cero). «me
+         prometieron un presupuesto inicial» y «un presupuesto
+         aproximado» son pregunta de precio.
+      4) La medida no pasa a un trabajo agregado después: se pregunta la
+         suya («¿Más o menos cuánto mide lo que quieres pintar?»); «lo
+         mismo» copia la del otro trabajo.
+      Caminos c151–c162; ajustados c29, c30, c54, c55, c57, c72 y test_n31
+      (la medida ambigua sale ahora de «pintar y enchapar»). Pruebas:
+      tests.guiones.test_n47. Módulo nuevo: apps/chatbot/engine/
+      estimado_siempre.py (con su guía).
+  5.70 N48 (8-dic-2026). Comprensión y alcance según el piloto del 8-dic.
+      Causa: en el piloto, objetos que no son obra pasaban por trabajos
+      («silla» -> «¿Qué trabajo…?», «lavadora» -> el lavamanos, «zapatos»
+      -> las zapatas); cobertura, ubicación, materiales y estudio de suelos
+      caían en el modelo o en respuestas genéricas, y en la toma de datos se
+      aplazaban («te respondo esa duda apenas confirmemos tus datos»).
+      Módulo nuevo: apps/chatbot/engine/preguntas_reglas.py (con su guía),
+      llamado en conductor._pregunta_por_reglas en cualquier paso (menos el
+      de la visita); la respuesta va seguida de la pregunta del paso
+      (conductor._responder_en_paso).
+      1) Fuera de alcance: lista OBJETOS (muebles sueltos,
+         electrodomésticos, ropa, calzado, tecnología, vehículos, comida):
+         FUERA_DE_ALCANCE_CORTO + pregunta, nunca cantidad ni medida;
+         «Una gamer» tras «una silla» también. No se activa con la obra del
+         objeto («instalar la lavadora» = punto hidráulico, se anota;
+         «punto para la nevera» = punto eléctrico; closet, mueble de cocina,
+         calentador, garaje, cancha). Léxico (lexico.ajena) y base de
+         conocimiento (conocimiento._parecida): un objeto nunca se corrige
+         por tipeo hacia el catálogo; «estudio de suelos» no es piso ni
+         sala. _nombrados_en: palabra entera o pares verbo–sustantivo
+         (conductor.FAMILIAS_VERBO), nunca 4 letras.
+      2) Cobertura («trabajan en X», «van hasta X», «si vivo en X», «llegan
+         a X», «solo trabajan en Popayán?»): sede en Popayán, visita gratis
+         en los 5 municipios de costo_visita, fuera si es viable y con
+         viáticos acordados; ciudades con obras (01 y 03) se mencionan.
+         Pasos cerrados: si hay respuesta aprobada (aprobada_fuerte), se da
+         ya; el aplazamiento queda solo para lo que no tiene respuesta.
+      3) «dónde están», «dirección de la empresa»: sede en Popayán y el
+         WhatsApp oficial (no hay dirección aprobada); nunca visitas a la
+         oficina. «agendar una visita» fuera del paso: «se agenda al final
+         de la solicitud». Validador: motivo agenda_fuera_de_flujo (ofrecer
+         o agendar visitas, prometer enviar fotos o mensajes) -> reglas.
+      4) «Solo eso ?» tras la lista: los principales y del arreglo pequeño a
+         la construcción completa. «no quiero seguir entonces» es cierre, y
+         la despedida lleva «Antes de irte: la pintura exterior de 120 m²
+         estaría entre…» (total_para_ficha["al_irse"]). «qué trae / qué
+         incluye» de un trabajo anotado: el que_incluye del 06/07 en dos
+         frases; habitación adicional = ampliación. El mismo comodín dos
+         veces seguidas: la segunda ofrece «Hablar con una persona».
+      5) «qué materiales necesito / debo comprar»: los del 06/07 por trabajo
+         (closet, pintura, cerámica, porcelanato, cielo raso, repello,
+         estuco), las cantidades en la visita y las dos modalidades. «¿los
+         compran ustedes o yo?» sigue con la modalidad (N47).
+      6) Celular: «no quiero darlo» -> para qué es (no publicidad) y seguir
+         con el correo. Referencia: «Ok, no», «no, gracias», «nada»,
+         «ninguna», «no hace falta» = ninguna (rv.es_sin_referencia).
+         Otro servicio en los datos o el resumen: se responde y botones
+         «Agregar a mi solicitud» / «No, gracias»; agregado sale en el
+         resumen. «Hacen el estudio de suelos?»: el texto aprobado.
+      7) Batería 20261208_175236: c54 da el rango del trabajo sin medida y
+         pregunta su medida; el resumen «Como te conté…» termina con la
+         pregunta; una pregunta de plazo que nombra un trabajo lo anota;
+         «serían» -> «sería».
+      Caminos c163–c177. Pruebas: tests.guiones.test_n48.
+  5.71 N49 (8-dic-2026). Respuestas más cortas y enlaces a la página.
+      Causa: «Qué incluye» (cerámica, closets, muros de contención) y el
+      bloque del portafolio eran párrafos largos en el celular, y el sitio
+      ya muestra servicios y proyectos.
+      1) Anclas del portal (nuevas, con scroll-margin en estilo en línea,
+         sin clases nuevas de Tailwind): servicios/remodelacion/ #pisos,
+         #paredes, #pintura, #cielos-rasos; servicios/construccion/
+         #terreno, #cimentacion, #estructura, #instalaciones. Ya existían:
+         /proyectos/#projects-grid, /sobre-nosotros/, /servicios/. Sin
+         ancla propia: la página de la categoría; sin categoría,
+         /servicios/. Mapa en apps/chatbot/engine/enlaces_servicios.py.
+      2) La explicación de un servicio: el texto aprobado (una frase) y el
+         botón «Ver el servicio» (enlace, misma pestaña, como «Ver nuestros
+         proyectos»; lo pone conductor.despues, nunca en la toma de datos).
+         «Qué incluye: …» ya no sale en el chat: si piden el detalle,
+         «Incluye, en resumen:» con 3 puntos cortos como máximo
+         (enlaces_servicios.detalle_corto). La base de conocimiento no se
+         cambió (el modelo sigue viendo el detalle completo).
+      3) Confianza o experiencia: CONFIANZA_CORTA (dos frases: La Estación,
+         el SENA y el Batallón Popayán; la visita gratuita) con «Ver
+         nuestros proyectos», también la primera vez; repetida,
+         CONFIANZA_OTRA_VEZ. La entrada «experiencia» se responde con ella.
+      4) Viáticos en una frase: «Como la obra queda fuera de Popayán y sus
+         municipios cercanos, los viáticos de la visita se acuerdan contigo
+         antes de confirmarla.» En zona rural de Popayán o de un municipio
+         cercano: «Como la obra queda en zona rural, …» (la otra frase no
+         sería cierta ahí).
+      5) «¿Más o menos cuánto miden los…?» con plural; nombre corto en las
+         preguntas («el closet», «la ventana en PVC», «el lavamanos»; sin
+         «Instalación/cambio de…»); «¡Hola de nuevo!» sin el «¡Claro que
+         sí!» de la pregunta anterior.
+      6) tests/guiones/test_n49.py falla si una respuesta de reglas de un
+         servicio (todas las entradas srv_) pasa de 350 caracteres sin
+         contar precios.
+      7) chat.js sin cambios (ya pinta {label, value, href} como enlace);
+         a 390 px los botones miden 358 px y no se salen.
+      8) Batería 20261208_190310: c170 por sentido (sin exigir reglas); el
+         área del resumen por trabajo («40 m² para la pintura interior; por
+         medir en la visita para el enchape de cerámica»); el cierre «Con
+         gusto. Antes de irte: … Si más adelante necesitas algo, aquí
+         estoy.»; minúscula tras coma en una pregunta pegada («…, ¿qué
+         dimensiones…»), en general en conductor.despues.
+      Caminos c178–c182; ajustados c170, c176. Pruebas: tests.guiones.test_n49.
+  5.72 N49b (8-dic-2026). Ajustes de la batería 20261208_202135.
+      1a) El validador rechaza del modelo «Eso lo define el equipo en la
+          visita técnica» y variantes (motivo comodin_del_modelo; responden
+          las reglas), salvo que el cliente haya preguntado por algo que se
+          define en la visita: precio exacto, material, diseño, duración.
+      1b) «¿Solo eso?», «¿nada más?», «¿eso es todo?», «¿no tienen más?»
+          tras cualquier lista de servicios: la de las reglas o una del
+          modelo (tres familias de servicios o más,
+          preguntas_reglas.es_lista_servicios). Ahí «¿eso es todo?» no se
+          toma como despedida.
+      2)  La pregunta pendiente que se reutiliza sale sin el arranque
+          («¡Claro!», «¡Claro que sí!», «¡Perfecto!», «¡Qué bien!»,
+          «Entendido.»): conductor.sin_arranque, en la retoma, tras una
+          respuesta de las reglas y en «¡Hola de nuevo!».
+      3)  «¿Hacen X?» con X del catálogo y sin trabajos anotados: la
+          explicación corta, el botón «Ver el servicio» y «¿Quieres que te dé
+          un estimado? Dime más o menos cuánto mide.» (por unidad: «cuántos
+          necesitas»). El trabajo se anota solo si responde que sí o da la
+          medida («30» se toma como 30 m²); cualquier otra respuesta olvida
+          la oferta.
+      4)  c173 y c181 por sentido («mide», «tamaño», «metros»).
+      Caminos c183–c186; ajustados c173, c179, c181, c182.
+      Pruebas: tests.guiones.test_n49b.
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q
