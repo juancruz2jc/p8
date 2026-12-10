@@ -216,8 +216,11 @@ def sin_repetir(texto: str, capa: dict) -> str:
     """N47 (3b): si la respuesta anterior ya decía lo mismo, «Como te conté,
     …» (nunca el mismo texto dos veces seguidas)."""
     from . import conductor_validador as vd
+    from . import formato_precios
     if not texto or texto.startswith("Como te conté") or vd.norm(texto)[:60] not in vd.norm(capa.get("ultima") or ""):
         return texto
+    if formato_precios.SALTO in texto:
+        return texto  # N51-A: el bloque de viñetas es corto; no se le antepone «Como te conté»
     return "Como te conté, " + texto[:1].lower() + texto[1:]
 
 
@@ -386,8 +389,8 @@ def total_al_medir(sesion, estado: dict, texto: str) -> str:
         return texto
     servicios = [s for s in estado["servicios"] if s.get("clave") in nuevas]
     total, calculo = conductor._texto_precio(dict(estado, servicios=servicios))
-    if calculo is None or "serían aproximadamente" not in total:
-        return texto
+    if calculo is None or calculo.get("al_irse") is None:
+        return texto  # N51-A: sin total (solo la referencia por m²); antes se buscaba «serían aproximadamente»
     estado["total_al_medir"] = firma
     if len(servicios) == len([s for s in estado["servicios"] if ce.sabido(s.get("tipo"))]):
         estado["estimado_total"] = {"texto": calculo["texto"], "turno": estado.get("turnos", 0)}

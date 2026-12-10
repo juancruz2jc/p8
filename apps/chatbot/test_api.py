@@ -16,6 +16,7 @@ DRF, pero la respuesta debe ser la misma que cuando eran vistas de Django:
 """
 
 import json
+import os
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
@@ -34,6 +35,8 @@ URL_ESTADO = '/chatbot/api/estado/'
 URL_SESION_NUEVA = '/chatbot/api/sesion/nueva/'
 CLAVES_MENSAJE = {'reply', 'session_id', 'mode', 'options', 'selector'}
 CLAVES_ESTADO = {'session_id', 'mode', 'history', 'options', 'selector'}
+# N50: una sesión que existe trae además si ya respondió la encuesta.
+CLAVES_ESTADO_SESION = CLAVES_ESTADO | {'encuesta_respondida'}
 
 
 @patch('apps.chatbot.engine.router.adapter.get_response', return_value='Respuesta simulada del asesor.')
@@ -89,7 +92,11 @@ class MensajeContratoTests(TestCase):
         self.assertEqual(r.status_code, 200)
 
     def test_sin_content_type_json_sigue_funcionando(self, _llm):
+        # N52 (4): solo JSON (415 con otro tipo); con SEGURIDAD_LIMITES=0, como antes.
         r = self.client.post(URL_MENSAJE, data=json.dumps({'message': 'hola'}), content_type='text/plain')
+        self.assertEqual(r.status_code, 415)
+        with patch.dict(os.environ, {'SEGURIDAD_LIMITES': '0'}):
+            r = self.client.post(URL_MENSAJE, data=json.dumps({'message': 'hola'}), content_type='text/plain')
         self.assertEqual(r.status_code, 200)
 
     def test_accept_html_no_da_406(self, _llm):
@@ -114,7 +121,7 @@ class EstadoYSesionNuevaContratoTests(TestCase):
         session_id = self.client.post(URL_MENSAJE, data=json.dumps({'message': 'hola'}),
                                       content_type='application/json').json()['session_id']
         datos = self.client.get(URL_ESTADO, {'session_id': session_id}).json()
-        self.assertEqual(set(datos), CLAVES_ESTADO)
+        self.assertEqual(set(datos), CLAVES_ESTADO_SESION)
         self.assertEqual(datos['session_id'], session_id)
         self.assertEqual(set(datos['history'][0]), {'role', 'content'})
         self.assertTrue(EstadoRespuestaSerializer(data=datos).is_valid())

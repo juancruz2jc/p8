@@ -403,8 +403,20 @@ def _whatsapp() -> str:
     return whatsapp_legible() or "el WhatsApp de p8"  # N46 (5c): «+57 312 319 8088»
 
 
+# N51 (B5): de las formas de pago se dice solo lo del anticipo y los pagos;
+# «Recibimos todas las formas de pago» no se muestra (sonaba a cualquier medio).
+_SIN_TODAS_LAS_FORMAS = re.compile(r"\s*(?:Recibimos|Aceptamos) todas las formas de pago\.\s*")
+
+
 def texto_aprobado(entrada: dict) -> str:
-    return str(entrada.get("respuesta_aprobada") or "").replace("{whatsapp}", _whatsapp())
+    texto = str(entrada.get("respuesta_aprobada") or "").replace("{whatsapp}", _whatsapp())
+    return _SIN_TODAS_LAS_FORMAS.sub(" ", texto).strip() if entrada.get("id") == "formas_pago" else texto
+
+
+def texto_pagos() -> str:
+    """N51 (B5): el texto aprobado del anticipo y los pagos ("" si no hay)."""
+    entrada = next((e for e in entradas() if e.get("id") == "formas_pago" and e.get("estado") == APROBADO), None)
+    return texto_aprobado(entrada) if entrada else ""
 
 
 def texto_datos(entrada: dict) -> str:

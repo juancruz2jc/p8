@@ -1,0 +1,116 @@
+{% extends "admin_panel/_panel_base.html" %}
+{% comment "GUÍA DE MANTENIMIENTO" %}
+GUÍA DE MANTENIMIENTO — templates/chatbot/panel/encuestas.html
+-----------------------------------------------------------------------------
+N50: SECCIÓN «ENCUESTAS» del panel. Arriba: número de respuestas, promedio de
+la calificación y porcentaje de «Sí / Tal vez / No»; luego la distribución de
+1 a 10 (barras, la cifra encima de cada una) y la tabla (fecha, calificación,
+recomendaría, observaciones, momento y enlace a la conversación). Filtro por
+rango de fechas (<form method="get">) y exportación CSV con el mismo filtro.
+Vista y cifras: apps/chatbot/views_encuesta.py y apps/chatbot/encuestas.py.
+{% endcomment %}
+
+{% block title %}Encuestas de satisfacción — Panel p8{% endblock %}
+
+{% block panel_content %}
+<div class="mb-6">
+  <span class="section-tag">Gestión</span>
+  <h1 class="font-heading font-800 text-2xl text-dark mt-2">Encuestas de satisfacción</h1>
+  <p class="text-gray-600 text-sm mt-1">Lo que respondieron los clientes al final de la conversación con el asistente del chat.</p>
+</div>
+
+<form method="get" class="panel-card p-4 mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end" role="search">
+  <div>
+    <label for="en-desde" class="block text-xs font-600 text-gray-700 mb-1">Desde</label>
+    <input id="en-desde" type="date" name="desde" value="{{ filtros.desde }}" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+  </div>
+  <div>
+    <label for="en-hasta" class="block text-xs font-600 text-gray-700 mb-1">Hasta</label>
+    <input id="en-hasta" type="date" name="hasta" value="{{ filtros.hasta }}" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+  </div>
+  <div class="flex gap-2 flex-wrap lg:col-span-2">
+    <button type="submit" class="btn-secondary justify-center"><i data-lucide="filter" class="w-4 h-4" aria-hidden="true"></i> Filtrar</button>
+    <a href="{% url 'admin_panel:encuestas_csv' %}{% if query_filtros %}?{{ query_filtros }}{% endif %}" class="btn-secondary justify-center" data-exportar-csv><i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i> Exportar CSV</a>
+    <a href="{% url 'admin_panel:encuestas' %}" class="text-sm text-primary font-600 hover:underline self-center">Quitar filtros</a>
+  </div>
+</form>
+
+<section aria-label="Cifras" class="grid gap-3 grid-cols-2 lg:grid-cols-5 mb-5">
+  <div class="panel-card p-4">
+    <span class="block text-xs text-gray-600">Respuestas</span>
+    <span class="block font-heading font-800 text-2xl text-dark" data-cifra="total">{{ resumen.total }}</span>
+  </div>
+  <div class="panel-card p-4">
+    <span class="block text-xs text-gray-600">Calificación promedio</span>
+    <span class="block font-heading font-800 text-2xl text-dark" data-cifra="promedio">{% if resumen.promedio is not None %}{{ resumen.promedio }}<span class="text-sm text-gray-600 font-600"> / 10</span>{% else %}—{% endif %}</span>
+  </div>
+  {% for r in resumen.recomendacion %}
+  <div class="panel-card p-4">
+    <span class="block text-xs text-gray-600">Recomendaría: {{ r.etiqueta }}</span>
+    <span class="block font-heading font-800 text-2xl text-dark" data-cifra="rec-{{ r.valor }}">{% if r.porcentaje is not None %}{{ r.porcentaje }} %{% else %}—{% endif %}</span>
+    <span class="block text-xs text-gray-600">{{ r.cuenta }} respuesta{{ r.cuenta|pluralize }}</span>
+  </div>
+  {% endfor %}
+</section>
+
+<section aria-labelledby="en-dist-titulo" class="panel-card p-4 mb-5">
+  <h2 id="en-dist-titulo" class="font-heading font-700 text-base text-dark mb-3">Distribución de la calificación (1 = muy mala, 10 = excelente)</h2>
+  {% if resumen.total %}
+  <div class="encuesta-dist" role="img" aria-label="Distribución de la calificación: {% for d in resumen.distribucion %}{{ d.nota }}: {{ d.cuenta }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+    {% for d in resumen.distribucion %}
+    <div class="encuesta-dist-col" title="Calificación {{ d.nota }}: {{ d.cuenta }} respuesta{{ d.cuenta|pluralize }}">
+      <span class="encuesta-dist-cuenta">{% if d.cuenta %}{{ d.cuenta }}{% endif %}</span>
+      <span class="encuesta-dist-barra" style="height: {{ d.ancho }}%" data-nota="{{ d.nota }}" data-cuenta="{{ d.cuenta }}"></span>
+      <span class="encuesta-dist-nota">{{ d.nota }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-sm text-gray-600">Todavía no hay encuestas en este rango.</p>
+  {% endif %}
+</section>
+
+<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
+  <table class="w-full text-sm min-w-[760px]">
+    <caption class="sr-only">Encuestas de satisfacción</caption>
+    <thead>
+      <tr class="text-left text-gray-600 border-b border-gray-100">
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Fecha</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Calificación</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Recomendaría</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Observaciones</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Momento</th>
+        <th scope="col" class="px-3 xl:px-4 py-3 font-600">Conversación</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in encuestas %}
+      <tr class="border-b border-gray-50 last:border-0 align-top" data-encuesta="{{ e.pk }}">
+        <td class="px-3 xl:px-4 py-3 text-gray-600 whitespace-nowrap">{{ e.fecha|date:"d/m/Y H:i" }}</td>
+        <td class="px-3 xl:px-4 py-3 font-700 text-dark whitespace-nowrap">{{ e.calificacion }} / 10</td>
+        <td class="px-3 xl:px-4 py-3 whitespace-nowrap">{{ e.get_recomendaria_display }}</td>
+        <td class="px-3 xl:px-4 py-3 text-gray-700 max-w-xs break-words">{{ e.observaciones|default:"—"|linebreaksbr }}</td>
+        <td class="px-3 xl:px-4 py-3 text-gray-700">{{ e.get_momento_display }}</td>
+        <td class="px-3 xl:px-4 py-3 whitespace-nowrap">
+          <a href="{% url 'admin_panel:conversacion_detalle' e.sesion_id %}" class="text-primary font-600 hover:underline">Ver conversación</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="px-4 py-10 text-center text-gray-600">No hay encuestas con esos filtros.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if is_paginated %}
+<nav aria-label="Paginación" class="flex items-center justify-between mt-4 text-sm">
+  {% if page_obj.has_previous %}
+  <a href="?{% if query_filtros %}{{ query_filtros }}&{% endif %}page={{ page_obj.previous_page_number }}" class="btn-secondary text-sm">Anterior</a>
+  {% else %}<span></span>{% endif %}
+  <span class="text-gray-600">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}
+  <a href="?{% if query_filtros %}{{ query_filtros }}&{% endif %}page={{ page_obj.next_page_number }}" class="btn-secondary text-sm">Siguiente</a>
+  {% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

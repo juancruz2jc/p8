@@ -289,6 +289,17 @@ def whatsapp_legible() -> Optional[str]:
     return numero
 
 
+def es_numero_empresa(texto: str) -> bool:
+    """N51 (B1): ¿el número escrito es el WhatsApp de la empresa? (dato
+    público: no se enmascara como si fuera del cliente)."""
+    numero = whatsapp_valido()
+    if not numero:
+        return False
+    propios = re.sub(r"\D", "", numero)[-10:]
+    digitos = re.sub(r"\D", "", texto or "")
+    return len(propios) >= 7 and digitos[-10:] == propios
+
+
 def _whatsapp() -> str:
     return whatsapp_legible() or "el número de nuestra página"
 

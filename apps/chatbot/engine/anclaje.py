@@ -15,9 +15,9 @@
 # - fuera_de_anclaje(respuesta, mensaje, servicios, aprobados): lista de los
 #   fragmentos sin anclaje ([] si la respuesta está bien).
 # - Lo que reemplaza la respuesta lo pone conductor.respuesta_sin_anclaje: la
-#   respuesta de la base de conocimiento si la pregunta coincide; si no,
-#   SIN_ANCLAJE de conductor_config («Eso lo define el equipo en la visita
-#   técnica») y la pregunta siguiente de las reglas.
+#   respuesta de la base de conocimiento si la pregunta coincide; si no
+#   (N51, B2) fuera de alcance, el «qué incluye» del trabajo anotado, el
+#   proceso o «No te entendí bien.», y la pregunta siguiente de las reglas.
 # - Palabra de obra nueva que el modelo inventa: agrégala a OBRAS (raíz sin
 #   tildes) con una prueba en tests/guiones/test_n36.py. Un rasgo nuevo:
 #   RASGOS. Nunca pongas aquí palabras genéricas («trabajo», «obra», «visita»).

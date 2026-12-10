@@ -177,7 +177,9 @@ class TextosConfirmadosTests(SimpleTestCase):
         self.assertEqual(pol.respaldo("plazo_obra"), [texto])
 
     def test_respaldos_de_politica(self):
-        self.assertIn("todas las formas de pago", " ".join(pol.respaldo("pagos")))
+        # N51 (B5): «todas las formas de pago» ya no se muestra; queda el anticipo y los pagos.
+        self.assertIn("anticipo", " ".join(pol.respaldo("pagos")))
+        self.assertNotIn("todas las formas de pago", " ".join(pol.respaldo("pagos")))
         self.assertIn("no tramitamos planos ni licencias", " ".join(pol.respaldo("licencias")))
         self.assertTrue(pol.respaldo("descuentos"))
         self.assertTrue(pol.respaldo("horario_visita"))

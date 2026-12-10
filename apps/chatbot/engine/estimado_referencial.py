@@ -173,7 +173,9 @@ _ES_ESTIMADO = re.compile(r"^(?:Como referencia, .+ por (?:[^.;]{1,40} con mater
                           r"|[^.;]{1,40} solo en mano de obra|[^.;]{1,30}; es el precio de instalación"
                           r"|[^.;]{1,30}; este trabajo no lleva materiales)"
                           r"|(?:Con|Para .{1,80}, con) \d[\d.,]* [^,]{1,30}, serían aproximadamente"
-                          r"|Como te conté, )")
+                          r"|Como te conté, "
+                          r"|[\ue000\n]?[^\n\ue000]{1,80} · (?:por |\d)"  # N51-A: el título del formato de viñetas
+                          r"|[\ue000\n]?• [^\n\ue000]{1,80} \(\d)")  # N51-A: la versión corta
 
 
 def es_texto_estimado(texto: str) -> bool:

@@ -36,6 +36,7 @@ NAV_ITEMS = [
     {'key': 'conversaciones', 'label': 'Conversaciones', 'url_name': 'admin_panel:conversaciones', 'group': 'Gestión', 'icon': 'messages-square'},
     {'key': 'tablero', 'label': 'Tablero de gestión', 'url_name': 'admin_panel:tablero', 'group': 'Gestión', 'icon': 'chart-column'},
     {'key': 'alertas', 'label': 'Alertas', 'url_name': 'admin_panel:alertas', 'group': 'Gestión', 'icon': 'bell-ring', 'badge': 'alertas_nuevas'},
+    {'key': 'encuestas', 'label': 'Encuestas', 'url_name': 'admin_panel:encuestas', 'group': 'Gestión', 'icon': 'star'},
     {'key': 'agenda', 'label': 'Agenda', 'url_name': 'admin_panel:agenda', 'group': 'Gestión', 'icon': 'calendar-days'},
     {'key': 'apu', 'label': 'APU', 'url_name': 'admin_panel:apu', 'group': 'Gestión', 'icon': 'calculator'},
     {'key': 'cotizaciones', 'label': 'Cotizaciones', 'url_name': 'admin_panel:cotizaciones', 'group': 'Gestión', 'icon': 'file-text'},

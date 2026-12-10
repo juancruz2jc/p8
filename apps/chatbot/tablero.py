@@ -144,8 +144,9 @@ def enmascarar(texto: str, nombres: Iterable[str] = (), largo: int = LARGO_EXTRA
     conocidos de la sesión y los que siguen a "me llamo", "soy"..."""
     limpio = " ".join((texto or "").split())
     limpio = _CORREO.sub("[CORREO]", limpio)
-    limpio = _TELEFONO.sub(lambda m: "[TELEFONO]" if len(re.sub(r"\D", "", m.group(0))) >= 7 else m.group(0),
-                           limpio)
+    from .engine.contacto_persona import es_numero_empresa  # N51 (B1): el de la empresa no es dato personal
+    limpio = _TELEFONO.sub(lambda m: "[TELEFONO]" if len(re.sub(r"\D", "", m.group(0))) >= 7
+                           and not es_numero_empresa(m.group(0)) else m.group(0), limpio)
     for nombre in nombres:
         for parte in sorted({p for p in (nombre or "").split() if len(p) >= 3}, key=len, reverse=True):
             limpio = re.sub(rf"\b{re.escape(parte)}\b", "[NOMBRE]", limpio, flags=re.IGNORECASE)

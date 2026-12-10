@@ -21,6 +21,12 @@
 # N46 (3c): también si la pide con otras palabras («elige la fecha y hora de
 # la visita técnica»): _ELIGE_LA_VISITA.
 # N45 (13): sin_doble_punto quita el punto de más tras «12:00 m.» o «p. m.».
+# N51 (B1): «WhatsApp al [TELEFONO]» (venga de las reglas o del modelo) se
+# repara con el número de la empresa (reparar_whatsapp) antes de revisar los
+# marcadores; sin número configurado queda «por WhatsApp». Revisa TODA
+# respuesta final, sea de reglas o del modelo.
+# N51-A: formato_precios.a_lineas convierte los saltos del formato de precios
+# en «\n» (un solo cierre y la pregunta final en su línea).
 # Pruebas: tests/guiones/test_n44.py (RespuestaVaciaTests), test_n45.py.
 # =============================================================================
 import logging
@@ -108,6 +114,19 @@ def sin_doble_punto(texto: str) -> str:
     return _DOBLE_PUNTO.sub(r"\1", texto or "")
 
 
+_WHATSAPP_MARCADOR = re.compile(r"(WhatsApp)(?:\s+(?:al|:))?\s*:?\s*\[(?:TEL[EÉ]FONO|CELULAR|WHATSAPP|N[UÚ]MERO)\]",
+                                re.IGNORECASE)
+
+
+def reparar_whatsapp(texto: str) -> str:
+    """N51 (B1): «por WhatsApp al [TELEFONO]» -> el número de la empresa."""
+    if not _WHATSAPP_MARCADOR.search(texto or ""):
+        return texto
+    from .contacto_persona import whatsapp_legible
+    numero = whatsapp_legible()
+    return _WHATSAPP_MARCADOR.sub(lambda m: f"{m.group(1)} al {numero}" if numero else m.group(1), texto)
+
+
 def asegurar(session, resultado: dict) -> dict:
     """El resultado del turno, con la respuesta de reglas si la que iba a
     salir era vacía, solo un saludo o con un marcador sin reemplazar."""
@@ -117,6 +136,16 @@ def asegurar(session, resultado: dict) -> dict:
     reply = resultado.get("reply") or ""
     limpio = _sin_marca_de_nombre(reply)
     if limpio != reply:
+        resultado = {**resultado, "reply": limpio}
+        traza_turno.marcar_descarte(MOTIVO_MARCADOR)
+    from . import formato_precios
+    en_lineas = formato_precios.a_lineas(limpio)  # N51-A: los saltos del formato de precios
+    if en_lineas != limpio:
+        limpio = en_lineas
+        resultado = {**resultado, "reply": limpio}
+    reparado = reparar_whatsapp(limpio)
+    if reparado != limpio:
+        limpio = reparado
         resultado = {**resultado, "reply": limpio}
         traza_turno.marcar_descarte(MOTIVO_MARCADOR)
     if vd.marcador_sin_reemplazar(limpio):

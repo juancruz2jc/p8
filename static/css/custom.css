@@ -1550,3 +1550,173 @@ a.chat-option-btn {
 .articulo-contenido li > ol:last-child {
   margin-bottom: 0;
 }
+
+/* COMPONENTE: encuesta de satisfacción (N50, static/js/chat.js).
+   Tarjeta aparte dentro del chat. Las 10 notas van en dos filas de 5 (a 390 px
+   cada botón mide ~60×44 px). Seleccionado: fondo --color-primary-dark con
+   texto blanco (contraste > 7:1, AA de sobra). */
+.chat-encuesta {
+  align-self: stretch;
+  background: white;
+  border: 1.5px solid var(--color-gray-200);
+  border-top: 4px solid var(--color-primary);
+  border-radius: var(--border-radius-lg, 1rem);
+  box-shadow: var(--shadow-sm);
+  padding: 0.85rem 0.9rem 0.7rem;
+  color: var(--color-gray-800);
+  font-size: 0.85rem;
+}
+.chat-encuesta-titulo {
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--color-dark);
+  margin: 0 0 0.35rem;
+}
+.chat-encuesta-pregunta {
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0.7rem 0 0.45rem;
+}
+.chat-encuesta-notas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.chat-encuesta-recs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.chat-encuesta-nota-btn,
+.chat-encuesta-rec-btn {
+  min-height: 44px;
+  border-radius: var(--border-radius);
+  border: 1.5px solid var(--color-primary);
+  background: white;
+  color: var(--color-primary-dark);
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.chat-encuesta-rec-btn { font-size: 0.85rem; }
+.chat-encuesta-nota-btn:hover:not(:disabled),
+.chat-encuesta-rec-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--color-primary) 8%, white); }
+.chat-encuesta-nota-btn[aria-checked="true"],
+.chat-encuesta-rec-btn[aria-checked="true"] {
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+  color: white;
+}
+.chat-encuesta-nota-btn:focus-visible,
+.chat-encuesta-rec-btn:focus-visible,
+.chat-encuesta-enviar:focus-visible,
+.chat-encuesta-ahora-no:focus-visible,
+.chat-encuesta-obs:focus-visible {
+  outline: 2px solid var(--color-dark);
+  outline-offset: 2px;
+}
+.chat-encuesta.bloqueada .chat-encuesta-nota-btn,
+.chat-encuesta.bloqueada .chat-encuesta-rec-btn { cursor: default; }
+.chat-encuesta.bloqueada .chat-encuesta-nota-btn[aria-checked="false"],
+.chat-encuesta.bloqueada .chat-encuesta-rec-btn[aria-checked="false"] {
+  border-color: var(--color-gray-200);
+  color: var(--color-gray-500);
+}
+.chat-encuesta-extremos {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--color-gray-600);
+  margin-top: 0.3rem;
+}
+.chat-encuesta-obs {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid var(--color-gray-200);
+  border-radius: var(--border-radius);
+  padding: 0.5rem 0.6rem;
+  font-size: 0.85rem;
+  resize: vertical;
+  min-height: 3.2rem;
+}
+.chat-encuesta-obs[hidden], .chat-encuesta-contador[hidden] { display: none; }
+.chat-encuesta.bloqueada .chat-encuesta-obs { resize: none; background: var(--color-gray-50); }
+.chat-encuesta-contador {
+  text-align: right;
+  font-size: 0.72rem;
+  color: var(--color-gray-600);
+  margin: 0.15rem 0 0;
+}
+.chat-encuesta-estado {
+  font-size: 0.78rem;
+  color: var(--color-error);
+  margin: 0.3rem 0 0;
+}
+.chat-encuesta-estado:empty { display: none; }
+.chat-encuesta.bloqueada .chat-encuesta-estado { color: var(--color-gray-700); }
+.chat-encuesta-acciones {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+.chat-encuesta-enviar,
+.chat-encuesta-ahora-no {
+  flex: 1;
+  min-height: 44px;
+  border-radius: var(--border-radius);
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.chat-encuesta-enviar {
+  background: var(--color-primary-dark);
+  color: white;
+  border: 1.5px solid var(--color-primary-dark);
+}
+.chat-encuesta-enviar:disabled {
+  background: var(--color-gray-200);
+  border-color: var(--color-gray-200);
+  color: var(--color-gray-600);
+  cursor: not-allowed;
+}
+.chat-encuesta-ahora-no {
+  background: white;
+  color: var(--color-gray-700);
+  border: 1.5px solid var(--color-gray-200);
+}
+.chat-encuesta-ahora-no:hover { background: var(--color-gray-100); }
+.chat-encuesta-nota {
+  font-size: 0.7rem;
+  color: var(--color-gray-600);
+  margin: 0.55rem 0 0;
+}
+
+/* Panel: distribución de la calificación (templates/chatbot/panel/encuestas.html).
+   Una sola serie: barras finas del color de marca, la cifra encima. */
+.encuesta-dist {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.5rem;
+  height: 11rem;
+  align-items: end;
+}
+.encuesta-dist-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+.encuesta-dist-cuenta { font-size: 0.75rem; font-weight: 700; color: var(--color-gray-800); min-height: 1rem; }
+.encuesta-dist-barra {
+  width: 60%;
+  max-width: 2rem;
+  min-height: 2px;
+  background: var(--color-primary);
+  border-radius: 4px 4px 0 0;
+  margin: 0.2rem 0;
+}
+.encuesta-dist-col:hover .encuesta-dist-barra { background: var(--color-primary-dark); }
+.encuesta-dist-nota { font-size: 0.75rem; color: var(--color-gray-600); border-top: 1px solid var(--color-gray-200); width: 100%; text-align: center; padding-top: 0.2rem; }

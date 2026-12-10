@@ -5,6 +5,8 @@ Ventana flotante del CHATBOT (botón, panel, área de mensajes, entrada).
 La lógica está en static/js/chat.js: si cambias un id aquí (chat-panel,
 chat-messages, chat-input...), cámbialo también allá. El mensaje de
 bienvenida viene del backend (conversation_manager.MENSAJE_BIENVENIDA).
+N50: el pie trae «Calificar el asistente» (abre la encuesta de satisfacción,
+chat.js) y #chat-panel lleva data-csrf (el envío de la encuesta exige CSRF).
 {% endcomment %}
 {% load static %}
 <!-- COMPONENTE: chat_widget -->
@@ -29,6 +31,8 @@ bienvenida viene del backend (conversation_manager.MENSAJE_BIENVENIDA).
 <div id="chat-panel"
      class="hidden"
      data-modelo-local="{% if chatbot_modelo_local %}1{% else %}0{% endif %}"
+     data-csrf="{{ csrf_token }}"
+     data-encuesta-url="{% url 'chat_encuesta' %}"
      role="dialog"
      aria-label="Asistente virtual p8"
      aria-hidden="true"
@@ -87,7 +91,7 @@ bienvenida viene del backend (conversation_manager.MENSAJE_BIENVENIDA).
               placeholder="Escribe tu pregunta…"
               rows="1"
               aria-label="Escribe tu mensaje"
-              maxlength="1000"></textarea>
+              maxlength="600"></textarea>
     <button id="chat-send-btn"
             class="chat-send-btn"
             aria-label="Enviar mensaje">
@@ -101,6 +105,7 @@ bienvenida viene del backend (conversation_manager.MENSAJE_BIENVENIDA).
   <div class="chat-pie">
     <button type="button" class="chat-pie-enlace" id="chat-hablar-persona"
             data-valor="{{ chatbot_sentinel_persona }}">Hablar con una persona</button>
+    <button type="button" class="chat-pie-enlace" id="chat-calificar">Calificar el asistente</button>
     {% if chatbot_aviso_nube %}
     <button type="button" class="chat-pie-enlace" id="chat-ver-aviso" hidden>Aviso de privacidad</button>
     {% endif %}

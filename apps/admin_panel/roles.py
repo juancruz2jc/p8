@@ -83,6 +83,10 @@ PERMISOS = {
     'tablero_sugerencia': ADMIN_Y_ASESOR,         # aplicada / descartada con nota
     'tablero_resumen_ia': ADMIN_Y_ASESOR,         # solo con INFORME_RESUMEN_IA=True y nube
 
+    # Encuestas de satisfacción del chat (N50): mismo acceso que el tablero
+    'encuestas': ADMIN_Y_ASESOR,
+    'encuestas_csv': ADMIN_Y_ASESOR,
+
     # Agenda
     'agenda': ADMIN_Y_ASESOR,
     'cita_nueva': ADMIN_Y_ASESOR,

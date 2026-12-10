@@ -6,6 +6,9 @@
 # primero la respuesta y luego la pregunta del paso (la pone el conductor,
 # _responder_en_paso). Nunca el modelo, nunca «te respondo esa duda apenas
 # confirmemos tus datos».
+# - N51 (B4): «mesita de noche», «quiero poner una cama»; bombillo/foco solo si
+#   los quiere comprar (OBJETOS_DE_COMPRA); errores de tipeo («labadora»,
+#   «secadorra») por _variantes, antes de corregir el tipeo hacia un servicio.
 # - fuera_de_alcance (1a): productos u objetos que no son obra (OBJETOS:
 #   muebles sueltos, electrodomésticos, ropa, calzado, tecnología, vehículos,
 #   comida): FUERA_DE_ALCANCE_CORTO. Nunca cantidad ni medida de eso. No se
@@ -62,6 +65,7 @@ NO_AGREGADO = "Listo, no lo agrego."
 OBJETOS = frozenset({
     # muebles sueltos
     "silla", "sillon", "sofa", "cama", "camarote", "colchon", "escritorio", "mesa",
+    "mesita", "nochero", "comoda", "sofacama",  # N51 (B4): «mesita de noche»
     "butaca", "puff", "almohada", "cortina", "tapete", "alfombra",
     # electrodomésticos
     "nevera", "refrigerador", "lavadora", "secadora", "estufa", "horno", "microondas", "licuadora",
@@ -79,6 +83,10 @@ OBJETOS = frozenset({
     "comida", "almuerzo", "pizza", "hamburguesa", "torta", "pastel", "perfume", "juguete", "maquillaje",
     "gafa", "reloj", "joya", "celulares", "mascota", "perro", "gato",
 })
+# N51 (B4): se venden hechos; solo cuentan cuando el cliente los quiere comprar
+# («cuánto vale un bombillo»). Cambiar la instalación eléctrica sigue siendo obra.
+OBJETOS_DE_COMPRA = frozenset({"bombillo", "bombilla", "foco"})
+_COMPRA = re.compile(r"\b(?:compr\w*|venden|vende|venta|cuanto (?:vale|valen|cuesta|cuestan)|precio|valor)\b")
 _GAMER = re.compile(r"\bgamer\b")
 # La obra alrededor del objeto: entonces sí es un trabajo (punto hidráulico o
 # eléctrico, mueble a medida, instalación).
@@ -93,19 +101,33 @@ _VERBO_SOBRE = (r"\b(?:pint\w*|arregl\w*|repar\w*|limpi\w*|tapiz\w*|lav(?:ar|o|a
 _PREGUNTA_OBJETO = re.compile(
     r"^(?:y\s+|pero\s+|oiga\s+|disculpe\s+)?(?:hacen|venden|tienen|arreglan|reparan|fabrican|consiguen|manejan|"
     r"cuanto|cuanta|cuantos|precio|valor|vale|cuesta|me venden|me hacen|me arreglan|me consiguen|"
-    r"necesito|quiero comprar|busco|ustedes|una?|unos|unas|el|la|los|las|no)\b")
+    r"necesito|quiero comprar|busco|ustedes|una?|unos|unas|el|la|los|las|no|"
+    r"quiero|quisiera|me interesa|me gustaria)\b")  # N51 (B4): «quiero una mesita de noche»
 
 
 def _palabras(norm: str) -> list:
     return re.findall(r"[a-zñ]+", norm)
 
 
-def _es_objeto(palabra: str) -> bool:
-    if palabra in OBJETOS:
-        return True
-    for corte in ("es", "s"):
-        if palabra.endswith(corte) and palabra[:-len(corte)] in OBJETOS:
+def _variantes(palabra: str) -> set:
+    """N51 (B4): la palabra y sus errores de tipeo comunes (b/v, s/z, letras
+    dobles: «labadora», «secadorra»). Se mira ANTES de cualquier corrección de
+    tipeo que la acerque a un servicio (labadora -> lavamanos)."""
+    base = {palabra, re.sub(r"(.)\1+", r"\1", palabra)}
+    salida = set(base)
+    for p in base:
+        salida |= {p.replace("b", "v"), p.replace("v", "b"), p.replace("z", "s")}
+    return salida
+
+
+def _es_objeto(palabra: str, extra: frozenset = frozenset()) -> bool:
+    conjunto = OBJETOS | extra
+    for p in _variantes(palabra):
+        if p in conjunto:
             return True
+        for corte in ("es", "s"):
+            if p.endswith(corte) and p[:-len(corte)] in conjunto:
+                return True
     return False
 
 
@@ -120,7 +142,8 @@ def objeto_fuera(crudo: str, estado: dict, *, en_datos: bool = False) -> Optiona
         return None
     norm = rv.normalizar(crudo)
     palabras = _palabras(norm)
-    objeto = next((p for p in palabras if _es_objeto(p)), None)
+    extra = OBJETOS_DE_COMPRA if _COMPRA.search(norm) else frozenset()
+    objeto = next((p for p in palabras if len(p) >= 2 and _es_objeto(p, extra)), None)
     if objeto is None:
         turnos = int(estado.get("turnos") or 0)
         seguimiento = (estado.get("fuera_alcance_turno") == turnos - 1 and len(palabras) <= 4
@@ -282,6 +305,26 @@ _NO_ES_LA_EMPRESA = re.compile(r"\b(?:obra|obras|proyecto\w*|trabajos|trabajado|
                                r"el bano|la cocina|el punto|la visita)\b")
 
 
+# N51 (B6): «¿cómo calculan el costo de una remodelación?»: cómo se arma el
+# precio (dos frases), nunca el rango de un servicio.
+_COMO_SE_CALCULA = re.compile(
+    r"\bcomo (?:(?:se )?calcula\w*|(?:se )?cobra\w*|sacan|(?:se )?saca|(?:se )?cotiza\w*|(?:se )?define\w*|"
+    r"hacen (?:el|la) (?:calculo|cotizacion|presupuesto)|(?:se )?determina\w*)\b"
+    r"(?:\s+\w+){0,2}\s*(?:el |la |los |las )?(?:costo|precio|valor|presupuesto|cotizacion|cobro)?")
+_SOBRE_PRECIO = re.compile(r"\b(?:costo|costos|precio|precios|valor|presupuesto|cotizacion|cobran|cobra|calculan|"
+                           r"calcula|cotizan)\b")
+COMO_SE_CALCULA = ("Calculamos el valor por m², por unidad o por paquete, según el trabajo, y puede ser con materiales "
+                   "o solo mano de obra. El valor exacto se confirma en la visita técnica, que es gratuita.")
+
+
+def como_se_calcula(crudo: str) -> bool:
+    from .rules import regex_validators as rv
+    if not crudo or crudo.startswith("__"):
+        return False
+    norm = re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", rv.normalizar(crudo))).strip()
+    return bool(_COMO_SE_CALCULA.search(norm)) and bool(_SOBRE_PRECIO.search(norm))
+
+
 def ubicacion_empresa(crudo: str) -> bool:
     from .rules import regex_validators as rv
     if not crudo or crudo.startswith("__"):
@@ -385,6 +428,35 @@ def estudio_suelos(crudo: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# 4a0. N52b: «qué servicios tienen?»: la lista aprobada, por reglas
+# ---------------------------------------------------------------------------
+_PIDE_SERVICIOS = re.compile(
+    r"\b(?:que|cuales|q)\s+(?:servicios|trabajos)\s+(?:tienen|ofrecen|prestan|hacen|manejan|brindan|dan|realizan)\b|"
+    r"\b(?:que|q)\s+(?:hacen|ofrecen)\s*(?:ustedes)?\s*$|"
+    r"\b(?:lista|listado|catalogo)\s+de\s+(?:servicios|trabajos)\b|"
+    r"\ba\s+(?:que|q)\s+se\s+dedican\b|"
+    r"\b(?:que|cuales)\s+son\s+(?:sus|los|tus)\s+servicios\b")
+PREGUNTA_SERVICIOS = "¿Qué trabajo tienes en mente?"
+
+
+def pide_servicios(crudo: str) -> bool:
+    """«qué servicios tienen/ofrecen/prestan», «qué hacen», «lista de servicios»,
+    «a qué se dedican» (sin nombrar un trabajo: «qué hacen en el baño» no)."""
+    from .rules import regex_validators as rv
+    if not crudo or crudo.startswith("__"):
+        return False
+    norm = re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", rv.normalizar(crudo))).strip()
+    return bool(_PIDE_SERVICIOS.search(norm))
+
+
+def texto_servicios() -> Optional[str]:
+    """La lista aprobada (faq «servicios_ofrecidos»); None si falta."""
+    from . import faq_aprobada
+    faq = faq_aprobada.buscar("qué servicios ofrecen")
+    return faq.respuesta if faq is not None else None
+
+
+# ---------------------------------------------------------------------------
 # 4a. «Solo eso?» tras la lista de servicios
 # ---------------------------------------------------------------------------
 _SOLO_ESO = re.compile(r"^(?:y\s+|pero\s+)?(?:solo|solamente|nada mas|unicamente|no mas|nomas)\s+"
@@ -414,9 +486,20 @@ SOLO_ESO = ("Esos son los trabajos principales, y atendemos desde un arreglo peq
             "completa.")
 
 
-def solo_eso(crudo: str, ultima: str) -> bool:
+# N51 (B3): sin signo de pregunta, estas frases son un cierre, no «¿solo eso?».
+_ES_CIERRE_SIN_PREGUNTA = re.compile(r"^(?:y\s+)?(?:eso es todo|eso seria todo|es todo|nada mas|no mas|solo eso)$")
+
+
+def solo_eso(crudo: str, ultima: str, enviada: bool = False) -> bool:
+    """N49b (1b): «¿solo eso?» justo después de una lista de servicios. N51
+    (B3): nunca después de enviar, y «nada más» / «eso es todo» sin signo de
+    pregunta son cierre."""
     from .rules import regex_validators as rv
+    if enviada:
+        return False
     norm = re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", rv.normalizar(crudo or ""))).strip()
+    if "?" not in (crudo or "") and "¿" not in (crudo or "") and _ES_CIERRE_SIN_PREGUNTA.match(norm):
+        return False
     return bool(_SOLO_ESO.match(norm)) and es_lista_servicios(ultima)
 
 

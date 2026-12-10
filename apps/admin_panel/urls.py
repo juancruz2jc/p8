@@ -12,6 +12,7 @@ from apps.apu import views as apu_views
 from apps.agenda import views as agenda_views
 from apps.catalog import views as catalog_views
 from apps.chatbot import views_alertas as alerta_views
+from apps.chatbot import views_encuesta as encuesta_views
 from apps.chatbot import views_panel as conversacion_views
 from apps.chatbot import views_tablero as tablero_views
 from apps.quotations import views as quotation_views
@@ -41,6 +42,8 @@ urlpatterns = [
     path('tablero/sugerencias/<int:pk>/', tablero_views.SugerenciaGestionView.as_view(), name='tablero_sugerencia'),
     path('tablero/resumen-ia/', tablero_views.ResumenIAView.as_view(), name='tablero_resumen_ia'),
     path('alertas/<int:pk>/', alerta_views.AlertaDetailView.as_view(), name='alerta_detalle'),
+    path('encuestas/', encuesta_views.EncuestaListView.as_view(), name='encuestas'),
+    path('encuestas.csv', encuesta_views.EncuestaCSVView.as_view(), name='encuestas_csv'),
     path('alertas/<int:pk>/gestion/', alerta_views.AlertaGestionView.as_view(), name='alerta_gestion'),
 
     # ── Catálogo (Fase 2b) ──────────────────────────────────────────────

@@ -39,6 +39,8 @@ class ConductorFalso:
         carga = json.loads(usuario)
         self.entradas.append(carga)
         mensaje = carga.get("MENSAJE") or ""
+        if mensaje.startswith("<<< ") and mensaje.endswith(" >>>"):  # N52: va delimitado
+            mensaje = mensaje[4:-4]
         self.mensajes.append(mensaje)
         cola = self.salidas.get(mensaje)
         if not cola:

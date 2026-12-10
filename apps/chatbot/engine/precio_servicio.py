@@ -25,6 +25,9 @@
 # (con la cantidad del mensaje). Pintura de metal: METAL_SIN_PRECIO una vez.
 # N47: la modalidad de la ficha (solo mano de obra) cuenta en el rango; sin
 # fila y dependiente de la causa (goteras): estimado_siempre.SIN_PRECIO_CAUSA.
+# N51-A: los servicios con rango van en UN bloque de formato_precios.texto.
+# N51 (B6): un material de piso suelto que lleva a varios servicios («porcelanato»)
+# se desempata con «piso en …» si eso lleva a uno solo de ellos.
 # =============================================================================
 import copy
 import re
@@ -177,6 +180,7 @@ def _nombrado(texto_precio: str, nombre: str) -> str:
     return f"{_con_articulo(nombre)}: {texto_precio[:1].lower()}{texto_precio[1:]}"
 
 
+_BLOQUE = "__bloque_de_precios__"  # N51-A: dónde va el bloque único de precios
 _REPARAR = re.compile(r"\b(?:repar|arregl|desali[nñ]|desajust|bota agua|gotea)\w*")
 
 
@@ -246,7 +250,8 @@ def texto(estado: dict, encontradas: list, m2: Optional[float] = None, crudo: st
     de instalación."""
     from . import conductor
     from . import conductor_memoria as cmem
-    partes = []
+    from . import formato_precios as fp
+    partes, bloques = [], []
     con_precio, sin_precio = [], []  # N47: nombres con rango y partes sin rango
     pinta_metal = bool(crudo and cmem.pintura_de_metal(crudo))
     for m in encontradas:
@@ -266,7 +271,7 @@ def texto(estado: dict, encontradas: list, m2: Optional[float] = None, crudo: st
             servicio_ = dict(copy.deepcopy(servicio_), **medida_del_texto(servicio_, crudo))
             if _REPARAR.search(_norm(crudo)):
                 servicio_["reparacion"] = True
-        calculo = None
+        calculo, usado = None, servicio_
         if servicio_ is not None and not servicio_.get("libre"):
             parte, calculo = conductor._texto_precio({"servicios": [servicio_]}, m2)
         if calculo is None:
@@ -279,6 +284,13 @@ def texto(estado: dict, encontradas: list, m2: Optional[float] = None, crudo: st
             for valor in dict.fromkeys(v for v in valores if v):
                 prueba = {"tipo": {"valor": valor, "origen": "dicho"}, "libre": True}
                 claves, claro, _ = er.claves_del_servicio(prueba)
+                if claves and not claro and "piso" not in _norm(valor):
+                    # N51 (B6): «porcelanato» suelto = el piso en porcelanato (14),
+                    # no el antideslizante «cerámica/porcelanato tratado» (18).
+                    prueba_piso = {"tipo": {"valor": f"piso en {valor}", "origen": "dicho"}, "libre": True}
+                    claves_piso, claro_piso, _ = er.claves_del_servicio(prueba_piso)
+                    if claro_piso and claves_piso and claves_piso[0] in claves:
+                        claves, claro = claves_piso, True
                 if not (claro and claves):
                     continue
                 # Un solo servicio del 04: como del catálogo (su unidad, para la cantidad).
@@ -289,10 +301,17 @@ def texto(estado: dict, encontradas: list, m2: Optional[float] = None, crudo: st
                     prueba.update(medida_del_texto(prueba, crudo))
                 parte, calculo = conductor._texto_precio({"servicios": [prueba]}, m2)
                 if calculo is not None:
+                    usado = prueba
                     break
         if calculo is None:
             partes.append(sin_rango(nombre, servicio_))
             sin_precio.append((partes[-1], nombre))
+        elif fp.SALTO in parte:
+            # N51-A: el formato único, un solo bloque para todos los servicios nombrados.
+            con_precio.append(nombre)
+            bloques += conductor._con_medida_supuesta([usado], m2)
+            if _BLOQUE not in partes:
+                partes.append(_BLOQUE)
         else:
             con_precio.append(nombre)
             # N46: con el nombre que dice el cálculo («la ventana en aluminio»), no el del catálogo.
@@ -302,4 +321,6 @@ def texto(estado: dict, encontradas: list, m2: Optional[float] = None, crudo: st
     for parte, nombre in sin_precio:
         if any(mismo_trabajo(nombre, otro) for otro in con_precio) and parte in partes:
             partes.remove(parte)
+    if _BLOQUE in partes:
+        partes[partes.index(_BLOQUE)] = fp.texto(bloques)
     return " ".join(p for p in partes if p)

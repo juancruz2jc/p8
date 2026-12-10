@@ -753,7 +753,8 @@ CORREGIR_CAMPO_REGEX = re.compile(
 )
 # "me equivoqué en el municipio", "escribí mal el correo"...
 ERROR_EN_CAMPO_REGEX = re.compile(
-    r"\b(?:me equivoque|me confundi|escribi mal|puse mal|quiero corregir|necesito corregir)"
+    r"\b(?:me equivoque|me confundi|escribi mal|puse mal|quiero corregir|necesito corregir|"
+    r"(?:ese|esa|eso|este|esta|ahi|alli)?\s*no (?:es|era)(?: el| la)?)"  # N51 (B9): «ese no es mi correo»
     r"\s+(?:en|de|con)?\s*(?:el|la|los|las|mi|mis)?\s*(\w+)"
 )
 

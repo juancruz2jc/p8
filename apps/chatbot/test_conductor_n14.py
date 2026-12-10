@@ -116,8 +116,8 @@ class MaterialesTests(SimpleTestCase):
             "mano de obra, el precio no incluye los materiales. En la visita técnica definimos contigo cuál "
             "conviene y queda detallado en la cotización."))
         self.assertEqual(cfg.POLITICA_SEGURA, (
-            "Eso lo define el equipo de p8 en la visita técnica y queda en la cotización; no quiero darte un "
-            "dato que no esté confirmado."))
+            "Ese punto queda por escrito en la cotización, después de la visita técnica; no quiero darte un "
+            "dato que no esté confirmado."))  # N51 (B2)
         self.assertIn("materiales", pol.instruccion("materiales"))
         self.assertIn(cfg.POLITICA_SEGURA, pol.instruccion("pagos") if not pol.respaldo("pagos") else
                       cfg.POLITICA_SEGURA)

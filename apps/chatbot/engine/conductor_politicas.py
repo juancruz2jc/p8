@@ -91,6 +91,9 @@ _CON_MATERIALES = re.compile(r"\bmano de obra (?:mas|con|y) (?:los )?materiales\
                              r"\bincluye(?:ndo)? (?:los )?materiales\b")
 # La frase de POLITICA_SEGURA (núcleo, normalizado).
 NUCLEO_SEGURA = "lo define el equipo de p8"
+# N51 (B2): el núcleo de la POLITICA_SEGURA nueva; las respuestas aprobadas
+# que ya traen NUCLEO_SEGURA siguen valiendo.
+NUCLEOS_SEGUROS = (NUCLEO_SEGURA, "queda por escrito en la cotizacion")
 
 
 def norm(texto: str) -> str:

@@ -22,6 +22,8 @@
 # N46b: esperas por sentido para turnos que redacta el modelo real:
 # «pregunta_alguna» (alguno de varios textos en la pregunta final) y
 # «sentido» (cada grupo de alternativas en la respuesta).
+# - N50: cada turno trae "encuesta" (la oferta de la encuesta de satisfacción
+#   que devolvió la API, o None).
 # =============================================================================
 """Motor común de la batería de caminos (N23)."""
 
@@ -87,7 +89,8 @@ class Conversador:
                  or "", "latencia_ms": latencia, "enviada_antes": enviada_antes,
                  "conductor": self.contador() - antes, "http": r.status_code,
                  "llamadas": list(getattr(ultimo, "llamadas_modelo", None) or []),  # N31
-                 "modo": self.estado().get("modo")}  # N24: el modo del conductor tras el turno
+                 "modo": self.estado().get("modo"),  # N24: el modo del conductor tras el turno
+                 "encuesta": datos.get("encuesta")}  # N50: la oferta de la encuesta (o None)
         self.turnos.append(turno)
         return turno
 

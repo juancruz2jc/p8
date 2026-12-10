@@ -144,7 +144,8 @@ DUDAS_SIN_MODELO = "Sobre lo que me preguntaste antes, una persona del equipo te
 # Sin entrada aprobada que lo respalde, la respuesta a un tema de política
 # comercial (materiales, pagos, anticipos, garantía, plazos, cobertura,
 # horarios, descuentos, licencias o trámites) es esta, sin afirmar ni negar.
-POLITICA_SEGURA = ("Eso lo define el equipo de p8 en la visita técnica y queda en la cotización; no quiero "
+# N51 (B2): sin «Eso lo define el equipo…» (sonaba a comodín en el piloto).
+POLITICA_SEGURA = ("Ese punto queda por escrito en la cotización, después de la visita técnica; no quiero "
                    "darte un dato que no esté confirmado.")
 # Dato de p8 (las dos modalidades de cotización): confirmado por el
 # desarrollador con 02_Politicas_y_Condiciones_P8.txt (sección 2) y la entrada

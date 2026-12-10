@@ -129,7 +129,9 @@ class AnclajeEnConversacionTests(_Conversacion):
         self.assertEqual(turno["conductor"], 1)  # sin reintento
         for palabra in ("demolición", "estructura", "eléctricos", "fontanería"):
             self.assertNotIn(palabra, turno["reply"])
-        self.assertTrue(turno["reply"].startswith(cfg.SIN_ANCLAJE), turno["reply"])
+        # N51 (B2): ya no «Eso lo define el equipo…»: «No te entendí bien.» y la pregunta del paso.
+        self.assertTrue(turno["reply"].startswith(cfg.NO_TE_ENTENDI), turno["reply"])
+        self.assertNotIn("Eso lo define el equipo", turno["reply"])
         self.assertIn("¿", turno["reply"])  # la pregunta siguiente de las reglas
 
     def test_rasgos_inventados_con_base_de_conocimiento(self):

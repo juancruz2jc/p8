@@ -41,6 +41,10 @@ STORAGES = {
 # (apps/chatbot/test_limites.py). Fuera de las pruebas valen los de base.py.
 if len(sys.argv) > 1 and sys.argv[1] == 'test':
     CHATBOT_LIMITE_SESION_MIN = CHATBOT_LIMITE_IP_MIN = 100_000
+    # N52: igual con los topes nuevos (test_seguridad los prueba con override_settings).
+    SEGURIDAD_IP_SESIONES_HORA = SEGURIDAD_REPETIDOS_MIN = 100_000
+    # Los caminos usan el mismo celular de prueba en decenas de solicitudes.
+    SEGURIDAD_SOLICITUDES_CONTACTO_DIA = SEGURIDAD_SOLICITUDES_IP_DIA = 100_000
 # En pruebas (manage.py test o pytest) la capa de intención no llama al modelo
 # real: cada prueba que lo necesita lo simula con salidas fijas.
 if (len(sys.argv) > 1 and sys.argv[1] == 'test') or 'pytest' in sys.modules:

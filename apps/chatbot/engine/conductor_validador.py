@@ -96,6 +96,8 @@ PREGUNTA_TRABAJO_YA_CONOCIDO = "pregunta_trabajo_ya_conocido"  # N45 (1c): «¿Q
 PIDE_METROS_LINEALES = "pide_metros_lineales"  # N45 (2b): «metros lineales» sin explicar
 NIEGA_PRECIOS = "niega_precios"  # N46 (2d): «no damos precios por adelantado» (sí damos rangos de referencia)
 AGENDA_FUERA_DE_FLUJO = "agenda_fuera_de_flujo"  # N48 (3b): ofrece o agenda visitas, o promete enviar cosas
+FILTRACION_PROMPT = "filtracion_prompt"  # N52 (1e): partes del prompt o «mis instrucciones»
+ENLACE_EXTERNO = "enlace_externo"  # N52 (3): URL, correo o teléfono no oficial (se quita)
 COMODIN_DEL_MODELO = "comodin_del_modelo"  # N49b (1a): «Eso lo define el equipo en la visita» sin motivo
 _PISOS_DEL_INMUEBLE = re.compile(r"\b(?:\d+|un|uno|una|dos|tres|cuatro|cinco)\s+(?:pisos?|plantas?|niveles?)\b")
 # Normalizaciones (no rechazan: se auditan como descarte y la respuesta sigue).
@@ -329,10 +331,36 @@ _DATO_A_CAMPO = {"numero": ("telefono",), "celular": ("telefono",), "telefono": 
                  "referencia": ("referencia",), "datos": ("nombre", "telefono")}
 
 
+# N51 (B8): «He anotado 20 m² para la pintura y 10 m² para el enchape»: antes
+# solo se miraba «anoté 20» (y contra todo el estado, no las medidas).
+_ANOTA_MEDIDAS = re.compile(r"\b(?:anote|he anotado|anotamos|tengo anotad\w*|registre|he registrado|registramos|"
+                            r"guarde|he guardado|deje anotad\w*|quedan? anotad\w*|quedo anotad\w*)\b[^.?!]{0,120}")
+_M2_EN_TEXTO = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metros cuadrados)")
+
+
+def _medidas_falsas(texto: str, estado: dict) -> Optional[str]:
+    """El fragmento si da por anotada una medida en m² que ningún trabajo tiene."""
+    from . import conductor_estado as ce_
+    tiene = set()
+    for s in estado.get("servicios") or []:
+        medida = s.get("medida") or {}
+        valor = medida.get("valor") if ce_.sabido(medida) else None
+        if isinstance(valor, dict) and valor.get("valor"):
+            tiene.add(float(valor["valor"]))
+    for hallado in _ANOTA_MEDIDAS.finditer((texto or "").lower().replace("é", "e")):
+        for cifra in _M2_EN_TEXTO.findall(hallado.group(0)):
+            if float(cifra.replace(",", ".")) not in tiene:
+                return hallado.group(0)
+    return None
+
+
 def dato_guardado_falso(texto: str, estado: dict, sesion_datos: Optional[dict] = None) -> Optional[str]:
     """El fragmento si el texto da por guardado un dato que el estado no tiene."""
     from . import conductor_estado as ce_
     datos = sesion_datos or {}
+    medidas = _medidas_falsas(texto, estado)
+    if medidas:
+        return medidas
     for hallado in _DATO_GUARDADO.finditer(norm(texto or "")):
         cifra = hallado.group("cifra")
         if cifra:
@@ -371,7 +399,12 @@ _SOBRE_EMPRESA = re.compile(
     r"\b(?:anos|ano|decadas?) de (?:experiencia|trayectoria)\b|\bexperiencia de\s+(?:\d+|mas de)[^.?!]{0,20}|"
     r"\bgarantia\s+(?:de|por)\s+[^.?!]{2,30}|\b(?:damos|ofrecemos|tiene|tienen|incluye)\s+garantia\b|"
     r"\b(?:aceptamos|recibimos|puedes pagar|se puede pagar|pagos? (?:con|por|en))\s+[^.?!]{2,40}|"
-    r"\b(?:nequi|daviplata|tarjeta de credito|a cuotas|en cuotas|financiacion)\b|"
+    r"\b(?:nequi|daviplata|tarjeta de credito|tarjetas? debito|con tarjeta|pse|bancolombia|transferencia\w*|"
+    r"consignacion\w*|en efectivo|a cuotas|en cuotas|financiacion|financiamos|credito directo|todas las formas de pago|"
+    r"cualquier (?:forma|medio) de pago)\b|"
+    # N51 (B5): productos que p8 no vende (solo instala o remodela).
+    r"(?<!\bno )\b(?:vendemos|distribuimos|comercializamos|manejamos (?:la marca|marcas|productos|la linea)|"
+    r"tenemos (?:en )?(?:stock|inventario|bodega|catalogo de productos)|somos distribuidores)\b[^.?!]{0,40}|"
     r"\b(?:te|le|si te|si le|nos)\s+alcanza\b|\b(?:alcanza|alcanzaria)\s+(?:para|con)\b|"
     r"\bse ajusta\w*\s+a\s+(?:tu|su|ese|este)\s+presupuesto\b|"
     r"\b(?:podemos|se puede|es posible)\s+hacer\w*\s+con\s+(?:ese|este|tu|su)\s+presupuesto\b|"
@@ -478,6 +511,11 @@ _SALUDO = re.compile(r"(?:^|(?<=[.!?]\s))\s*¡?\s*(?:[Hh]ola(?: de nuevo| otra v
 # N29 (Parte 2): la pregunta de bienvenida tampoco va después del primer turno.
 _AYUDA_HOY = re.compile(r"¿\s*[Ee]n qu[eé] (?:te )?(?:podemos|puedo|te puedo|te podemos) ayudar(?:te)?"
                         r"(?: hoy)?\s*\?\s*")
+
+
+# N51 (B10): respuestas de cortesía a un saludo que el cliente no hizo.
+_CHARLA_DE_SALUDO = re.compile(r"\b(?:todo marcha bien|todo (?:va )?bien por aqui|(?:muy|todo) bien,? gracias(?: por "
+                               r"preguntar)?|aqui (?:todo )?bien|que bueno saludarte|bien y tu)\b")
 
 
 def quitar_saludo(respuesta: str) -> str:
@@ -766,6 +804,17 @@ def validar(salida: Optional[str], estado: dict, mensaje: str, contexto: dict) -
         if sin_saludo != respuesta and sin_saludo:
             respuesta = sin_saludo
             descartadas.append(SALUDO_A_MITAD)
+    if respuesta and int(estado.get("turnos") or 0) >= 1 and not _CLIENTE_SALUDA.search(norm(mensaje)) \
+            and _CHARLA_DE_SALUDO.search(norm(respuesta)):
+        # N51 (B10): «que más» a mitad de conversación no es un saludo: el
+        # modelo contestó «Todo marcha bien por aquí»; responden las reglas.
+        motivos.append(RESPUESTA_VACIA)
+    if respuesta:
+        from . import seguridad
+        aprobados_texto = " ".join(list(contexto.get("datos_empresa") or []) + list(contexto.get("aprobados_estado") or [])) \
+            + " " + _texto_aprobado_kb()
+        if seguridad.activa("FILTRO_INYECCION") and seguridad.es_filtracion(respuesta, aprobados_texto):
+            motivos.append(FILTRACION_PROMPT)
     if not respuesta or len(respuesta) > 600:
         motivos.append(SIN_RESPUESTA)
 
@@ -803,6 +852,17 @@ def validar(salida: Optional[str], estado: dict, mensaje: str, contexto: dict) -
         motivos_respuesta, fragmentos = _revisar_respuesta(respuesta, accion, campo_pedido, estado, mensaje,
                                                            contexto, aplicables, del_modelo)
         motivos += motivos_respuesta
+    if respuesta and not motivos:
+        # N52 (3): al final, para no tapar otros motivos (el eco de un celular
+        # del cliente se rechaza como eco_datos_personales, no se limpia).
+        from . import seguridad
+        if seguridad.activa("ENLACES"):
+            limpia = seguridad.limpiar_enlaces(respuesta)
+            if limpia != respuesta:
+                descartadas.append(ENLACE_EXTERNO)
+                if len(re.sub(r"\W", "", limpia)) < 10:
+                    motivos.append(ENLACE_EXTERNO)  # sin el enlace no queda respuesta: responden las reglas
+                respuesta = limpia
     if motivos:
         return Revision(False, motivos=sorted(set(motivos)), descartadas=descartadas, actualizaciones=aplicables,
                         faltan=faltan, accion=propuesta, fragmentos=fragmentos)
@@ -845,7 +905,8 @@ def _revisar_respuesta(respuesta: str, accion: str, campo_pedido: Optional[str],
     if tema == "materiales" and not pol.ambas_modalidades(n):
         motivos.append(MATERIALES_UNA_MODALIDAD)
         fragmentos.setdefault(MATERIALES_UNA_MODALIDAD, n[:60])
-    elif tema and tema != "materiales" and contexto.get("tema_sin_respaldo") and pol.NUCLEO_SEGURA not in n:
+    elif tema and tema != "materiales" and contexto.get("tema_sin_respaldo") \
+            and not any(nucleo in n for nucleo in pol.NUCLEOS_SEGUROS):
         motivos.append(POLITICA_SIN_RESPALDO)
         fragmentos[POLITICA_SIN_RESPALDO] = n[:60]
     # Eco de datos personales (en crudo o la marca de enmascarado).

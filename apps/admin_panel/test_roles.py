@@ -316,9 +316,9 @@ class MenuYRolTests(_Datos):
 
     def test_cada_rol_ve_solo_lo_suyo(self):
         esperado = {
-            ADMIN_GROUP: ['dashboard', 'solicitudes', 'conversaciones', 'tablero', 'alertas', 'agenda', 'apu',
+            ADMIN_GROUP: ['dashboard', 'solicitudes', 'conversaciones', 'tablero', 'alertas', 'encuestas', 'agenda', 'apu',
                           'cotizaciones', 'catalogo', 'parametros_costo'],
-            ASESOR_GROUP: ['dashboard', 'solicitudes', 'conversaciones', 'tablero', 'alertas', 'agenda'],
+            ASESOR_GROUP: ['dashboard', 'solicitudes', 'conversaciones', 'tablero', 'alertas', 'encuestas', 'agenda'],
             EXPERTO_GROUP: ['dashboard', 'solicitudes', 'apu', 'cotizaciones', 'catalogo', 'parametros_costo'],
         }
         for rol, claves in esperado.items():

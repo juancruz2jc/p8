@@ -4,7 +4,8 @@
 # Admin de Django para sesiones y mensajes del chat (solo consulta).
 # =============================================================================
 from django.contrib import admin
-from .models import AlertaConversacion, ChatMessage, ChatSession, ConsumoNubeDia, EventoAlerta, SugerenciaSemanal
+from .models import (AlertaConversacion, ChatMessage, ChatSession, ConsumoNubeDia, EncuestaSatisfaccion, EventoAlerta,
+                     SugerenciaSemanal)
 
 
 class ChatMessageInline(admin.TabularInline):
@@ -73,3 +74,15 @@ class SugerenciaSemanalAdmin(admin.ModelAdmin):
     list_display = ['semana', 'regla', 'prioridad', 'estado', 'usuario', 'atendida_en']
     list_filter = ['regla', 'prioridad', 'estado']
     readonly_fields = ['semana', 'regla', 'prioridad', 'evidencia', 'texto', 'creada', 'actualizada']
+
+
+@admin.register(EncuestaSatisfaccion)
+class EncuestaSatisfaccionAdmin(admin.ModelAdmin):
+    """N50: encuestas de satisfacción (solo lectura: las responde el cliente)."""
+    list_display = ('fecha', 'calificacion', 'recomendaria', 'momento', 'mensajes_cliente', 'sesion')
+    list_filter = ('recomendaria', 'momento', 'calificacion')
+    readonly_fields = ('sesion', 'solicitud', 'calificacion', 'recomendaria', 'observaciones', 'momento',
+                       'mensajes_cliente', 'fecha')
+
+    def has_add_permission(self, request):
+        return False

@@ -2288,6 +2288,234 @@ CONTENIDO
       4)  c173 y c181 por sentido («mide», «tamaño», «metros»).
       Caminos c183–c186; ajustados c173, c179, c181, c182.
       Pruebas: tests.guiones.test_n49b.
+  5.73 N50 (9-dic-2026). Encuesta de satisfacción al final de la conversación
+      (pruebas con usuarios del 10 y 11 de diciembre, objetivo específico 3).
+      a) Qué pregunta: una tarjeta aparte dentro del chat con tres preguntas:
+         calificación de 1 a 10 (diez botones, 1 = muy mala, 10 = excelente),
+         «¿Recomendarías este asistente…?» (Sí / Tal vez / No) y un comentario
+         opcional de máximo 500 caracteres con contador. «Enviar» se habilita
+         con la calificación y la recomendación; «Ahora no» la cierra sin
+         guardar. Al enviar: «¡Gracias por tu opinión! Nos ayuda a mejorar.»
+         y la tarjeta queda bloqueada con lo elegido.
+         Textos: constantes ENC_* al final de static/js/chat.js.
+         Estilos: «COMPONENTE: encuesta de satisfacción» en static/css/custom.css.
+      b) Cuándo sale (una vez por sesión, apps/chatbot/encuestas.py):
+         - en el turno que CIERRA la conversación: pasa a
+           conversacion_cerrada (reglas), al modo «cerrada» del conductor o
+           el conductor da una despedida (contador estado["despedidas"] que
+           suma conductor._despedida; no lo quites);
+         - con solicitud enviada -> momento «despues_de_envio»;
+           sin solicitud -> «cierre_sin_envio», solo con 3 o más mensajes del
+           cliente (MIN_MENSAJES_SIN_ENVIO);
+         - el enlace «Calificar el asistente» del pie del chat la abre en
+           cualquier momento («enlace_del_pie») si la sesión no respondió.
+         La vista del chat (apps/chatbot/views.py) agrega 'encuesta':
+         {'momento': ...} a la respuesta; ChatSession.encuesta_ofrecida evita
+         ofrecerla dos veces. Sin modelo (LLM_MODO=reglas o proveedor caído)
+         el flujo es el del árbol: ahí solo cuentan los cierres de las reglas
+         (tras el envío) y el enlace del pie.
+      c) Datos: EncuestaSatisfaccion (apps/chatbot/models.py; migración
+         chatbot 0015, aplicada solo en db.mejoras.sqlite3). Endpoint
+         POST /chatbot/api/encuesta/ CON CSRF (apps/chatbot/views_encuesta.py;
+         token en data-csrf de templates/components/chat_widget.html):
+         400 dato inválido, 404 sesión, 409 segunda encuesta, 413 > 4 KB,
+         429 mismo límite del chat.
+      d) Panel: /admin-p8/encuestas/ (menú «Encuestas»; Administrador y
+         Asesor, como el tablero): promedio, distribución 1–10, % de Sí /
+         Tal vez / No, tabla con enlace a la conversación, filtro de fechas
+         y «Exportar CSV» (/admin-p8/encuestas.csv). Plantilla:
+         templates/chatbot/panel/encuestas.html.
+      Capturas: docs/evidencias/N50_encuesta/.
+      Pruebas: apps.chatbot.test_encuestas y tests.guiones.test_n50.
+  5.74 N51 (9-dic-2026). Bloqueantes del piloto v3 (parte B). El formato de
+      precios con viñetas (parte A) quedó pendiente: ver al final.
+      B1  «[TELEFONO]» en «¿dónde está ubicada la empresa?»: las reglas daban el
+          número bien; el marcador venía del texto enmascarado que se manda
+          a la nube y vuelve en la respuesta del modelo. Ahora:
+          - contacto_persona.es_numero_empresa: el WhatsApp de p8 es dato
+            público y no se enmascara (llm_cliente.preparar_para_nube y
+            tablero.enmascarar);
+          - guarda_final.reparar_whatsapp: «WhatsApp al [TELEFONO]» pasa a
+            «WhatsApp al <número>» en TODA respuesta (reglas o modelo), antes
+            de la revisión de marcadores (que sigue reemplazando los demás).
+      B2  El respaldo «Eso lo define el equipo en la visita técnica» ya no
+          existe: conductor._respaldo_sin_anclaje elige fuera de alcance
+          (FUERA_DE_ALCANCE_CORTO), el «qué incluye» corto (o el proceso) si
+          pregunta por el trabajo anotado, o «No te entendí bien.»; la
+          pregunta del paso la pone quien llama. POLITICA_SEGURA cambió a
+          «Ese punto queda por escrito en la cotización…». La prueba
+          test_n51.SinEsoLoDefineElEquipo recorre todos los motivos.
+      B3  «nada más», «nada más gracias», «eso es todo» sin «?» son cierre
+          (conductor._CIERRE_INFORMACION); preguntas_reglas.solo_eso solo con
+          signo de pregunta, tras la lista de servicios y nunca tras enviar.
+      B4  OBJETOS: mesita, nochero, cómoda, sofacama; OBJETOS_DE_COMPRA
+          (bombillo, bombilla, foco) solo cuando los quiere comprar; los
+          errores de tipeo («labadora») por _variantes, antes de cualquier
+          corrección hacia un servicio. «quiero una mesita de noche» cuenta
+          como pedido del objeto. Closet y muebles de cocina a medida siguen
+          siendo obra (_OBRA_DEL_OBJETO).
+      B5  Validador (afirmacion_sobre_empresa): medios de pago (Nequi, PSE,
+          transferencia, en efectivo, «todas las formas de pago»…) y
+          productos («vendemos», «somos distribuidores»…). En el tema pagos el
+          texto es conocimiento.texto_pagos(): la respuesta aprobada de
+          formas_pago SIN «Recibimos todas las formas de pago» (el dato del
+          JSON no se tocó; se quita al mostrarlo en texto_aprobado).
+      B6  «porcelanato» suelto = piso en porcelanato (servicio 14 del 04):
+          precio_servicio desempata con «piso en …». «¿Cómo calculan el
+          costo…?»: preguntas_reglas.COMO_SE_CALCULA (dos frases).
+      B7  «¿Hacen remodelación de baño?» (paquete 22/23): la oferta del
+          estimado es «¿Quieres cotizar el paquete completo o solo una
+          parte?» con sus botones; la elección se guarda en
+          estado["paquete_elegido"] y la aplica conductor_memoria.
+          pregunta_paquete cuando se anota el trabajo. PENDIENTE: «el
+          estimado solo de los paquetes nombrados en el mensaje» va con la
+          parte A (formato común de precios).
+      B8  Varias medidas en un mensaje: conductor.medidas_por_trabajo empareja
+          cada tramo («para la pintura 20 m²») con UN trabajo de la ficha por
+          su nombre (no por la evidencia, que trae el mensaje entero). En
+          «Corregir un dato → Área» el área es la suma. dato_guardado_falso
+          no saltaba porque solo miraba «anoté 20» contra todo el estado:
+          ahora _medidas_falsas revisa cada «N m²» dado por anotado contra las
+          medidas reales de los trabajos.
+      B9  Correo: en «Corregir un dato → Correo», «no tengo correo», «no sé»,
+          «paso»… lo dejan vacío (si hay celular; sin ninguno, se pide uno) y
+          el resumen dice «sin correo». «ese no es mi correo» en otro paso
+          abre la corrección del correo de una (regex_validators.
+          ERROR_EN_CAMPO_REGEX y conversation_manager._diferir_correccion).
+      B10 conductor_validador._CHARLA_DE_SALUDO: «Todo marcha bien por aquí»
+          sin que el cliente salude -> responden las reglas. El saludo del
+          cliente sigue en _CLIENTE_SALUDA.
+      Pendiente de la parte A (no se hizo en N51): función común de formato
+      con viñetas («Servicio · 49 m²», «• Con materiales…», «• Solo mano de
+      obra…»), solo lo pedido, total aproximado y prueba de largo. El widget
+      ya muestra los saltos de línea y «•» (marked con breaks: true en
+      static/js/chat.js), así que no hace falta tocar el frontend.
+      Caminos c187–c196. Pruebas: tests.guiones.test_n51.
+  5.75 N51-A (9-dic-2026). Formato de precios con viñetas (la parte A de N51).
+      Motivo: en el piloto las respuestas de precio eran párrafos de 600 a
+      1.200 caracteres («mucho texto», «muy largo»).
+      ESTADO: hecho y probado, pero APAGADO por defecto (interruptor
+      PRECIOS_EN_VINETAS=1 en el entorno; formato_precios.activo()). Encendido,
+      76 pruebas de tests.guiones (n19, n30, n32, n36, n37, n46, n46b, n47,
+      n49b, conductor_guiones, conductor_n14 y 31 caminos) comparan el texto
+      viejo («Con 40 m², serían aproximadamente», «Como referencia», «por
+      unidad con materiales»…) y hay que pasarlas a «por contenido» (cifras,
+      servicio, pregunta final) antes de encenderlo. Apagado, todo sale como
+      antes (test_n51a.ApagadoTests).
+      N51-A2 (9-dic, tope 60 min, no se terminó; sigue APAGADO). Con el
+      interruptor encendido se corrigieron 4 errores del formato (solo actúan
+      encendido): (1) el bloque se borraba entero al quitar la pregunta final
+      («Pero cuánto cuesta el enchape?» → solo «¿Seguimos?»): las líneas van
+      separadas por " " + SALTO; (2) «el total» con un servicio daba la versión
+      corta sin mano de obra: ahora corta solo con 2+ servicios o queja de
+      largo; (3) faltaba la nota del paquete («cocina estándar de 8 a 12 m²»);
+      (4) fachada: pintura exterior + «Si hay que reparar y estucar» aunque la
+      ficha traiga varias variantes. Quedan 68 fallos encendido:
+      - Comportamiento (sin ajustar, por corregir en el código):
+        a) test_n32 PrecioEnDatos.test_sin_el_interruptor_del_total_la_referencia:
+           con CONDUCTOR_ESTIMADO_TOTAL_ACTIVO=False el formato da totales con
+           la medida; debe dar la referencia por m². formato_precios no mira
+           ese interruptor.
+        b) caminos c99 y c100: se pierde la pregunta «los 30 m² que me
+           dijiste, ¿son de la pintura o del enchape de cerámica?» (cambia el
+           paso siguiente).
+      - Texto (mismas cifras, servicios y pregunta; falta pasarlas a «por
+        contenido»): las otras 65 (26 caminos y 39 pruebas de
+        test_conductor_guiones, n14, n19, n30, n32, n36, n37, n46, n46b, n47 y
+        n49b). Comparan «Con 40 m², serían aproximadamente», «Como
+        referencia», «por unidad con materiales», «$6.000–$9.000» sin
+        espacios o el nombre en minúscula («piso», «pintura»).
+      Ya activos sin el interruptor: er.es_texto_estimado reconoce el título
+      y la versión corta; estimado_siempre.total_al_medir decide por el
+      cálculo (total_para_ficha) y no por la frase «serían aproximadamente».
+      a) UN formato: apps/chatbot/engine/formato_precios.py (texto()). Lo
+         llaman conductor._texto_precio (todas las respuestas que usan el
+         precio de la ficha: exploración, datos, tras enviar, respaldo),
+         conductor._total_por_precio, precio_servicio.texto (un solo bloque
+         para todos los servicios nombrados) y conductor_memoria.
+         pregunta_paquete. No copies el formato en otro sitio.
+            Pintura exterior · 49 m²
+            • Con materiales: $686.000 – $1.078.000
+            • Solo mano de obra: $392.000
+            • Si hay que reparar y estucar: $1.960.000 – $3.430.000
+
+            Valor final en la visita técnica gratuita.
+            ¿Seguimos con la cotización?
+         Variantes (2 a 4): una viñeta por variante + «Solo mano de obra».
+         Más de 4 (pisos): «Con materiales» de punta a punta. Sin medida:
+         «· por m²» (por unidad, por paquete). Solo mano de obra (elegida, el
+         cliente pone los materiales o el servicio se cobra así): solo esa
+         viñeta. Los preámbulos («Como referencia, …») ya no salen.
+      b) Solo lo pedido: «solo la pintura» deja ese servicio; «solo pintarla»
+         o «sin estuco» quitan «reparar y estucar»; las variantes de enchape
+         solo si el cliente dijo «enchape»; nunca el mismo servicio dos veces
+         (por clave y por título).
+      c) Versión corta: «el total», «dame solo el precio final», «cuánto es
+         todo», «mucho texto», «muy largo», «más corto», «en un listado más
+         bonito» (PIDE_CORTO y conductor._PIDE_VERSION_CORTA) o 3 servicios o
+         más: «• Servicio (medida): rango», «Total aproximado: $X – $Y» (suma
+         de los que tienen medida y precio), «Sin medida aún: …» y «Sin
+         precio de referencia: …».
+      d) Saltos de línea: el texto lleva formato_precios.SALTO (carácter de
+         uso privado, no es espacio: sobrevive a los re.sub(r"\s+")) y
+         guarda_final.asegurar lo pasa a «\n» con a_lineas(): un solo cierre
+         y la pregunta final en su línea. El mensaje del turno lo fija la
+         vista (formato_precios.fijar_mensaje). El widget ya mostraba «\n» y
+         «•» (marked, breaks: true): no se tocó el frontend.
+      e) Largo: LARGO_MAXIMO = 450 (test_n51a.LargoTests).
+      Sin cambiar (texto de una frase, ya corto): el «Como te conté…» del
+      resumen repetido y la frase de la despedida («la pintura exterior de
+      49 m² estaría…»).
+      Capturas: docs/evidencias/N51_precios/ (respuestas generadas con el
+      arnés de pruebas y mostradas en el widget real a 390 px: el servidor
+      local sin modelo no pasa por el conductor).
+      Pruebas: tests.guiones.test_n51a (encienden el interruptor; cubren lo
+      que iban a ser los caminos c197–c201, que no se agregaron porque los
+      caminos corren con el interruptor apagado).
+  5.76 N52 (9-dic-2026). Seguridad del chat. Detalle completo, amenazas,
+      valores y pruebas: docs/seguridad_chatbot.md (sirve de evidencia).
+      Interruptores SEGURIDAD_* ENCENDIDOS por defecto (0 apaga sin tocar
+      código): FILTRO_INYECCION, LIMITES, ENLACES, ENCABEZADOS.
+      - Inyección: engine/seguridad.py es_inyeccion() (reglas). La vista marca
+        el turno (seguridad.marcar_turno) y llm_cliente.proveedor() /
+        conductor_modelo.disponible() devuelven «sin modelo»: con un dato útil
+        (trabajo, cifra o correo; seguridad.trae_dato) lo procesan las reglas;
+        sin nada útil, «Solo puedo ayudarte con tu proyecto…» + la pregunta del
+        paso, sin tocar el estado. Traza: descarte «inyeccion_detectada».
+        No se creó alerta del panel (agregar un tipo pide migración).
+      - Prompt: MENSAJE va «<<< … >>>» + MENSAJE_NOTA, sin delimitadores ni
+        roles (conductor_modelo._texto_cliente); regla 9 en SISTEMA. El
+        conductor falso de las pruebas quita el «<<< >>>» para buscar su guion.
+      - Validador: «filtracion_prompt» (rechaza) y «enlace_externo» (quita la
+        URL/correo/teléfono no oficial; si no queda respuesta, rechaza).
+      - Límites (limites.py): 600 caracteres, 120 mensajes por conversación,
+        IP 150/min (CHATBOT_LIMITE_IP_MIN, antes 60) y 60 conversaciones/hora, >5 idénticos en un minuto,
+        3 solicitudes/día por celular o correo y 5 por IP (piloto: 40), solo
+        JSON y cuerpo ≤16 KB. Cf-Connecting-Ip solo si REMOTE_ADDR es loopback.
+      - Encabezados: apps/core/middleware_seguridad.py. Sin CSP ni HSTS
+        (propuesta en el documento).
+      - start_piloto.ps1 enciende y muestra las cuatro; checklist actualizado.
+      Pruebas: apps.chatbot.test_seguridad.
+  5.77 N52b (9-dic-2026). Regresión en c170 (batería 20261209_185150): «qué
+      servicios tienen?» acabó en «Eso te lo confirma el equipo…» tras 4
+      llamadas. La traza guarda solo el último motivo:
+      conductor_afirmacion_sobre_empresa (N44 5d, _SOBRE_EMPRESA), no
+      filtracion_prompt. Con el código de N52, la lista que el modelo dio
+      antes (batería 20261208_212931) pasa el validador sin ningún motivo; lo
+      más probable es que el modelo dijera otra cosa de la empresa (años,
+      «trabajamos en…», garantía), no comprobable sin el texto rechazado.
+      Cambios:
+      - seguridad.es_filtracion(respuesta, aprobados): un fragmento que también
+        está en lo aprobado (DATOS_EMPRESA, aprobados del estado y la base de
+        conocimiento) no cuenta; solo instrucciones del sistema, motivos y
+        campos JSON internos.
+      - «qué servicios tienen/ofrecen/prestan», «qué hacen», «lista de
+        servicios», «a qué se dedican», «cuáles son sus servicios»: regla
+        «servicios_ofrecidos» en el conductor (preguntas_reglas.pide_servicios),
+        con la lista aprobada (faq servicios_ofrecidos) + «¿Qué trabajo tienes
+        en mente?», sin modelo. «qué hacen en el baño» no entra.
+      Pruebas: tests.guiones.test_n52b (c170 por reglas, variantes, la lista
+      del modelo simulado no se rechaza, instrucciones del sistema sí).
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q

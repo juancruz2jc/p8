@@ -13,9 +13,9 @@ el mismo dict de siempre y no la pasan por estos serializers: así ningún
 campo extra del motor (ej. `display` de una franja) se pierde por el camino.
 """
 
-from django.conf import settings
 from rest_framework import serializers
 
+from . import limites
 from .models import ChatMessage, ChatSession
 
 
@@ -52,15 +52,15 @@ class MensajeEntradaSerializer(serializers.Serializer):
         if not isinstance(data.get('display', ''), str):
             data['display'] = ''
         # El display es solo para mostrar: se recorta, no se rechaza.
-        data['display'] = data.get('display', '')[:settings.CHATBOT_MENSAJE_MAX]
+        data['display'] = data.get('display', '')[:limites.mensaje_max()]
         if not isinstance(data.get('session_id'), (str, type(None))):
             data['session_id'] = None
         return super().to_internal_value(data)
 
     def validate_message(self, valor: str) -> str:
-        """Largo máximo: CHATBOT_MENSAJE_MAX (la vista responde 400 con un
-        texto para el cliente si el error tiene el código "muy_largo")."""
-        if len(valor) > settings.CHATBOT_MENSAJE_MAX:
+        """Largo máximo: limites.mensaje_max() (600 con SEGURIDAD_LIMITES; la
+        vista responde 400 con un texto si el error tiene el código "muy_largo")."""
+        if len(valor) > limites.mensaje_max():
             raise serializers.ValidationError('Mensaje muy largo', code='muy_largo')
         return valor
 
@@ -86,6 +86,10 @@ class SelectorFranjasSerializer(serializers.Serializer):
     groups = GrupoSelectorSerializer(many=True, help_text='Franjas libres agrupadas por día.')
 
 
+class EncuestaOfertaSerializer(serializers.Serializer):
+    momento = serializers.ChoiceField(choices=['despues_de_envio', 'cierre_sin_envio'])
+
+
 class MensajeRespuestaSerializer(serializers.Serializer):
     reply = serializers.CharField(help_text='Respuesta del asistente.')
     session_id = serializers.UUIDField(help_text='UUID de la conversación (el recibido o uno nuevo).')
@@ -100,6 +104,10 @@ class MensajeRespuestaSerializer(serializers.Serializer):
     selector = SelectorFranjasSerializer(
         allow_null=True,
         help_text='Menú desplegable de franjas de visita; null salvo en el paso de agendar.',
+    )
+    encuesta = EncuestaOfertaSerializer(
+        required=False,
+        help_text='Solo en el turno que cierra la conversación (N50): el widget muestra la encuesta.',
     )
 
 
@@ -116,6 +124,8 @@ class EstadoRespuestaSerializer(serializers.Serializer):
     history = MensajeHistorialSerializer(many=True)
     options = OpcionChatSerializer(many=True, allow_null=True)
     selector = SelectorFranjasSerializer(allow_null=True)
+    encuesta_respondida = serializers.BooleanField(
+        required=False, help_text='La sesión ya respondió la encuesta de satisfacción (N50).')
 
 
 class SesionNuevaRespuestaSerializer(serializers.Serializer):

@@ -151,6 +151,72 @@ Decisiones del dueño (N39):
 - **c93**: usa la salida real del turno 1 (`MODELO_N39`); los 30 m² quedan como
   nota (`notas_ficha`, afirmación nueva de `motor_caminos`).
 
+### N51-A — formato de precios con viñetas (9 dic)
+
+Un solo formato (`engine/formato_precios.py`), **apagado por defecto** (interruptor
+`PRECIOS_EN_VINETAS=1`). Detalle y pendiente en read2.txt, entrada 5.75. Sin caminos
+nuevos: los caminos corren con el interruptor apagado. Lo que iban a ser c197–c201
+está en `tests.guiones.test_n51a` (con el interruptor encendido):
+
+| Prueba | Qué prueba |
+|---|---|
+| FormatoTests.test_pintura_interior_con_variantes | Pintura interior de 40 m²: título, variantes, mano de obra, cierre y pregunta en líneas aparte |
+| FormatoTests.test_fachada | Fachada de 49 m²: pintura exterior + «Si hay que reparar y estucar», sin enchape |
+| CortoTests.test_precio_final | «dame solo el precio final» con fachada, pintura y goteras: versión corta con total |
+| CortoTests.test_muy_largo | «muy largo ese texto»: versión corta |
+| FormatoTests.test_solo_mano_de_obra | Baño con materiales del cliente: solo la viñeta de mano de obra |
+| LargoTests.test_largo | Ninguna respuesta de precios pasa de 450 caracteres |
+| ApagadoTests.test_como_antes | Con el interruptor apagado, el texto de antes |
+
+Capturas: `docs/evidencias/N51_precios/` (con el interruptor encendido).
+
+### N51 — bloqueantes del piloto v3 (9 dic)
+
+Parte B completa; la parte A (formato de precios con viñetas) quedó pendiente.
+Detalle en read2.txt, entrada 5.74. Pruebas: `tests.guiones.test_n51`.
+
+| Camino | Qué prueba | Bloqueante |
+|---|---|---|
+| c187 | «Donde esta ubicada esta empresa?» sin `[TELEFONO]` | B1 |
+| c188 | «Cuanto vale una labadora»: fuera de alcance, nunca el lavamanos | B4 |
+| c189 | «Quiero una mesita de noche»: fuera de alcance, no se anota | B4 |
+| c190 | «quiero un closet a medida» sigue siendo trabajo | B4 |
+| c191 | «¿Cuánto cobran por instalar porcelanato?»: precio del 04 | B6 |
+| c192 | «¿Cómo calculan el costo…?»: el método en dos frases | B6 |
+| c193 | Baño: «¿paquete completo o solo una parte?» y el botón | B7 |
+| c194 | «Para la pintura 20m2 y para el enchape 10m2»: cada una a su trabajo | B8 |
+| c195 | «que más» tras una sugerencia: sin saludo | B10 |
+| c196 | «nada más gracias» tras enviar: cierre | B3 |
+
+### N50 — encuesta de satisfacción al final de la conversación (9 dic)
+
+Para las pruebas con usuarios del 10 y 11 de diciembre. No agrega caminos
+numerados a la batería: la aparición de la tarjeta se prueba conversando por la
+API del widget en `tests.guiones.test_n50` (el turno trae `encuesta`, visible en
+`turno["encuesta"]` de `motor_caminos`).
+
+| Escenario | Qué se espera |
+|---|---|
+| Envío + «Eso es todo, gracias» / «no» / «gracias» / `__fin_conversacion__` | La tarjeta en el turno del cierre, momento `despues_de_envio`, una sola vez. |
+| «Ningún horario me sirve» + «no ya bien» / «gracias, eso era todo» | Igual: `despues_de_envio` (la solicitud queda sin fecha). |
+| Envío, cierre, tema nuevo y otra despedida | Solo la primera vez (`ChatSession.encuesta_ofrecida`). |
+| «hola», la sala, «solo quería información» | `cierre_sin_envio` (3 mensajes del cliente). |
+| «hola», la sala, «ya no quiero cotizar» | `cierre_sin_envio`. |
+| Abandono en la toma de datos («ya no quiero seguir» tras el nombre) | `cierre_sin_envio`, sin solicitud. |
+| La sala + «solo quería información» / «chao» solo | Nada (menos de 3 mensajes del cliente). |
+| Conversación sin cierre | Nada. |
+| Encuesta ya respondida por el enlace del pie y luego el cierre | Nada; `/api/estado/` devuelve `encuesta_respondida: true`. |
+| Guion completo: envío, cierre, tarjeta, respuesta | 201 y «¡Gracias por tu opinión! Nos ayuda a mejorar.»; la segunda, 409. |
+
+Cómo detecta el cierre (apps/chatbot/encuestas.py): el turno pasa a
+`conversacion_cerrada` (reglas) o al modo `cerrada` del conductor, o sube
+`estado["despedidas"]` (lo suma `conductor._despedida`: abandono, «solo quería
+información», cierre tras el envío). Sin modelo (árbol de reglas) solo cuentan
+los cierres de las reglas tras el envío y el enlace «Calificar el asistente».
+Revisar en el piloto: que la tarjeta salga después de la despedida y nunca
+pegada a una pregunta pendiente; en el panel, `/admin-p8/encuestas/`.
+Capturas: `docs/evidencias/N50_encuesta/`.
+
 ### N49b — ajustes de la batería 20261208_202135 (8 dic)
 
 | Camino | Qué cubre |

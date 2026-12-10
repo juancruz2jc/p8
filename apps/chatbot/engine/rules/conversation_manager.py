@@ -462,6 +462,15 @@ def _enumerar(partes: list) -> str:
 # Pruebas con clientes (dic-2026): los datos YA dados no se corrigen a mitad
 # de la toma de datos (se perdía el hilo): se corrigen todos al final, en el
 # resumen («Corregir un dato»), incluidas las medidas. Ver `_diferir_correccion`.
+_AREA_CON_UNIDAD = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:m2|m²|mts2|metros cuadrados)")
+
+
+def _varias_areas(valor: str) -> list:
+    """N51 (B8): las áreas en m² si el texto trae dos o más; [] si no."""
+    cifras = [float(c.replace(",", ".")) for c in _AREA_CON_UNIDAD.findall(rv.normalizar(valor or "").replace("²", "2"))]
+    return cifras if len(cifras) >= 2 and all(0 < c <= 100000 for c in cifras) else []
+
+
 MENSAJE_CORREGIR_AL_FINAL = (
     "Antes de enviar tu solicitud te muestro todos tus datos y ahí podrás {que}."
 )
@@ -3794,6 +3803,8 @@ class ConversationManager:
         if campo == CAMPO_MUNICIPIO:
             return self._formatear_valor(campo, {"municipio_codigo": sesion.datos.get("municipio_codigo"),
                                                  "ubicacion_municipio": sesion.datos.get(campo)})
+        if campo == "email" and not sesion.datos.get(campo) and sesion.datos.get("email_no_tiene"):
+            return "sin correo"  # N51 (B9)
         return self._formatear_valor(campo, sesion.datos.get(campo))
 
     def _formatear_valor(self, campo: str, valor) -> str:
@@ -3886,6 +3897,10 @@ class ConversationManager:
             pedido = CAMPO_UBICACION  # con mapa, la dirección va en la ubicación
         if not capturados or (pedido and pedido == self._campo_pendiente(sesion)):
             return self._respuesta_contacto(sesion, "Claro, escríbelo de nuevo. " + self._pregunta_pendiente(sesion))
+        if pedido == "email" and pedido in capturados:
+            # N51 (B9): «ese no es mi correo» abre la corrección del correo ya
+            # (un correo equivocado deja al cliente sin la confirmación).
+            return self._pedir_campo_correccion(sesion, "email")
         nombre = ""
         if pedido in capturados:
             pedidas = sesion.datos.setdefault("correcciones_pedidas", [])
@@ -3967,6 +3982,16 @@ class ConversationManager:
             return self._respuesta_contacto(sesion, "Entendido. " + pregunta)
 
         nota = ""
+        if campo == "email" and "@" not in valor:
+            from .. import conductor_datos
+            if conductor_datos.sin_correo(valor) or rv.es_no_se(valor):
+                # N51 (B9): «no tengo correo», «no sé», «paso» al corregir el
+                # correo: queda sin correo (si hay celular; sin ninguno, se pide).
+                if not sesion.datos.get("celular"):
+                    return self._respuesta_contacto(
+                        sesion, "Necesito al menos el celular o el correo para contactarte. " + pregunta)
+                sesion.datos["email_no_tiene"] = True
+                return self._aplicar_correccion(sesion, campo, None, "")
         if campo in CAMPOS_PENDIENTES_VISITA and rv.es_no_se(valor):
             # Medidas o plazo: "no sé" las deja pendientes para la visita.
             return self._aplicar_correccion(sesion, campo, None, "")
@@ -3978,6 +4003,10 @@ class ConversationManager:
                 sesion.correccion["reintentos"] = intentos
                 return self._respuesta_contacto(sesion, mensaje)
             nota = mensaje
+        elif campo == "area_m2" and _varias_areas(valor):
+            # N51 (B8): «para la pintura 20 m² y para el enchape 10 m²»: el área
+            # del proyecto es la suma (cada trabajo con la suya lo anota el conductor).
+            nuevo = sum(_varias_areas(valor))
         else:
             resultado = rv.validar_y_normalizar(campo, valor)
             if not resultado.valido:

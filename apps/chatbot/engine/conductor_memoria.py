@@ -515,11 +515,25 @@ def preguntar_paquete(estado: dict, servicio_: Optional[dict]) -> bool:
             and not ce.sabido(servicio_.get("medida")))
 
 
-def pregunta_paquete(servicio_: dict) -> str:
-    """El rango del paquete (sin «¿Seguimos…?») y la pregunta."""
+def pregunta_paquete(servicio_: dict, estado: Optional[dict] = None) -> str:
+    """El rango del paquete (sin «¿Seguimos…?») y la pregunta. N51 (B7): si el
+    cliente ya eligió en la oferta del estimado («¿paquete completo o solo una
+    parte?»), su elección: completo -> el rango y la pregunta de seguir; parte
+    -> «¿Qué parte quieres hacer?» (el paquete sale de la ficha)."""
     from . import estimado_referencial as er
+    from . import formato_precios
     calculo = er.calcular(servicio_) if er.activo() else None
-    rango = er._nucleo(calculo["texto"]) if calculo else ""
+    rango = (formato_precios.texto([servicio_]) or er._nucleo(calculo["texto"])) if calculo else ""  # N51-A
+    elegido = (estado or {}).pop("paquete_elegido", None)
+    if elegido == "completo":
+        estado.setdefault("paquetes", {})[servicio_["clave"]] = "completo"
+        servicio_["medida"] = ce.campo({"valor": None, "unidad": None, "pendiente_visita": True}, ce.DICHO,
+                                       "paquete completo")
+        return f"{rango} {PAQUETE_COMPLETO} {cfg.PREGUNTA_SEGUIR}".strip()
+    if elegido == "parte":
+        estado.setdefault("paquetes", {})[servicio_["clave"]] = "parte"
+        estado["servicios"] = [s for s in estado["servicios"] if s is not servicio_]
+        return PREGUNTA_PARTE
     return f"{rango} {PREGUNTA_PAQUETE}".strip()
 
 

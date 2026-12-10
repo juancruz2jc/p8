@@ -112,7 +112,8 @@ def sin_modelo_en_turno() -> bool:
 
 
 def proveedor() -> str:
-    if _sin_modelo_turno.get():
+    from . import seguridad
+    if _sin_modelo_turno.get() or seguridad.turno_sin_modelo():  # N52: inyección detectada
         return PROVEEDOR_NINGUNO
     valor = str(_cfg("LLM_PROVEEDOR", PROVEEDOR_LOCAL)).strip().lower()
     return valor if valor in PROVEEDORES else PROVEEDOR_LOCAL
@@ -283,8 +284,19 @@ def preparar_para_nube(texto: str, nombres: Iterable[str] = ()) -> str:
     texto = _DIRECCION.sub("[DIRECCION]", texto)
     texto = _MANZANA.sub("[DIRECCION]", texto)
     texto = _DOCUMENTO.sub("[DOCUMENTO]", texto)
-    texto = _TELEFONO.sub("[TELEFONO]", texto)
+    # N51 (B1): el WhatsApp de la empresa es un dato público; enmascararlo
+    # hacía que el modelo devolviera «escríbenos por WhatsApp al [TELEFONO]».
+    from .contacto_persona import es_numero_empresa
+    propios = []
+
+    def _telefono(m):
+        if es_numero_empresa(m.group(0)):
+            propios.append(m.group(0))
+            return f"\x00{len(propios) - 1}\x00"
+        return "[TELEFONO]"
+    texto = _TELEFONO.sub(_telefono, texto)
     texto = _NUMERO_LARGO.sub("[NUMERO]", texto)
+    texto = re.sub(r"\x00(\d+)\x00", lambda m: propios[int(m.group(1))], texto)
     texto = _ME_LLAMO.sub(lambda m: f"{m.group(1)} [NOMBRE] ", texto).strip()
     partes = _partes_de_nombres(list(nombres) + list(_nombres_turno.get()))
     if partes:

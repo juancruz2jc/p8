@@ -18,6 +18,11 @@
 # - Límites (limites.py): por IP en los 3 endpoints y por sesión en el de
 #   mensajes -> 429 {error, reply}; mensaje muy largo -> 400 {error}; tope de
 #   mensajes por conversación -> 429. El widget muestra ese texto.
+# - N50: si el turno CIERRA la conversación (apps/chatbot/encuestas.py), la
+#   respuesta trae además 'encuesta': {'momento': ...} y el widget pinta la
+#   tarjeta de satisfacción aparte, después del cierre. /api/estado/ dice si
+#   la sesión ya respondió la encuesta ('encuesta_respondida'). El envío de
+#   la encuesta está en views_encuesta.py (POST con CSRF).
 # Probar: python manage.py test apps.chatbot
 # =============================================================================
 import json
@@ -36,11 +41,11 @@ from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from . import alertas, limites
+from . import alertas, encuestas, limites
 from .tablero import dato_del_turno
 from .models import ChatSession, ChatMessage
 from .privacidad import texto_para_transcripcion
-from .engine import guarda_final, llm_cliente, router, traza_turno
+from .engine import guarda_final, llm_cliente, router, seguridad, traza_turno
 from .engine.rules.conversation_manager import PREGUNTA_DUDAS_FINAL
 from .serializers import (
     ErrorSerializer, EstadoRespuestaSerializer, MensajeEntradaSerializer,
@@ -100,6 +105,40 @@ def _get_client_ip(request) -> str:
 def _limite_superado(texto: str) -> Response:
     """429 con el texto en `error` y en `reply` (el widget muestra cualquiera)."""
     return Response({'error': texto, 'reply': texto}, status=429, headers={'Retry-After': '60'})
+
+
+def _opcion_persona() -> list:
+    from .engine.capa_intencion import ETIQUETA_PERSONA, SENTINEL_CAPA_PERSONA
+    return [{'label': ETIQUETA_PERSONA, 'value': SENTINEL_CAPA_PERSONA}]
+
+
+def _tope_de_conversacion() -> Response:
+    """N52 (2b): al tope de mensajes, WhatsApp o una persona; sin el modelo."""
+    texto = limites.MENSAJE_TOPE_CONVERSACION
+    return Response({'error': texto, 'reply': texto, 'options': _opcion_persona()}, status=429,
+                    headers={'Retry-After': '60'})
+
+
+def _cuerpo_no_permitido(request):
+    """N52 (4): solo JSON y con un tamaño máximo de cuerpo."""
+    if not seguridad.activa('LIMITES'):
+        return None
+    if len(request.body or b'') > settings.SEGURIDAD_CUERPO_MAX:
+        return Response({'error': 'Petición demasiado grande'}, status=413)
+    tipo = (request.content_type or '').split(';')[0].strip().lower()
+    if request.body and tipo != 'application/json':  # vacío: lo responde «JSON inválido»
+        return Response({'error': 'Tipo de contenido no permitido'}, status=415)
+    return None
+
+
+def _respuesta_inyeccion(session) -> dict:
+    """N52 (1b): la respuesta fija más la pregunta del paso (la última
+    pregunta del asistente), sin tocar el estado de la conversación."""
+    ultima = session.messages.filter(role='assistant').order_by('-timestamp', '-pk').first()
+    pregunta = seguridad.pregunta_del_paso(ultima.content if ultima else '')
+    texto = f'{seguridad.RESPUESTA_INYECCION} {pregunta or "¿Qué trabajo quieres hacer en tu casa o local?"}'
+    return {'reply': texto, 'mode': session.mode or 'intake', 'ficha_proyecto': None, 'options': None,
+            'selector': None}
 
 
 def _limite_por_ip(request):
@@ -209,7 +248,7 @@ class ChatMessageView(_ChatAPIView):
         ],
     )
     def post(self, request):
-        bloqueo = _limite_por_ip(request)
+        bloqueo = _limite_por_ip(request) or _cuerpo_no_permitido(request)
         if bloqueo is not None:
             return bloqueo
         try:
@@ -230,6 +269,8 @@ class ChatMessageView(_ChatAPIView):
         session_id = entrada.validated_data['session_id']
         if session_id and not limites.permitir_sesion(session_id):
             return _limite_superado(limites.MENSAJE_DEMASIADOS)
+        if session_id and not limites.permitir_repetido(session_id, message):
+            return _limite_superado(limites.MENSAJE_REPETIDO)  # N52 (2e)
 
         # `display`: el label legible que el usuario vio en su propia
         # burbuja cuando el mensaje viene de un botón (value != label). Si
@@ -240,7 +281,11 @@ class ChatMessageView(_ChatAPIView):
             display = ''
 
         session = self._get_or_create_session(request, session_id)
-        if session.messages.filter(role='user').count() >= settings.CHATBOT_MENSAJES_MAX_SESION:
+        if session is None:
+            return _limite_superado(limites.MENSAJE_SESIONES)  # N52 (2c): sesiones nuevas por hora por IP
+        if session.messages.filter(role='user').count() >= limites.mensajes_max_sesion():
+            if seguridad.activa('LIMITES'):
+                return _tope_de_conversacion()
             return _limite_superado(limites.MENSAJE_CONVERSACION_LARGA)
 
         # Señales para las alertas de conversación (mensaje repetido,
@@ -254,6 +299,8 @@ class ChatMessageView(_ChatAPIView):
         # Para la métrica "datos rechazados" del tablero: el paso y los
         # reintentos del campo antes del turno.
         paso_antes = session.ultimo_paso or ''
+        # N50: la encuesta se ofrece en el turno que PASA a cerrada.
+        huella_antes = encuestas.huella(session)
         reintentos_antes = int((session.intake_state or {}).get('reintentos_campo_actual') or 0)
 
         # Antes de la autorización de datos, la transcripción no guarda
@@ -271,9 +318,22 @@ class ChatMessageView(_ChatAPIView):
             ((session.intake_state or {}).get('datos') or {}).get('nombre'))
         inicio = time.monotonic()
         fallo_turno = False
+        # N52 (1b): un intento de manipular al asistente no va al modelo; si no
+        # trae ningún dato útil, la respuesta fija y la pregunta del paso.
+        inyeccion = seguridad.activa('FILTRO_INYECCION') and seguridad.es_inyeccion(message)
+        seguridad.marcar_turno(inyeccion)
         try:
             with llm_cliente.plazo_del_turno():  # N46 (3b): el turno no pasa de CONDUCTOR_PLAZO_TURNO_S
-                resultado = router.handle_message(session, message)
+                from .engine import formato_precios
+                formato_precios.fijar_mensaje(display or message)  # N51-A: «solo la pintura», «el total»
+                if inyeccion:
+                    traza_turno.marcar_descarte(seguridad.MOTIVO_INYECCION)
+                    traza_turno.registrar_evento('seguridad', motivo=seguridad.MOTIVO_INYECCION)
+                    logger.warning('chat %s sesion=%s', seguridad.MOTIVO_INYECCION, session.pk)
+                if inyeccion and not seguridad.trae_dato(message):
+                    resultado = _respuesta_inyeccion(session)
+                else:
+                    resultado = router.handle_message(session, message)
             # N44 (1): nunca sale un mensaje vacío ni de solo saludo.
             resultado = guarda_final.asegurar(session, resultado)
         except Exception:
@@ -291,6 +351,7 @@ class ChatMessageView(_ChatAPIView):
             eventos_turno = traza_turno.eventos_del_turno()
             queja_traza = traza_turno.queja_del_turno()
             llm_cliente.limpiar_nombres_del_turno(nombres)
+            seguridad.marcar_turno(False)
         if fallo_turno:
             # Cuenta en la métrica de respaldos del panel y del tablero.
             origen, motivo_descarte = ChatMessage.Origen.RESPALDO, MOTIVO_EXCEPCION
@@ -299,6 +360,13 @@ class ChatMessageView(_ChatAPIView):
 
         ficha = resultado.get('ficha_proyecto')
         inquiry = None
+        if ficha and not limites.solicitud_permitida(ficha.get('cliente_telefono') or '',
+                                                     ficha.get('cliente_email') or '', _get_client_ip(request)):
+            # N52 (2d): tope de solicitudes por día (celular/correo e IP): no se crea otra.
+            logger.warning('chat tope_solicitudes sesion=%s', session.pk)
+            ficha = None
+            reply = limites.MENSAJE_SOLICITUDES
+            resultado = {**resultado, 'reply': reply, 'options': _opcion_persona(), 'selector': None}
         if ficha:
             inquiry = ProjectInquiry.objects.create(
                 session=session,
@@ -383,8 +451,19 @@ class ChatMessageView(_ChatAPIView):
             # de cierre, que se decide después de crear la cita.
             inquiry.conversacion_chatbot = session.get_history()
             inquiry.save(update_fields=['conversacion_chatbot'])
+        encuesta = None
+        if not fallo_turno:
+            try:
+                momento = encuestas.oferta_del_turno(
+                    session, huella_antes, inquiry is not None or session.inquiries.exists())
+                if momento:
+                    encuestas.marcar_ofrecida(session, momento)
+                    encuesta = {'momento': momento}
+            except Exception:
+                # La encuesta nunca tumba la respuesta al cliente.
+                logger.exception('encuesta oferta sesion=%s', session.pk)
 
-        return Response({
+        cuerpo = {
             'reply': reply,
             'session_id': str(session.session_id),
             'mode': resultado['mode'],
@@ -395,7 +474,11 @@ class ChatMessageView(_ChatAPIView):
             # Menú desplegable de franjas de visita (solo en el paso de
             # agendar, ver router.handle_message); None en cualquier otro.
             'selector': resultado.get('selector'),
-        })
+        }
+        if encuesta:
+            # N50: tarjeta de satisfacción, aparte y después del cierre.
+            cuerpo['encuesta'] = encuesta
+        return Response(cuerpo)
 
     def _crear_cita_y_notificar(self, request, inquiry: ProjectInquiry, fecha_hora=None) -> Appointment:
         """Addendum Paso 2 (vínculo Agenda <-> Solicitudes): toda
@@ -428,7 +511,7 @@ class ChatMessageView(_ChatAPIView):
             logger.error('No se pudo notificar la cita nueva #%s por correo: %s', appointment.pk, exc, exc_info=True)
         return appointment
 
-    def _get_or_create_session(self, request, session_id: str | None) -> ChatSession:
+    def _get_or_create_session(self, request, session_id: str | None) -> ChatSession | None:
         if session_id:
             try:
                 return ChatSession.objects.get(session_id=session_id)
@@ -440,6 +523,8 @@ class ChatMessageView(_ChatAPIView):
                 # "no te entendí" y escale a la IA cuando el mensaje era en
                 # realidad un click de botón del árbol).
                 pass
+        if not limites.permitir_sesion_nueva(_get_client_ip(request)):
+            return None  # N52 (2c)
         return ChatSession.objects.create(
             client_ip=_get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:500],
@@ -513,6 +598,8 @@ class ChatStateView(_ChatAPIView):
             'history': session.get_history(),
             'options': estado['options'],
             'selector': estado['selector'],
+            # N50: el widget oculta «Calificar el asistente» si ya respondió.
+            'encuesta_respondida': encuestas.ya_respondida(session),
         })
 
 
@@ -540,6 +627,8 @@ class NewSessionView(_ChatAPIView):
         bloqueo = _limite_por_ip(request)
         if bloqueo is not None:
             return bloqueo
+        if not limites.permitir_sesion_nueva(_get_client_ip(request)):
+            return _limite_superado(limites.MENSAJE_SESIONES)  # N52 (2c)
         session = ChatSession.objects.create(
             client_ip=_get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')[:500],

@@ -76,6 +76,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'apps.core.middleware_seguridad.EncabezadosSeguridadMiddleware',  # N52
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -371,12 +372,27 @@ LLM_LOCAL_KEEP_ALIVE = os.getenv('LLM_LOCAL_KEEP_ALIVE', '')  # vacío: OLLAMA_K
 # sesión y por IP (respuesta 429), largo máximo de un mensaje y mensajes
 # máximos por conversación.
 CHATBOT_LIMITE_SESION_MIN = int(os.getenv('CHATBOT_LIMITE_SESION_MIN', 20))
-CHATBOT_LIMITE_IP_MIN = int(os.getenv('CHATBOT_LIMITE_IP_MIN', 60))
+# N52: 150 por IP (antes 60): el piloto tiene 5–30 personas detrás de la misma
+# red; 30 personas × ~4 mensajes por minuto = 120.
+CHATBOT_LIMITE_IP_MIN = int(os.getenv('CHATBOT_LIMITE_IP_MIN', 150))
 CHATBOT_MENSAJE_MAX = int(os.getenv('CHATBOT_MENSAJE_MAX', 1000))
 CHATBOT_MENSAJES_MAX_SESION = int(os.getenv('CHATBOT_MENSAJES_MAX_SESION', 200))
 # Solo detrás de un proxy de confianza (Cloudflare): leer la IP del cliente de
 # Cf-Connecting-Ip / X-Forwarded-For. En desarrollo, REMOTE_ADDR.
 CHATBOT_CONFIAR_PROXY = os.getenv('CHATBOT_CONFIAR_PROXY', '0').strip().lower() in ('1', 'true', 'si', 'sí')
+
+# N52: límites contra el abuso (SEGURIDAD_LIMITES, encendido por defecto; ver
+# docs/seguridad_chatbot.md). Con el interruptor apagado rigen los CHATBOT_*
+# de arriba. Las cifras por IP cuentan a todos los que salen por la misma red
+# (el piloto: 5–30 personas detrás de un mismo router).
+SEGURIDAD_MENSAJE_MAX = int(os.getenv('SEGURIDAD_MENSAJE_MAX', 600))
+SEGURIDAD_MENSAJES_MAX_SESION = int(os.getenv('SEGURIDAD_MENSAJES_MAX_SESION', 120))
+SEGURIDAD_IP_SESIONES_HORA = int(os.getenv('SEGURIDAD_IP_SESIONES_HORA', 60))
+SEGURIDAD_REPETIDOS_MIN = int(os.getenv('SEGURIDAD_REPETIDOS_MIN', 5))
+SEGURIDAD_SOLICITUDES_CONTACTO_DIA = int(os.getenv('SEGURIDAD_SOLICITUDES_CONTACTO_DIA', 3))
+SEGURIDAD_SOLICITUDES_IP_DIA = int(os.getenv('SEGURIDAD_SOLICITUDES_IP_DIA', 5))
+# Cuerpo máximo de una petición JSON del chat (bytes).
+SEGURIDAD_CUERPO_MAX = int(os.getenv('SEGURIDAD_CUERPO_MAX', 16384))
 
 # Prioridad estratégica de una solicitud (apps/chatbot/engine/rules/perfiles.py):
 # además de empresas y entidades públicas, es "alta" si el área supera

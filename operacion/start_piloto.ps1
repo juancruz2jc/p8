@@ -90,6 +90,16 @@ $env:CHATBOT_PRECARGAR = '0'
 # pregunta de precio terminaba en «El valor depende de las medidas…».
 $env:CONDUCTOR_ESTIMADO_ACTIVO = 'True'
 $env:CONDUCTOR_ESTIMADO_TOTAL_ACTIVO = 'True'
+# N52: medidas de seguridad del chat (encendidas; 0 apaga una sin tocar
+# código si da falsos positivos). Ver docs/seguridad_chatbot.md.
+$env:SEGURIDAD_FILTRO_INYECCION = '1'
+$env:SEGURIDAD_LIMITES = '1'
+$env:SEGURIDAD_ENLACES = '1'
+$env:SEGURIDAD_ENCABEZADOS = '1'
+# Piloto: 5-30 personas salen por la misma red (misma IP). El tope de
+# solicitudes por IP sube a 40 para no bloquear a los participantes; el de
+# celular/correo (3 por dia) queda igual.
+$env:SEGURIDAD_SOLICITUDES_IP_DIA = '40'
 $Gemini = $false
 
 
@@ -189,6 +199,7 @@ try {
         }
         Write-Host  '  Respaldo local:  no (sin Ollama)'
         Write-Host ("  Estimados:       rango {0}, total {1}" -f $env:CONDUCTOR_ESTIMADO_ACTIVO, $env:CONDUCTOR_ESTIMADO_TOTAL_ACTIVO)
+        Write-Host ("  Seguridad:       inyeccion {0}, limites {1}, enlaces {2}, encabezados {3} (solicitudes por IP/dia: {4})" -f $env:SEGURIDAD_FILTRO_INYECCION, $env:SEGURIDAD_LIMITES, $env:SEGURIDAD_ENLACES, $env:SEGURIDAD_ENCABEZADOS, $env:SEGURIDAD_SOLICITUDES_IP_DIA)
         Write-Host ("  Base de datos:   {0}   (el piloto NO usa db.sqlite3)" -f $env:DJANGO_SQLITE_PATH)
         Write-Host ("  URL local:       http://127.0.0.1:{0}/" -f $Puerto)
         Write-Host ("  URL publica:     {0}" -f $urlPublica)

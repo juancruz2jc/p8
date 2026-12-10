@@ -1155,5 +1155,41 @@ CAMINOS = [
         "contiene": {"30": "Con 30 m²"}, "canonicos": ["familia:ceramica"]}),
     camino("c186", "«¿hacen muros de contención?» y «no, gracias»: no se anota nada", [
         "hacen muros de contención?", "no, gracias"], {
-        "canonicos": [], "no_contiene": {"no, gracias": "¿Más o menos cuánto mide"}}),
+        "canonicos": [], "no_contiene": {"no, gracias": "¿Más o menos cuánto mide"}}),    # N51 — bloqueantes del piloto v3
+    camino("c187", "«Donde esta ubicada esta empresa?»: sin marcadores a la vista", [
+        "Donde esta ubicada esta empresa?"], {
+        "contiene": {"Donde esta ubicada esta empresa?": "Popayán"},
+        "no_contiene": {"Donde esta ubicada esta empresa?": ["[TELEFONO]", "[CELULAR]"]},
+        "sin_modelo": ["Donde esta ubicada esta empresa?"]}),
+    camino("c188", "«Cuanto vale una labadora»: fuera de alcance, nunca el lavamanos", ["Cuanto vale una labadora"], {
+        "contiene": {"Cuanto vale una labadora": "construcción y la remodelación"},
+        "no_contiene": {"Cuanto vale una labadora": ["lavamanos", "$"]}, "canonicos": []}),
+    camino("c189", "«Quiero una mesita de noche»: fuera de alcance, no se anota", ["Quiero una mesita de noche"], {
+        "contiene": {"Quiero una mesita de noche": "construcción y la remodelación"}, "canonicos": []}),
+    camino("c190", "«quiero un closet a medida»: sigue siendo trabajo", ["quiero un closet a medida"], {
+        "no_contiene": {"quiero un closet a medida": "construcción y la remodelación, así que"}}),
+    camino("c191", "«¿Cuánto cobran por instalar porcelanato?»: el precio del 04", [
+        "¿Cuánto cobran por instalar porcelanato?"], {
+        "contiene": {"¿Cuánto cobran por instalar porcelanato?": ["porcelanato", "$70.000", "$100.000"]},
+        "no_contiene": {"¿Cuánto cobran por instalar porcelanato?": "se cotiza en la visita técnica, según"}}),
+    camino("c192", "«¿Cómo calculan el costo…?»: el método en dos frases", [
+        "¿Cómo calculan el costo de una remodelación?"], {
+        "contiene": {"¿Cómo calculan el costo de una remodelación?": ["por m², por unidad o por paquete",
+                                                                     "solo mano de obra"]},
+        "no_contiene": {"¿Cómo calculan el costo de una remodelación?": "Eso lo define el equipo"},
+        "sin_modelo": ["¿Cómo calculan el costo de una remodelación?"]}),
+    camino("c193", "«¿Trabajan en remodelaciones de baños?»: paquete completo o una parte", [
+        "¿Trabajan en remodelaciones de baños?", "__paquete_completo__"], {
+        "contiene": {"¿Trabajan en remodelaciones de baños?": "¿Quieres cotizar el paquete completo o solo una parte?",
+                     "__paquete_completo__": "el paquete completo"},
+        "no_contiene": {"¿Trabajan en remodelaciones de baños?": "cuántos necesitas"}}),
+    camino("c194", "Dos medidas en un mensaje: cada una a su trabajo", [
+        "quiero pintar la sala y enchapar el baño", "Para la pintura son unos 20m2 y para el enchape unos 10m2"], {
+        "contiene": {"Para la pintura son unos 20m2 y para el enchape unos 10m2": ["20 m²", "10 m²"]},
+        "no_contiene": {"Para la pintura son unos 20m2 y para el enchape unos 10m2": "¿Esos"}}),
+    camino("c195", "«que más» tras una sugerencia: no es un saludo", [SALA, "que más"], {
+        "no_contiene": {"que más": ["Todo marcha bien", "¡Hola"]}}),
+    camino("c196", "«nada más gracias» tras enviar: cierre, no «¿Solo eso?»", [SALA, "Sí, sigamos"] + list(PASOS_DATOS) + [VISITA, "nada más gracias"], {
+        "contiene": {"nada más gracias": "Gracias"},
+        "no_contiene": {"nada más gracias": ["trabajos principales", "Eso lo define el equipo"]}}),
 ]

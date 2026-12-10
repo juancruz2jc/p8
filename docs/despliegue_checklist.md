@@ -49,6 +49,7 @@ tiene `RunPython`, ninguna mueve datos):
 | chatbot | 0012_etiquetas_origen_respaldo | Etiquetas del origen de la respuesta |
 | chatbot | 0013_llamadas_modelo | Llamadas al modelo por mensaje |
 | chatbot | 0014_eventos_turno | Eventos del turno (traza) |
+| chatbot | 0015_encuesta_satisfaccion | N50: encuesta de satisfacción (tabla `EncuestaSatisfaccion`, una por sesión, con restricción de calificación 1–10) + campo `ChatSession.encuesta_ofrecida` |
 | portal | 0018_projectinquiry_con_cambios_cliente | Marca «con cambios del cliente» en la solicitud |
 | requests_mgmt | 0005_alter_eventosolicitud_tipo_cambiosolicitud | Tabla `CambioSolicitud` + tipo de evento «cambio del cliente» |
 
@@ -57,7 +58,7 @@ portal 0017_perfil_cliente_prioridad, requests_mgmt 0004_evento_perfil_modificad
 o las últimas de admin_panel 0003, agenda 0004, apu 0005, auditoria 0002,
 catalog 0005, quotations 0003), se aplican en el mismo paso. Última migración
 de cada app en esta rama: admin_panel 0003, agenda 0004, apu 0005,
-auditoria 0002, catalog 0005, chatbot 0014, portal 0018, quotations 0003,
+auditoria 0002, catalog 0005, chatbot 0015, portal 0018, quotations 0003,
 requests_mgmt 0005.
 
 ### Orden
@@ -66,7 +67,7 @@ Django resuelve las dependencias solo; el orden que va a seguir es:
 
 1. portal (hasta 0018)
 2. requests_mgmt 0005 (depende de portal 0018)
-3. chatbot 0008 → 0014 (en cadena)
+3. chatbot 0008 → 0015 (en cadena; 0015 depende de portal 0018)
 4. el resto de apps con pendientes
 
 - [ ] Revisar el plan sin aplicar: `python manage.py migrate --plan`
@@ -135,6 +136,15 @@ funciona como se probó; valores en 3b):
   piloto del 8 de diciembre de 2026 (el lanzador del piloto no las encendía;
   `operacion/start_piloto.ps1` ya las enciende). En producción van en
   `.env.produccion` (las escribe el dueño).
+- [ ] Seguridad del chat (N52, `docs/seguridad_chatbot.md`): `SEGURIDAD_FILTRO_INYECCION=1`,
+  `SEGURIDAD_LIMITES=1`, `SEGURIDAD_ENLACES=1`, `SEGURIDAD_ENCABEZADOS=1`. Encendidas por
+  defecto en base.py; se escriben explícitas para que conste. Cada una se apaga con `0` sin
+  tocar código si da falsos positivos. Cifras (valores por defecto): `SEGURIDAD_MENSAJE_MAX=600`,
+  `SEGURIDAD_MENSAJES_MAX_SESION=120`, `CHATBOT_LIMITE_IP_MIN=150` (antes 60),
+  `SEGURIDAD_IP_SESIONES_HORA=60`, `SEGURIDAD_REPETIDOS_MIN=5`,
+  `SEGURIDAD_SOLICITUDES_CONTACTO_DIA=3`, `SEGURIDAD_SOLICITUDES_IP_DIA=5` (el piloto usa 40:
+  todos salen por la misma red), `SEGURIDAD_CUERPO_MAX=16384`. Con `CHATBOT_CONFIAR_PROXY=True`
+  (production.py), la IP de Cloudflare solo se cree si la petición llega del túnel local.
 
 ### 3b. Valores recomendados para el piloto (N41, ~5 sesiones a la vez)
 

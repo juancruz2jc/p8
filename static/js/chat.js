@@ -19,6 +19,13 @@
  * N46 (4d): renderOptions pinta un <a class="chat-option-btn"> cuando la
  * opción trae href relativo («/proyectos/#projects-grid»); abre en la misma
  * pestaña (la conversación se reconstruye desde el servidor).
+ * N50: ENCUESTA DE SATISFACCIÓN (sección «Encuesta de satisfacción», al
+ * final). Sale como tarjeta aparte cuando la respuesta trae `encuesta`
+ * ({momento}) o con el enlace «Calificar el asistente» del pie. Se guarda en
+ * chatState.encuesta (sessionStorage) para que sobreviva al cerrar el chat o
+ * cambiar de página; se pinta después del mensaje `despuesDe`. Envío: POST
+ * con X-CSRFToken a data-encuesta-url de #chat-panel. Textos de la tarjeta:
+ * constantes ENC_*. Todo texto del cliente va con textContent (escapado).
  */
 /* p8 Construcción — Chat Widget JS */
 
@@ -38,6 +45,10 @@ let chatState = {
   messages: [],        // [{role, content}]
   initialized: false,
   enviando: false,     // hay un turno esperando respuesta (evita envíos dobles)
+  // N50: {sessionId, momento, despuesDe, estado: pendiente|enviada|descartada,
+  // calificacion, recomendaria, observaciones} o null.
+  encuesta: null,
+  encuestaRespondida: false,  // el servidor dice que esta sesión ya respondió
 };
 
 // ─── Restore session from sessionStorage ─────────────────────────────
@@ -52,6 +63,8 @@ function restoreSession() {
       // de "cambio de motor" que ya no se muestra.
       chatState.messages  = (parsed.messages || []).filter(
         (m) => !(m && m.role === 'system' && /^Te voy a conectar con nuestro asistente/.test(m.content || '')));
+      chatState.encuesta = parsed.encuesta || null;
+      chatState.encuestaRespondida = !!parsed.encuestaRespondida;
     }
   } catch (_) { /* ignore */ }
 }
@@ -62,6 +75,8 @@ function saveSession() {
       sessionId: chatState.sessionId,
       mode:      chatState.mode,
       messages:  chatState.messages,
+      encuesta:  chatState.encuesta,
+      encuestaRespondida: chatState.encuestaRespondida,
     }));
   } catch (_) { /* ignore */ }
 }
@@ -629,12 +644,23 @@ function renderHistory() {
   if (!container) return;
   container.innerHTML = '';
 
+  const enc = encuestaVisible();
+  let encuestaPintada = false;
   if (chatState.messages.length === 0) {
     const welcomeMessage = container.dataset.welcomeMessage || FALLBACK_WELCOME_MESSAGE;
     addBubble('bot', welcomeMessage);
   } else {
-    chatState.messages.forEach(m => addBubble(m.role, m.content));
+    chatState.messages.forEach((m, i) => {
+      addBubble(m.role, m.content);
+      // N50: la tarjeta va justo después del mensaje que la ofreció.
+      if (enc && !encuestaPintada && enc.despuesDe === i + 1) {
+        pintarEncuesta();
+        encuestaPintada = true;
+      }
+    });
   }
+  if (enc && !encuestaPintada) pintarEncuesta();
+  actualizarEnlaceEncuesta();
 }
 
 // ─── Reconstrucción de estado desde el backend (Paso 3 del rediseño) ──
@@ -674,6 +700,8 @@ async function syncStateFromServer() {
       chatState.sessionId = null;
       chatState.mode = 'intake';
       chatState.messages = [];
+      chatState.encuesta = null;
+      chatState.encuestaRespondida = false;
       renderHistory();
       saveSession();
       return;
@@ -681,6 +709,7 @@ async function syncStateFromServer() {
 
     chatState.mode = data.mode || 'intake';
     chatState.messages = data.history || [];
+    chatState.encuestaRespondida = !!data.encuesta_respondida;
     renderHistory();
 
     const ultimoMensaje = chatState.messages[chatState.messages.length - 1];
@@ -979,8 +1008,11 @@ async function sendChatMessage(message, displayText) {
     // No se persisten en sessionStorage: son un affordance del turno
     // actual, no parte del historial de la conversación.
     renderTurnControls(data);
+    // N50: el turno cerró la conversación: la encuesta, como tarjeta aparte.
+    const ofrecioEncuesta = !!(data.encuesta && data.encuesta.momento);
+    if (ofrecioEncuesta) mostrarEncuesta(data.encuesta.momento, false);
     // N14: una respuesta larga se muestra desde su inicio (ver la función).
-    mostrarInicioRespuesta(burbuja);
+    if (!ofrecioEncuesta) mostrarInicioRespuesta(burbuja);
 
   } catch (err) {
     removeTyping();
@@ -1074,6 +1106,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   iniciarAvisoNube();
   iniciarEnlacePersona();
+  iniciarEnlaceEncuesta();
 });
 
 // ─── Aviso de la nube (máximo 2 líneas, se puede cerrar) ──────────────
@@ -1129,6 +1162,319 @@ function iniciarEnlacePersona() {
       sendChatMessage(valor, enlace.textContent.trim());
     } catch (e) {
       console.warn('No se pudo pedir una persona', e);
+    }
+  });
+}
+
+// ─── Encuesta de satisfacción (N50) ───────────────────────────────────
+// Tres preguntas en una tarjeta: calificación 1–10, si recomendaría el
+// asistente y un comentario opcional. Una sola por sesión.
+const ENC_TITULO = 'Tu opinión nos ayuda';
+const ENC_P_CALIFICACION = '¿Cómo calificarías tu experiencia con el asistente?';
+const ENC_P_RECOMENDARIA = '¿Recomendarías este asistente a un familiar o amigo?';
+const ENC_P_OBSERVACIONES = '¿Algo que quieras contarnos? (opcional)';
+const ENC_EXTREMO_MIN = '1 = muy mala';
+const ENC_EXTREMO_MAX = '10 = excelente';
+const ENC_RECOMENDARIA = [
+  { valor: 'si', etiqueta: 'Sí' }, { valor: 'tal_vez', etiqueta: 'Tal vez' }, { valor: 'no', etiqueta: 'No' },
+];
+const ENC_NOTA = 'Tus respuestas se usan solo para mejorar el servicio.';
+const ENC_GRACIAS = '¡Gracias por tu opinión! Nos ayuda a mejorar.';
+const ENC_YA_RESPONDIDA = 'Esta conversación ya tiene tu opinión registrada. ¡Gracias!';
+const ENC_ERROR = 'No pudimos guardar tu opinión. Intenta de nuevo en unos segundos.';
+const ENC_MAX_OBSERVACIONES = 500;
+
+// La encuesta de ESTA sesión (una guardada de otra sesión no cuenta).
+function encuestaActual() {
+  const enc = chatState.encuesta;
+  return (enc && enc.sessionId && enc.sessionId === chatState.sessionId) ? enc : null;
+}
+
+function encuestaVisible() {
+  const enc = encuestaActual();
+  return (enc && (enc.estado === 'pendiente' || enc.estado === 'enviada')) ? enc : null;
+}
+
+function encuestaRespondida() {
+  const enc = encuestaActual();
+  return chatState.encuestaRespondida || !!(enc && enc.estado === 'enviada');
+}
+
+function actualizarEnlaceEncuesta() {
+  const enlace = document.getElementById('chat-calificar');
+  if (enlace) enlace.hidden = encuestaRespondida();
+}
+
+// Abre la tarjeta (momento: despues_de_envio | cierre_sin_envio | enlace_del_pie).
+function mostrarEncuesta(momento, desdeEnlace) {
+  if (!chatState.sessionId || encuestaRespondida()) return;
+  const actual = encuestaActual();
+  if (actual && actual.estado === 'pendiente') {
+    enfocarEncuesta();
+    return;
+  }
+  if (actual && actual.estado === 'descartada' && !desdeEnlace) return;  // «Ahora no»: solo el enlace la reabre
+  chatState.encuesta = {
+    sessionId: chatState.sessionId, momento, despuesDe: chatState.messages.length, estado: 'pendiente',
+    calificacion: null, recomendaria: null, observaciones: '',
+  };
+  saveSession();
+  pintarEncuesta();
+  enfocarEncuesta();
+}
+
+function enfocarEncuesta() {
+  const tarjeta = document.getElementById('chat-encuesta');
+  if (!tarjeta) return;
+  tarjeta.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  const primero = tarjeta.querySelector('.chat-encuesta-nota-btn[tabindex="0"]');
+  if (primero && !esCompacto()) primero.focus({ preventScroll: true });
+}
+
+function csrfDelWidget() {
+  const panel = document.getElementById('chat-panel');
+  const token = panel && panel.dataset.csrf;
+  if (token) return token;
+  const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+// Grupo de opciones con comportamiento de radio (flechas para moverse).
+function grupoDeRadios(etiquetaId, opciones, seleccion, bloqueada, alElegir) {
+  const grupo = document.createElement('div');
+  grupo.setAttribute('role', 'radiogroup');
+  grupo.setAttribute('aria-labelledby', etiquetaId);
+  const botones = opciones.map((op, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = op.clase;
+    b.textContent = op.texto;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-label', op.aria || op.texto);
+    const elegido = seleccion === op.valor;
+    b.setAttribute('aria-checked', elegido ? 'true' : 'false');
+    b.tabIndex = (elegido || (seleccion === null && i === 0)) ? 0 : -1;
+    if (bloqueada) {
+      b.disabled = true;
+    } else {
+      b.addEventListener('click', () => alElegir(op.valor, i));
+      b.addEventListener('keydown', (e) => {
+        const paso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (!paso) return;
+        e.preventDefault();
+        const j = (i + paso + opciones.length) % opciones.length;
+        alElegir(opciones[j].valor, j);
+      });
+    }
+    grupo.appendChild(b);
+    return b;
+  });
+  grupo.marcar = (valor, foco) => {
+    botones.forEach((b, i) => {
+      const elegido = opciones[i].valor === valor;
+      b.setAttribute('aria-checked', elegido ? 'true' : 'false');
+      b.tabIndex = elegido ? 0 : -1;
+      if (elegido && foco) b.focus();
+    });
+  };
+  return grupo;
+}
+
+function pintarEncuesta() {
+  const container = getMessagesContainer();
+  const enc = encuestaVisible();
+  if (!container || !enc) return;
+  document.getElementById('chat-encuesta')?.remove();
+  document.getElementById('chat-encuesta-gracias')?.remove();
+  const bloqueada = enc.estado === 'enviada';
+
+  const tarjeta = document.createElement('section');
+  tarjeta.id = 'chat-encuesta';
+  tarjeta.className = 'chat-encuesta' + (bloqueada ? ' bloqueada' : '');
+  tarjeta.setAttribute('aria-labelledby', 'chat-enc-titulo');
+
+  const titulo = document.createElement('p');
+  titulo.id = 'chat-enc-titulo';
+  titulo.className = 'chat-encuesta-titulo';
+  titulo.textContent = ENC_TITULO;
+  tarjeta.appendChild(titulo);
+
+  // a) Calificación de 1 a 10
+  const pa = document.createElement('p');
+  pa.id = 'chat-enc-p1';
+  pa.className = 'chat-encuesta-pregunta';
+  pa.textContent = ENC_P_CALIFICACION;
+  tarjeta.appendChild(pa);
+  const notas = [];
+  for (let n = 1; n <= 10; n++) {
+    notas.push({ valor: n, texto: String(n), aria: `Calificación ${n} de 10`, clase: 'chat-encuesta-nota-btn' });
+  }
+  const grupoNotas = grupoDeRadios('chat-enc-p1', notas, enc.calificacion, bloqueada, (valor) => {
+    enc.calificacion = valor;
+    grupoNotas.marcar(valor, true);
+    actualizarEnviar();
+    saveSession();
+  });
+  grupoNotas.className = 'chat-encuesta-notas';
+  tarjeta.appendChild(grupoNotas);
+  const extremos = document.createElement('div');
+  extremos.className = 'chat-encuesta-extremos';
+  extremos.setAttribute('aria-hidden', 'true');
+  const eMin = document.createElement('span');
+  eMin.textContent = ENC_EXTREMO_MIN;
+  const eMax = document.createElement('span');
+  eMax.textContent = ENC_EXTREMO_MAX;
+  extremos.append(eMin, eMax);
+  tarjeta.appendChild(extremos);
+
+  // b) ¿Recomendaría?
+  const pb = document.createElement('p');
+  pb.id = 'chat-enc-p2';
+  pb.className = 'chat-encuesta-pregunta';
+  pb.textContent = ENC_P_RECOMENDARIA;
+  tarjeta.appendChild(pb);
+  const recs = ENC_RECOMENDARIA.map(r => ({ valor: r.valor, texto: r.etiqueta, clase: 'chat-encuesta-rec-btn' }));
+  const grupoRec = grupoDeRadios('chat-enc-p2', recs, enc.recomendaria, bloqueada, (valor) => {
+    enc.recomendaria = valor;
+    grupoRec.marcar(valor, true);
+    actualizarEnviar();
+    saveSession();
+  });
+  grupoRec.className = 'chat-encuesta-recs';
+  tarjeta.appendChild(grupoRec);
+
+  // c) Comentario opcional con contador
+  const pc = document.createElement('label');
+  pc.htmlFor = 'chat-enc-obs';
+  pc.className = 'chat-encuesta-pregunta';
+  pc.textContent = ENC_P_OBSERVACIONES;
+  tarjeta.appendChild(pc);
+  const obs = document.createElement('textarea');
+  obs.id = 'chat-enc-obs';
+  obs.className = 'chat-encuesta-obs';
+  obs.rows = 2;
+  obs.maxLength = ENC_MAX_OBSERVACIONES;
+  obs.value = enc.observaciones || '';
+  obs.setAttribute('aria-describedby', 'chat-enc-contador');
+  if (bloqueada) obs.readOnly = true;
+  tarjeta.appendChild(obs);
+  const contador = document.createElement('p');
+  contador.id = 'chat-enc-contador';
+  contador.className = 'chat-encuesta-contador';
+  const pintarContador = () => { contador.textContent = `${obs.value.length}/${ENC_MAX_OBSERVACIONES}`; };
+  pintarContador();
+  obs.addEventListener('input', () => {
+    pintarContador();
+    enc.observaciones = obs.value;
+    saveSession();
+  });
+  if (bloqueada && !obs.value) {
+    obs.hidden = true;
+    contador.hidden = true;
+  }
+  tarjeta.appendChild(contador);
+
+  // Estado del envío (errores) y botones
+  const estado = document.createElement('p');
+  estado.className = 'chat-encuesta-estado';
+  estado.setAttribute('role', 'status');
+  tarjeta.appendChild(estado);
+
+  let enviar = null;
+  function actualizarEnviar() {
+    if (enviar) enviar.disabled = !(enc.calificacion && enc.recomendaria);
+  }
+  if (!bloqueada) {
+    const acciones = document.createElement('div');
+    acciones.className = 'chat-encuesta-acciones';
+    enviar = document.createElement('button');
+    enviar.type = 'button';
+    enviar.className = 'chat-encuesta-enviar';
+    enviar.textContent = 'Enviar';
+    enviar.addEventListener('click', () => enviarEncuesta(enc, enviar, estado));
+    const ahoraNo = document.createElement('button');
+    ahoraNo.type = 'button';
+    ahoraNo.className = 'chat-encuesta-ahora-no';
+    ahoraNo.textContent = 'Ahora no';
+    ahoraNo.addEventListener('click', () => {
+      enc.estado = 'descartada';
+      saveSession();
+      tarjeta.remove();
+      document.getElementById('chat-input')?.focus({ preventScroll: true });
+    });
+    acciones.append(enviar, ahoraNo);
+    tarjeta.appendChild(acciones);
+    actualizarEnviar();
+  }
+
+  const nota = document.createElement('p');
+  nota.className = 'chat-encuesta-nota';
+  nota.textContent = ENC_NOTA;
+  tarjeta.appendChild(nota);
+
+  container.appendChild(tarjeta);
+  if (bloqueada) {
+    const gracias = addBubble('bot', ENC_GRACIAS);
+    if (gracias) gracias.id = 'chat-encuesta-gracias';
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+async function enviarEncuesta(enc, boton, estado) {
+  if (!(enc.calificacion && enc.recomendaria) || boton.disabled) return;
+  const panel = document.getElementById('chat-panel');
+  const url = (panel && panel.dataset.encuestaUrl) || '/chatbot/api/encuesta/';
+  boton.disabled = true;
+  estado.textContent = '';
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfDelWidget() },
+      body: JSON.stringify({
+        session_id: chatState.sessionId,
+        calificacion: enc.calificacion,
+        recomendaria: enc.recomendaria,
+        observaciones: (enc.observaciones || '').slice(0, ENC_MAX_OBSERVACIONES),
+        momento: enc.momento,
+      }),
+    });
+    if (resp.status === 201 || resp.status === 409) {
+      enc.estado = 'enviada';
+      chatState.encuestaRespondida = true;
+      saveSession();
+      pintarEncuesta();
+      if (resp.status === 409) {
+        const t = document.querySelector('#chat-encuesta .chat-encuesta-estado');
+        if (t) t.textContent = ENC_YA_RESPONDIDA;
+      }
+      actualizarEnlaceEncuesta();
+      return;
+    }
+    let texto = ENC_ERROR;
+    if (resp.status === 429) {
+      try { texto = (await resp.json()).error || ENC_ERROR; } catch (_) { /* texto por defecto */ }
+    }
+    estado.textContent = texto;
+  } catch (err) {
+    estado.textContent = ENC_ERROR;
+  }
+  boton.disabled = !(enc.calificacion && enc.recomendaria);
+}
+
+// «Calificar el asistente» (pie del chat): abre la tarjeta si esta sesión
+// todavía no respondió la encuesta.
+function iniciarEnlaceEncuesta() {
+  const enlace = document.getElementById('chat-calificar');
+  if (!enlace) return;
+  actualizarEnlaceEncuesta();
+  enlace.addEventListener('click', async () => {
+    try {
+      await asegurarSesion();
+      if (!chatState.sessionId) return;
+      mostrarEncuesta('enlace_del_pie', true);
+    } catch (e) {
+      console.warn('No se pudo abrir la encuesta', e);
     }
   });
 }

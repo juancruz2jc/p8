@@ -86,20 +86,22 @@ class LimitesDeMensajesTests(_Api):
         self.assertEqual(self.enviar('hola', session_id).status_code, 200)
         r = self.enviar('hola', session_id)
         self.assertEqual(r.status_code, 429)
-        self.assertEqual(r.json()['reply'], limites.MENSAJE_CONVERSACION_LARGA)
+        # N52 (2b): con SEGURIDAD_LIMITES, WhatsApp o «Hablar con una persona».
+        self.assertEqual(r.json()['reply'], limites.MENSAJE_TOPE_CONVERSACION)
+        self.assertTrue(r.json()['options'])
         sesion = ChatSession.objects.get(session_id=session_id)
         self.assertEqual(sesion.messages.filter(role='user').count(), 2, 'el rechazado no se guarda')
 
     def test_valores_por_defecto(self):
         from config.settings import base
         self.assertEqual((base.CHATBOT_LIMITE_SESION_MIN, base.CHATBOT_LIMITE_IP_MIN,
-                          base.CHATBOT_MENSAJES_MAX_SESION, base.CHATBOT_CONFIAR_PROXY), (20, 60, 200, False))
+                          base.CHATBOT_MENSAJES_MAX_SESION, base.CHATBOT_CONFIAR_PROXY), (20, 150, 200, False))
 
 
 class IpDelClienteTests(SimpleTestCase):
 
-    def peticion(self, **meta):
-        return RequestFactory().post('/', REMOTE_ADDR='10.1.1.1', **meta)
+    def peticion(self, REMOTE_ADDR='10.1.1.1', **meta):
+        return RequestFactory().post('/', REMOTE_ADDR=REMOTE_ADDR, **meta)
 
     @override_settings(CHATBOT_CONFIAR_PROXY=False)
     def test_sin_proxy_ignora_las_cabeceras(self):
@@ -108,12 +110,17 @@ class IpDelClienteTests(SimpleTestCase):
 
     @override_settings(CHATBOT_CONFIAR_PROXY=True)
     def test_con_proxy_cloudflare_y_luego_x_forwarded_for(self):
+        # N52 (2c): las cabeceras solo valen si la petición llega del túnel local.
+        tunel = {'REMOTE_ADDR': '127.0.0.1'}
         self.assertEqual(limites.ip_del_cliente(self.peticion(HTTP_CF_CONNECTING_IP='1.2.3.4',
-                                                              HTTP_X_FORWARDED_FOR='5.6.7.8')), '1.2.3.4')
-        self.assertEqual(limites.ip_del_cliente(self.peticion(HTTP_X_FORWARDED_FOR='5.6.7.8, 9.9.9.9')), '5.6.7.8')
+                                                              HTTP_X_FORWARDED_FOR='5.6.7.8', **tunel)), '1.2.3.4')
+        self.assertEqual(limites.ip_del_cliente(self.peticion(HTTP_X_FORWARDED_FOR='5.6.7.8, 9.9.9.9', **tunel)),
+                         '5.6.7.8')
         self.assertEqual(limites.ip_del_cliente(self.peticion()), '10.1.1.1')
-        self.assertEqual(limites.ip_del_cliente(self.peticion(HTTP_CF_CONNECTING_IP='no-es-ip')), '10.1.1.1')
-        self.assertEqual(limites.ip_del_cliente(self.peticion(HTTP_CF_CONNECTING_IP='2001:db8::1')), '2001:db8::1')
+        self.assertEqual(limites.ip_del_cliente(self.peticion(HTTP_CF_CONNECTING_IP='no-es-ip', **tunel)), '127.0.0.1')
+        self.assertEqual(limites.ip_del_cliente(self.peticion(HTTP_CF_CONNECTING_IP='1.2.3.4')), '10.1.1.1')
+        self.assertEqual(limites.ip_del_cliente(self.peticion(HTTP_CF_CONNECTING_IP='2001:db8::1', **tunel)),
+                         '2001:db8::1')
 
 
 class ProxyEnLaSesionTests(_Api):

@@ -18,6 +18,11 @@
 #   regla; apps/chatbot/sugerencias.py).
 # - AlertaConversacion (una por sesión y tipo) y su historial EventoAlerta
 #   (inmutable, como la auditoría). Panel: /admin-p8/alertas/.
+# - N50: EncuestaSatisfaccion (una por sesión: calificación 1–10, si
+#   recomendaría, observaciones y en qué momento se respondió) y
+#   ChatSession.encuesta_ofrecida (el momento en que el chat ya la ofreció,
+#   para no ofrecerla dos veces). Lógica en apps/chatbot/encuestas.py; panel
+#   en /admin-p8/encuestas/.
 # =============================================================================
 import uuid
 from datetime import timedelta
@@ -70,6 +75,10 @@ class ChatSession(models.Model):
     # medio o alto); vacíos si no hubo quejas.
     queja_tipo = models.CharField(max_length=20, blank=True, default='', db_index=True)
     queja_nivel = models.CharField(max_length=10, blank=True, default='')
+    # N50: momento en que el chat ofreció la encuesta de satisfacción
+    # (despues_de_envio / cierre_sin_envio); vacío si todavía no la ofreció.
+    # Sirve para ofrecerla una sola vez por sesión (apps/chatbot/encuestas.py).
+    encuesta_ofrecida = models.CharField(max_length=20, blank=True, default='')
 
     class Meta:
         ordering = ['-created_at']
@@ -356,3 +365,46 @@ class SugerenciaSemanal(models.Model):
 
     def __str__(self):
         return f"{self.regla} — semana del {self.semana:%Y-%m-%d}"
+
+
+class EncuestaSatisfaccion(models.Model):
+    """N50: encuesta de satisfacción al final de la conversación (una por
+    sesión). Sin datos personales: solo la sesión, la solicitud que la
+    sesión haya creado, las respuestas y el contexto del momento."""
+
+    class Recomendaria(models.TextChoices):
+        SI = 'si', 'Sí'
+        TAL_VEZ = 'tal_vez', 'Tal vez'
+        NO = 'no', 'No'
+
+    class Momento(models.TextChoices):
+        DESPUES_DE_ENVIO = 'despues_de_envio', 'Después de enviar la solicitud'
+        CIERRE_SIN_ENVIO = 'cierre_sin_envio', 'Cierre sin envío'
+        ENLACE_DEL_PIE = 'enlace_del_pie', 'Enlace del pie del chat'
+
+    CALIFICACION_MIN = 1
+    CALIFICACION_MAX = 10
+    OBSERVACIONES_MAX = 500
+
+    sesion = models.OneToOneField(ChatSession, on_delete=models.CASCADE, related_name='encuesta')
+    solicitud = models.ForeignKey('portal.ProjectInquiry', on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='encuestas')
+    calificacion = models.PositiveSmallIntegerField()
+    recomendaria = models.CharField(max_length=8, choices=Recomendaria.choices)
+    observaciones = models.TextField(blank=True, default='', max_length=OBSERVACIONES_MAX)
+    momento = models.CharField(max_length=20, choices=Momento.choices)
+    mensajes_cliente = models.PositiveSmallIntegerField(default=0,
+                                                        help_text='Mensajes del cliente en la sesión al responder.')
+    fecha = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-fecha', '-pk']
+        constraints = [
+            models.CheckConstraint(condition=Q(calificacion__gte=1) & Q(calificacion__lte=10),
+                                   name='encuesta_calificacion_1_a_10'),
+        ]
+        verbose_name = 'Encuesta de satisfacción'
+        verbose_name_plural = 'Encuestas de satisfacción'
+
+    def __str__(self):
+        return f"Encuesta {self.calificacion}/10 — {self.fecha:%Y-%m-%d %H:%M}"
