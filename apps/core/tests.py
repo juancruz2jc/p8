@@ -1,7 +1,7 @@
 # =============================================================================
 # GUÍA DE MANTENIMIENTO — apps/core/tests.py
 # -----------------------------------------------------------------------------
-# PRUEBAS de: respaldo de la base.
+# PRUEBAS de: respaldo de la base (SQLite y, desde N53, pg_dump simulado).
 # Correr: python manage.py test apps.core.tests
 # (las marcadas pytest: python -m pytest apps/core/tests.py -q).
 # Si cambias a propósito un texto o un paso que se prueba aquí, actualiza la
@@ -10,6 +10,7 @@
 # =============================================================================
 import os
 import sqlite3
+import subprocess
 import tempfile
 import zipfile
 from contextlib import closing
@@ -22,7 +23,7 @@ from django.core.management import CommandError, call_command
 from django.db import connection
 from django.test import SimpleTestCase, override_settings
 
-from apps.core.respaldo import RespaldoInvalido, respaldar_sqlite
+from apps.core.respaldo import RespaldoInvalido, entorno_pg, respaldar_postgres, respaldar_sqlite
 
 
 class RespaldoTests(SimpleTestCase):
@@ -43,7 +44,9 @@ class RespaldoTests(SimpleTestCase):
         self.conexion.commit()
 
     def _respaldar(self, *args):
+        # N53: el modo SQLite aunque la batería corra con DB_MOTOR=postgres.
         with patch.dict(connection.settings_dict, {'NAME': self.base}), \
+                patch.object(connection, 'vendor', 'sqlite'), \
                 override_settings(RESPALDOS_DIR=self.respaldos, RESPALDOS_CONSERVAR=14):
             call_command('respaldar_bd', *args, stdout=StringIO())
 
@@ -197,3 +200,60 @@ class GuardaRedTests(SimpleTestCase):
         from django.conf import settings
         self.assertEqual(settings.TEST_RUNNER, 'apps.core.test_runner.RunnerSinRed')
         self.assertTrue(settings.EN_PRUEBAS)
+
+
+class RespaldoPostgresTests(SimpleTestCase):
+    """N53: pg_dump y pg_restore simulados (no hace falta el servidor)."""
+
+    CONF = {'NAME': 'p8_desarrollo', 'USER': 'p8_app_dev', 'PASSWORD': 'clave-secreta', 'HOST': '127.0.0.1',
+            'PORT': '5432'}
+
+    def setUp(self):
+        carpeta = tempfile.TemporaryDirectory()
+        self.addCleanup(carpeta.cleanup)
+        self.destino = Path(carpeta.name) / 'db-p8_desarrollo-20261215-020000.dump'
+        self.llamadas = []
+
+    def _simular(self, lista_ok=True):
+        def correr(argv, env=None, **_):
+            self.llamadas.append((argv, env))
+            if 'pg_dump' in Path(argv[0]).name:
+                Path(argv[argv.index('--file') + 1]).write_bytes(b'PGDMP')
+                return subprocess.CompletedProcess(argv, 0, '', '')
+            return subprocess.CompletedProcess(argv, 0 if lista_ok else 1,
+                                               '; 1 TABLE DATA public auth_user' if lista_ok else '', '')
+        return patch('apps.core.respaldo.subprocess.run', side_effect=correr)
+
+    def test_crea_el_archivo_y_la_clave_no_va_en_la_linea_de_comandos(self):
+        with self._simular():
+            self.assertEqual(respaldar_postgres(self.CONF, self.destino), self.destino)
+        self.assertEqual(self.destino.read_bytes(), b'PGDMP')
+        for argv, env in self.llamadas:
+            self.assertNotIn('clave-secreta', ' '.join(argv))
+            self.assertEqual(env['PGPASSWORD'], 'clave-secreta')
+            self.assertEqual((env['PGUSER'], env['PGDATABASE']), ('p8_app_dev', 'p8_desarrollo'))
+        self.assertIn('--format=custom', self.llamadas[0][0])
+
+    def test_copia_ilegible_no_queda(self):
+        with self._simular(lista_ok=False), self.assertRaises(RespaldoInvalido):
+            respaldar_postgres(self.CONF, self.destino)
+        self.assertFalse(self.destino.exists())
+        self.assertFalse(list(self.destino.parent.glob('*.tmp')))
+
+    def test_sin_clave_usa_pgpass(self):
+        with patch.dict(os.environ, {'PGPASSWORD': 'vieja'}):
+            self.assertNotIn('PGPASSWORD', entorno_pg({**self.CONF, 'PASSWORD': ''}))
+
+class RecortarTests(SimpleTestCase):
+    """N53: textos más largos que su campo se recortan antes de guardar."""
+
+    def test_recorta_solo_lo_que_pasa_del_largo(self):
+        from apps.core.utils import recortar_a_max_length
+        from apps.portal.models import ProjectInquiry
+        datos = {'cliente_nombre': 'ñ' * 151, 'cliente_telefono': '3001234567', 'descripcion': 'x' * 9000,
+                 'area_m2': None}
+        salida, recortados = recortar_a_max_length(ProjectInquiry, datos)
+        self.assertEqual(recortados, ['cliente_nombre'])
+        self.assertEqual(salida['cliente_nombre'], 'ñ' * 150)
+        self.assertEqual(salida['descripcion'], 'x' * 9000)  # TextField: sin límite
+        self.assertEqual(datos['cliente_nombre'], 'ñ' * 151)  # no cambia el original

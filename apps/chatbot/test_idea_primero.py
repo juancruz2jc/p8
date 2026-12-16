@@ -203,7 +203,7 @@ class FaqTests(SimpleTestCase):
 
     def test_whatsapp_de_la_configuracion(self):
         r = faq_aprobada.buscar("¿cuál es su whatsapp?")
-        # N46 (5c): el número legible («+57 312 319 8088») sale de la configuración.
+        # N46 (5c): el número legible («+57 312 219 8088») sale de la configuración.
         from apps.chatbot.engine import contacto_persona
         self.assertIn(contacto_persona.whatsapp_legible() or settings.WHATSAPP_NUMBER, r.respuesta)
 

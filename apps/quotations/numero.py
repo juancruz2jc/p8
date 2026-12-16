@@ -2,15 +2,20 @@
 # GUÍA DE MANTENIMIENTO — apps/quotations/numero.py
 # -----------------------------------------------------------------------------
 # Numeración COT-AAAA-NNNN atómica por año. No la cambies sin migración.
+# N53: con PostgreSQL la fila del año se bloquea con select_for_update();
+# sin ese bloqueo dos hilos leerían el mismo número (READ COMMITTED).
+# Probar: python manage.py test apps.quotations (NumeroConcurrenteTests).
 # =============================================================================
 """
 Asignación atómica de numero_cotizacion (COT-YYYY-NNNN).
 
 Patrón: una fila de SequenceCounter por año, leída y actualizada dentro de
-transaction.atomic(). En SQLite la transacción empieza con BEGIN IMMEDIATE
-(ver DATABASES en config/settings/base.py), que toma el bloqueo de escritura
-de toda la base: dos creaciones concurrentes se serializan. Por eso no se usa
-select_for_update(), que SQLite ignora.
+transaction.atomic().
+- PostgreSQL: select_for_update() bloquea la fila del año hasta el fin de la
+  transacción; el segundo hilo espera y lee el número ya sumado.
+- SQLite: la transacción empieza con BEGIN IMMEDIATE (ver
+  config/settings/motor_bd.py), que toma el bloqueo de escritura de toda la
+  base; select_for_update() no hace nada ahí y no estorba.
 
 Reintenta ante dos casos:
 - IntegrityError: dos transacciones crean a la vez la fila del año.
@@ -39,7 +44,10 @@ def siguiente_numero_cotizacion() -> str:
     for intento in range(1, MAX_INTENTOS + 1):
         try:
             with transaction.atomic():
-                counter, _creado = SequenceCounter.objects.get_or_create(anio=anio)
+                # La fila puede no existir aún (primer número del año): se crea
+                # y luego se relee bloqueada.
+                SequenceCounter.objects.get_or_create(anio=anio)
+                counter = SequenceCounter.objects.select_for_update().get(anio=anio)
                 counter.ultimo_numero += 1
                 counter.save(update_fields=['ultimo_numero'])
                 numero = counter.ultimo_numero

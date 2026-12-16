@@ -5,6 +5,7 @@
 # panel) y del inicio rediseñado por rol:
 # - El comando se NIEGA con db.sqlite3, con ajustes de producción, con bases
 #   que no empiezan por db.mejoras y con la base de pruebas (en memoria).
+#   N53: en PostgreSQL solo p8_desarrollo (nunca producción, ensayo ni tesis).
 # - Lo que genera es variado y lleva la marca; --limpiar borra solo eso.
 # - El inicio muestra a cada rol solo las tarjetas que su matriz permite.
 # Correr: python manage.py test apps.admin_panel.test_demo_panel
@@ -25,6 +26,7 @@ from apps.chatbot.models import AlertaConversacion, ChatMessage, ChatSession, Co
 from apps.portal.models import ProjectInquiry
 
 SQLITE = 'django.db.backends.sqlite3'
+PG = 'django.db.backends.postgresql'
 DEV = 'config.settings.development'
 
 
@@ -37,7 +39,16 @@ class CandadosTests(TestCase):
     def test_se_niega_con_ajustes_de_produccion(self):
         for modulo in ('config.settings.production', 'config.settings.produccion'):
             self.assertIn('producción', demo.motivo_rechazo('/x/db.mejoras.sqlite3', modulo, SQLITE))
-        self.assertIsNotNone(demo.motivo_rechazo('p8', DEV, 'django.db.backends.postgresql'))
+        self.assertIsNotNone(demo.motivo_rechazo('p8', DEV, PG))
+        self.assertIn('producción', demo.motivo_rechazo('p8_desarrollo', 'config.settings.production', PG))
+
+    def test_postgres_solo_p8_desarrollo(self):
+        # N53 (D13): p8_desarrollo sí; producción, ensayo y el archivo de la tesis nunca.
+        self.assertIsNone(demo.motivo_rechazo('p8_desarrollo', DEV, PG))
+        for nombre in ('p8_produccion', 'p8_produccion_ensayo', 'p8_pruebas_usuarios_2026_12', 'p8_piloto',
+                       'test_p8', 'postgres', '', None):
+            with self.subTest(nombre=nombre):
+                self.assertIsNotNone(demo.motivo_rechazo(nombre, DEV, PG))
 
     def test_solo_bases_db_mejoras(self):
         self.assertIsNone(demo.motivo_rechazo(r'C:\p8\Web_p8\db.mejoras.sqlite3', DEV, SQLITE))

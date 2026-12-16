@@ -132,7 +132,7 @@ class WhatsAppValidoTests(TestCase):
         for numero in ("", "+573001112233", "3000000000", "+571234567", "+573111111111", "3001234567", "123"):
             with self.subTest(numero=numero):
                 self.assertTrue(whatsapp_relleno(numero))
-        for numero in ("+573123198088", "+57 310 555 1234", "3105551234"):
+        for numero in ("+573122198088", "+57 310 555 1234", "3105551234"):
             with self.subTest(numero=numero):
                 self.assertFalse(whatsapp_relleno(numero))
 
@@ -152,7 +152,7 @@ class WhatsAppValidoTests(TestCase):
             self.assertEqual([a.id for a in revisar_whatsapp()], ["chatbot.W001"])
         with override_settings(DEBUG=False, WHATSAPP_NUMBER=""):
             self.assertEqual([a.id for a in revisar_whatsapp()], ["chatbot.W001"])
-        with override_settings(DEBUG=False, WHATSAPP_NUMBER="+573123198088"):
+        with override_settings(DEBUG=False, WHATSAPP_NUMBER="+573122198088"):
             self.assertEqual(revisar_whatsapp(), [])
         with override_settings(DEBUG=True, WHATSAPP_NUMBER=""):
             self.assertEqual(revisar_whatsapp(), [])

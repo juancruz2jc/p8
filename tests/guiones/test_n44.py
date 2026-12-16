@@ -162,7 +162,7 @@ class MarcadoresTests(_Conversacion):
         for frase in PIDE_WHATSAPP:
             with self.subTest(frase=frase):
                 respuesta = self.charla(["hola", frase]).turnos[-1]["reply"]
-                self.assertIn("+57 312 319 8088", respuesta)  # N46 (5c): el número legible
+                self.assertIn("+57 312 219 8088", respuesta)  # N46 (5c): el número legible
                 self.assertIsNone(vd.marcador_sin_reemplazar(respuesta))
 
     def test_sin_numero_configurado(self):

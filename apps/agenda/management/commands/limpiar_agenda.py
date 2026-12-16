@@ -10,7 +10,8 @@ dejar la agenda limpia antes de una ronda de pruebas.
 - Pide confirmación salvo que se pase `--si`.
 - Con SQLite, copia antes `db.sqlite3` a `db.backup-<fecha>.sqlite3` (mismo
   directorio, ignorado por git vía `*.sqlite3`) — se puede deshacer
-  restaurando esa copia.
+  restaurando esa copia. N53: con PostgreSQL, antes un pg_dump -Fc en
+  settings.RESPALDOS_DIR (antes-limpiar-agenda-<base>-<fecha>.dump).
 - No toca las solicitudes del chatbot (ProjectInquiry): quedan intactas y,
   desde el panel (Solicitudes → "Agendar visita"), se les puede volver a
   crear su cita cuando haga falta. `--con-solicitudes` las borra también,
@@ -27,7 +28,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from apps.agenda.models import Appointment
-from apps.core.respaldo import respaldar_sqlite
+from apps.core.respaldo import respaldar_postgres, respaldar_sqlite
 
 
 class Command(BaseCommand):
@@ -80,6 +81,11 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(f'Listo: se borraron {resumen}.'))
 
     def _respaldar_sqlite(self) -> Path:
+        # (El nombre se conserva: las pruebas lo simulan.) N53: con PostgreSQL, pg_dump.
+        if connection.vendor == 'postgresql':
+            base = connection.settings_dict['NAME']
+            destino = Path(settings.RESPALDOS_DIR) / f'antes-limpiar-agenda-{base}-{timezone.localtime():%Y%m%d-%H%M%S}.dump'
+            return respaldar_postgres(connection.settings_dict, destino, getattr(settings, 'PG_BIN', None))
         # No se copia el archivo: con WAL, parte de los datos está en -wal.
         origen = Path(connection.settings_dict['NAME'])
         destino = origen.with_name(f'db.backup-{timezone.localtime():%Y%m%d-%H%M%S}.sqlite3')

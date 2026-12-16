@@ -65,7 +65,7 @@ Vacío o con cara de relleno (3001112233, 3000000000, 3001234567, secuencias
 | Ajuste | Por defecto | Qué hace |
 |---|---|---|
 | `CONTACTO_EN_VIVO` | `False` | Si algún día hay atención en vivo por el chat, E4 deja de dar la respuesta honesta. |
-| `WHATSAPP_NUMBER` | `+573123198088` | Número del último recurso (validado). |
+| `WHATSAPP_NUMBER` | `+573122198088` | Número del último recurso (validado). |
 | `CONTACTO_PERSONA_TIEMPO` | vacío | Plazo que se promete en la confirmación. |
 
 ## Pruebas

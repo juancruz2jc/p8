@@ -246,7 +246,7 @@ Cada servicio tiene descripción, unidad de cobro, precio solo mano de obra, pre
 
 **Autorización de datos.** Antes de pedir cualquier dato personal, explica la finalidad, enlaza la política y ofrece:
 - **Acepto:** guarda la fecha y hora, y continúa.
-- **No acepto:** no crea la solicitud ni pide datos personales, ofrece WhatsApp (`wa.me/573123198088`) y pasa al asesor. Decir «quiero cotizar» vuelve a este paso. La sesión ya guardó la IP, el navegador y los mensajes, y el mensaje al cliente ya no dice lo contrario.
+- **No acepto:** no crea la solicitud ni pide datos personales, ofrece WhatsApp (`wa.me/573122198088`) y pasa al asesor. Decir «quiero cotizar» vuelve a este paso. La sesión ya guardó la IP, el navegador y los mensajes, y el mensaje al cliente ya no dice lo contrario.
 - **← Volver:** regresa al paso anterior.
 
 **Fase 3: datos, en este orden**
@@ -553,7 +553,7 @@ El sistema no integra una API de WhatsApp: solo abre `wa.me` con el mensaje escr
 
 **Datos del responsable** (política de privacidad y chatbot)
 - NIT `10290459-6`, correo `fabianyangana@gmail.com`.
-- Teléfono y WhatsApp `312 319 8088` (`wa.me/573123198088`).
+- Teléfono y WhatsApp `312 219 8088` (`wa.me/573122198088`).
 - La fecha de entrada en vigencia sigue pendiente: `[día] de [mes] de 2026`.
 
 ---
@@ -574,7 +574,7 @@ Las leen `config/settings/` y están documentadas en `.env.example`. Desarrollo 
 | `CHATBOT_PRECARGAR` | `0` evita cargar el RAG al arrancar |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | SMTP |
 | `NOTIFICACIONES_ADMIN_EMAIL` | Buzón del equipo |
-| `WHATSAPP_NUMBER` | `+573123198088`. Enlace que da el chatbot; el código quita el `+` y los espacios |
+| `WHATSAPP_NUMBER` | `+573122198088`. Enlace que da el chatbot; el código quita el `+` y los espacios |
 | `AUDITORIA_CONFIAR_X_FORWARDED_FOR` | IP real detrás de un proxy, en el registro de accesos. Con Waitress queda en `False` |
 
 ### Base de datos
@@ -670,7 +670,7 @@ powershell -ExecutionPolicy Bypass -File operacion\programar_respaldo.ps1
 6. **Vigencia de la base de datos.** El artículo 13 del Decreto 1377 parece exigirla y la política no la declara expresamente. Debe revisarlo un abogado.
 
 ### Configuración
-7. **Número de WhatsApp repetido.** El valor ya es el mismo en todas partes (`573123198088`), pero el footer y el botón flotante lo tienen escrito en la plantilla en vez de usar `WHATSAPP_NUMBER`.
+7. **Número de WhatsApp repetido.** El valor ya es el mismo en todas partes (`573122198088`), pero el footer y el botón flotante lo tienen escrito en la plantilla en vez de usar `WHATSAPP_NUMBER`.
 8. **Ajustes sin efecto.** `CHATBOT_MODEL` y `OLLAMA_BASE_URL` existen en la configuración, pero el código no los usa: el modelo y la URL están fijos en `rag_pipeline.py`. Si Ollama corre en otro servidor, cambiar la variable no servirá.
 9. **`STATICFILES_STORAGE` obsoleto.** Django 6 lo ignora; el equivalente es `STORAGES["staticfiles"]`.
 10. **Base compartida.** Desarrollo y producción usan el mismo `db.sqlite3` y `media/`, por decisión del proyecto. Lo que se haga con `runserver` o `limpiar_agenda` afecta esos datos.

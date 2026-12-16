@@ -19,8 +19,11 @@ from unittest.mock import patch
 from django.contrib.auth.models import Group, User
 from django.core import mail
 from django.conf import settings
-from django.db import OperationalError
-from django.test import SimpleTestCase, TestCase
+import threading
+import unittest
+
+from django.db import OperationalError, connection, connections
+from django.test import SimpleTestCase, TestCase, TransactionTestCase
 
 from apps.apu.models import APU, APUItem
 from apps.portal.models import ProjectInquiry
@@ -129,6 +132,7 @@ class NumeroConcurrenteTests(SimpleTestCase):
         with tempfile.TemporaryDirectory() as carpeta:
             env = {**os.environ, 'DJANGO_SETTINGS_MODULE': 'config.settings.development',
                    'DJANGO_SQLITE_PATH': os.path.join(carpeta, 'concurrencia.sqlite3'),
+                   'DB_MOTOR': '',  # N53: esta prueba es del modo SQLite (vuelta atrás)
                    'CHATBOT_PRECARGAR': '0', 'PYTHONIOENCODING': 'utf-8'}
             r = subprocess.run([sys.executable, '-c', SCRIPT_CONCURRENCIA], cwd=settings.BASE_DIR, env=env,
                                capture_output=True, text=True, encoding='utf-8', timeout=240)
@@ -422,3 +426,33 @@ class ListadoCotizacionesTests(TestCase):
 
     def test_cada_fila_tiene_boton_ver(self):
         self.assertContains(self.client.get('/admin-p8/cotizaciones/'), 'data-lucide="eye"', count=2)
+
+
+@unittest.skipUnless(connection.vendor == 'postgresql', 'solo con DB_MOTOR=postgres')
+class NumeroConcurrentePostgresTests(TransactionTestCase):
+    """N53: 8 hilos con conexiones propias contra PostgreSQL (READ COMMITTED).
+    Sin select_for_update() en apps/quotations/numero.py se repiten números."""
+
+    def test_varios_hilos_no_repiten_numeros_ni_fallan(self):
+        numeros, errores = [], []
+        barrera = threading.Barrier(8)
+
+        def trabajar():
+            try:
+                barrera.wait()
+                for _ in range(15):
+                    numeros.append(siguiente_numero_cotizacion())
+            except Exception as exc:  # noqa: BLE001
+                errores.append(repr(exc))
+            finally:
+                connections.close_all()
+
+        hilos = [threading.Thread(target=trabajar) for _ in range(8)]
+        for hilo in hilos:
+            hilo.start()
+        for hilo in hilos:
+            hilo.join()
+        self.assertEqual(errores, [])
+        self.assertEqual(len(numeros), 120)
+        self.assertEqual(len(set(numeros)), 120)
+        self.assertEqual(SequenceCounter.objects.get().ultimo_numero, 120)

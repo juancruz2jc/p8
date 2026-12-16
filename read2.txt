@@ -2050,7 +2050,7 @@ CONTENIDO
       Tambo (más lejos o en zona rural, viáticos acordados); visitas los
       lunes; el 04 es la fuente de precios tal cual (salvo 8 filas
       corregidas); se puede decir lo del 01 y el 03 (con botón a
-      proyectos); WhatsApp oficial +57 312 319 8088 (también llamadas);
+      proyectos); WhatsApp oficial +57 312 219 8088 (también llamadas);
       proyectos grandes: explicar y recomendar hablar con una persona;
       pintura de rejas y portones: servicio adicional.
       1) 04: corregidas (con autorización) R2, R7a, R8a, R10b, C1, C7, C15 y
@@ -2516,6 +2516,50 @@ CONTENIDO
         en mente?», sin modelo. «qué hacen en el baño» no entra.
       Pruebas: tests.guiones.test_n52b (c170 por reglas, variantes, la lista
       del modelo simulado no se rechaza, instrucciones del sistema sí).
+  5.78 N53 Fase 1 (15-dic-2026). PostgreSQL como motor opcional; SQLite
+      sigue siendo el de siempre y la vuelta atrás. Detalle, decisiones D1–D14
+      y reportes: docs/migracion_postgres.md.
+      - El motor se elige con DB_MOTOR=sqlite|postgres (vacío = sqlite).
+        config/settings/motor_bd.py arma DATABASES; con postgres lee DB_NOMBRE,
+        DB_USUARIO, DB_CLAVE, DB_HOST, DB_PUERTO, DB_CONN_MAX_AGE (60 s),
+        DB_CONNECT_TIMEOUT (5 s). Producción NO cambia en esta fase.
+      - Guarda (config/settings/proteccion_bd.py, revisar_postgres): desarrollo
+        y pruebas nunca usan p8_produccion* ni el rol p8_app_prod; las pruebas
+        exigen una base test_* y DB_USUARIO_PRUEBAS; el archivo de las pruebas
+        con usuarios (p8_pruebas_usuarios_2026_12) no admite comandos que
+        escriben (salvo crear su esquema una vez con migrar_esquema.ps1).
+      - Roles (PostgreSQL 18, puerto 5432; los servidores 13 y 16 no se tocan):
+        p8_propietario (dueño, migraciones), p8_app_dev / p8_app_piloto /
+        p8_app_prod (solo datos), p8_lectura (archivo de la tesis), p8_respaldo
+        (pg_dump), p8_pruebas (crea test_p8 desde p8_plantilla_pruebas).
+        Intercalación ICU es-CO.
+      - operacion\postgres\crear_bases.ps1 [-Seco] [-GuardarEnEnv]: roles y
+        bases, idempotente; pide claves con Read-Host; al servidor va el
+        verificador SCRAM, nunca la clave. operacion\postgres\migrar_esquema.ps1
+        -Base <base>: migrate con p8_propietario (D8: los roles de la app no
+        cambian el esquema).
+      - manage.py migrar_desde_sqlite --origen <archivo> --destino <base>
+        [--seco] [--reemplazar]: abre el .sqlite3 solo lectura (nunca escribe
+        en él), copia todo sin señales ni auto_now, fija secuencias en
+        max(sqlite_sequence, max(id)) y verifica conteos, SHA-256 por tabla,
+        muestra campo a campo e integridad; cualquier diferencia deshace todo.
+        Reporte en ..\respaldos\migracion_postgres\ (fuera del repo).
+      - Numeración de cotizaciones con select_for_update (PostgreSQL no
+        serializa escrituras como SQLite).
+      - respaldar_bd y limpiar_agenda: con postgres, pg_dump -Fc verificado
+        con pg_restore --list (DB_PG_BIN; por defecto PostgreSQL 18).
+      - generar_datos_demo_panel: en postgres solo p8_desarrollo.
+      - Chat: los textos de la solicitud se recortan a su largo máximo
+        (PostgreSQL rechaza lo que SQLite guardaba entero); el registro dice
+        solo qué campo.
+      - operacion\probar.ps1 -Motor postgres: el servidor de desarrollo
+        sobre p8_desarrollo.
+      - WhatsApp oficial: +57 312 219 8088 (+573122198088) en todas partes
+        (estaba 319 en .env.example, motor.py de los guiones, pruebas y docs).
+      Pruebas: apps.core.test_motor_bd, apps.core.test_proteccion_bd,
+      apps.core.test_migrar_desde_sqlite (la copia real solo con postgres),
+      apps.core.tests (pg_dump simulado), apps.quotations (concurrencia en
+      postgres), tests.diagnostico.test_postgres_admin.
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q
@@ -2536,6 +2580,19 @@ CONTENIDO
     sobre db.sqlite3 (borra antes db.sqlite3-wal y db.sqlite3-shm si existen)
     y vuelve a arrancar. Nunca copies db.sqlite3 con el sistema encendido.
   - "No such column" al abrir una página = falta python manage.py migrate.
+  - PostgreSQL (N53, docs/migracion_postgres.md). Motor: DB_MOTOR=postgres
+    (por defecto sigue sqlite). Desarrollo: base p8_desarrollo, rol p8_app_dev
+    (claves en .env, que escribe crear_bases.ps1 -GuardarEnEnv).
+      Crear roles/bases:  operacion\postgres\crear_bases.ps1 -Bases p8_desarrollo [-Seco]
+      Aplicar migraciones (rol dueño, pide su clave):
+                          operacion\postgres\migrar_esquema.ps1 -Base p8_desarrollo
+      Copiar un .sqlite3: python manage.py migrar_desde_sqlite --origen db.mejoras.sqlite3
+                          --destino p8_desarrollo --seco   (luego sin --seco)
+      Servidor de prueba: operacion\probar.ps1 -Modo ninguno -Motor postgres
+      Pruebas: $env:DB_MOTOR='postgres'; python manage.py test <grupo> --parallel 1
+      Respaldo: respaldar_bd hace pg_dump -Fc (db-<base>-AAAAMMDD-HHMMSS.dump).
+      Restaurar (en una base vacía): pg_restore -d <base> --no-owner <archivo.dump>
+      Vuelta atrás: quitar DB_MOTOR (o DB_MOTOR=sqlite) y reiniciar.
   - Conflicto de migraciones (dos 00XX con el mismo número):
     python manage.py makemigrations --merge
 

@@ -400,7 +400,7 @@ def texto_respuesta(entrada: dict, texto: str) -> str:
 
 def _whatsapp() -> str:
     from .contacto_persona import whatsapp_legible
-    return whatsapp_legible() or "el WhatsApp de p8"  # N46 (5c): «+57 312 319 8088»
+    return whatsapp_legible() or "el WhatsApp de p8"  # N46 (5c): «+57 312 219 8088»
 
 
 # N51 (B5): de las formas de pago se dice solo lo del anticipo y los pagos;

@@ -1,6 +1,7 @@
 django>=5.0
 whitenoise>=6.7
 python-dotenv>=1.0
+psycopg[binary]>=3.2  # PostgreSQL (DB_MOTOR=postgres); binarios incluidos, sin compilador
 waitress>=3.0  # servidor WSGI de producción (Gunicorn no corre en Windows)
 Pillow>=10.0
 markdown-it-py>=3.0  # renderiza el Markdown de la sección educativa /aprende/

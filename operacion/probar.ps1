@@ -1,4 +1,4 @@
-<#
+﻿<#
   GUIA DE MANTENIMIENTO - operacion/probar.ps1  (G27, B9)
   ----------------------------------------------------------------------
   Arranca el servidor de DESARROLLO para probar el chat a mano con un
@@ -45,6 +45,12 @@
     En modo nube corre ademas manage.py probar_proveedores. Nunca se
     muestran las claves.
 
+  N53 (PostgreSQL):
+    -Motor postgres  usa p8_desarrollo (DB_NOMBRE/DB_USUARIO/DB_CLAVE de
+                     .env, que escribe operacion\postgres\crear_bases.ps1
+                     -GuardarEnEnv). Por defecto -Motor sqlite, como siempre.
+    El banner dice el motor y la base (nunca la clave).
+
   Cuidado: los modos nube y local SI llaman al proveedor real. Las pruebas
   automaticas nunca usan este script (usan proveedores falsos).
 #>
@@ -58,7 +64,9 @@ param(
     [string[]]$Nube2Modelos = @(),
     [string]$Nube2UrlBase = '',
     [switch]$RespaldoLocal,
-    [switch]$SinGemini
+    [switch]$SinGemini,
+    [ValidateSet('sqlite', 'postgres')]
+    [string]$Motor = 'sqlite'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -74,6 +82,15 @@ Set-Location $Proyecto
 $env:DJANGO_SETTINGS_MODULE = 'config.settings.development'
 $env:DJANGO_SQLITE_PATH = Join-Path $Proyecto 'db.mejoras.sqlite3'
 $env:PYTHONIOENCODING = 'utf-8'
+# N53: motor elegido. Con postgres, solo p8_desarrollo (el resto lo lee de .env).
+if ($Motor -eq 'postgres') {
+    $env:DB_MOTOR = 'postgres'
+    $env:DB_NOMBRE = 'p8_desarrollo'
+    $BaseTexto = 'PostgreSQL p8_desarrollo'
+} else {
+    $env:DB_MOTOR = 'sqlite'
+    $BaseTexto = $env:DJANGO_SQLITE_PATH
+}
 
 # 2. Nada heredado: se borran las LLM_* del proceso.
 Get-ChildItem Env: | Where-Object { $_.Name -like 'LLM_*' } | ForEach-Object {
@@ -151,7 +168,7 @@ try {
     Write-Host ''
     Write-Host '==============================================================' -ForegroundColor Cyan
     Write-Host ("  PROVEEDOR EFECTIVO: {0}" -f $env:LLM_PROVEEDOR.ToUpper()) -ForegroundColor Cyan
-    Write-Host ("  Base de datos:      {0}" -f $env:DJANGO_SQLITE_PATH)
+    Write-Host ("  Base de datos:      {0}" -f $BaseTexto)
     if ($Modo -eq 'nube') {
         Write-Host ("  URL base:           {0}" -f $env:LLM_NUBE_URL_BASE)
         Write-Host ("  Modelos:            {0}" -f $env:LLM_NUBE_MODELOS)

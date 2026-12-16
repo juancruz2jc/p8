@@ -30,7 +30,7 @@ from tests.guiones.caminos import motor_caminos as mc
 from tests.guiones.conductor_falso import salida
 from tests.guiones.test_n30 import _Conversacion
 
-NUMERO = "+57 312 319 8088"
+NUMERO = "+57 312 219 8088"
 HASTA_ENVIO = [e.SALA, "Sí, sigamos"] + list(mc.PASOS_DATOS) + [mc.VISITA]
 
 

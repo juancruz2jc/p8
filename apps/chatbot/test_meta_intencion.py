@@ -433,7 +433,7 @@ class ContactoPersonaTests(_Motor):
         sesion = self.llegar("autorizacion")
         self.di(sesion, "quiero hablar con una persona")
         self.di(sesion, contacto_persona.CONTACTEN)
-        with override_settings(WHATSAPP_NUMBER="+573123198088"):
+        with override_settings(WHATSAPP_NUMBER="+573122198088"):
             r = self.di(sesion, contacto_persona.NO_ACEPTO)
         # E3: no guarda nada, sigue la conversación; el WhatsApp no va primero.
         self.assertEqual(r["reply"], contacto_persona.E3_TEXTO)

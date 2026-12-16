@@ -352,11 +352,11 @@ class TextosVisitaTests(SimpleTestCase):
                                                         "si ese día no te sirve, el equipo acuerda otra fecha contigo.")
         self.assertIn("el equipo acuerda otra fecha contigo", cmg.MENSAJE_SIN_HORARIO)
 
-    @override_settings(WHATSAPP_NUMBER="+573123198088")
+    @override_settings(WHATSAPP_NUMBER="+573122198088")
     def test_whatsapp(self):
-        self.assertEqual(contacto_persona.whatsapp_legible(), "+57 312 319 8088")
+        self.assertEqual(contacto_persona.whatsapp_legible(), "+57 312 219 8088")
         self.assertEqual(contacto_persona.WHATSAPP_TEXTO.format(whatsapp=contacto_persona.whatsapp_legible()),
-                         "Puedes escribirnos por WhatsApp o llamarnos al +57 312 319 8088.")
+                         "Puedes escribirnos por WhatsApp o llamarnos al +57 312 219 8088.")
 
     @override_settings(WHATSAPP_NUMBER="+573001112233")
     def test_whatsapp_de_relleno(self):

@@ -56,3 +56,10 @@ scripts/resultados/
 
 # Salidas de corridas de pruebas en la raíz
 salida_*.txt
+
+# N53: volcados de PostgreSQL y de la migración (datos personales, Ley 1581): nunca al repositorio.
+*.dump
+*.dump.tmp
+*.n53tmp.sqlite3*
+migracion_postgres/
+pruebas_usuarios/

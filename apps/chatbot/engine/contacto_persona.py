@@ -48,7 +48,7 @@
 # seguir con la cotización», «no quería hablar con una persona») cierra el
 # contacto y retoma el proyecto con la ficha; una medida o un trabajo nuevo
 # lo cierra y el turno sigue normal.
-# N46 (5c): whatsapp_legible() -> «+57 312 319 8088» (None si el número es
+# N46 (5c): whatsapp_legible() -> «+57 312 219 8088» (None si el número es
 # de relleno); WHATSAPP_TEXTO: «Puedes escribirnos por WhatsApp o llamarnos al …».
 # =============================================================================
 """Flujo 6C: contacto con una persona, sin cotización, ante un reclamo."""
@@ -279,7 +279,7 @@ def whatsapp_valido() -> Optional[str]:
 
 def whatsapp_legible() -> Optional[str]:
     """N46 (5c): el número de la configuración como se lee y se marca
-    («+57 312 319 8088»); None si no es mostrable."""
+    («+57 312 219 8088»); None si no es mostrable."""
     numero = whatsapp_valido()
     if not numero:
         return None

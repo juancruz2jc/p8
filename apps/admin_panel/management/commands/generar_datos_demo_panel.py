@@ -13,7 +13,9 @@
 # sesión o solicitud).
 # CANDADOS (motivo_rechazo): se niega con ajustes de producción, con
 # db.sqlite3 (la base real) y con cualquier base cuyo nombre no empiece por
-# "db.mejoras". Nunca llama al modelo ni a la nube.
+# "db.mejoras". N53 (PostgreSQL): solo p8_desarrollo; nunca p8_produccion,
+# p8_produccion_ensayo ni p8_pruebas_usuarios_2026_12 (BASES_PG_PROHIBIDAS).
+# Nunca llama al modelo ni a la nube.
 # Probar: python manage.py test apps.admin_panel.test_demo_panel
 # =============================================================================
 import random
@@ -30,12 +32,24 @@ PREFIJO = 'DEMO-PANEL'
 MODELO_NUBE = 'demo-panel/modelo'
 
 
+BASE_PG_DESARROLLO = 'p8_desarrollo'
+BASES_PG_PROHIBIDAS = frozenset({'p8_produccion', 'p8_produccion_ensayo', 'p8_pruebas_usuarios_2026_12'})
+
+
 def motivo_rechazo(nombre_bd, modulo_ajustes: str, motor: str) -> Optional[str]:
-    """Texto del rechazo, o None si la base es una copia de trabajo db.mejoras*."""
+    """Texto del rechazo, o None si la base es una copia de trabajo (SQLite
+    db.mejoras* o PostgreSQL p8_desarrollo)."""
     if 'production' in (modulo_ajustes or '') or 'produccion' in (modulo_ajustes or ''):
         return 'Los ajustes son de producción: este comando nunca se ejecuta ahí.'
+    if 'postgresql' in (motor or ''):
+        nombre = str(nombre_bd or '')
+        if nombre in BASES_PG_PROHIBIDAS or nombre.startswith('p8_produccion'):
+            return f'La base «{nombre}» es de producción o el archivo de las pruebas con usuarios: no se toca.'
+        if nombre != BASE_PG_DESARROLLO:
+            return f'En PostgreSQL solo se generan datos de demostración en {BASE_PG_DESARROLLO}, no en «{nombre}».'
+        return None
     if 'sqlite3' not in (motor or ''):
-        return 'Solo funciona con una base SQLite de trabajo (db.mejoras…).'
+        return 'Solo funciona con una base SQLite de trabajo (db.mejoras…) o con p8_desarrollo.'
     nombre = Path(str(nombre_bd or '')).name
     if nombre == 'db.sqlite3':
         return 'La base es db.sqlite3 (la base real): no se generan datos de demostración ahí.'

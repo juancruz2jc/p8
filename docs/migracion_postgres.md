@@ -1,8 +1,9 @@
 # N53 — Migración de SQLite a PostgreSQL
 
-Estado: **Fase 0 (inventario y plan) terminada el 15-dic-2026.** Nada se ha
-cambiado todavía en el código, en la configuración ni en las bases. Este
-documento se irá completando al cerrar cada fase.
+Estado: **Fase 0 aprobada (15-dic-2026). Fase 1 terminada el 15-dic-2026,
+pendiente de aprobación** (secciones 9 a 12). PostgreSQL ya funciona como motor
+opcional en desarrollo (`p8_desarrollo`). Producción y el piloto siguen en
+SQLite, sin cambios. Este documento se irá completando al cerrar cada fase.
 
 Reglas de la tarea, en resumen: ningún archivo `.sqlite3` se modifica, se mueve
 ni se borra (se abren con `file:...?mode=ro&immutable=1` o se trabaja sobre una
@@ -475,7 +476,9 @@ toma la copia)
 
 ---
 
-## 8. Decisiones que necesito
+## 8. Decisiones que se pidieron en la Fase 0
+
+Las respuestas están en la sección 9. Se conserva aquí lo que se preguntó.
 
 - **D1. Servidor:** PostgreSQL **18** en el puerto 5432 (recomendado) o 16 en el
   5434. El 13 no es compatible con Django 6.
@@ -520,3 +523,150 @@ toma la copia)
   Solo quedan la copia temporal de producción con migraciones (Fase 3) y los
   reportes con cifras, en `..\respaldos\migracion_postgres\`. Se borran
   cuando confirmes, al final.
+
+---
+
+## 9. Decisiones tomadas (aprobación de la Fase 0, 15-dic-2026)
+
+| # | Decisión |
+|---|---|
+| D1 | PostgreSQL **18**, puerto 5432. Las instalaciones 13 (5433) y 16 (5434) existen, siguen como servicios automáticos y **no se tocan** (ni se desinstalan ni se cambia su configuración). |
+| D2 | Intercalación ICU `es-CO`. PostgreSQL 18.3 la ofrece; `crear_bases.ps1` se detiene sin crear nada si un servidor no la tiene. |
+| D3 | `p8_propietario` (dueño y migraciones); `p8_app_prod`, `p8_app_dev`, `p8_app_piloto` (solo datos); `p8_lectura` (solo lectura del archivo de las pruebas con usuarios); `p8_respaldo` (solo lectura de todas las bases, para `pg_dump`). Además `p8_pruebas` (CREATEDB) para las pruebas automáticas. |
+| D4 | Se copia `django_session`. |
+| D5 | Los datos de julio a octubre quedan solo como `.sqlite3` (sección 10). |
+| D6 | Origen del archivo de las pruebas con usuarios: `db.piloto.corrida1.sqlite3` completo. La verificación de la Fase 2 mostrará la ventana 10–13 dic (49 conversaciones, 27 solicitudes, 22 encuestas) y el total (53 conversaciones, 22 encuestas). |
+| D7 | Sin CSV previo: se verifica contra el SQLite. Al cerrar la Fase 2 se exporta el CSV desde `p8_pruebas_usuarios_2026_12` a `..\respaldos\pruebas_usuarios\` y se compara. |
+| D8 | `start_produccion.ps1` no migra: corre `migrate --check` con el rol de la aplicación y, si hay pendientes, no arranca. Las migraciones se aplican a mano con `operacion\postgres\migrar_esquema.ps1` (rol dueño, clave con `Read-Host`). |
+| D9 | 14 respaldos diarios y 6 mensuales; tarea programada registrada y probada en la Fase 2; `RESPALDO_DESTINO_EXTERNO` vacía por ahora (aviso en el registro). |
+| D10 | Secuencias en `max(sqlite_sequence, max(id))`. |
+| D11 | Solo el `select_for_update` de la numeración de cotizaciones. |
+| D12 | `pgpass.conf` en el perfil de Windows, solo para `p8_respaldo`, con permisos solo para el usuario (Fase 2). |
+| D13 | `generar_datos_demo_panel` acepta `p8_desarrollo` y se niega con `p8_produccion`, `p8_produccion_ensayo` y `p8_pruebas_usuarios_2026_12`. |
+| D14 | Los volcados y reportes de `..\respaldos\migracion_postgres\` se borran al final, solo con confirmación. |
+
+## 10. Archivo histórico que se queda en SQLite (D5)
+
+Sin datos personales; solo qué es cada archivo. Ninguno se migra ni se modifica.
+
+| Archivo | Contenido |
+|---|---|
+| `db.backup_antes_limpieza_20261019_165515.sqlite3` | Datos de desarrollo de julio a octubre de 2026 borrados a propósito en la limpieza del 19-oct: unas 1 543 conversaciones, 17 991 mensajes, 417 solicitudes, 14 citas, 16 APU y 11 cotizaciones de prueba. |
+| `db.backup-20261017-215444.sqlite3` | Lo mismo hasta el 13-oct, más 288 citas de prueba que ya no están en el anterior (respaldo de `limpiar_agenda`). |
+| `db.respaldo.sqlite3`, `db.backup_antes_wal_…`, `db.backup_antes_botium_…` (2), `db.backup_antes_migrar_v2.3_…` | Respaldos de desarrollo de octubre y 1-dic; todo su contenido está en las bases principales (salvo el rol «Trabajador», retirado a propósito). |
+| `db.real.copia_20261203_1136.sqlite3` | Copia idéntica de `db.sqlite3` del 3-dic. |
+| `..\respaldo_piloto_20261213.sqlite3` | Subconjunto de `db.piloto.corrida1.sqlite3`. |
+| `resultados\db_prueba_EV3.sqlite3` y `resultados\_preliminar\…` | Bases de la evaluación EV3 (noviembre). |
+| `..\respaldos\antes_postgres_20261215_1956\` | Copia exacta de las 12 bases de la raíz tomada antes de N53. |
+
+## 11. Fase 1 — qué se hizo
+
+**Configuración**
+- `config/settings/motor_bd.py` (nuevo): `DB_MOTOR=sqlite|postgres` (vacío = sqlite). Con postgres: `DB_NOMBRE`, `DB_USUARIO`, `DB_CLAVE`, `DB_HOST` (127.0.0.1), `DB_PUERTO` (5432), `CONN_MAX_AGE` 60 s con `CONN_HEALTH_CHECKS` (Waitress usa 8 hilos: como mucho 8 conexiones persistentes), `connect_timeout` 5 s, `application_name=p8`. La base de pruebas `test_p8` se crea desde la plantilla `p8_plantilla_pruebas` (ICU es-CO, igual orden que las reales).
+- `config/settings/proteccion_bd.py`: `revisar_postgres`, la guarda equivalente a la de `DJANGO_SQLITE_PATH`. Desarrollo y pruebas nunca usan `p8_produccion*` ni `p8_app_prod`; `p8_produccion_ensayo` solo con `P8_CONFIRMO_BASE_REAL=1`; las pruebas exigen una base `test_*` y su propio rol; el archivo de la tesis no admite comandos que escriben (solo `migrate` con `P8_ESQUEMA_ARCHIVO=1`, para crear su esquema en la Fase 2).
+- `requirements.txt`: `psycopg[binary]>=3.2` (3.3.10). No se usa `dj-database-url`: las variables separadas evitan escapar la clave dentro de una URL.
+- `.env.example`: variables `DB_*`. `.gitignore`: `*.dump`, `*.n53tmp.sqlite3*`, `migracion_postgres/`, `pruebas_usuarios/`.
+
+**Scripts** (`operacion\postgres\`)
+- `crear_bases.ps1` + `postgres_admin.py`: roles y bases, idempotente, `-Seco`, resumen sin claves (roles, dueño, codificación, intercalación, quién puede conectarse, reglas de `pg_hba.conf`). Las claves se piden con `Read-Host -AsSecureString`; al servidor llega el verificador SCRAM-SHA-256 calculado en el equipo, así que ni el registro de PostgreSQL puede mostrar una clave. `-GuardarEnEnv` genera las de `p8_app_dev` y `p8_pruebas` y las escribe en `.env` (ignorado por git), sin tocar `DB_MOTOR`. Permisos: `REVOKE ALL ON DATABASE … FROM PUBLIC`, `REVOKE CREATE ON SCHEMA public FROM PUBLIC`, DML + secuencias para el rol de la aplicación (también para las tablas futuras de `p8_propietario`), `pg_read_all_data` para `p8_respaldo`.
+- `migrar_esquema.ps1 -Base <base> [-Seco]`: `migrate --plan`, confirmación y `migrate` con `p8_propietario`.
+
+**Comando `migrar_desde_sqlite`** (`apps/core/migracion_sqlite.py`)
+- `--origen`, `--destino`, `--seco`, `--reemplazar` (pide escribir el nombre de la base), `--reporte`, `--semilla`.
+- Abre el origen con `mode=ro&immutable=1` (se niega si su `-wal` tiene datos) y se niega a escribir en cualquier SQLite. Si el origen tiene migraciones pendientes, las aplica en una copia tomada con la API de respaldo, en otro proceso, y la borra al terminar.
+- Exige destino con el esquema completo de `migrate` y vacío (salvo las tablas que siembra `migrate`: tipos de contenido, permisos, grupos, migraciones).
+- Copia todos los modelos (incluidos auth, permisos, grupos, sesiones y el registro del admin) con inserción cruda: conserva claves primarias y relaciones muchos a muchos, sin señales ni `auto_now`. Una sola transacción.
+- Secuencias en `max(sqlite_sequence, max(id))`.
+- Verifica conteos, SHA-256 por tabla sobre valores normalizados, una muestra al azar campo a campo (también el texto crudo), integridad referencial (`SET CONSTRAINTS ALL IMMEDIATE`), secuencias y el conjunto de migraciones. Cualquier diferencia deshace todo y deja un reporte `_FALLO`.
+
+**Código ajustado** (sección 3)
+- `apps/quotations/numero.py`: `select_for_update` en el contador (D11). Prueba de concurrencia en PostgreSQL: 8 hilos × 15 números, 120 únicos.
+- `apps/core/respaldo.py`, `respaldar_bd`, `limpiar_agenda`: con PostgreSQL, `pg_dump -Fc` comprobado con `pg_restore --list`; la clave solo en el entorno del proceso hijo.
+- `generar_datos_demo_panel`: D13.
+- `apps/chatbot/views.py` + `apps/core/utils.recortar_a_max_length`: los textos de la solicitud se recortan a su largo máximo antes de guardar (PostgreSQL rechaza lo que SQLite guardaba entero); el registro dice solo el nombre del campo. Las citas ya se recortaban.
+- `operacion\probar.ps1 -Motor postgres`.
+- Número de WhatsApp unificado en +57 312 219 8088 (`+573122198088`): `.env.example`, guiones de prueba, pruebas, comentarios, `read2.txt` y documentación. Los resultados y evidencias históricas (`resultados\`, `docs\evidencias\`) se dejan como se registraron.
+
+## 12. Fase 1 — resultados
+
+### 12.1 `db.mejoras.sqlite3` → `p8_desarrollo`
+
+Primero con `--seco` (verificado y deshecho) y después confirmado. Reporte completo:
+`..\respaldos\migracion_postgres\migracion_db.mejoras_a_p8_desarrollo_20261215-212712.md` (y `.json`).
+
+- SHA-256 del origen antes y después: `d6b1f00b70550e75a6baa0753237716eb22f5d311f82bcca810b6203412361b1` (sin cambios). Migraciones pendientes en el origen: ninguna.
+- **35 de 35 tablas coinciden; 11 817 filas en el origen y 11 817 en el destino.** La columna «Muestra» es el número de filas comparadas campo a campo (todas si son 25 o menos).
+- Comprobación independiente después de la copia: 0 claves foráneas huérfanas, 0 restricciones sin validar (36 FK, 23 CHECK, 18 UNIQUE), ninguna secuencia por debajo de su máximo id; base con proveedor ICU, locale `es-CO`.
+
+Los SHA-256 se muestran con sus primeros 16 caracteres; el reporte JSON tiene los completos.
+
+| Tabla | Filas origen | Filas destino | SHA-256 origen | SHA-256 destino | Muestra | Secuencia | ¿Coincide? |
+|---|---:|---:|---|---|---:|---:|---|
+| django_migrations | 78 | 78 | `4347cc40edaed031` | `4347cc40edaed031` | 25 | 78 | sí |
+| chatbot_chatsession | 582 | 582 | `34ee0ed78d9a2171` | `34ee0ed78d9a2171` | 25 | 2188 | sí |
+| portal_projectinquiry | 158 | 158 | `63f2bdb0e112c1ce` | `63f2bdb0e112c1ce` | 25 | 597 | sí |
+| auth_user | 5 | 5 | `cff5c4429a9e9f67` | `cff5c4429a9e9f67` | 5 | 33 | sí |
+| agenda_appointment | 141 | 141 | `8593c1b738959ae1` | `8593c1b738959ae1` | 25 | 448 | sí |
+| apu_apu | 12 | 12 | `0dda72efd8106a0b` | `0dda72efd8106a0b` | 12 | 37 | sí |
+| catalog_costparameter | 6 | 6 | `38c8d70822b80029` | `38c8d70822b80029` | 6 | 10 | sí |
+| apu_apucostparameter | 7 | 7 | `8b204e163a2986a8` | `8b204e163a2986a8` | 7 | 35 | sí |
+| catalog_categoriaitem | 8 | 8 | `3ef5607e8c4d4828` | `3ef5607e8c4d4828` | 8 | 15 | sí |
+| catalog_catalogitem | 46 | 46 | `69274a10aeb9811c` | `69274a10aeb9811c` | 25 | 49 | sí |
+| apu_apuitem | 34 | 34 | `af1c25bb02c09b6a` | `af1c25bb02c09b6a` | 25 | 76 | sí |
+| apu_apumedicion | 9 | 9 | `7c63f108a1602da8` | `7c63f108a1602da8` | 9 | 11 | sí |
+| auditoria_accesodenegado | 0 | 0 | `e3b0c44298fc1c14` | `e3b0c44298fc1c14` | 0 | 0 | sí |
+| auditoria_registroacceso | 74 | 74 | `bda5e8dc89653a56` | `bda5e8dc89653a56` | 25 | 74 | sí |
+| auth_group | 3 | 3 | `a57df983ce919837` | `a57df983ce919837` | 3 | 4 | sí |
+| django_content_type | 31 | 31 | `fc41c905ec36d871` | `fc41c905ec36d871` | 25 | 31 | sí |
+| auth_permission | 124 | 124 | `bb5a6979dc18e80c` | `bb5a6979dc18e80c` | 25 | 124 | sí |
+| auth_group_permissions | 0 | 0 | `e3b0c44298fc1c14` | `e3b0c44298fc1c14` | 0 | 0 | sí |
+| auth_user_groups | 2 | 2 | `bcd847d8eb19d6f7` | `bcd847d8eb19d6f7` | 2 | 27 | sí |
+| auth_user_user_permissions | 92 | 92 | `907707c728dd86b3` | `907707c728dd86b3` | 25 | 92 | sí |
+| catalog_pricehistory | 48 | 48 | `645b56077e433182` | `645b56077e433182` | 25 | 48 | sí |
+| chatbot_alertaconversacion | 334 | 334 | `44befd0d6d794bc6` | `44befd0d6d794bc6` | 25 | 334 | sí |
+| chatbot_chatmessage | 9274 | 9274 | `6f98e0734283372c` | `6f98e0734283372c` | 25 | 28198 | sí |
+| chatbot_consumonubedia | 40 | 40 | `98f3ea127a0b40f8` | `98f3ea127a0b40f8` | 25 | 40 | sí |
+| chatbot_encuestasatisfaccion | 0 | 0 | `e3b0c44298fc1c14` | `e3b0c44298fc1c14` | 0 | 2 | sí |
+| chatbot_eventoalerta | 301 | 301 | `ebfee99d410aa604` | `ebfee99d410aa604` | 25 | 301 | sí |
+| chatbot_sugerenciasemanal | 11 | 11 | `1ecb778e0f2fd39e` | `1ecb778e0f2fd39e` | 11 | 11 | sí |
+| django_admin_log | 10 | 10 | `44704fab812f9959` | `44704fab812f9959` | 10 | 10 | sí |
+| django_session | 107 | 107 | `6e4cc06420136a39` | `6e4cc06420136a39` | 25 |  | sí |
+| portal_articuloeducativo | 8 | 8 | `c0f4994675ce17de` | `c0f4994675ce17de` | 8 | 8 | sí |
+| portal_galleryproject | 14 | 14 | `2a806a8b9550e27d` | `2a806a8b9550e27d` | 14 | 14 | sí |
+| quotations_quotation | 11 | 11 | `ee4d5755d773b10d` | `ee4d5755d773b10d` | 11 | 25 | sí |
+| quotations_sequencecounter | 1 | 1 | `4af4061931a349f0` | `4af4061931a349f0` | 1 | 2 | sí |
+| requests_mgmt_cambiosolicitud | 0 | 0 | `e3b0c44298fc1c14` | `e3b0c44298fc1c14` | 0 | 0 | sí |
+| requests_mgmt_eventosolicitud | 246 | 246 | `7f4bd2b54b537980` | `7f4bd2b54b537980` | 25 | 246 | sí |
+
+### 12.2 Pruebas
+
+Un grupo a la vez, `--parallel 1`, sin nube ni Ollama (`LLM_PROVEEDOR=ninguno`, proveedores falsos en las pruebas). Con PostgreSQL la base de pruebas es `test_p8` (rol `p8_pruebas`, copiada de la plantilla ICU es-CO).
+
+| Grupo | PostgreSQL | SQLite |
+|---|---|---|
+| `apps.chatbot` | 1 227 OK | 1 227 OK |
+| `tests.guiones` | 643 OK | 643 OK |
+| `tests.diagnostico` | 33 OK | 33 OK |
+| Resto de las apps (`admin_panel`, `agenda`, `apu`, `auditoria`, `catalog`, `core`, `portal`, `quotations`, `requests_mgmt`) | 397 OK, 0 omitidas | 397 OK, 6 omitidas (las que solo corren con PostgreSQL) |
+| Seguridad (`apps.chatbot.test_seguridad`, `apps.chatbot.test_limites`) | 50 OK | 50 OK |
+
+Notas:
+- La primera corrida del resto de las apps con PostgreSQL tuvo 5 fallas, todas en `apps.core.test_migrar_desde_sqlite`: Django 6 no deja que una prueba se conecte a alias que no declara, y el comando registra los suyos mientras corre. Se corrigió la prueba (los permite solo durante la llamada); el comando no cambió. Con eso, 9/9 y el grupo completo 397/397.
+- La primera corrida de `tests.guiones` con SQLite falló en c110 por el número de WhatsApp (319 contra 219); se unificó en 219 y las dos corridas finales pasan.
+- Las 6 pruebas que solo corren con PostgreSQL: la copia real de `migrar_desde_sqlite` (5, sobre una base SQLite pequeña con tildes, ñ, emojis, JSON, decimales, fechas con zona, relaciones muchos a muchos y un hueco al final de la numeración) y la concurrencia de la numeración de cotizaciones (8 hilos × 15).
+
+### 12.3 Prueba de humo (servidor de desarrollo en el puerto 8000, `p8_desarrollo`, sin modelo)
+
+Servidor `runserver 127.0.0.1:8000` con `DB_MOTOR=postgres`, `DB_NOMBRE=p8_desarrollo` y `LLM_PROVEEDOR=ninguno` (sin nube ni Ollama; responden las reglas). Peticiones HTTP reales (cookies y CSRF) desde un script fuera del repositorio. **32 de 32 comprobaciones OK.**
+
+| Qué | Resultado |
+|---|---|
+| Portal: `/`, `/servicios/`, `/proyectos/`, `/contacto/`, `/politica-privacidad/` | 200; el inicio enlaza `wa.me/573122198088` y ya no el número anterior |
+| Chat completo con datos ficticios (pintura de paredes, 40 m², solo mano de obra → resumen → autorización → mapa → municipio → zona → referencia → plazo → nombre, celular, correo → perfil → confirmar → franja) | 19 turnos, todos 200; solicitud creada y cita en estado «propuesta» con la franja elegida |
+| Cierre y encuesta | Se ofrece al cerrar (`despues_de_envio`); guardada (201) con «ñandú», tildes y un emoji intactos |
+| Panel (sesión temporal de un Administrador Principal, borrada al terminar) | Inicio, solicitudes, detalle de la solicitud nueva, búsqueda, tablero, conversaciones, agenda, APU, cotizaciones y encuestas: 200 |
+| APU desde la solicitud + línea del catálogo con cantidad decimal (12,50) | Creado y vinculado; detalle 200 |
+| Cotización desde el APU («revisar el PDF», sin correo) | `COT-2026-0012`: el contador migrado (11) siguió sin repetir número; PDF de 102 711 bytes (`%PDF`), detalle 200 |
+| `encuestas.csv` y `tablero/quejas.csv` | 200; el CSV trae la encuesta con sus caracteres especiales |
+
+Quedan en `p8_desarrollo`, identificadas, las filas de esta prueba y de la exploración previa del flujo sin modelo: 12 conversaciones (252 mensajes), 1 solicitud (#598, «Ana Prueba»), 1 cita, 1 APU (#38), 1 cotización (`COT-2026-0012`) y 1 encuesta. Es la base de desarrollo; se pueden dejar o borrar.

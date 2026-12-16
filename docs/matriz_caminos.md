@@ -360,7 +360,7 @@ como control c01, c109, c112, c137 y c138. Pruebas: `tests.guiones.test_n46b`.
 | c143 | «no ya bien» en el paso de la visita: registra sin fecha y se despide (c117). |
 
 Ajustados: c109 (bodega/proyecto grande explicativo), c110 (WhatsApp
-«escribirnos por WhatsApp o llamarnos al +57 312 319 8088»), c112 («¿Seguimos…?» tras el
+«escribirnos por WhatsApp o llamarnos al +57 312 219 8088»), c112 («¿Seguimos…?» tras el
 costo), c114 (faltaba la visita), c120 («cuántas ventanas»), c121 (pintura de
 metal con un solo nombre), c126 (Bogotá se afirma con el 03; bloque una vez),
 c128 (sin la pregunta del correo repetida).

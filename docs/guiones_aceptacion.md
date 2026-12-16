@@ -163,7 +163,7 @@ así que esa cifra no es comparable con las corridas con Ollama
    **Chat** (reglas, 0 llamadas): Sin problema, no guardo nada. Seguimos por aquí: ¿en qué te ayudo?  
    Botones: —
 4. **Cliente:** entonces quiero hablar con alguien  
-   **Chat** (reglas, 0 llamadas): Si prefieres, también puedes escribirnos por WhatsApp al +573123198088.  
+   **Chat** (reglas, 0 llamadas): Si prefieres, también puedes escribirnos por WhatsApp al +573122198088.  
    Botones: Que me contacten
 5. **Cliente:** quiero hablar con una persona  
    **Chat** (reglas, 0 llamadas): Cuando quieras, toca «Que me contacten» y dejo tus datos para el equipo; mientras tanto, sigo aquí contigo.  

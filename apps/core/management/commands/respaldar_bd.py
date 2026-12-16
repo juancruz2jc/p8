@@ -2,7 +2,8 @@
 # GUÍA DE MANTENIMIENTO — apps/core/management/commands/respaldar_bd.py
 # -----------------------------------------------------------------------------
 # Comando: python manage.py respaldar_bd [--incluir-media]. Carpeta en
-# DJANGO_RESPALDOS_DIR (.env).
+# DJANGO_RESPALDOS_DIR (.env). N53: con DB_MOTOR=postgres hace pg_dump -Fc
+# (db-<base>-AAAAMMDD-HHMMSS.dump); con sqlite, como siempre.
 # =============================================================================
 """
 `python manage.py respaldar_bd [--incluir-media] [--destino RUTA] [--conservar N]`
@@ -26,7 +27,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 from django.utils import timezone
 
-from apps.core.respaldo import RespaldoInvalido, respaldar_sqlite
+from apps.core.respaldo import RespaldoInvalido, respaldar_postgres, respaldar_sqlite
 
 
 class Command(BaseCommand):
@@ -45,11 +46,18 @@ class Command(BaseCommand):
 
         fecha = f'{timezone.localtime():%Y%m%d-%H%M%S}'
         try:
-            archivo = respaldar_sqlite(connection.settings_dict['NAME'], destino / f'db-{fecha}.sqlite3')
+            if connection.vendor == 'postgresql':
+                base = connection.settings_dict['NAME']
+                archivo = respaldar_postgres(connection.settings_dict, destino / f'db-{base}-{fecha}.dump',
+                                             getattr(settings, 'PG_BIN', None))
+                patron = f'db-{base}-*.dump'
+            else:
+                archivo = respaldar_sqlite(connection.settings_dict['NAME'], destino / f'db-{fecha}.sqlite3')
+                patron = 'db-*.sqlite3'
         except RespaldoInvalido as exc:
             raise CommandError(str(exc)) from exc
         self.stdout.write(f'Base de datos: {archivo}')
-        self._rotar(destino, 'db-*.sqlite3', conservar)
+        self._rotar(destino, patron, conservar)
 
         if options['incluir_media']:
             self.stdout.write(f'Archivos: {self._comprimir_media(destino, fecha)}')

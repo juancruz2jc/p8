@@ -4,6 +4,7 @@
 # Ajustes SOLO de desarrollo (DEBUG=True, hosts locales). Hereda base.py.
 # Lo que deba valer también en producción va en base.py, no aquí.
 # Exige DJANGO_SQLITE_PATH y protege db.sqlite3 (ver proteccion_bd.py).
+# N53: con DB_MOTOR=postgres, protege p8_produccion* y el archivo de la tesis.
 # =============================================================================
 import os
 import sys
@@ -16,11 +17,20 @@ DEBUG = True
 # base real) por omisión. Reglas y mensajes en proteccion_bd.py.
 from . import proteccion_bd  # noqa: E402
 
-_NOMBRE_BD, _PROBLEMA_BD = proteccion_bd.revisar(
-    os.environ, sys.argv, BASE_DIR, proteccion_bd.en_pruebas(sys.argv, sys.modules))
-if _PROBLEMA_BD:
-    raise SystemExit(f'\n[p8] {_PROBLEMA_BD}\n')
-DATABASES['default']['NAME'] = _NOMBRE_BD
+_EN_PRUEBAS = proteccion_bd.en_pruebas(sys.argv, sys.modules)
+if DB_MOTOR == motor_bd.MOTOR_POSTGRES:
+    # N53: nunca producción ni el usuario de producción; el archivo de la
+    # tesis sin comandos que escriben; pruebas con el rol p8_pruebas.
+    _CAMBIOS_BD, _PROBLEMA_BD = proteccion_bd.revisar_postgres(
+        os.environ, sys.argv, DATABASES['default'], _EN_PRUEBAS)
+    if _PROBLEMA_BD:
+        raise SystemExit(f'\n[p8] {_PROBLEMA_BD}\n')
+    DATABASES['default'].update(_CAMBIOS_BD)
+else:
+    _NOMBRE_BD, _PROBLEMA_BD = proteccion_bd.revisar(os.environ, sys.argv, BASE_DIR, _EN_PRUEBAS)
+    if _PROBLEMA_BD:
+        raise SystemExit(f'\n[p8] {_PROBLEMA_BD}\n')
+    DATABASES['default']['NAME'] = _NOMBRE_BD
 
 # Menú de prueba del protocolo de opciones/botones (Paso 2) — ver base.py.
 CHATBOT_TEST_MENU_ENABLED = True

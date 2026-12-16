@@ -2,7 +2,8 @@
 # GUÍA DE MANTENIMIENTO — config/settings/base.py
 # -----------------------------------------------------------------------------
 # Configuración COMPARTIDA (desarrollo y producción): apps instaladas,
-# plantillas, base de datos SQLite, estáticos, correo, chatbot, idioma/hora.
+# plantillas, base de datos (DB_MOTOR: sqlite por defecto o postgres, ver
+# motor_bd.py), estáticos, correo, chatbot, idioma/hora.
 # - Nueva app: agrégala a INSTALLED_APPS ('apps.<nombre>') y crea sus urls.
 # - Nuevo context processor (variable disponible en TODAS las plantillas):
 #   agrégalo en TEMPLATES[0]['OPTIONS']['context_processors'].
@@ -101,30 +102,26 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-# SQLite es el único motor, en desarrollo y en producción.
-# - IMMEDIATE: cada transacción toma el bloqueo de escritura al empezar, así
-#   que dos transacciones no chocan al pasar de leer a escribir (ese choque
-#   falla de inmediato, sin esperar el timeout).
-# - WAL: los lectores no bloquean al escritor ni al revés.
-# - synchronous=NORMAL: seguro con WAL; un corte de luz puede perder las
-#   últimas transacciones, pero no corrompe la base.
-# - timeout/busy_timeout: cuánto espera un escritor a que se libere el bloqueo.
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.getenv('DJANGO_SQLITE_PATH') or BASE_DIR / 'db.sqlite3',
-        'OPTIONS': {
-            'transaction_mode': 'IMMEDIATE',
-            'timeout': 20,
-            'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=20000;',
-        },
-    }
-}
+# N53: el motor se elige con DB_MOTOR (sqlite por defecto | postgres). Con
+# sqlite todo queda como antes (DJANGO_SQLITE_PATH o db.sqlite3, IMMEDIATE y
+# WAL); con postgres se leen DB_NOMBRE, DB_USUARIO, DB_CLAVE, DB_HOST y
+# DB_PUERTO. Detalle en config/settings/motor_bd.py y docs/migracion_postgres.md.
+from django.core.exceptions import ImproperlyConfigured  # noqa: E402
+
+from . import motor_bd  # noqa: E402
+
+try:
+    DB_MOTOR = motor_bd.motor(os.environ)
+    DATABASES = {'default': motor_bd.configurar(os.environ, BASE_DIR)}
+except motor_bd.ConfiguracionInvalida as _error_bd:
+    raise ImproperlyConfigured(str(_error_bd)) from None
 
 # Respaldo diario (manage.py respaldar_bd). Solo protege contra una falla del
 # disco si la carpeta está en otro medio.
 RESPALDOS_DIR = os.getenv('DJANGO_RESPALDOS_DIR') or BASE_DIR / 'respaldos'
 RESPALDOS_CONSERVAR = int(os.getenv('DJANGO_RESPALDOS_CONSERVAR') or 14)
+# N53: carpeta de pg_dump/pg_restore (PostgreSQL 18). Vacía o sin el archivo: se busca en el PATH.
+PG_BIN = os.getenv('DB_PG_BIN') or r'C:\Program Files\PostgreSQL\18\bin'
 
 # La redefine production.py; la usan los comandos que no deben correr sin
 # confirmación sobre datos reales (ver limpiar_agenda).

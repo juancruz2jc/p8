@@ -5,6 +5,7 @@
 # escribir por accidente en db.sqlite3; producción sigue igual. Las pruebas
 # de proceso arrancan Python aparte y NUNCA abren la base: los comandos
 # protegidos se detienen al cargar la configuración, antes de conectarse.
+# N53: PostgresReglasTests y las dos pruebas de proceso con DB_MOTOR=postgres.
 # Correr: python manage.py test apps.core.test_proteccion_bd
 # =============================================================================
 import os
@@ -79,11 +80,70 @@ class ReglasTests(SimpleTestCase):
                                  (TRABAJO, None))
 
 
+class PostgresReglasTests(SimpleTestCase):
+    """N53: la guarda de desarrollo y pruebas con DB_MOTOR=postgres."""
+
+    @staticmethod
+    def _conf(base='p8_desarrollo', usuario='p8_app_dev', pruebas='test_p8'):
+        return {'NAME': base, 'USER': usuario, 'TEST': {'NAME': pruebas}}
+
+    def test_desarrollo_normal_sigue(self):
+        for comando in ('runserver', 'migrate', 'shell', 'check', 'migrar_desde_sqlite'):
+            with self.subTest(comando=comando):
+                self.assertEqual(pb.revisar_postgres({}, ['manage.py', comando], self._conf(), False), ({}, None))
+
+    def test_nunca_produccion(self):
+        for base in ('p8_produccion', 'p8_produccion_ensayo', 'p8_produccion_x'):
+            for argv in (['manage.py', 'runserver'], ['manage.py', 'check'], ['script.py']):
+                with self.subTest(base=base, argv=argv):
+                    cambios, problema = pb.revisar_postgres({}, argv, self._conf(base=base), False)
+                    self.assertIn('producción', problema)
+
+    def test_ensayo_solo_con_confirmacion(self):
+        entorno = {'P8_CONFIRMO_BASE_REAL': '1'}
+        self.assertEqual(pb.revisar_postgres(entorno, ['manage.py', 'runserver'],
+                                             self._conf(base='p8_produccion_ensayo'), False), ({}, None))
+        self.assertIsNotNone(pb.revisar_postgres(entorno, ['manage.py', 'runserver'],
+                                                 self._conf(base='p8_produccion'), False)[1])
+
+    def test_usuario_de_produccion_no(self):
+        problema = pb.revisar_postgres({}, ['manage.py', 'check'], self._conf(usuario='p8_app_prod'), False)[1]
+        self.assertIn('p8_app_prod', problema)
+
+    def test_archivo_de_la_tesis_sin_comandos_que_escriben(self):
+        conf = self._conf(base='p8_pruebas_usuarios_2026_12', usuario='p8_lectura')
+        for comando in sorted(pb.COMANDOS_QUE_ESCRIBEN):
+            with self.subTest(comando=comando):
+                self.assertIn('solo lectura', pb.revisar_postgres({}, ['manage.py', comando], conf, False)[1])
+        self.assertEqual(pb.revisar_postgres({}, ['manage.py', 'runserver'], conf, False), ({}, None))
+        # Solo migrate, y solo con P8_ESQUEMA_ARCHIVO=1, para crear el esquema.
+        esquema = {'P8_ESQUEMA_ARCHIVO': '1'}
+        self.assertEqual(pb.revisar_postgres(esquema, ['manage.py', 'migrate'], conf, False), ({}, None))
+        self.assertIsNotNone(pb.revisar_postgres(esquema, ['manage.py', 'flush'], conf, False)[1])
+
+    def test_pruebas_usan_el_rol_de_pruebas(self):
+        entorno = {'DB_USUARIO_PRUEBAS': 'p8_pruebas', 'DB_CLAVE_PRUEBAS': 'x'}
+        self.assertEqual(pb.revisar_postgres(entorno, ['manage.py', 'test'], self._conf(), True),
+                         ({'USER': 'p8_pruebas', 'PASSWORD': 'x'}, None))
+
+    def test_pruebas_sin_rol_o_con_nombre_peligroso_no(self):
+        self.assertIn('DB_USUARIO_PRUEBAS', pb.revisar_postgres({}, ['manage.py', 'test'], self._conf(), True)[1])
+        entorno = {'DB_USUARIO_PRUEBAS': 'p8_pruebas'}
+        for nombre in ('p8_desarrollo', 'p8_produccion', ''):
+            with self.subTest(nombre=nombre):
+                self.assertIn('test_', pb.revisar_postgres(entorno, ['manage.py', 'test'],
+                                                           self._conf(pruebas=nombre), True)[1])
+        self.assertIn('producción', pb.revisar_postgres(entorno, ['manage.py', 'test'],
+                                                        self._conf(base='p8_produccion'), True)[1])
+
+
 def _correr(argumentos: list, **variables) -> subprocess.CompletedProcess:
     entorno = {k: v for k, v in os.environ.items() if k not in ('DJANGO_SQLITE_PATH', 'P8_CONFIRMO_BASE_REAL')}
     entorno.update({'PYTHONIOENCODING': 'utf-8', 'CHATBOT_PRECARGAR': '0'})
     # Vacía (no ausente) para que un .env con la variable no la rellene.
     entorno['DJANGO_SQLITE_PATH'] = ''
+    # N53: estas pruebas son del modo SQLite aunque la batería corra con postgres.
+    entorno['DB_MOTOR'] = ''
     entorno.update(variables)
     return subprocess.run([sys.executable, *argumentos], cwd=RAIZ, env=entorno, capture_output=True,
                           text=True, encoding='utf-8', timeout=120)
@@ -113,6 +173,20 @@ class ProcesoTests(SimpleTestCase):
                     DJANGO_SQLITE_PATH=TRABAJO)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('BD=' + TRABAJO, r.stdout)
+
+    def test_desarrollo_con_postgres_y_produccion_no_arranca(self):
+        r = _correr(['manage.py', 'check'], DJANGO_SETTINGS_MODULE='config.settings.development',
+                    DB_MOTOR='postgres', DB_NOMBRE='p8_produccion', DB_USUARIO='p8_app_dev')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('producción', r.stderr)
+
+    def test_desarrollo_con_postgres_lee_las_variables(self):
+        r = _correr(['-c', "import django; django.setup(); from django.conf import settings as s; "
+                           "d = s.DATABASES['default']; print('BD=' + d['ENGINE'] + '|' + d['NAME'] + '|' + d['USER'])"],
+                    DJANGO_SETTINGS_MODULE='config.settings.development', DB_MOTOR='postgres',
+                    DB_NOMBRE='p8_desarrollo', DB_USUARIO='p8_app_dev')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('BD=django.db.backends.postgresql|p8_desarrollo|p8_app_dev', r.stdout)
 
     def test_produccion_sigue_usando_db_sqlite3_sin_variable(self):
         # Como operacion/_entorno.ps1 con .env.produccion (DJANGO_SQLITE_PATH vacío).

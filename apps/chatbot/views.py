@@ -55,6 +55,7 @@ from apps.agenda.disponibilidad import etiqueta_franja, parsear_valor_franja
 from apps.agenda.email import enviar_notificacion_cita_nueva
 from apps.agenda.services import crear_cita_desde_solicitud
 from apps.agenda.models import Appointment
+from apps.core.utils import recortar_a_max_length
 from apps.portal.models import ProjectInquiry
 from apps.requests_mgmt.eventos import registrar_evento
 from apps.requests_mgmt.prioridad import prioridad_de_ficha
@@ -368,7 +369,7 @@ class ChatMessageView(_ChatAPIView):
             reply = limites.MENSAJE_SOLICITUDES
             resultado = {**resultado, 'reply': reply, 'options': _opcion_persona(), 'selector': None}
         if ficha:
-            inquiry = ProjectInquiry.objects.create(
+            campos_solicitud = dict(
                 session=session,
                 cliente_nombre=ficha.get('cliente_nombre') or '',
                 cliente_email=ficha.get('cliente_email') or '',
@@ -411,6 +412,13 @@ class ChatMessageView(_ChatAPIView):
                 creado_por_ip=_get_client_ip(request),
                 autorizacion_datos_fecha=parse_datetime(ficha.get('autorizacion_datos_fecha') or ''),
             )
+            # N53: PostgreSQL rechaza un texto más largo que su campo (SQLite lo
+            # guardaba entero): se recorta y se registra solo el nombre del campo.
+            campos_solicitud, recortados = recortar_a_max_length(ProjectInquiry, campos_solicitud)
+            if recortados:
+                logger.warning('chat solicitud_campos_recortados sesion=%s campos=%s', session.pk,
+                               ','.join(recortados))
+            inquiry = ProjectInquiry.objects.create(**campos_solicitud)
             session.resultado = ChatSession.Resultado.SOLICITUD
             registrar_evento(inquiry, EventoSolicitud.Tipo.SOLICITUD_CREADA, detalle='Desde el chatbot')
             fecha_hora = parsear_valor_franja(ficha.get('horario_visita') or '')
