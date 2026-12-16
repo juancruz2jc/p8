@@ -10,6 +10,9 @@
 # Roles: el Trabajador experto arma el APU y usa «Enviar a aprobación» (la
 # cotización queda pendiente, sin correo); aprobar o enviar es del
 # Administrador (matriz en apps/admin_panel/roles.py).
+# N53: el nombre inicial del APU (descripción de la solicitud, máx. 200) y los
+# servicios se recortan con «…»; el del nombre queda en el registro
+# (apps/core/utils.recortar_con_aviso). Nunca un recorte silencioso.
 # =============================================================================
 from decimal import Decimal
 
@@ -41,6 +44,7 @@ from apps.quotations.views import aprobar_y_enviar
 from apps.requests_mgmt.eventos import registrar_evento
 from apps.requests_mgmt.flujo import flujo_de_solicitud
 from apps.requests_mgmt.models import EventoSolicitud
+from apps.core.utils import marcar_recorte, recortar_con_aviso
 
 BLOQUEADO_MSG = 'Este APU está marcado como completo — vuelve a borrador para editarlo.'
 
@@ -77,7 +81,7 @@ def servicios_del_apu(apu) -> list[str]:
         nombres.append(apu.nombre_proyecto)
     vistos, unicos = set(), []
     for nombre in nombres:
-        nombre = nombre[:200]
+        nombre = marcar_recorte(nombre, 200)  # N53: clave del servicio, con «…» (sin registro: se recalcula)
         if nombre.lower() not in vistos:
             vistos.add(nombre.lower())
             unicos.append(nombre)
@@ -144,7 +148,7 @@ def _detalle_de_servicio(apu, servicio: str) -> dict | None:
     la estimación que dio el cliente."""
     inquiry = apu.proyecto_inquiry
     for detalle in (inquiry.servicios_detalle if inquiry else None) or []:
-        if (detalle.get('nombre') or '')[:200] == servicio:
+        if marcar_recorte(detalle.get('nombre') or '', 200) == servicio:
             return detalle
     return None
 
@@ -283,7 +287,9 @@ class APUCreateView(PanelViewMixin, CreateView):
     def get_initial(self):
         initial = super().get_initial()
         if self.inquiry:
-            initial['nombre_proyecto'] = (self.inquiry.descripcion or '')[:200]
+            # N53: con «…» y registro si la descripción pasa de 200 (el admin lo ve y lo puede editar).
+            initial['nombre_proyecto'] = recortar_con_aviso(self.inquiry.descripcion or '', 200, 'nombre_proyecto',
+                                                            modelo='apu.APU', ref=f'solicitud={self.inquiry.pk}')
             initial['cliente_nombre'] = self.inquiry.cliente_nombre or ''
             initial['cliente_telefono'] = self.inquiry.cliente_telefono or ''
         return initial

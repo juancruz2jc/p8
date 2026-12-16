@@ -2,6 +2,8 @@
 # GUÍA DE MANTENIMIENTO — apps/apu/sugerencias.py
 # -----------------------------------------------------------------------------
 # Muestra en el APU lo que el chatbot le estimó al cliente (referencia).
+# N53: servicio (200) y descripción (255) se recortan con «…»; al agregar la
+# línea, cada recorte queda en el registro (sin el texto).
 # =============================================================================
 """
 Referencia del chatbot para armar el APU.
@@ -23,6 +25,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from apps.apu.models import APUItem
 from apps.catalog.models import CatalogItem
+from apps.core.utils import avisar_recorte, marcar_recorte
 
 SIN_PRECIO = ' (sin precio de referencia — completar)'
 
@@ -42,7 +45,7 @@ def _detalles(inquiry) -> list[dict]:
         'precio_con_materiales': inquiry.precio_con_materiales,
         'area_o_longitud': inquiry.area_o_longitud,
         'unidad_cobro': '',
-        'servicio': (inquiry.descripcion or '')[:200],
+        'servicio': inquiry.descripcion or '',  # entero: se recorta (y registra) en sugerencias_chatbot
     }]
 
 
@@ -86,7 +89,9 @@ def sugerencias_chatbot(apu) -> list[dict]:
     sugerencias = []
     for indice, detalle in enumerate(_detalles(inquiry)):
         nombre = detalle['nombre']
-        servicio = detalle.get('servicio', nombre[:200])
+        servicio_completo = detalle.get('servicio', nombre)
+        servicio = marcar_recorte(servicio_completo, 200)
+        recortes = [('servicio', len(servicio_completo), 200)] if servicio != servicio_completo else []
         rango, con_materiales = _tarifa(detalle)
         unidad = _unidad(detalle)
 
@@ -105,7 +110,9 @@ def sugerencias_chatbot(apu) -> list[dict]:
         precio = None if detalle.get('incluido_sin_costo') else precio_medio(rango)
         if precio is None and not detalle.get('incluido_sin_costo'):
             descripcion += SIN_PRECIO
-        descripcion = descripcion[:255]
+        if len(descripcion) > 255:
+            recortes.append(('descripcion_libre', len(descripcion), 255))
+            descripcion = marcar_recorte(descripcion, 255)
 
         sugerencias.append({
             'indice': indice,
@@ -122,6 +129,7 @@ def sugerencias_chatbot(apu) -> list[dict]:
             'incluido_sin_costo': bool(detalle.get('incluido_sin_costo')),
             'cotizacion_tras_visita': bool(detalle.get('cotizacion_tras_visita')),
             'descripcion': descripcion,
+            'recortes': recortes,
             'agregada': apu.items.filter(
                 catalog_item__isnull=True, servicio=servicio, descripcion_libre=descripcion,
             ).exists(),
@@ -135,6 +143,9 @@ def agregar_sugerencia(apu, indice: int) -> APUItem | None:
     sugerencia = next((s for s in sugerencias_chatbot(apu) if s['indice'] == indice), None)
     if not sugerencia or sugerencia['incluido_sin_costo'] or sugerencia['agregada']:
         return None
+    for campo, largo, limite in sugerencia['recortes']:
+        avisar_recorte(campo, largo, limite, modelo='apu.APUItem',
+                       ref=f'apu={apu.pk} solicitud={apu.proyecto_inquiry_id}')
     return APUItem.objects.create(
         apu=apu,
         descripcion_libre=sugerencia['descripcion'],

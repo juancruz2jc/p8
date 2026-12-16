@@ -13,6 +13,8 @@
     ... -Seco          muestra lo que haria, sin copiar, limpiar ni arrancar nada
     ... -SinGemini     no pregunta por Gemini (queda apagado)
     ... -Puerto 8766 -Hilos 8
+    ... -Motor postgres  N53: usa la base PostgreSQL p8_piloto con el rol
+                       p8_app_piloto (pide su clave). Por defecto: sqlite.
 
   Que hace:
     1. db.piloto.sqlite3: si no existe, copia db.mejoras.sqlite3 y limpia en
@@ -26,10 +28,16 @@
     4. Banner: proveedores, topes, base, URLs, correo, Gemini, como apagar.
     5. Ctrl+C: detiene Waitress y el tunel. Cerrar la ventana con la X NO
        ejecuta la limpieza (quedan waitress-serve y cloudflared corriendo).
+  Con -Motor postgres (N53) el paso 1 cambia: no se copia nada; se usa
+  p8_piloto (cargada con operacion\postgres\cargar_piloto.ps1), se puede
+  limpiar con preparar_piloto.py limpiar-pg (pregunta, por defecto no) y,
+  si faltan migraciones, NO arranca: se aplican con
+  operacion\postgres\migrar_esquema.ps1 -Base p8_piloto (rol propietario).
   Logs: logs_piloto/ (sin claves). Datos y limpieza: docs/despliegue_checklist.md
   ("Piloto por tunel").
 #>
-param([int]$Puerto = 8766, [int]$Hilos = 8, [switch]$Seco, [switch]$SinGemini)
+param([int]$Puerto = 8766, [int]$Hilos = 8, [switch]$Seco, [switch]$SinGemini,
+      [ValidateSet('sqlite', 'postgres')][string]$Motor = 'sqlite')
 
 # Sin 'Stop': en PowerShell 5.1 la salida de Python por stderr se volveria un
 # error. Como en start_produccion.ps1, se mira $LASTEXITCODE.
@@ -39,6 +47,20 @@ param([int]$Puerto = 8766, [int]$Hilos = 8, [switch]$Seco, [switch]$SinGemini)
 $Origen = Join-Path $Proyecto 'db.mejoras.sqlite3'
 $BasePiloto = Join-Path $Proyecto 'db.piloto.sqlite3'
 $env:DJANGO_SQLITE_PATH = $BasePiloto
+# N53: el motor lo decide este script, nunca .env.produccion (que en el corte
+# apuntara a p8_produccion): sqlite -> db.piloto.sqlite3; postgres -> p8_piloto.
+$env:DB_MOTOR = $Motor
+Remove-Item Env:DB_CLAVE -ErrorAction SilentlyContinue
+$EsPostgres = $Motor -eq 'postgres'
+if ($EsPostgres) {
+    $env:DB_NOMBRE = 'p8_piloto'
+    $env:DB_USUARIO = 'p8_app_piloto'
+    if (-not $env:DB_HOST) { $env:DB_HOST = '127.0.0.1' }
+    if (-not $env:DB_PUERTO) { $env:DB_PUERTO = '5432' }
+    $BaseTexto = "PostgreSQL p8_piloto en $($env:DB_HOST):$($env:DB_PUERTO) (rol p8_app_piloto)"
+} else {
+    $BaseTexto = $BasePiloto
+}
 # N42b: los ajustes de produccion sin envio de correo (solo en este proceso).
 $env:DJANGO_SETTINGS_MODULE = 'config.settings.piloto'
 $Ayudante = Join-Path $PSScriptRoot 'preparar_piloto.py'
@@ -113,9 +135,27 @@ try {
     } else { Write-Host "OK: $($cloudflared.Source)" }
 
     Write-Host '== Base del piloto'
-    if (-not (Test-Path $Origen)) { throw "No existe $Origen" }
-    $copiar = -not (Test-Path $BasePiloto)
-    if (-not $copiar) {
+    if ($EsPostgres) {
+        if ($Seco) {
+            Write-Host "Se usaria $BaseTexto; se pediria su clave y se preguntaria si limpiar los datos de pruebas."
+        } else {
+            $env:DB_CLAVE = Leer-Clave 'Clave de p8_app_piloto'
+            if (-not $env:DB_CLAVE) { throw 'La clave de p8_app_piloto esta vacia.' }
+            & $Python $Ayudante contar-pg
+            if ($LASTEXITCODE -ne 0) { throw 'No se pudo leer p8_piloto (revise la clave y cargar_piloto.ps1).' }
+            if ((Read-Host 'Limpiar esos datos de pruebas en p8_piloto? (s/N)') -match '^\s*(s|si)\s*$') {
+                & $Python $Ayudante limpiar-pg
+                if ($LASTEXITCODE -ne 0) { throw 'Fallo la limpieza de p8_piloto (no se borro nada).' }
+            } else {
+                Write-Host 'Se usa p8_piloto tal como esta, sin limpiar.'
+            }
+        }
+    }
+    if (-not $EsPostgres -and -not (Test-Path $Origen)) { throw "No existe $Origen" }
+    $copiar = (-not $EsPostgres) -and -not (Test-Path $BasePiloto)
+    if ($EsPostgres) {
+        # nada que copiar
+    } elseif (-not $copiar) {
         if ($Seco) {
             Write-Host "Ya existe $BasePiloto : se preguntaria si sobrescribirla (por defecto se conserva)."
         } else {
@@ -133,16 +173,32 @@ try {
         Write-Host 'Limpieza de datos de pruebas en la copia:'
         & $Python $Ayudante limpiar $BasePiloto
         if ($LASTEXITCODE -ne 0) { throw 'Fallo la limpieza de la copia.' }
-    } else {
+    } elseif (-not $EsPostgres) {
         Write-Host "Se usa la base existente, sin limpiar: $BasePiloto"
     }
 
     Write-Host '== Migraciones'
+    if ($EsPostgres) {
+        if ($Seco) {
+            Write-Host 'Se revisarian las migraciones de p8_piloto (sin aplicarlas: migrar_esquema.ps1 -Base p8_piloto).'
+        } else {
+            & $Python $Ayudante migraciones-pg
+            $faltanPg = $LASTEXITCODE -ne 0
+            & $Python manage.py migrate --check --noinput | Out-Null
+            if ($faltanPg -or $LASTEXITCODE -ne 0) {
+                throw 'p8_piloto tiene migraciones pendientes: no se arranca. Apliquelas con operacion\postgres\migrar_esquema.ps1 -Base p8_piloto'
+            }
+            Write-Host 'OK: p8_piloto tiene todas las migraciones.'
+        }
+    }
     $revisar = if (Test-Path $BasePiloto) { $BasePiloto } else { $Origen }
-    & $Python $Ayudante migraciones $revisar
-    $faltanExigidas = $LASTEXITCODE -ne 0
+    $faltanExigidas = $false
+    if (-not $EsPostgres) {
+        & $Python $Ayudante migraciones $revisar
+        $faltanExigidas = $LASTEXITCODE -ne 0
+    }
     $pendientes = $false
-    if (Test-Path $BasePiloto) {
+    if (-not $EsPostgres -and (Test-Path $BasePiloto)) {
         & $Python manage.py migrate --check --noinput | Out-Null
         $pendientes = $LASTEXITCODE -ne 0
         if ($pendientes) { Write-Warning 'Hay migraciones sin aplicar en db.piloto.sqlite3.' }
@@ -157,7 +213,7 @@ try {
     Write-Host '== Correo'
     # Modo seco sin base del piloto: los ajustes se leen apuntando al origen
     # (solo lectura de settings), para no crear un db.piloto.sqlite3 vacio.
-    if (-not (Test-Path $BasePiloto)) { $env:DJANGO_SQLITE_PATH = $Origen }
+    if (-not $EsPostgres -and -not (Test-Path $BasePiloto)) { $env:DJANGO_SQLITE_PATH = $Origen }
     $correo = & $Python manage.py shell -c "from django.conf import settings as s; print(s.EMAIL_BACKEND); print(s.EMAIL_HOST); print('si' if s.EMAIL_HOST_USER and s.EMAIL_HOST_PASSWORD else 'no'); print(s.NOTIFICACIONES_ADMIN_EMAIL or '')" 2>$null
     if ($LASTEXITCODE -ne 0 -or -not $correo) { $correo = @('(no se pudo leer)', '', 'no', '') }
     $env:DJANGO_SQLITE_PATH = $BasePiloto
@@ -200,7 +256,7 @@ try {
         Write-Host  '  Respaldo local:  no (sin Ollama)'
         Write-Host ("  Estimados:       rango {0}, total {1}" -f $env:CONDUCTOR_ESTIMADO_ACTIVO, $env:CONDUCTOR_ESTIMADO_TOTAL_ACTIVO)
         Write-Host ("  Seguridad:       inyeccion {0}, limites {1}, enlaces {2}, encabezados {3} (solicitudes por IP/dia: {4})" -f $env:SEGURIDAD_FILTRO_INYECCION, $env:SEGURIDAD_LIMITES, $env:SEGURIDAD_ENLACES, $env:SEGURIDAD_ENCABEZADOS, $env:SEGURIDAD_SOLICITUDES_IP_DIA)
-        Write-Host ("  Base de datos:   {0}   (el piloto NO usa db.sqlite3)" -f $env:DJANGO_SQLITE_PATH)
+        Write-Host ("  Base de datos:   {0}   (el piloto NO usa db.sqlite3 ni p8_produccion)" -f $BaseTexto)
         Write-Host ("  URL local:       http://127.0.0.1:{0}/" -f $Puerto)
         Write-Host ("  URL publica:     {0}" -f $urlPublica)
         if ($urlPublica -like 'https://*') { Write-Host ("  Panel:           {0}/admin-p8/  (login obligatorio; 5 intentos fallidos = 15 min de bloqueo)" -f $urlPublica) }
@@ -212,7 +268,7 @@ try {
         } else {
             Write-Host ("  Correo:          {0} (no sale correo real)" -f $correo[0])
         }
-        Write-Host  '  Contrasenas:     si las de los administradores de db.piloto.sqlite3 no son fuertes, cambialas' -ForegroundColor Yellow
+        Write-Host  '  Contrasenas:     si las de los administradores de la base del piloto no son fuertes, cambialas' -ForegroundColor Yellow
         Write-Host  '                   antes de compartir la URL: manage.py changepassword (docs/despliegue_checklist.md, 3c).'
         Write-Host  '  Apagar:          Ctrl+C en esta ventana (detiene Waitress y el tunel).' -ForegroundColor Yellow
         Write-Host  '                   Si se cierra la ventana con la X quedan corriendo: ver docs/despliegue_checklist.md (3c).'
@@ -309,6 +365,6 @@ try {
 finally {
     Detener $Tunel
     Detener $Servidor
-    Remove-Item Env:LLM_NUBE_CLAVE, Env:LLM_NUBE2_CLAVE -ErrorAction SilentlyContinue
+    Remove-Item Env:LLM_NUBE_CLAVE, Env:LLM_NUBE2_CLAVE, Env:DB_CLAVE -ErrorAction SilentlyContinue
     if (-not $Seco) { Write-Host 'Piloto detenido (Waitress y tunel cerrados).' }
 }

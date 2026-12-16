@@ -17,6 +17,8 @@
 # (detalle de la solicitud) y en /admin/. Lo llama el chat
 # (apps/chatbot/engine/post_envio.py). Nombre, celular, correo, ubicación y
 # visita NO se cambian por el chat.
+# N53: valor anterior (255) y nuevo (500) se recortan con «…» y una línea en
+# el registro (apps/core/utils.recortar_con_aviso), nunca en silencio.
 # Probar: python manage.py test apps.requests_mgmt.test_cambios_cliente
 # =============================================================================
 import logging
@@ -25,6 +27,8 @@ from typing import Optional
 
 from django.db import transaction
 from django.utils import timezone
+
+from apps.core.utils import recortar_con_aviso
 
 logger = logging.getLogger(__name__)
 
@@ -62,8 +66,13 @@ def _nota(solicitud, texto: str) -> None:
 def _registrar(solicitud, campo: str, anterior: str, nuevo: str, aplicado: bool) -> None:
     from .eventos import registrar_evento
     from .models import CambioSolicitud, EventoSolicitud
-    CambioSolicitud.objects.create(solicitud=solicitud, campo=campo, valor_anterior=anterior[:255],
-                                   valor_nuevo=nuevo[:500], aplicado=aplicado)
+    # N53: con «…» y registro si no caben (nunca en silencio).
+    ref = f'solicitud={solicitud.pk}'
+    CambioSolicitud.objects.create(
+        solicitud=solicitud, campo=campo, aplicado=aplicado,
+        valor_anterior=recortar_con_aviso(anterior, 255, 'valor_anterior', modelo='requests_mgmt.CambioSolicitud',
+                                          ref=ref),
+        valor_nuevo=recortar_con_aviso(nuevo, 500, 'valor_nuevo', modelo='requests_mgmt.CambioSolicitud', ref=ref))
     detalle = f"{campo}: {anterior or '—'} -> {nuevo}" + ("" if aplicado else " (como nota)")
     registrar_evento(solicitud, EventoSolicitud.Tipo.CAMBIO_CLIENTE, detalle=detalle)
 

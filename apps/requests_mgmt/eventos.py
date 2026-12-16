@@ -9,11 +9,14 @@
 # contactada), apu/views.py (APU creado/completo), quotations/services.py
 # (cotización generada) y quotations/views.py (aprobada, rechazada,
 # enviada, contactada).
+# N53: el detalle (255) se recorta con «…» y registro, nunca en silencio.
 # Probar: python manage.py test apps.requests_mgmt
 # =============================================================================
 import logging
 
 from django.db import transaction
+
+from apps.core.utils import recortar_con_aviso
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +34,9 @@ def registrar_evento(solicitud, tipo: str, usuario=None, detalle: str = ''):
     try:
         with transaction.atomic():
             return EventoSolicitud.objects.create(
-                solicitud=solicitud, tipo=tipo, usuario=usuario, detalle=(detalle or '')[:255],
+                solicitud=solicitud, tipo=tipo, usuario=usuario,
+                detalle=recortar_con_aviso(detalle, 255, 'detalle', modelo='requests_mgmt.EventoSolicitud',
+                                           ref=f'solicitud={solicitud.pk}'),
             )
     except Exception:
         logger.exception('No se pudo registrar el evento %s de la solicitud #%s', tipo, solicitud.pk)

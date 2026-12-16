@@ -13,11 +13,12 @@
 # - EncuestaListView (/admin-p8/encuestas/) y EncuestaCSVView
 #   (/admin-p8/encuestas.csv): promedio, distribución 1–10, porcentajes de
 #   «Sí/Tal vez/No», tabla con filtro de fechas y exportación. Permisos en
-#   apps/admin_panel/roles.py ('encuestas', 'encuestas_csv').
+#   apps/admin_panel/roles.py ('encuestas', 'encuestas_csv'). El CSV lo
+#   escribe encuestas.escribir_csv (N53: el mismo que usa
+#   manage.py verificar_archivo_pruebas).
 # Lógica (cuándo se ofrece, validación, cifras): apps/chatbot/encuestas.py.
 # Probar: python manage.py test apps.chatbot.test_encuestas
 # =============================================================================
-import csv
 import json
 import logging
 
@@ -127,20 +128,6 @@ class EncuestaCSVView(RoleRequiredMixin, View):
         sufijo = '_'.join(v.isoformat() for v in (f['desde'], f['hasta']) if v) or 'todas'
         respuesta = HttpResponse(content_type='text/csv; charset=utf-8')
         respuesta['Content-Disposition'] = f'attachment; filename="encuestas_{sufijo}.csv"'
-        respuesta.write('﻿')  # Excel abre bien las tildes
-        escritor = csv.writer(respuesta)
-        escritor.writerow(['fecha', 'calificacion', 'recomendaria', 'observaciones', 'momento',
-                           'mensajes_cliente', 'solicitud', 'conversacion'])
-        for fila in encuestas.filas(qs):
-            escritor.writerow([
-                fila['fecha'].astimezone().strftime('%Y-%m-%d %H:%M'), fila['calificacion'], fila['recomendaria'],
-                _sin_formula(fila['observaciones']), fila['momento'], fila['mensajes_cliente'],
-                fila['solicitud_id'] or '',
-                request.build_absolute_uri(reverse('admin_panel:conversacion_detalle', args=[fila['sesion_id']])),
-            ])
+        encuestas.escribir_csv(respuesta, qs, lambda sesion_id: request.build_absolute_uri(
+            reverse('admin_panel:conversacion_detalle', args=[sesion_id])))
         return respuesta
-
-
-def _sin_formula(texto: str) -> str:
-    """El texto del cliente no se abre como fórmula en Excel."""
-    return "'" + texto if texto[:1] in ('=', '+', '-', '@') else texto

@@ -20,15 +20,19 @@
 #   cualquier momento (momento «enlace_del_pie»).
 # - VALIDACIÓN del envío (validar): calificación 1–10, recomendaría
 #   si/tal_vez/no, observaciones opcionales de máximo 500 caracteres.
-# - Cifras del panel (resumen) y filas de la tabla/CSV (filas).
+# - Cifras del panel (resumen) y filas de la tabla/CSV (filas). El CSV lo
+#   escribe escribir_csv: lo usan el panel (/admin-p8/encuestas.csv) y la
+#   verificación del archivo de las pruebas con usuarios (N53, D7), para que
+#   los dos salgan del mismo código.
 # Cambiar el mínimo de mensajes: MIN_MENSAJES_SIN_ENVIO. Cambiar los textos de
 # la tarjeta: static/js/chat.js (sección «Encuesta de satisfacción»).
 # Probar: python manage.py test apps.chatbot.test_encuestas
 #         python manage.py test tests.guiones.test_n50
 # =============================================================================
 """Encuesta de satisfacción del chat: cuándo se ofrece, validación y cifras."""
+import csv
 from dataclasses import dataclass
-from typing import Optional
+from typing import Callable, Optional
 
 from django.db.models import Avg, Count
 
@@ -174,6 +178,30 @@ def resumen(qs) -> dict:
                      for v, e in Recomendaria.choices]
     return {'total': total, 'promedio': round(promedio, 1) if promedio is not None else None,
             'distribucion': distribucion, 'recomendacion': recomendacion}
+
+
+COLUMNAS_CSV = ['fecha', 'calificacion', 'recomendaria', 'observaciones', 'momento', 'mensajes_cliente',
+                'solicitud', 'conversacion']
+
+
+def sin_formula(texto: str) -> str:
+    """El texto del cliente no se abre como fórmula en Excel."""
+    return "'" + texto if texto[:1] in ('=', '+', '-', '@') else texto
+
+
+def escribir_csv(destino, qs, url_conversacion: Callable[[int], str]) -> None:
+    """Escribe en `destino` (archivo de texto o HttpResponse) el CSV de las
+    encuestas de `qs`: BOM (Excel abre bien las tildes), encabezado y una
+    fila por encuesta. `url_conversacion(sesion_id)` da el enlace al detalle."""
+    destino.write('\ufeff')
+    escritor = csv.writer(destino)
+    escritor.writerow(COLUMNAS_CSV)
+    for fila in filas(qs):
+        escritor.writerow([
+            fila['fecha'].astimezone().strftime('%Y-%m-%d %H:%M'), fila['calificacion'], fila['recomendaria'],
+            sin_formula(fila['observaciones']), fila['momento'], fila['mensajes_cliente'],
+            fila['solicitud_id'] or '', url_conversacion(fila['sesion_id']),
+        ])
 
 
 def filas(qs) -> list:

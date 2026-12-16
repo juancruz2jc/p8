@@ -8,6 +8,7 @@
 #   datos inventados con tildes, ñ, emojis, JSON anidado, decimales, fechas
 #   con microsegundos, IPv6, muchos a muchos, claves foráneas nulas y un hueco
 #   en la numeración) y la migran a la base de pruebas.
+#   También verificar_archivo_pruebas (cifras D6 y CSV D7) sobre esa misma base.
 # Ningún dato real: la base de prueba se crea y se borra aquí.
 # Correr: python manage.py test apps.core.test_migrar_desde_sqlite
 #   (con $env:DB_MOTOR = "postgres" para las de PostgreSQL)
@@ -266,3 +267,51 @@ class MigracionPostgresTests(TestCase):
         self.assertEqual(EncuestaSatisfaccion.objects.count(), 0)  # la tabla no existía en el origen
         self.assertFalse(list((Path(settings.BASE_DIR).parent / 'respaldos' / 'migracion_postgres' / 'tmp')
                               .glob('atrasada.n53tmp*')))
+
+    def _verificar_archivo(self, cifras):
+        """verificar_archivo_pruebas sobre la base de pruebas (en vez del archivo real)."""
+        from apps.core.management.commands import verificar_archivo_pruebas as va
+        salida = io.StringIO()
+        cls = type(self)
+        permitidos = cls.databases
+        cls.databases = frozenset(permitidos | {ms.ALIAS_ORIGEN})
+        try:
+            with patch.object(va, 'BASE_ARCHIVO', connection.settings_dict['NAME']), \
+                    patch.object(va, 'CIFRAS', cifras):
+                call_command('verificar_archivo_pruebas', origen=str(self.origen), csv=str(self.carpeta / 'csv'),
+                             reporte=str(self.carpeta / 'reportes'), stdout=salida)
+        finally:
+            cls.databases = permitidos
+        return salida.getvalue()
+
+    def test_verificar_archivo_cifras_y_csv(self):
+        from apps.chatbot.models import ChatMessage, ChatSession, EncuestaSatisfaccion
+        from apps.core.management.commands import verificar_archivo_pruebas as va
+        self._migrar()
+        antes = ms.sha256_archivo(self.origen)
+        # Fechas de la prueba: sin cifra fija en la ventana; el total sí se exige.
+        cifras = tuple((n, m, c, None, None) for n, m, c, _v, _t in va.CIFRAS)
+        cifras = tuple((n, m, c, None, {'conversaciones': 2, 'encuestas': 1}.get(n)) for n, m, c, _v, _t in cifras)
+        salida = self._verificar_archivo(cifras)
+        self.assertIn('idénticos byte a byte', salida)
+        self.assertIn('Archivo de las pruebas con usuarios verificado.', salida)
+        self.assertEqual(ms.sha256_archivo(self.origen), antes)
+        (csv_pg,) = (self.carpeta / 'csv').glob('encuestas_*.csv')
+        lineas = csv_pg.read_text(encoding='utf-8-sig').splitlines()
+        self.assertEqual(lineas[0].split(','), ['fecha', 'calificacion', 'recomendaria', 'observaciones', 'momento',
+                                                'mensajes_cliente', 'solicitud', 'conversacion'])
+        self.assertEqual(len(lineas), 1 + EncuestaSatisfaccion.objects.count())
+        # Una cifra esperada que no coincide termina con error y reporte _FALLO.
+        malas = tuple((n, m, c, v, 999 if n == 'conversaciones' else t) for n, m, c, v, t in cifras)
+        with self.assertRaisesRegex(CommandError, 'conversaciones'):
+            self._verificar_archivo(malas)
+        self.assertTrue(list((self.carpeta / 'reportes').glob('verificacion_*_FALLO.json')))
+        # Una diferencia entre las bases también (aquí, un mensaje menos en PostgreSQL).
+        ChatMessage.objects.order_by('pk').first().delete()
+        with self.assertRaisesRegex(CommandError, 'mensajes'):
+            self._verificar_archivo(cifras)
+        self.assertEqual(ChatSession.objects.count(), 2)
+
+    def test_verificar_archivo_exige_la_base_del_archivo(self):
+        with self.assertRaisesRegex(CommandError, 'p8_pruebas_usuarios_2026_12'):
+            call_command('verificar_archivo_pruebas', origen=str(self.origen), stdout=io.StringIO())

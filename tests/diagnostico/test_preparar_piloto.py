@@ -4,15 +4,20 @@
 # El ayudante del piloto (operacion/preparar_piloto.py) sobre bases sqlite
 # temporales: se niega con otro nombre, limpia las tablas de pruebas, deja el
 # APU sin su solicitud y conserva el resto; detecta migraciones faltantes.
+# N53: variantes PostgreSQL (solo p8_piloto). PrepararPilotoPostgresTests corre
+# con DB_MOTOR=postgres sobre la base de pruebas (datos inventados).
 # Probar: python manage.py test tests.diagnostico.test_preparar_piloto --parallel 1
 # =============================================================================
 import importlib.util
 import os
 import sqlite3
 import tempfile
+import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from django.test import SimpleTestCase
+from django.db import connection
+from django.test import SimpleTestCase, TransactionTestCase
 
 _RUTA = Path(__file__).resolve().parents[2] / "operacion" / "preparar_piloto.py"
 _spec = importlib.util.spec_from_file_location("preparar_piloto", _RUTA)
@@ -79,3 +84,52 @@ class PrepararPilotoTests(SimpleTestCase):
         incompleta = os.path.join(self.dir, "incompleta.sqlite3")
         _base(incompleta, migraciones=pp.MIGRACIONES_EXIGIDAS[:-1])
         self.assertEqual(pp.migraciones_faltantes(incompleta), ["chatbot 0014"])
+
+
+class PilotoPostgresNombreTests(SimpleTestCase):
+
+    def test_se_niega_con_otra_base(self):
+        for base in ('', 'p8_desarrollo', 'p8_produccion', 'p8_pruebas_usuarios_2026_12'):
+            with self.subTest(base=base), patch.dict(os.environ, {'DB_NOMBRE': base}):
+                with self.assertRaises(ValueError):
+                    pp.contar_pg()
+                with self.assertRaises(ValueError):
+                    pp.limpiar_pg()
+                self.assertEqual(pp.main(['preparar_piloto.py', 'limpiar-pg']), 2)
+
+
+@unittest.skipUnless(os.environ.get('DB_MOTOR') == 'postgres', 'solo con DB_MOTOR=postgres')
+class PrepararPilotoPostgresTests(TransactionTestCase):
+    """Limpieza real en PostgreSQL (la base de pruebas hace de p8_piloto)."""
+
+    def _entorno(self):
+        conf = connection.settings_dict
+        return {'DB_NOMBRE': conf['NAME'], 'DB_HOST': str(conf['HOST']), 'DB_PUERTO': str(conf['PORT']),
+                'DB_USUARIO': conf['USER'], 'DB_CLAVE': conf['PASSWORD']}
+
+    def test_limpia_encuestas_desvincula_apu_y_conserva(self):
+        from django.contrib.auth.models import User
+        from apps.apu.models import APU
+        from apps.catalog.models import CatalogItem
+        from apps.chatbot.models import ChatMessage, ChatSession, EncuestaSatisfaccion
+        from apps.portal.models import ProjectInquiry
+        s = ChatSession.objects.create()
+        ChatMessage.objects.create(session=s, role='user', content='Hola ñandú 😀')
+        solicitud = ProjectInquiry.objects.create(tipo_proyecto='otro', descripcion='prueba')
+        EncuestaSatisfaccion.objects.create(sesion=s, solicitud=solicitud, calificacion=9, recomendaria='si',
+                                            momento=EncuestaSatisfaccion.Momento.choices[0][0])
+        apu = APU.objects.create(creado_por=User.objects.create_user('piloto_pg'), nombre_proyecto='x',
+                                 cliente_nombre='y', proyecto_inquiry=solicitud)
+        catalogo = CatalogItem.objects.count()
+        with patch.object(pp, 'BASE_PILOTO_PG', connection.settings_dict['NAME']), \
+                patch.dict(os.environ, self._entorno()):
+            antes = dict((t, n) for t, _d, n in pp.contar_pg())
+            self.assertEqual(antes['chatbot_encuestasatisfaccion'], 1)
+            borrados = dict((t, n) for t, _d, n in pp.limpiar_pg())
+            self.assertEqual(pp.migraciones_faltantes_pg(), [])
+        self.assertEqual(borrados['chatbot_encuestasatisfaccion'], 1)
+        self.assertEqual((ChatSession.objects.count(), ChatMessage.objects.count(), ProjectInquiry.objects.count(),
+                          EncuestaSatisfaccion.objects.count()), (0, 0, 0, 0))
+        apu.refresh_from_db()
+        self.assertIsNone(apu.proyecto_inquiry_id)
+        self.assertEqual(CatalogItem.objects.count(), catalogo)

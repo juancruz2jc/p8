@@ -2560,6 +2560,38 @@ CONTENIDO
       apps.core.test_migrar_desde_sqlite (la copia real solo con postgres),
       apps.core.tests (pg_dump simulado), apps.quotations (concurrencia en
       postgres), tests.diagnostico.test_postgres_admin.
+  5.79 N53 Fase 2 (15-dic-2026). Detalle: docs/migracion_postgres.md, sección 13.
+      - Recortes de texto NUNCA en silencio (apps/core/utils.py):
+        recortar_con_aviso corta a largo-1 con «…» y deja una línea en el
+        registro («recorte modelo=… campo=… largo=… limite=… solicitud=…»), sin
+        el texto. Solicitud del chat (nombre, referencia, dirección, municipio,
+        departamento), cita (título 200, ubicación 255), APU (nombre inicial,
+        líneas sugeridas), cambios y eventos de la solicitud. Los campos de
+        opciones no se recortan (error visible). Sin migraciones.
+      - Archivo de las pruebas con usuarios: operacion\postgres\
+        cargar_archivo_pruebas.ps1 (una vez) copia db.piloto.corrida1.sqlite3
+        a p8_pruebas_usuarios_2026_12 y corre manage.py
+        verificar_archivo_pruebas: cifras de la ventana 10–13 dic y totales,
+        CSV de encuestas (..\respaldos\pruebas_usuarios) igual byte a byte al
+        del SQLite, y p8_lectura solo lee. El CSV del panel y el de la
+        verificación salen de apps/chatbot/encuestas.escribir_csv.
+      - Piloto: start_piloto.ps1 -Motor sqlite|postgres (por defecto sqlite).
+        Con postgres usa p8_piloto con p8_app_piloto (pide su clave) y no
+        arranca si faltan migraciones. Cargar el piloto actual:
+        operacion\postgres\cargar_piloto.ps1 (con el piloto detenido).
+        preparar_piloto.py: contar-pg / limpiar-pg / migraciones-pg (solo
+        p8_piloto); la limpieza ahora incluye las encuestas (faltaban).
+      - Respaldo de PostgreSQL: tarea «p8 Respaldo PostgreSQL»
+        (programar_respaldo_postgres.ps1) -> respaldo_postgres.ps1 ->
+        respaldo_pg.py: pg_dump de cada base con p8_respaldo (clave en
+        %APPDATA%\postgresql\pgpass.conf, configurar_pgpass.ps1), huella por
+        tabla en la misma instantánea, 14 diarios + 6 mensuales,
+        RESPALDO_DESTINO_EXTERNO (vacía = aviso). Prueba de restauración:
+        respaldo_postgres.ps1 -Restaurar (base temporal p8_restauracion_prueba).
+        Registro: logs_produccion\respaldo_postgres.log.
+      Pruebas: apps.core.test_recortes, apps.core.test_migrar_desde_sqlite
+      (verificar_archivo_pruebas con postgres), apps.core.test_proteccion_bd,
+      tests.diagnostico.test_respaldo_pg, tests.diagnostico.test_preparar_piloto.
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q
@@ -2593,6 +2625,16 @@ CONTENIDO
       Respaldo: respaldar_bd hace pg_dump -Fc (db-<base>-AAAAMMDD-HHMMSS.dump).
       Restaurar (en una base vacía): pg_restore -d <base> --no-owner <archivo.dump>
       Vuelta atrás: quitar DB_MOTOR (o DB_MOTOR=sqlite) y reiniciar.
+      Respaldo diario (N53 Fase 2): tarea «p8 Respaldo PostgreSQL», una vez:
+                          operacion\postgres\configurar_pgpass.ps1   (clave de p8_respaldo)
+                          operacion\postgres\programar_respaldo_postgres.ps1 [-Hora 02:30]
+                          Probar ya: Start-ScheduledTask -TaskName 'p8 Respaldo PostgreSQL'
+                          Registro: logs_produccion\respaldo_postgres.log
+                          Archivos: C:\p8_datos\respaldos\postgres\<base>\ (.dump + .json)
+      Prueba de restauración (base temporal, se borra sola):
+                          operacion\postgres\respaldo_postgres.ps1 -Restaurar
+      Piloto en PostgreSQL: operacion\postgres\cargar_piloto.ps1 (piloto detenido) y
+                          operacion\start_piloto.ps1 -Motor postgres
   - Conflicto de migraciones (dos 00XX con el mismo número):
     python manage.py makemigrations --merge
 

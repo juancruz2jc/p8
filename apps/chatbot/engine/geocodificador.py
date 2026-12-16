@@ -4,6 +4,8 @@
 # Dirección aproximada a partir del punto del mapa (Nominatim/OpenStreetMap).
 # Se elige con GEOCODER en .env (nominatim | ninguno) y exige GEOCODER_CONTACTO.
 # Si cambias de proveedor, respeta la interfaz: callable(lat, lng) -> dict.
+# N53: la dirección se devuelve entera; si no cabe, se recorta con «…» y
+# registro al guardar la solicitud (apps/core/utils.recortar_a_max_length).
 # =============================================================================
 """
 geocodificador.py
@@ -107,7 +109,8 @@ class Nominatim:
             # p8 solo trabaja en Colombia: el paso del mapa rechaza el punto.
             return {"fuera_de_colombia": True}
         return {
-            "direccion": (datos.get("display_name") or "")[:255],
+            # N53: entera; si pasa de 255 se recorta con «…» y registro al guardar la solicitud.
+            "direccion": datos.get("display_name") or "",
             "nombres_municipio": [direccion.get(k) for k in _CLAVES_MUNICIPIO if direccion.get(k)],
             "departamento": direccion.get("state") or "",
         }

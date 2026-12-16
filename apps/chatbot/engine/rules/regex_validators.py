@@ -645,6 +645,9 @@ def no_corto(texto: str) -> bool:
 # vía, barrio/vereda, "#", "4-35"), o si es una referencia de 3+ palabras
 # que no sea un plazo ("2 meses" no es una dirección). Lo dudoso se repregunta
 # y, tras 2 intentos, se salta con gracia como cualquier campo de Fase 3.
+# N53: la dirección se devuelve ENTERA (el mensaje ya tiene un tope de 600). Si pasa
+# de ProjectInquiry.direccion (255), se recorta con «…» y registro al guardar la
+# solicitud (apps/core/utils.recortar_a_max_length, con la sesión), nunca aquí en silencio.
 LONGITUD_MAXIMA_DIRECCION = 255  # = ProjectInquiry.direccion
 SIN_DIRECCION_REGEX = re.compile(
     r"^\s*(ni idea|nose|no se|no sabria|no recuerdo|no tengo|despues|luego|mas tarde|"
@@ -670,9 +673,9 @@ def extraer_direccion(texto: str) -> Optional[str]:
     ):
         return None
     if PISTA_DIRECCION_REGEX.search(normalizado):
-        return texto[:LONGITUD_MAXIMA_DIRECCION]
+        return texto
     if len(texto.split()) >= 3 and not PLAZO_EN_VEZ_DE_DIRECCION_REGEX.search(normalizado):
-        return texto[:LONGITUD_MAXIMA_DIRECCION]
+        return texto
     return None
 
 
@@ -970,12 +973,13 @@ def validar_y_normalizar(campo: str, texto: str) -> ResultadoValidacion:
         )
 
     # "referencia" (para llegar): texto libre como "observaciones"; "no" es
-    # una respuesta válida. Máximo = ProjectInquiry.referencia.
+    # una respuesta válida. N53: se devuelve entera; si pasa de
+    # ProjectInquiry.referencia (255) se recorta con «…» y registro al guardar.
     if campo == "referencia":
         if not texto or es_negacion(texto) or es_sin_referencia(texto):
             return ResultadoValidacion(True, "")
         if len(texto) >= 3:
-            return ResultadoValidacion(True, texto[:255])
+            return ResultadoValidacion(True, texto)
         return ResultadoValidacion(
             False,
             mensaje_error="¿Me das una referencia un poco más completa? Por ejemplo: "

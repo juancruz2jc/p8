@@ -245,15 +245,16 @@ class RespaldoPostgresTests(SimpleTestCase):
             self.assertNotIn('PGPASSWORD', entorno_pg({**self.CONF, 'PASSWORD': ''}))
 
 class RecortarTests(SimpleTestCase):
-    """N53: textos más largos que su campo se recortan antes de guardar."""
+    """N53: textos más largos que su campo se recortan con «…» antes de guardar (ver test_recortes)."""
 
     def test_recorta_solo_lo_que_pasa_del_largo(self):
         from apps.core.utils import recortar_a_max_length
         from apps.portal.models import ProjectInquiry
         datos = {'cliente_nombre': 'ñ' * 151, 'cliente_telefono': '3001234567', 'descripcion': 'x' * 9000,
                  'area_m2': None}
-        salida, recortados = recortar_a_max_length(ProjectInquiry, datos)
+        with self.assertLogs('apps.core.utils', 'WARNING'):
+            salida, recortados = recortar_a_max_length(ProjectInquiry, datos)
         self.assertEqual(recortados, ['cliente_nombre'])
-        self.assertEqual(salida['cliente_nombre'], 'ñ' * 150)
+        self.assertEqual(salida['cliente_nombre'], 'ñ' * 149 + '…')  # con marca, nunca en silencio
         self.assertEqual(salida['descripcion'], 'x' * 9000)  # TextField: sin límite
         self.assertEqual(datos['cliente_nombre'], 'ñ' * 151)  # no cambia el original

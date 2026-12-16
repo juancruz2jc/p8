@@ -1,0 +1,148 @@
+# =============================================================================
+# GUÍA DE MANTENIMIENTO — tests/diagnostico/test_respaldo_pg.py  (N53, Fase 2)
+# -----------------------------------------------------------------------------
+# operacion\postgres\respaldo_pg.py sin servidor: retención (14 diarios + 6
+# mensuales), aviso con RESPALDO_DESTINO_EXTERNO vacía, copia externa
+# verificada, comparación de huellas, línea de pgpass.conf (escapes) y, en
+# Windows, permisos reales de un pgpass.conf temporal (solo el usuario, sin
+# herencia). La prueba de respaldo y restauración con el servidor se hace con
+# la tarea programada (docs/migracion_postgres.md).
+# Probar: python manage.py test tests.diagnostico.test_respaldo_pg --parallel 1
+# =============================================================================
+import importlib.util
+import io
+import os
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from django.test import SimpleTestCase
+
+_RUTA = Path(__file__).resolve().parents[2] / 'operacion' / 'postgres' / 'respaldo_pg.py'
+_spec = importlib.util.spec_from_file_location('respaldo_pg', _RUTA)
+rp = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(rp)
+
+
+def nombres_diarios(inicio: datetime, dias: int, base: str = 'p8_desarrollo') -> list:
+    return [f'{base}-{(inicio + timedelta(days=i)):%Y%m%d}-020000.dump' for i in range(dias)]
+
+
+class RetencionTests(SimpleTestCase):
+
+    def test_catorce_diarios_y_seis_mensuales(self):
+        nombres = nombres_diarios(datetime(2026, 1, 1), 365)  # todo 2026, uno por día
+        conservar = rp.a_conservar(nombres)
+        ultimos = nombres[-14:]
+        self.assertTrue(set(ultimos) <= conservar)
+        mensuales = conservar - set(ultimos)
+        # El primero de cada uno de los últimos 6 meses (jul–dic): el 1-dic no está entre los 14 diarios.
+        self.assertEqual(sorted(n.split('-')[1] for n in mensuales),
+                         ['20260701', '20260801', '20260901', '20261001', '20261101', '20261201'])
+        self.assertEqual(len(conservar), 14 + 6)
+
+    def test_pocos_respaldos_no_borra_nada(self):
+        nombres = nombres_diarios(datetime(2026, 12, 15), 3)
+        self.assertEqual(rp.a_conservar(nombres), set(nombres))
+
+    def test_nombres_ajenos_no_se_tocan(self):
+        nombres = nombres_diarios(datetime(2026, 1, 1), 60) + ['nota.txt', 'p8_desarrollo-manual.dump']
+        conservar = rp.a_conservar(nombres)
+        self.assertIn('nota.txt', conservar)
+        self.assertIn('p8_desarrollo-manual.dump', conservar)
+
+    def test_aplicar_borra_dump_y_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            carpeta = Path(tmp)
+            nombres = nombres_diarios(datetime(2026, 11, 1), 40)
+            for n in nombres:
+                (carpeta / n).write_bytes(b'x')
+                (carpeta / n).with_suffix('.json').write_text('{}')
+            borrados = rp.aplicar_retencion(carpeta, 'dump', lambda _m: None)
+            restantes = sorted(p.name for p in carpeta.glob('*.dump'))
+            self.assertEqual(len(restantes), 40 - len(borrados))
+            # 1-nov a 10-dic: 14 diarios (27-nov a 10-dic, incluye el 1-dic) + el 1-nov.
+            self.assertEqual(len(restantes), 14 + 1)
+            self.assertEqual(sorted(p.with_suffix('.dump').name for p in carpeta.glob('*.json')), restantes)
+
+
+class ConfiguracionTests(SimpleTestCase):
+
+    def test_externo_desde_el_entorno_o_vacio(self):
+        self.assertEqual(rp.configuracion({'RESPALDO_DESTINO_EXTERNO': ''})['externo'], '')
+        self.assertEqual(rp.configuracion({'RESPALDO_DESTINO_EXTERNO': r' E:\p8 '})['externo'], r'E:\p8')
+
+    def test_valor_de_un_env_sin_cargar_lo_demas(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = Path(tmp) / '.env.produccion'
+            ruta.write_text('\ufeff# c\nDJANGO_SECRET_KEY=no-se-lee\nRESPALDO_DESTINO_EXTERNO="F:\\copia"\n',
+                            encoding='utf-8')
+            self.assertEqual(rp.valor_env_archivo(ruta, 'RESPALDO_DESTINO_EXTERNO'), 'F:\\copia')
+            self.assertEqual(rp.valor_env_archivo(ruta, 'NO_EXISTE'), '')
+            self.assertEqual(rp.valor_env_archivo(Path(tmp) / 'falta', 'X'), '')
+
+    def test_externo_vacio_avisa_y_sigue(self):
+        avisos = []
+        self.assertTrue(rp.copiar_externo({'externo': ''}, [], avisos.append))
+        self.assertIn('RESPALDO_DESTINO_EXTERNO está vacía', avisos[0])
+
+    def test_copia_externa_verificada_con_retencion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            local = Path(tmp) / 'local' / 'p8_piloto'
+            local.mkdir(parents=True)
+            dump = local / 'p8_piloto-20261215-020000.dump'
+            dump.write_bytes(b'datos')
+            dump.with_suffix('.json').write_text('{}')
+            externo = Path(tmp) / 'externo'
+            avisos = []
+            self.assertTrue(rp.copiar_externo({'externo': str(externo)}, [dump], avisos.append))
+            self.assertEqual((externo / 'p8_piloto' / dump.name).read_bytes(), b'datos')
+            self.assertTrue((externo / 'p8_piloto' / 'p8_piloto-20261215-020000.json').exists())
+
+
+class HuellaTests(SimpleTestCase):
+
+    def test_comparar(self):
+        e = {'a': {'filas': 2, 'md5': 'x'}, 'b': {'filas': 1, 'md5': 'y'}}
+        self.assertEqual(rp.comparar_huellas(e, dict(e)), [])
+        problemas = rp.comparar_huellas(e, {'a': {'filas': 2, 'md5': 'z'}, 'c': {'filas': 0, 'md5': ''}})
+        self.assertEqual(len(problemas), 3)
+        self.assertIn('mismo número, distinto contenido', problemas[0])
+
+
+class PgpassTests(SimpleTestCase):
+
+    def test_linea_con_escapes(self):
+        self.assertEqual(rp.linea_pgpass('127.0.0.1', '5432', r'a:b\c'), r'127.0.0.1:5432:*:p8_respaldo:a\:b\\c')
+
+    @unittest.skipUnless(os.name == 'nt', 'permisos de Windows (icacls)')
+    def test_escribe_conserva_otras_y_deja_solo_al_usuario(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = Path(tmp) / 'postgresql' / 'pgpass.conf'
+            ruta.parent.mkdir()
+            ruta.write_text('otro:5432:*:p8_respaldo:vieja\nlocalhost:5433:*:otro_rol:x\n', encoding='utf-8')
+            avisos = rp.escribir_pgpass(ruta, '127.0.0.1', '5432', 'Clave-De-Prueba-123')
+            lineas = ruta.read_text(encoding='utf-8').splitlines()
+            self.assertEqual(lineas, ['localhost:5433:*:otro_rol:x', '127.0.0.1:5432:*:p8_respaldo:Clave-De-Prueba-123'])
+            self.assertTrue(avisos and 'otros roles' in avisos[0])
+            self.assertEqual(rp.revisar_permisos(ruta), [])
+            entradas = rp.permisos(ruta)
+            self.assertEqual(len(entradas), 1)
+            self.assertNotIn('(I)', entradas[0])
+            # Que no deja la clave en pantalla: la orden «permisos» solo lista permisos.
+            salida = io.StringIO()
+            with redirect_stdout(salida):
+                os.environ['PGPASSFILE'] = str(ruta)
+                try:
+                    self.assertEqual(rp.main(['permisos']), 0)
+                finally:
+                    del os.environ['PGPASSFILE']
+            self.assertNotIn('Clave-De-Prueba-123', salida.getvalue())
+            self.assertIn('OK: solo el usuario actual', salida.getvalue())
+
+    def test_rechaza_clave_vacia_o_con_salto(self):
+        for clave in ('', 'a\nb'):
+            with self.subTest(clave=clave), self.assertRaises(ValueError):
+                rp.escribir_pgpass(Path(tempfile.gettempdir()) / 'no_se_escribe.conf', 'h', '5432', clave)

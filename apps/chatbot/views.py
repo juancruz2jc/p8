@@ -413,11 +413,10 @@ class ChatMessageView(_ChatAPIView):
                 autorizacion_datos_fecha=parse_datetime(ficha.get('autorizacion_datos_fecha') or ''),
             )
             # N53: PostgreSQL rechaza un texto más largo que su campo (SQLite lo
-            # guardaba entero): se recorta y se registra solo el nombre del campo.
-            campos_solicitud, recortados = recortar_a_max_length(ProjectInquiry, campos_solicitud)
-            if recortados:
-                logger.warning('chat solicitud_campos_recortados sesion=%s campos=%s', session.pk,
-                               ','.join(recortados))
+            # guardaba entero): se recorta con «…» y cada recorte va al registro
+            # con el campo, el largo y la sesión, nunca el texto. Los campos de
+            # opciones no se recortan (apps/core/utils.py).
+            campos_solicitud, _ = recortar_a_max_length(ProjectInquiry, campos_solicitud, ref=f'sesion={session.pk}')
             inquiry = ProjectInquiry.objects.create(**campos_solicitud)
             session.resultado = ChatSession.Resultado.SOLICITUD
             registrar_evento(inquiry, EventoSolicitud.Tipo.SOLICITUD_CREADA, detalle='Desde el chatbot')

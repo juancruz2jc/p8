@@ -16,8 +16,10 @@
 #        P8_CONFIRMO_BASE_REAL=1, para la prueba de humo del ensayo);
 #      - p8_pruebas_usuarios_2026_12 (archivo de la tesis): los
 #        comandos que escriben (COMANDOS_QUE_ESCRIBEN) se detienen siempre,
-#        salvo migrate con P8_ESQUEMA_ARCHIVO=1 (lo pone
-#        operacion\postgres\migrar_esquema.ps1 para crear su esquema);
+#        salvo la carga inicial con P8_ESQUEMA_ARCHIVO=1: migrate (esquema)
+#        y migrar_desde_sqlite SIN --reemplazar (que además se niega si el
+#        destino ya tiene datos). Lo ponen operacion\postgres\migrar_esquema.ps1
+#        y cargar_archivo_pruebas.ps1;
 #      - pruebas: usuario DB_USUARIO_PRUEBAS (con CREATEDB) y base de pruebas
 #        que empiece por test_ (DB_NOMBRE_PRUEBAS, por defecto test_p8).
 # Agregar un comando a proteger: COMANDOS_PROTEGIDOS.
@@ -94,8 +96,11 @@ def revisar_postgres(entorno: Mapping[str, str], argv: Sequence[str], configurac
         return {}, MENSAJE_PG_PRODUCCION.format(base=base)
     if str(configuracion.get('USER') or '') == USUARIO_PRODUCCION:
         return {}, MENSAJE_PG_USUARIO_PRODUCCION
-    # Única excepción: crear el esquema del archivo una vez (migrar_esquema.ps1, Fase 2).
-    esquema_inicial = comando == 'migrate' and (entorno.get('P8_ESQUEMA_ARCHIVO') or '').strip() == '1'
+    # Única excepción: la carga inicial del archivo (Fase 2): crear el esquema y copiar los datos una vez.
+    # Sin --reemplazar: con datos ya cargados, migrar_desde_sqlite se niega a escribir.
+    carga_inicial = (entorno.get('P8_ESQUEMA_ARCHIVO') or '').strip() == '1'
+    esquema_inicial = carga_inicial and (comando == 'migrate' or (
+        comando == 'migrar_desde_sqlite' and not any(a.startswith('--reemplazar') for a in argv)))
     if base in BASES_SOLO_LECTURA and comando in COMANDOS_QUE_ESCRIBEN and not esquema_inicial:
         return {}, MENSAJE_PG_SOLO_LECTURA.format(base=base, comando=comando)
     return {}, None

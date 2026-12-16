@@ -1,9 +1,10 @@
 # N53 — Migración de SQLite a PostgreSQL
 
-Estado: **Fase 0 aprobada (15-dic-2026). Fase 1 terminada el 15-dic-2026,
-pendiente de aprobación** (secciones 9 a 12). PostgreSQL ya funciona como motor
-opcional en desarrollo (`p8_desarrollo`). Producción y el piloto siguen en
-SQLite, sin cambios. Este documento se irá completando al cerrar cada fase.
+Estado: **Fases 0 y 1 aprobadas (15-dic-2026). Fase 2 terminada el 16-dic-2026,
+pendiente de aprobación** (secciones 13 y 14).
+PostgreSQL ya funciona como motor opcional en desarrollo (`p8_desarrollo`).
+El archivo de las pruebas con usuarios y el piloto ya están en PostgreSQL
+(el piloto arranca con `-Motor postgres`); producción sigue en SQLite hasta la Fase 3. Este documento se irá completando al cerrar cada fase.
 
 Reglas de la tarea, en resumen: ningún archivo `.sqlite3` se modifica, se mueve
 ni se borra (se abren con `file:...?mode=ro&immutable=1` o se trabaja sobre una
@@ -670,3 +671,109 @@ Servidor `runserver 127.0.0.1:8000` con `DB_MOTOR=postgres`, `DB_NOMBRE=p8_desar
 | `encuestas.csv` y `tablero/quejas.csv` | 200; el CSV trae la encuesta con sus caracteres especiales |
 
 Quedan en `p8_desarrollo`, identificadas, las filas de esta prueba y de la exploración previa del flujo sin modelo: 12 conversaciones (252 mensajes), 1 solicitud (#598, «Ana Prueba»), 1 cita, 1 APU (#38), 1 cotización (`COT-2026-0012`) y 1 encuesta. Es la base de desarrollo; se pueden dejar o borrar.
+
+**Actualización (aprobación de la Fase 1):** esas filas se borraron en una sola transacción (11 tablas, 279 filas: 12 conversaciones con sus 252 mensajes, 2 alertas con sus 2 eventos, la encuesta, la solicitud #598 con sus 5 eventos, la cita, el APU #38 con su línea y `COT-2026-0012`) y el PDF de esa cotización. El contador sigue en 12: ese número queda usado. Reporte (solo cifras): `..\respaldos\migracion_postgres\borrado_humo_p8_desarrollo_20261215.json`.
+
+## 13. Fase 2 — qué se hizo
+
+### 13.1 Recortes de texto: nunca en silencio (punto 4 de la aprobación de la Fase 1)
+
+Revisión de los `CharField` que reciben texto del cliente, en las 19 bases distintas (solo lectura). Los campos de texto libre de la solicitud (`descripcion`, `observaciones`, `notas_internas`, `motivo_descarte`) ya eran `TextField`, igual que el mensaje, las notas de la cita y las observaciones de la encuesta (esas se rechazan si pasan de 500, no se recortan): **sin migraciones**. Ningún valor real pasa de su límite; el único recorte real fue un título de cita del piloto (descripción de 188 caracteres → título de 200).
+
+- `apps/core/utils.py`: `marcar_recorte` (corta a `largo − 1` y agrega «…»), `recortar_con_aviso` (lo mismo y una línea en el registro: `recorte modelo=… campo=… largo=… limite=… solicitud=…|sesion=…`, **nunca el texto**) y `recortar_a_max_length`, que ya no recorta los campos con opciones (un valor que no cabe es un error que debe verse).
+- Dónde se usa: la solicitud del chat (`cliente_nombre`, `referencia`, `direccion`, `ubicacion_municipio`, `departamento`, `categoria_servicio`, con el id de la conversación); la cita (`titulo` 200 —opción (a), sigue `CharField`—, `ubicacion` 255); el nombre inicial del APU (200); las líneas sugeridas del APU (`servicio` 200, `descripcion_libre` 255); el historial de cambios y eventos de la solicitud (`valor_anterior` 255, `valor_nuevo` 500, `detalle` 255).
+- Recortes silenciosos quitados: `extraer_direccion` (`[:255]`), la referencia del validador (`[:255]`), el geocodificador (`[:255]`), `agenda/services.py`, `apu/views.py`, `apu/sugerencias.py`, `requests_mgmt/cambios.py` y `eventos.py`. Los validadores ahora devuelven el texto entero; el recorte se hace (y se registra) al guardar.
+- Pruebas: `apps/core/test_recortes.py` (600 caracteres en cada campo: «…», línea del registro sin el texto, guardado real en la base de la batería; los campos de opciones no se recortan y, en PostgreSQL, el valor que no cabe da error).
+
+### 13.2 Archivo de las pruebas con usuarios (D5–D7)
+
+- `operacion\postgres\cargar_archivo_pruebas.ps1` (una sola vez): esquema con `p8_propietario`, copia de prueba (`--seco`), copia real de `db.piloto.corrida1.sqlite3` completo y verificación. Pide las claves de `p8_propietario` y `p8_lectura` con `Read-Host -AsSecureString`.
+- `config/settings/proteccion_bd.py`: la única llave para escribir en el archivo sigue siendo `P8_ESQUEMA_ARCHIVO=1`, que vive solo en ese script (y en `migrar_esquema.ps1`); ahora admite `migrate` y `migrar_desde_sqlite` **sin** `--reemplazar` (que además se niega si el destino ya tiene datos). Todo lo demás que escribe se detiene.
+- `manage.py verificar_archivo_pruebas --origen … [--probar-lectura]` (solo lee):
+  - D6: conversaciones, mensajes, solicitudes y encuestas en la ventana de `resultados/cap3` (10-dic 05:00 a 13-dic 05:00 UTC) y en total, en las dos bases, contra las cifras del inventario (ventana 49 / 1 308 / 27 / 22; total 53 / 1 384 / 29 / 22).
+  - D7: CSV de encuestas exportado desde PostgreSQL a `..\respaldos\pruebas_usuarios\` con el mismo código que el panel (`apps/chatbot/encuestas.escribir_csv`, ahora compartido) y comparado byte a byte con el que sale del SQLite (este no se guarda).
+  - Rol `p8_lectura`: lee; no puede insertar, modificar, borrar ni crear tablas (error de permisos de PostgreSQL).
+  - Reporte con cifras y hashes en `..\respaldos\migracion_postgres\verificacion_p8_pruebas_usuarios_2026_12_*.json`.
+
+### 13.3 Piloto
+
+- `operacion\postgres\cargar_piloto.ps1`: copia `db.piloto.sqlite3` (solo lectura, sin limpiar) a `p8_piloto`; se niega si algo escucha en el puerto del piloto o si el `-wal` tiene datos. Esquema y copia con `p8_propietario`; al final, revisión con `p8_app_piloto` (migraciones exigidas, `migrate --check`, lo que se limpiaría).
+- `operacion\start_piloto.ps1 -Motor sqlite|postgres` (por defecto `sqlite`, como antes). El motor lo fija el script, nunca `.env.produccion`. Con `postgres`: `p8_piloto` con `p8_app_piloto` (pide su clave), pregunta si limpiar los datos de pruebas (por defecto no) y, si faltan migraciones, **no arranca** (se aplican con `migrar_esquema.ps1 -Base p8_piloto`, como en D8).
+- `operacion\preparar_piloto.py`: `contar-pg`, `limpiar-pg` (una transacción, claves foráneas comprobadas antes de confirmar) y `migraciones-pg`, solo sobre `p8_piloto`. Se agregó `chatbot_encuestasatisfaccion` a las tablas que se limpian: faltaba desde N50 y en SQLite (sin claves foráneas activas) dejaba encuestas huérfanas en la copia.
+
+### 13.4 Respaldo diario de PostgreSQL (D9, D12)
+
+- `operacion\postgres\respaldo_pg.py` (sin Django) y `respaldo_postgres.ps1` (lo corre la tarea):
+  - Rol `p8_respaldo`; la clave solo en `pgpass.conf`.
+  - Cada base que exista de `p8_produccion`, `p8_desarrollo`, `p8_piloto` y `p8_pruebas_usuarios_2026_12`: en una transacción `REPEATABLE READ` de solo lectura se exporta la instantánea, se toma la huella (filas y md5 de cada tabla) y `pg_dump --format=custom --snapshot` copia esa misma instantánea. El `.dump` se escribe como `.tmp`, se revisa con `pg_restore --list` y solo entonces toma su nombre; al lado, un `.json` con la huella, el tamaño y el SHA-256 (sin datos).
+  - `pg_dumpall --globals-only --no-role-passwords` (roles y permisos; se descarta si trajera claves).
+  - Retención: 14 diarios + el primero de cada uno de los últimos 6 meses.
+  - `RESPALDO_DESTINO_EXTERNO` (variable de entorno o línea de `.env.produccion`; vacía por ahora): si está vacía, aviso en el registro y sigue; si tiene valor, copia lo nuevo, comprueba el SHA-256 y aplica la misma retención.
+  - Carpeta `C:\p8_datos\respaldos\postgres\<base>\` (`RESPALDO_PG_DIR`); registro `logs_produccion\respaldo_postgres.log`.
+- `respaldo_postgres.ps1 -Restaurar` (prueba de restauración, a mano): crea `p8_restauracion_prueba` desde `p8_plantilla_pruebas` con el rol `p8_pruebas` (de `.env`), restaura el último `.dump` de cada base, compara la huella con la del `.json` y borra la base.
+- `programar_respaldo_postgres.ps1 [-Hora 02:30]`: tarea «p8 Respaldo PostgreSQL», con la sesión del usuario y `StartWhenAvailable`. Es aparte de «p8 Respaldo diario» (la base SQLite de producción); en el corte se decide si se unen.
+- `configurar_pgpass.ps1 [-SoloRevisar]`: escribe la línea de `p8_respaldo` en `%APPDATA%\postgresql\pgpass.conf` (conserva y avisa de otras líneas), quita la herencia, deja control total solo al usuario de Windows y muestra los permisos (nunca la clave).
+- Pruebas: `tests/diagnostico/test_respaldo_pg.py` (retención, aviso del destino externo, copia externa, huellas, escapes de `pgpass.conf` y permisos reales de un archivo temporal).
+
+## 14. Fase 2 — resultados (16-dic-2026)
+
+### 14.1 Cargas (scripts corridos por el dueño; claves pedidas con `Read-Host`)
+
+| Origen (solo lectura) | Destino | Tablas | Filas | Diferencias | SHA-256 del origen, antes = después |
+|---|---|---:|---:|---|---|
+| `db.piloto.corrida1.sqlite3` (completo) | `p8_pruebas_usuarios_2026_12` | 35 | 2 235 | 0 | `33755da6315402828cd131587a69a470b6d7c41af13fc8067a7e9ca2ccad8b66` |
+| `db.piloto.sqlite3` (piloto detenido, sin limpiar) | `p8_piloto` | 35 | 666 | 0 | `f2c846c745a55d57a0b39fd5a7111ac08fedb10a030b5e4ace5e347aaa982ddd` |
+
+Ninguno de los dos orígenes necesitó migraciones en una copia temporal. Antes de cada copia real corrió la copia de prueba (`--seco`) con el mismo resultado. Reportes: `..\respaldos\migracion_postgres\migracion_db.piloto.corrida1_a_p8_pruebas_usuarios_2026_12_20261216-001255.*` y `migracion_db.piloto_a_p8_piloto_20261216-001359.*`.
+
+### 14.2 Verificación del archivo (D6, D7)
+
+| Cifra | Ventana 10-dic 05:00 a 13-dic 05:00 UTC (SQLite / PostgreSQL) | Total (SQLite / PostgreSQL) | Esperado |
+|---|---|---|---|
+| Conversaciones | 49 / 49 | 53 / 53 | 49 · 53 |
+| Mensajes | 1 308 / 1 308 | 1 384 / 1 384 | 1 308 · 1 384 |
+| Solicitudes | 27 / 27 | 29 / 29 | 27 · 29 |
+| Encuestas | 22 / 22 | 22 / 22 | 22 · 22 |
+
+- CSV de encuestas exportado desde `p8_pruebas_usuarios_2026_12`: 22 filas, **idéntico byte a byte** al que sale del SQLite con el mismo código. Archivo: `..\respaldos\pruebas_usuarios\encuestas_p8_pruebas_usuarios_2026_12_20261216-001305.csv` (datos personales: fuera del repositorio; se borra solo si el dueño lo confirma, D14).
+- Rol `p8_lectura`: lee las encuestas; insertar, modificar, borrar y crear tablas → error de permisos. Reporte: `verificacion_p8_pruebas_usuarios_2026_12_20261216-001305.json`.
+
+### 14.3 Piloto
+
+- `p8_piloto` cargado y revisado con `p8_app_piloto` (migraciones exigidas y `migrate --check` OK). El piloto no se reinició; el próximo arranque lo hace el dueño con `start_piloto.ps1 -Motor postgres`.
+- `start_piloto.ps1 -Motor postgres -Seco` probado antes de la carga: no toca `db.piloto.sqlite3` ni el puerto 8766.
+
+### 14.4 Respaldo (D9, D12)
+
+- `pgpass.conf` (`%APPDATA%\postgresql\pgpass.conf`): una sola entrada de permisos, `LAPTOP-99MECLN4\Juan Jose:(F)`, sin herencia (`configurar_pgpass.ps1 -SoloRevisar`).
+- Tarea «p8 Respaldo PostgreSQL» registrada: diaria a las 02:30, con la sesión del usuario, `StartWhenAvailable`. Ejecución manual (`Start-ScheduledTask`) el 16-dic 00:14: resultado 0.
+
+| Base | Archivo | Bytes | Tablas | Filas |
+|---|---|---:|---:|---:|
+| `p8_produccion` | (no existe todavía; se omite sin error) | – | – | – |
+| `p8_desarrollo` | `p8_desarrollo-20261216-001448.dump` | 564 727 | 35 | 11 818 |
+| `p8_piloto` | `p8_piloto-20261216-001448.dump` | 179 319 | 35 | 666 |
+| `p8_pruebas_usuarios_2026_12` | `p8_pruebas_usuarios_2026_12-20261216-001448.dump` | 312 195 | 35 | 2 235 |
+| roles y permisos | `_globales\globales-20261216-001448.sql` (sin claves) | | | |
+
+  Aviso registrado: `RESPALDO_DESTINO_EXTERNO` vacía (los respaldos quedan solo en este equipo).
+- Prueba de restauración (`respaldo_postgres.ps1 -Restaurar`): las tres bases restauradas en `p8_restauracion_prueba` son **idénticas a la huella** tomada al respaldar (filas y md5 de cada una de las 35 tablas); la base temporal quedó borrada. Detalle: `C:\p8_datos\respaldos\postgres\_restauraciones\restauracion-20261216-001505.json`.
+- `p8_desarrollo` tiene 11 818 filas y no 11 817 como al migrar: la diferencia es una sugerencia semanal (`chatbot_sugerenciasemanal` #12, semana del 14-dic) que el tablero del panel generó durante la prueba de humo de la Fase 1. No estaba en la lista de filas a borrar; se deja hasta que el dueño decida.
+
+### 14.5 Pruebas
+
+Grupos completos, uno a la vez (`--parallel 1`), con el código final de la Fase 2 y después de las cargas:
+
+| Grupo | PostgreSQL | SQLite |
+|---|---|---|
+| `apps.chatbot` | 1 227 OK | 1 227 OK |
+| `tests.guiones` | 643 OK | 643 OK |
+| `tests.diagnostico` | 47 OK | 47 OK (1 omitida: limpieza real del piloto, solo PostgreSQL) |
+| Resto de las apps | 408 OK | 408 OK (8 omitidas: las que solo corren con PostgreSQL) |
+| Seguridad (`test_seguridad`, `test_limites`) | 50 OK | 50 OK |
+
+Nuevas en esta fase: `apps.core.test_recortes` (7), `verificar_archivo_pruebas` en `apps.core.test_migrar_desde_sqlite` (2, con PostgreSQL), la carga inicial del archivo en `apps.core.test_proteccion_bd`, `tests.diagnostico.test_respaldo_pg` (12) y `tests.diagnostico.test_preparar_piloto` (2 más).
+
+### 14.6 Archivos SQLite
+
+Los 38 `.sqlite3` del inventario están idénticos a la línea base de la Fase 0 (tamaño y SHA-256) y no quedó ninguna copia temporal (`*.n53tmp.sqlite3*`).

@@ -116,10 +116,18 @@ class PostgresReglasTests(SimpleTestCase):
             with self.subTest(comando=comando):
                 self.assertIn('solo lectura', pb.revisar_postgres({}, ['manage.py', comando], conf, False)[1])
         self.assertEqual(pb.revisar_postgres({}, ['manage.py', 'runserver'], conf, False), ({}, None))
-        # Solo migrate, y solo con P8_ESQUEMA_ARCHIVO=1, para crear el esquema.
+        # Solo la carga inicial con P8_ESQUEMA_ARCHIVO=1: migrate y migrar_desde_sqlite sin --reemplazar.
         esquema = {'P8_ESQUEMA_ARCHIVO': '1'}
         self.assertEqual(pb.revisar_postgres(esquema, ['manage.py', 'migrate'], conf, False), ({}, None))
-        self.assertIsNotNone(pb.revisar_postgres(esquema, ['manage.py', 'flush'], conf, False)[1])
+        copiar = ['manage.py', 'migrar_desde_sqlite', '--origen', 'db.piloto.corrida1.sqlite3', '--destino', 'default']
+        self.assertEqual(pb.revisar_postgres(esquema, copiar, conf, False), ({}, None))
+        self.assertIn('solo lectura', pb.revisar_postgres({}, copiar, conf, False)[1])
+        for reemplazo in (['--reemplazar'], ['--reemplazar', '--confirmar', 'p8_pruebas_usuarios_2026_12']):
+            with self.subTest(reemplazo=reemplazo):
+                self.assertIn('solo lectura', pb.revisar_postgres(esquema, copiar + reemplazo, conf, False)[1])
+        for comando in ('flush', 'loaddata', 'limpiar_agenda', 'generar_datos_demo_panel'):
+            with self.subTest(comando=comando):
+                self.assertIsNotNone(pb.revisar_postgres(esquema, ['manage.py', comando], conf, False)[1])
 
     def test_pruebas_usan_el_rol_de_pruebas(self):
         entorno = {'DB_USUARIO_PRUEBAS': 'p8_pruebas', 'DB_CLAVE_PRUEBAS': 'x'}
