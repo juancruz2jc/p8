@@ -1,8 +1,8 @@
 # N53 — Migración de SQLite a PostgreSQL
 
-Estado: **Fases 0 y 1 aprobadas (15-dic-2026); Fase 2 aprobada (16-dic-2026). Fase 3
-terminada el 16-dic-2026, pendiente de aprobación** (secciones 15 a 18): ensayo de
-producción verificado; el corte lo ejecuta el dueño con la guía de la sección 17.
+Estado: **Fases 0 y 1 aprobadas (15-dic-2026); Fases 2 y 3 aprobadas (16-dic-2026).** Ensayo de producción verificado (sección 18);
+el corte lo ejecuta el dueño con la guía de la sección 17. `p8_produccion_ensayo` se conserva
+hasta confirmar que el corte funcionó.
 PostgreSQL ya funciona como motor opcional en desarrollo (`p8_desarrollo`).
 El archivo de las pruebas con usuarios y el piloto ya están en PostgreSQL
 (el piloto arranca con `-Motor postgres`); producción sigue en SQLite hasta que el
@@ -827,7 +827,7 @@ Todo lo de esta sección lo corre el dueño, en una ventana de PowerShell propia
 - [ ] `p8_produccion` existe vacía y `p8_app_prod` tiene clave: `operacion\postgres\crear_bases.ps1 -Bases p8_produccion_ensayo,p8_produccion` (ya hecho para el ensayo).
 - [ ] Opcional, para acortar la ventana: crear el esquema de `p8_produccion` antes (`operacion\postgres\migrar_esquema.ps1 -Base p8_produccion`). La base sigue vacía; la copia de datos se hace en la ventana.
 - [ ] Tener a mano las líneas de 17.2 (todavía **no** agregarlas a `.env.produccion`).
-- [ ] Decidir sobre los PDF de `media/` (18.4): reponer los 8 de producción que faltan y, si el dueño lo aprueba, quitar los 2 540 de prueba.
+- [x] PDF de `media/` (18.6, 16-dic): los 8 de producción repuestos y los de prueba sin referencia movidos a un zip fuera del repositorio.
 - [ ] Avisar a los usuarios del panel de la ventana de mantenimiento.
 
 ### 17.1 Cómo configurar `RESPALDO_DESTINO_EXTERNO`
@@ -917,8 +917,8 @@ El dueño no anotó el total de `cargar_produccion.ps1` con las confirmaciones y
 
 1. **Respaldo con `p8_produccion` vacía (corregido).** Desde que existe `p8_produccion` (sin tablas hasta el corte), la tarea terminaba con error (`pg_restore --list` sin datos): lo habría hecho esta noche. Ahora una base sin tablas se omite con aviso; corrida manual de las 08:41: resultado 0.
 2. **Las pruebas automáticas escribían PDF en `media/` (corregido).** `media/` es la carpeta real de producción: cada corrida de las pruebas dejaba ahí PDF ficticios. Ahora, en pruebas, `MEDIA_ROOT` es una carpeta temporal que se borra al terminar (`config/settings/development.py`; prueba `MediaEnPruebasTests`). Comprobado: `apps.quotations` completo sin cambiar `media/`.
-3. **PDF de prueba acumulados en `media/cotizaciones/2026/` (para decidir).** De 2 545 archivos, solo 5 están referenciados por alguna base (`db.sqlite3`, `db.mejoras`, piloto, corrida 1, `p8_desarrollo`); los **2 540 restantes (93 984 793 bytes, del 8-nov al 16-dic)** no los referencia ninguna base y son de las pruebas. Entran en el respaldo diario (unos 94 MB por día). No se borró nada.
-4. **Faltan 8 PDF de cotizaciones reales de producción (para decidir).** `db.sqlite3` referencia COT-2026-0002 a 0009 (octubre), pero esos archivos ya no están en `media/` (viene de antes de N53). Los 8 están en `C:\p8_datos\respaldos\media-20261030-201601.zip` (respaldo SQLite del 30-oct). Sin ellos, el panel no puede abrir esos PDF; conviene reponerlos antes del corte para que entren en el respaldo de PostgreSQL.
+3. **PDF de prueba acumulados en `media/cotizaciones/2026/` (para decidir).** De 2 545 archivos, solo 5 están referenciados por alguna base (`db.sqlite3`, `db.mejoras`, piloto, corrida 1, `p8_desarrollo`); los **2 540 restantes (93 984 793 bytes, del 8-nov al 16-dic)** no los referencia ninguna base y son de las pruebas. Entran en el respaldo diario (unos 94 MB por día). No se borró nada. → Resuelto en 18.6.
+4. **Faltan 8 PDF de cotizaciones reales de producción (para decidir).** `db.sqlite3` referencia COT-2026-0002 a 0009 (octubre), pero esos archivos ya no están en `media/` (viene de antes de N53). Los 8 están en `C:\p8_datos\respaldos\media-20261030-201601.zip` (respaldo SQLite del 30-oct). Sin ellos, el panel no puede abrir esos PDF; conviene reponerlos antes del corte para que entren en el respaldo de PostgreSQL. → Resuelto en 18.6.
 
 ### 18.5 Pruebas por grupos y huellas (después de las correcciones de 18.4)
 
@@ -933,3 +933,12 @@ El dueño no anotó el total de `cargar_produccion.ps1` con las confirmaciones y
 Las omitidas en SQLite son las marcadas «solo con DB_MOTOR=postgres» (copia desde SQLite, numeración con bloqueo, piloto). Al terminar, `media/` sigue con 2 545 archivos: las pruebas ya no escriben en él.
 
 Huellas: **38 de 38 `.sqlite3` iguales** (tamaño y SHA-256) frente al inventario de la Fase 0; `db.sqlite3` = `516138a6…deba0`. No quedan copias temporales (`*n53tmp*`).
+
+### 18.6 PDF de `media/` (16-dic, después de aprobar la Fase 3)
+
+1. **Reposición.** Desde `C:\p8_datos\respaldos\media-20261030-201601.zip`, con el nombre exacto que guarda `db.sqlite3` y sin sobrescribir (apertura exclusiva): COT-2026-0002, 0003, 0004, `0005_3whhK8N`, 0006, 0007, `0008_s8lbYkJ` y `0009_SJrZACR` (8 archivos, 102 874 a 104 904 bytes cada uno, CRC del zip correcto y cabecera `%PDF`). Ahora **las 12 referencias de `db.sqlite3` apuntan a un archivo existente**. Reporte: `..\respaldos\migracion_postgres\reposicion_pdf_produccion_20261216.json`.
+2. **PDF de prueba sin referencia.** Se buscaron rutas `cotizaciones/` y `projects/` en todas las columnas de texto de los 19 `.sqlite3` distintos y de `p8_desarrollo`, `p8_piloto`, `p8_pruebas_usuarios_2026_12`, `p8_produccion_ensayo` y `p8_produccion` (solo lectura; rol `p8_respaldo`): 23 rutas distintas. De los 2 553 archivos de `media/cotizaciones/2026/`, 14 están referenciados y se quedan; los **2 539 restantes (93 882 221 bytes)** se guardaron en `..\respaldos\media_huerfanos_20261216.zip` (93 992 453 bytes), se comprobó el zip (`testzip`, 2 539 entradas, mismo total de bytes y mismo CRC por archivo) y solo después se quitaron de `media/`. Reporte: `..\respaldos\migracion_postgres\huerfanos_media_20261216.json`. (En 18.4 se contaron 5 referenciados y 2 540 sin referencia; este recuento, con todas las bases, da 6 y 2 539 antes de la reposición.)
+3. **Respaldo y restauración.** Tarea a mano a las 10:04: resultado 0; `media-20261216-100430.zip` con 14 archivos y 1 345 462 bytes (antes, 2 545 archivos y 94 511 126 bytes). `respaldo_postgres.ps1 -Restaurar`: las tres bases idénticas a su huella y el zip de `media` íntegro (`restauracion-20261216-100442.json`).
+4. 38 de 38 `.sqlite3` siguen iguales (tamaño y SHA-256).
+
+Quedan 9 rutas referenciadas sin archivo, todas de bases de prueba o de ensayo (`p8_desarrollo`, `p8_produccion_ensayo`, piloto): COT-2026-0010_zOyXQPy y COT-2026-0013 a 0019. Ninguna es de `db.sqlite3`.

@@ -333,9 +333,9 @@ Antes (producción puede seguir funcionando):
   `operacion\postgres\respaldo_postgres.ps1 -Restaurar -Desde <carpeta externa>`.
 - [ ] Ensayo aprobado (`cargar_produccion.ps1 -Base p8_produccion_ensayo` y `humo_ensayo.ps1`).
 - [ ] `p8_produccion` creada y vacía; clave de `p8_app_prod` a mano.
-- [ ] PDF de `media/`: reponer los 8 de producción que faltan (COT-2026-0002 a 0009, en
-  `C:\p8_datos\respaldos\media-20261030-201601.zip`) y decidir sobre los de prueba
-  (`docs/migracion_postgres.md`, 18.4).
+- [x] PDF de `media/` (16-dic): repuestos los 8 de producción (COT-2026-0002 a 0009) y
+  los 2 539 de prueba sin referencia movidos a `..\respaldos\media_huerfanos_20261216.zip`
+  (`docs/migracion_postgres.md`, 18.6).
 
 Ventana (unos 30 minutos):
 
