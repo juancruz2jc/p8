@@ -729,7 +729,7 @@ CAMINOS = [
          "hola": salida("¡Hola! ¿Cuántos metros cuadrados tendría?")}),
     camino("c110", "«Dame el WhatsApp de P8»: el número configurado, nunca [TELEFONO] ni {nombre_cliente}", [
         SALA, "Dame el WhatsApp de P8"], {
-        "contiene": {"Dame el WhatsApp de P8": "Puedes escribirnos por WhatsApp o llamarnos al +57 312 319 8088."},  # N46 (5c)
+        "contiene": {"Dame el WhatsApp de P8": "Puedes escribirnos por WhatsApp o llamarnos al +57 312 219 8088."},  # N46 (5c)
         "no_contiene": {"Dame el WhatsApp de P8": ["[TELEFONO]", "{"]},
         "sin_modelo": ["Dame el WhatsApp de P8"]}),
     camino("c111", "Dirección: la pregunta o el reclamo no se guardan; «vea es carrera…» sí, sin «vea es»", [

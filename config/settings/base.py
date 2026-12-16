@@ -420,7 +420,7 @@ BASE_LNG = float(os.getenv('BASE_LNG', '-76.6147'))
 CHATBOT_TEST_MENU_ENABLED = os.getenv('CHATBOT_TEST_MENU_ENABLED', 'False') == 'True'
 
 # WhatsApp
-WHATSAPP_NUMBER = os.getenv('WHATSAPP_NUMBER', '+573123198088')
+WHATSAPP_NUMBER = os.getenv('WHATSAPP_NUMBER', '+573122198088')
 # Plazo que se le dice al cliente al pedir una persona (vacío: no se promete
 # un tiempo hasta que el dueño lo defina). Ej.: «Te llamamos hoy mismo.»
 CONTACTO_PERSONA_TIEMPO = os.getenv('CONTACTO_PERSONA_TIEMPO', '')

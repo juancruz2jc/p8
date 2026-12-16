@@ -176,11 +176,11 @@ class SalidaDelModeloTests(_Conversacion):
 class EnlacesTests(TestCase):
     def test_limpiar(self):
         texto = ("Mira https://malo.example.com o /proyectos/ y [ver](https://x.io/a) o [servicios](/servicios/); "
-                 "escribe a x@y.com o al 300 123 4567. Cuesta $1.200.000. WhatsApp: https://wa.me/573123198088")
+                 "escribe a x@y.com o al 300 123 4567. Cuesta $1.200.000. WhatsApp: https://wa.me/573122198088")
         limpio = seguridad.limpiar_enlaces(texto)
         for fuera in ("malo.example.com", "x.io", "x@y.com", "300 123 4567"):
             self.assertNotIn(fuera, limpio)
-        for queda in ("/proyectos/", "[servicios](/servicios/)", "$1.200.000", "wa.me/573123198088", "ver"):
+        for queda in ("/proyectos/", "[servicios](/servicios/)", "$1.200.000", "wa.me/573122198088", "ver"):
             self.assertIn(queda, limpio)
 
     def test_filtracion(self):

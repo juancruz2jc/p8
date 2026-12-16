@@ -544,7 +544,7 @@ class TestTextosAjustados(TestCase):
             self.assertIn(fragmento, texto)
         r = self.client.get("/politica-privacidad/")
         for fragmento in ("Ubicación de la obra", "Perfil y priorización", "revocar en cualquier momento",
-                          "reglas fijas", "Nominatim", "312 319 8088", "CLL 13 NRO 11A 06",
+                          "reglas fijas", "Nominatim", "312 219 8088", "CLL 13 NRO 11A 06",
                           "con lo que nos cuentes en la conversación", "priorizar su atención", "fuera de Colombia",
                           "nunca tu nombre ni tus datos de contacto", "OpenStreetMap"):
             self.assertContains(r, fragmento)
