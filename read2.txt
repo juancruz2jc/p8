@@ -2592,6 +2592,29 @@ CONTENIDO
       Pruebas: apps.core.test_recortes, apps.core.test_migrar_desde_sqlite
       (verificar_archivo_pruebas con postgres), apps.core.test_proteccion_bd,
       tests.diagnostico.test_respaldo_pg, tests.diagnostico.test_preparar_piloto.
+  5.80 N53 Fase 3 (16-dic-2026). Detalle: docs/migracion_postgres.md, secciones 16 y 17.
+      - El motor de producción sale SOLO de .env.produccion: _entorno.ps1
+        descarta las DB_* de la terminal; sin DB_MOTOR = sqlite (como antes).
+      - start_produccion.ps1 con DB_MOTOR=postgres: solo p8_produccion, pide la
+        clave de p8_app_prod, migrate --check y NO arranca si faltan
+        migraciones (D8: migrar_esquema.ps1 -Base p8_produccion). Con sqlite,
+        igual que siempre.
+      - Ensayo y corte con el mismo script: operacion\postgres\
+        cargar_produccion.ps1 -Base p8_produccion_ensayo|p8_produccion
+        (producción detenida; db.sqlite3 solo lectura, SHA-256 antes = después).
+      - Prueba de humo del ensayo: operacion\postgres\humo_ensayo.ps1 (Waitress
+        en 127.0.0.1:8767, ajustes config.settings.ensayo_produccion: sin
+        correos y media/ aparte).
+      - El respaldo de PostgreSQL ahora incluye media/ (_media\media-*.zip) y
+        la prueba de restauración lo revisa; -Restaurar acepta -Base y -Desde.
+      - Las pruebas automáticas ya no escriben en media/ (MEDIA_ROOT temporal
+        en pruebas, config/settings/development.py).
+      - El respaldo de PostgreSQL omite con aviso una base sin tablas
+        (p8_produccion antes del corte).
+      Ensayo (16-dic): 35 tablas, 10 201 filas, db.sqlite3 sin cambios; prueba
+      de humo 34/34. Resultados: docs/migracion_postgres.md, sección 18.
+      Pruebas: tests.diagnostico.test_ensayo_produccion,
+      tests.diagnostico.test_respaldo_pg.
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q
@@ -2635,6 +2658,15 @@ CONTENIDO
                           operacion\postgres\respaldo_postgres.ps1 -Restaurar
       Piloto en PostgreSQL: operacion\postgres\cargar_piloto.ps1 (piloto detenido) y
                           operacion\start_piloto.ps1 -Motor postgres
+      Producción (N53 Fase 3): guía de corte en docs/migracion_postgres.md, sección 17.
+                          Antes del corte, OBLIGATORIO: RESPALDO_DESTINO_EXTERNO (17.1).
+                          Ensayo: operacion\postgres\cargar_produccion.ps1 -Base p8_produccion_ensayo
+                                  operacion\postgres\humo_ensayo.ps1
+                          Corte:  cargar_produccion.ps1 -Base p8_produccion, líneas DB_* en
+                                  .env.produccion (17.2) y start_produccion.ps1 (pide la clave).
+                          Migraciones nuevas en producción: migrar_esquema.ps1 -Base p8_produccion
+                          Vuelta atrás: DB_MOTOR=sqlite en .env.produccion y arrancar.
+      Restaurar desde la copia externa: respaldo_postgres.ps1 -Restaurar -Desde <carpeta>
   - Conflicto de migraciones (dos 00XX con el mismo número):
     python manage.py makemigrations --merge
 

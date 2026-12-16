@@ -1,10 +1,12 @@
 # N53 — Migración de SQLite a PostgreSQL
 
-Estado: **Fases 0 y 1 aprobadas (15-dic-2026). Fase 2 terminada el 16-dic-2026,
-pendiente de aprobación** (secciones 13 y 14).
+Estado: **Fases 0 y 1 aprobadas (15-dic-2026); Fase 2 aprobada (16-dic-2026). Fase 3
+terminada el 16-dic-2026, pendiente de aprobación** (secciones 15 a 18): ensayo de
+producción verificado; el corte lo ejecuta el dueño con la guía de la sección 17.
 PostgreSQL ya funciona como motor opcional en desarrollo (`p8_desarrollo`).
 El archivo de las pruebas con usuarios y el piloto ya están en PostgreSQL
-(el piloto arranca con `-Motor postgres`); producción sigue en SQLite hasta la Fase 3. Este documento se irá completando al cerrar cada fase.
+(el piloto arranca con `-Motor postgres`); producción sigue en SQLite hasta que el
+dueño ejecute la guía de corte (sección 17).
 
 Reglas de la tarea, en resumen: ningún archivo `.sqlite3` se modifica, se mueve
 ni se borra (se abren con `file:...?mode=ro&immutable=1` o se trabaja sobre una
@@ -777,3 +779,157 @@ Nuevas en esta fase: `apps.core.test_recortes` (7), `verificar_archivo_pruebas` 
 ### 14.6 Archivos SQLite
 
 Los 38 `.sqlite3` del inventario están idénticos a la línea base de la Fase 0 (tamaño y SHA-256) y no quedó ninguna copia temporal (`*.n53tmp.sqlite3*`).
+
+## 15. Aprobación de la Fase 2 (16-dic-2026) y lo que se hizo con cada respuesta
+
+1. **Sugerencia semanal #12 de `p8_desarrollo`:** borrada en una transacción (regla S6, semana del 14-dic, creada por el tablero en la prueba de humo de la Fase 1). Sugerencias: 12 → 11; `p8_desarrollo` vuelve a 11 817 filas, como al migrar. Reporte: `..\respaldos\migracion_postgres\borrado_sugerencia12_p8_desarrollo_20261216.json`.
+2. **El CSV de encuestas y los reportes de migración se quedan** en `..\respaldos\` (evidencia del trabajo de grado). Otros archivos intermedios con datos personales, para que el dueño decida (no se borró nada):
+
+   | Ruta | Tamaño | Qué es |
+   |---|---:|---|
+   | `..\respaldos\antes_postgres_20261215_1956\` (12 `.sqlite3`) | 93 143 040 bytes en total | Copias de las bases tomadas antes de empezar la migración (producción, mejoras, piloto, corrida 1 y respaldos de octubre). Recomendación: conservarlas al menos hasta que el corte esté aprobado y la copia externa funcione. |
+
+   Lo demás que quedó fuera del repositorio **no tiene datos personales**: las carpetas `%TEMP%\n53_prueba_*` y `%TEMP%\tmp*\` son bases sintéticas de las pruebas automáticas (Windows no dejó borrar algunas al terminar), y la carpeta de trabajo de la migración solo tiene scripts, cifras y hashes. `..\respaldos\migracion_postgres\tmp\` está vacía.
+3. **`RESPALDO_DESTINO_EXTERNO`** la define el dueño antes del corte: cómo configurarla en 17.1; es un paso obligatorio previo al corte (17.0).
+4. **Tarea «p8 Respaldo PostgreSQL»:** ya tenía las opciones pedidas; no hubo que cambiarla. Configuración final:
+
+   | Ajuste | Valor |
+   |---|---|
+   | Disparador | diario, 02:30, habilitado |
+   | `StartWhenAvailable` (corre en cuanto se pueda si se perdió una ejecución) | **True** |
+   | `DisallowStartIfOnBatteries` (no arrancar con batería) | **False** (arranca con batería) |
+   | `StopIfGoingOnBatteries` (detenerse al pasar a batería) | **False** (sigue con batería) |
+   | Límite de ejecución | 2 horas |
+   | Instancias múltiples | `IgnoreNew` |
+   | Cuenta | `Juan Jose`, sesión interactiva, privilegios limitados (sin guardar la clave de Windows) |
+   | Última ejecución automática | 16-dic 02:30, resultado 0 |
+
+## 16. Fase 3 — qué se hizo
+
+- **`operacion\_entorno.ps1`:** solo `.env.produccion` decide la base. Antes de leerlo se descartan las variables `DB_*` y `DJANGO_SQLITE_PATH` que traiga la terminal (así una terminal de desarrollo con `DB_MOTOR=postgres` no cambia producción; probado). `DB_MOTOR` vacío o ausente = `sqlite`; un valor distinto de `sqlite`/`postgres` detiene el arranque; con `postgres` exige `DB_NOMBRE` y `DB_USUARIO`. Trae la función `Leer-Clave` (`Read-Host -AsSecureString`).
+- **`operacion\start_produccion.ps1` (D8):** con `DB_MOTOR=sqlite` hace exactamente lo de siempre (`migrate --noinput` sobre `db.sqlite3`). Con `postgres`: solo acepta `p8_produccion`; pide la clave de `DB_USUARIO` (`p8_app_prod`) si `.env.produccion` no trae `DB_CLAVE`; corre `migrate --check` y, si hay migraciones pendientes o no hay conexión, **no arranca** y dice que se apliquen con `operacion\postgres\migrar_esquema.ps1 -Base p8_produccion`. La clave vive solo en el proceso del script y en Waitress, y se borra al salir.
+- **`operacion\postgres\cargar_produccion.ps1 -Base p8_produccion_ensayo|p8_produccion`:** un solo script para el ensayo y para el corte (el corte repite un camino ya probado). Se niega si algo escucha en el puerto 8765 o si `db.sqlite3-wal` tiene datos; esquema con `p8_propietario` (plan y confirmación), copia de prueba (`--seco`), copia real con confirmación, `migrate --check` con `p8_app_prod`, y SHA-256 de `db.sqlite3` antes y después (debe ser igual). Las 10 migraciones pendientes de `db.sqlite3` se aplican en una copia temporal (`..\respaldos\migracion_postgres\tmp`) que se borra al final. `-Reemplazar` solo con el ensayo.
+- **`config\settings\ensayo_produccion.py`:** los ajustes de producción (HTTPS, cookies seguras, registro), pero solo con `p8_produccion_ensayo`, **sin enviar correos** (backend en memoria) y con `media/` en `..\respaldos\migracion_postgres\media_ensayo` (el PDF de la prueba no cae en la carpeta real).
+- **`operacion\postgres\humo_ensayo.ps1` + `humo_ensayo.py`:** con `p8_app_prod` sobre el ensayo: `migrate --check`, `check --deploy`, `collectstatic` y Waitress con los parámetros de producción en `127.0.0.1:8767` (sin túnel; nunca 8765 ni 8766). Recorre por HTTP real, con `X-Forwarded-Proto: https` como `cloudflared`: portal, redirección a HTTPS y HSTS, chat por reglas hasta la cita, encuesta (ñ, tildes y emoji), panel con una sesión temporal de un Administrador Principal, APU, cotización (el número sigue al contador de producción +1, con `select_for_update`), PDF (en la carpeta del ensayo) y los CSV. Datos ficticios («Ana Ensayo»); reporte JSON sin datos personales en `..\respaldos\migracion_postgres\`. Al terminar detiene Waitress y borra `media_ensayo`.
+- **Respaldo:** `respaldo_pg.py` ahora también guarda **`media/`** (PDF de cotizaciones y fotos) en `C:\p8_datos\respaldos\postgres\_media\media-<sello>.zip`, revisado con `testzip` antes de tomar su nombre, con `.json` (archivos, bytes, SHA-256), la misma retención y la copia externa verificada. Con eso la tarea «p8 Respaldo PostgreSQL» cubre todo lo de producción después del corte. La prueba de restauración revisa también el último zip, y `respaldo_postgres.ps1 -Restaurar` acepta `-Base` y `-Desde <carpeta>` (restaurar desde la copia externa). Además, el borrado de la base temporal se reintenta (hasta 1 minuto): justo después de una restauración grande el autovacuum de PostgreSQL puede estar trabajando en ella, y el rol de pruebas no puede detenerlo. Ese caso apareció al probar el respaldo con `media/` y quedó corregido.
+- Prueba manual del 16-dic 08:11: respaldo con resultado 0 (`media`: 2 499 archivos, 93 MB) y prueba de restauración OK (tres bases idénticas a su huella y `media` íntegro).
+- Antes de entregar el ensayo, `humo_ensayo.py` se probó con los ajustes de producción sobre una base temporal (`test_p8_humo`, copia de `db.mejoras.sqlite3` hecha con el rol de pruebas): 34/34; la base y la carpeta de la prueba se borraron.
+- Pruebas nuevas: `tests.diagnostico.test_ensayo_produccion` (3) y, en `tests.diagnostico.test_respaldo_pg`, el zip de `media`, su revisión, el reintento del borrado y la base sin tablas (4).
+
+## 17. Guía de corte de producción a PostgreSQL (la ejecuta el dueño)
+
+Todo lo de esta sección lo corre el dueño, en una ventana de PowerShell propia desde `C:\Users\Juan Jose\Documents\p8\Web_p8`. Las claves se piden con `Read-Host` y no se guardan.
+
+### 17.0 Requisitos previos (días antes; producción puede seguir funcionando)
+
+- [ ] **Obligatorio: copia de respaldos fuera del equipo.** `RESPALDO_DESTINO_EXTERNO` configurada y comprobada (17.1). Sin esto no se hace el corte: los respaldos quedarían solo en este disco.
+- [ ] Ensayo aprobado: sección 18 sin fallas (copia verificada y prueba de humo).
+- [ ] `p8_produccion` existe vacía y `p8_app_prod` tiene clave: `operacion\postgres\crear_bases.ps1 -Bases p8_produccion_ensayo,p8_produccion` (ya hecho para el ensayo).
+- [ ] Opcional, para acortar la ventana: crear el esquema de `p8_produccion` antes (`operacion\postgres\migrar_esquema.ps1 -Base p8_produccion`). La base sigue vacía; la copia de datos se hace en la ventana.
+- [ ] Tener a mano las líneas de 17.2 (todavía **no** agregarlas a `.env.produccion`).
+- [ ] Decidir sobre los PDF de `media/` (18.4): reponer los 8 de producción que faltan y, si el dueño lo aprueba, quitar los 2 540 de prueba.
+- [ ] Avisar a los usuarios del panel de la ventana de mantenimiento.
+
+### 17.1 Cómo configurar `RESPALDO_DESTINO_EXTERNO`
+
+1. Elegir el destino: una carpeta en un **disco externo** que se conecte a diario (recomendado, cifrado con BitLocker To Go) o una unidad de red. Los respaldos tienen datos personales (Ley 1581): si se elige una carpeta sincronizada con un servicio en la nube, eso es una transferencia a un tercero y debe quedar cubierta por la política de privacidad de la empresa.
+2. Crear la carpeta, por ejemplo `E:\p8_respaldos`.
+3. Agregar a `.env.produccion` la línea `RESPALDO_DESTINO_EXTERNO=E:\p8_respaldos` (sin comillas). La lee la tarea de respaldo aunque producción siga en SQLite.
+4. Probar a mano: `Start-ScheduledTask -TaskName 'p8 Respaldo PostgreSQL'` y, al terminar, `Get-Content logs_produccion\respaldo_postgres.log -Tail 12`. Debe aparecer `Copia externa: N archivos en E:\p8_respaldos` y `Resultado: OK`; ya no debe aparecer el aviso de la variable vacía. El script compara el SHA-256 de cada `.dump` y `.zip` copiado y aplica la misma retención (14 + 6) en el destino.
+5. Probar que la copia externa se puede restaurar: `operacion\postgres\respaldo_postgres.ps1 -Restaurar -Desde E:\p8_respaldos` → `Resultado de la restauración: OK`.
+6. Si el disco no está conectado a las 02:30, la tarea termina con código 1 y el registro dice `ERROR en la copia externa`; los respaldos locales sí quedan. Con `StartWhenAvailable`, si el equipo estaba apagado, la tarea corre al encenderlo.
+
+### 17.2 Líneas para `.env.produccion` (las agrega el dueño en el paso C4)
+
+```
+# N53: base de datos PostgreSQL (corte de producción)
+DB_MOTOR=postgres
+DB_NOMBRE=p8_produccion
+DB_USUARIO=p8_app_prod
+DB_HOST=127.0.0.1
+DB_PUERTO=5432
+DB_CONN_MAX_AGE=60
+DB_CONNECT_TIMEOUT=5
+```
+
+- `DB_CLAVE` **no** va: `start_produccion.ps1` pide la clave de `p8_app_prod` en cada arranque. Si el dueño prefiere arrancar sin escribirla, puede agregar `DB_CLAVE=...` (el archivo está ignorado por git), sabiendo que la clave queda en texto plano en el disco.
+- La línea `DJANGO_SQLITE_PATH=` (vacía) se deja como está: es la de la vuelta atrás.
+- `RESPALDO_DESTINO_EXTERNO=...` ya debe estar desde 17.1.
+
+### 17.3 Ventana de corte (unos 30 minutos)
+
+| Paso | Qué hacer | Tiempo |
+|---|---|---|
+| C1 | Detener producción con Ctrl+C en su ventana. Comprobar: `Get-NetTCPConnection -LocalPort 8765 -State Listen` no devuelve nada y `(Get-Item db.sqlite3-wal).Length` es 0 (si no, arrancar y detener producción otra vez). | 1 min |
+| C2 | Punto de vuelta atrás: `powershell -ExecutionPolicy Bypass -File operacion\respaldo_diario.ps1` (respaldo de `db.sqlite3` con la API de SQLite y `media-*.zip` en `C:\p8_datos\respaldos`) y anotar `(Get-FileHash db.sqlite3).Hash`. | 1–2 min |
+| C3 | Copia: `powershell -ExecutionPolicy Bypass -File operacion\postgres\cargar_produccion.ps1 -Base p8_produccion` (clave de `p8_propietario`, confirmar el esquema y la copia; luego la clave de `p8_app_prod`). Debe terminar en `OK: p8_produccion cargada y verificada; db.sqlite3 sin cambios`. Si falla, no se cargó nada: ir a 17.4 (vuelta atrás) sin tocar `.env.produccion`. | 3–5 min |
+| C4 | Agregar a `.env.produccion` las líneas de 17.2. | 1 min |
+| C5 | Arrancar: `powershell -ExecutionPolicy Bypass -File operacion\start_produccion.ps1`. Pide la clave de `p8_app_prod`, muestra `== Base: PostgreSQL p8_produccion …` y `OK: esquema al dia.`, y luego la URL pública. | 2 min |
+| C6 | Prueba de humo en producción (sin crear cotizaciones, para no gastar números): portada y servicios; el chat responde dos o tres mensajes; entrar al panel; abrir la lista de solicitudes y una solicitud real; abrir el PDF de una cotización existente; tablero; descargar el CSV de encuestas. | 10–15 min |
+| C7 | Respaldo de la base nueva: `Start-ScheduledTask -TaskName 'p8 Respaldo PostgreSQL'`; en el registro debe aparecer `p8_produccion: p8_produccion-….dump` y `Copia externa`. Luego `operacion\postgres\respaldo_postgres.ps1 -Restaurar -Base p8_produccion` → `OK`. | 3–5 min |
+| C8 | Decidir: si todo está bien, el corte queda hecho. Si algo falla, 17.4. | – |
+
+### 17.4 Vuelta atrás
+
+1. Detener producción (Ctrl+C).
+2. En `.env.produccion`, cambiar `DB_MOTOR=postgres` por `DB_MOTOR=sqlite` (o borrar la línea). Las demás líneas `DB_*` se pueden dejar: con `sqlite` no se usan.
+3. `operacion\start_produccion.ps1`: vuelve a `db.sqlite3`. Ojo: como en cualquier arranque con SQLite, `start_produccion.ps1` aplica a `db.sqlite3` las 10 migraciones que tiene pendientes. Si se quiere `db.sqlite3` exactamente como estaba, restaurar antes el respaldo del paso C2 (sección 6 de `read2.txt`).
+4. Datos: hasta C8, `db.sqlite3` tiene todo (producción estuvo detenida y no se escribió en PostgreSQL más que la prueba de humo). Si la vuelta atrás ocurre **después** de reabrir, lo que se haya registrado en `p8_produccion` desde el corte (conversaciones, solicitudes, cotizaciones) **no está** en `db.sqlite3`: hay que pasarlo a mano o decidir antes de volver. Por eso la decisión se toma en C8, dentro de la ventana.
+5. `p8_produccion` no se borra: queda para revisar qué falló.
+
+### 17.5 Después del corte
+
+- Revisar a diario, la primera semana, `logs_produccion\respaldo_postgres.log` (`p8_produccion`, `media`, `Copia externa`, `Resultado: OK`).
+- Prueba de restauración una vez por semana (`respaldo_postgres.ps1 -Restaurar`), y siempre después de cambiar algo del respaldo.
+- La tarea «p8 Respaldo diario» (SQLite) ya no hace falta: «p8 Respaldo PostgreSQL» respalda la base y `media/`. `respaldo_diario.ps1` queda para la vuelta atrás.
+- `db.sqlite3` queda como archivo de solo lectura (no se borra).
+- `p8_produccion_ensayo` y los reportes del ensayo se borran solo cuando el dueño lo confirme (D14). Para borrar la base: `& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -h 127.0.0.1 -U postgres -c "DROP DATABASE p8_produccion_ensayo"`.
+- Las migraciones futuras ya no se aplican solas: después de actualizar el código, si `start_produccion.ps1` se detiene por migraciones pendientes, correr `operacion\postgres\migrar_esquema.ps1 -Base p8_produccion` y volver a arrancar.
+
+## 18. Fase 3 — resultados del ensayo (16-dic-2026)
+
+El dueño corrió los tres pasos sin errores, con producción detenida durante la copia: `crear_bases.ps1 -Bases p8_produccion_ensayo,p8_produccion`, `cargar_produccion.ps1 -Base p8_produccion_ensayo` y `humo_ensayo.ps1`.
+
+### 18.1 Copia `db.sqlite3` → `p8_produccion_ensayo`
+
+- 35 tablas, **10 201 filas** en el origen y en el destino; las 35 coinciden (filas, SHA-256 de todas las filas, muestra campo por campo y secuencias). Copia de prueba (`--seco`) con el mismo resultado.
+- `db.sqlite3` sin cambios: SHA-256 `516138a628f8d147574c0a59d5ec49cdb5a60c146ed0e258ebfd7894741deba0` antes y después, igual a la línea base de la Fase 0.
+- Las 10 migraciones pendientes (chatbot 0008–0015, portal 0018, requests_mgmt 0005) se aplicaron en la copia temporal, que se borró (`..\respaldos\migracion_postgres\tmp\` vacía). Por eso la huella de `django_migrations` cambia entre la copia de prueba y la real (las fechas de aplicación de esas 10 son distintas en cada copia temporal); en cada una, origen y destino coinciden.
+- Cifras principales: 458 conversaciones, 8 626 mensajes, 123 solicitudes, 123 citas, 13 APU, 12 cotizaciones (contador 2026 en 12), 169 eventos de solicitudes, 5 usuarios, 88 sesiones.
+- Reportes: `migracion_db_a_p8_produccion_ensayo_20261216-083649.*` (prueba) y `…-083659.*` (real).
+
+### 18.2 Prueba de humo (`humo_ensayo.ps1`, 127.0.0.1:8767, rol `p8_app_prod`)
+
+**34 de 34 comprobaciones OK**: `migrate --check` y `check --deploy` (solo los 3 avisos que producción ya tenía), portal, redirección a HTTPS y HSTS, chat por reglas en 19 turnos hasta la solicitud (#563) y la cita (#431), encuesta con ñ, tildes y emoji, nueve páginas del panel, búsqueda, APU (#39) con cantidad decimal, cotización **COT-2026-0013** (el contador siguió de 12 a 13 con `select_for_update`), PDF en la carpeta del ensayo (borrada al final; `media/` real sin cambios), CSV de encuestas y de quejas, y la sesión temporal del panel borrada. Sin correos (ajustes del ensayo). En el registro de Waitress solo aparece el aviso del geocodificador (`GEOCODER_CONTACTO` vacío), igual que en producción hoy. Reporte: `humo_ensayo_20261216-083757.json`.
+
+Las filas de la prueba (Ana Ensayo) quedan en `p8_produccion_ensayo`, que no es la base del corte: `p8_produccion` se carga de nuevo desde `db.sqlite3`.
+
+### 18.3 Tiempos
+
+| Paso | Medido en el ensayo |
+|---|---|
+| Copia de prueba + copia real (desde que termina la de prueba hasta el reporte de la real) | 10 s (reportes de las 08:36:49 y 08:36:59) |
+| Prueba de humo completa (Waitress arriba → reporte) | 25 s (08:37:38 → 08:38:03) |
+
+El dueño no anotó el total de `cargar_produccion.ps1` con las confirmaciones y las claves; por las cifras, C3 de la guía cabe holgado en los 3–5 minutos previstos, y la ventana sigue estimada en unos 30 minutos (la mayor parte es la prueba de humo manual, C6).
+
+### 18.4 Hallazgos del cierre de la fase (corregidos o para decidir)
+
+1. **Respaldo con `p8_produccion` vacía (corregido).** Desde que existe `p8_produccion` (sin tablas hasta el corte), la tarea terminaba con error (`pg_restore --list` sin datos): lo habría hecho esta noche. Ahora una base sin tablas se omite con aviso; corrida manual de las 08:41: resultado 0.
+2. **Las pruebas automáticas escribían PDF en `media/` (corregido).** `media/` es la carpeta real de producción: cada corrida de las pruebas dejaba ahí PDF ficticios. Ahora, en pruebas, `MEDIA_ROOT` es una carpeta temporal que se borra al terminar (`config/settings/development.py`; prueba `MediaEnPruebasTests`). Comprobado: `apps.quotations` completo sin cambiar `media/`.
+3. **PDF de prueba acumulados en `media/cotizaciones/2026/` (para decidir).** De 2 545 archivos, solo 5 están referenciados por alguna base (`db.sqlite3`, `db.mejoras`, piloto, corrida 1, `p8_desarrollo`); los **2 540 restantes (93 984 793 bytes, del 8-nov al 16-dic)** no los referencia ninguna base y son de las pruebas. Entran en el respaldo diario (unos 94 MB por día). No se borró nada.
+4. **Faltan 8 PDF de cotizaciones reales de producción (para decidir).** `db.sqlite3` referencia COT-2026-0002 a 0009 (octubre), pero esos archivos ya no están en `media/` (viene de antes de N53). Los 8 están en `C:\p8_datos\respaldos\media-20261030-201601.zip` (respaldo SQLite del 30-oct). Sin ellos, el panel no puede abrir esos PDF; conviene reponerlos antes del corte para que entren en el respaldo de PostgreSQL.
+
+### 18.5 Pruebas por grupos y huellas (después de las correcciones de 18.4)
+
+| Grupo | PostgreSQL (`p8_pruebas`) | SQLite |
+|---|---|---|
+| chatbot | 1 227 OK (587 s) | 1 227 OK (523 s) |
+| guiones | 643 OK (1 353 s) | 643 OK (1 301 s) |
+| diagnostico | 54 OK (11 s) | 54 OK, 1 omitida (9 s) |
+| resto_apps | 408 OK (457 s) | 408 OK, 8 omitidas (439 s) |
+| seguridad | 50 OK (23 s) | 50 OK (22 s) |
+
+Las omitidas en SQLite son las marcadas «solo con DB_MOTOR=postgres» (copia desde SQLite, numeración con bloqueo, piloto). Al terminar, `media/` sigue con 2 545 archivos: las pruebas ya no escriben en él.
+
+Huellas: **38 de 38 `.sqlite3` iguales** (tamaño y SHA-256) frente al inventario de la Fase 0; `db.sqlite3` = `516138a6…deba0`. No quedan copias temporales (`*n53tmp*`).

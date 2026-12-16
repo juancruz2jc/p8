@@ -16,6 +16,9 @@
 #     pg_restore --list (debe tener TABLE DATA) y solo entonces toma su nombre.
 #     Al lado queda el .json (huella, tamaño y SHA-256; sin datos).
 #   - pg_dumpall --globals-only --no-role-passwords (roles y permisos, sin claves).
+#   - Fase 3: la carpeta media/ (PDF de cotizaciones, fotos) en _media\media-<sello>.zip
+#     (se revisa con zipfile.testzip antes de tomar su nombre; .json con archivos,
+#     bytes y SHA-256). RESPALDO_MEDIA_DIR cambia la carpeta de origen.
 #   - Retención (D9): los DIARIOS más recientes y el primero de cada uno de los
 #     últimos MENSUALES meses; lo demás se borra.
 #   - RESPALDO_DESTINO_EXTERNO (variable de entorno o línea de .env.produccion):
@@ -24,6 +27,7 @@
 #   Registro: logs_produccion\respaldo_postgres.log. Código de salida 1 si algo falló.
 # restaurar: crea p8_restauracion_prueba (rol p8_pruebas, de .env), restaura el
 #   último .dump de cada base, compara la huella con la del .json y borra la base.
+#   Sin --base, también revisa el último zip de media (SHA-256 y testzip).
 # Carpeta: RESPALDO_PG_DIR (por defecto C:\p8_datos\respaldos\postgres).
 # Pruebas: tests/diagnostico/test_respaldo_pg.py
 # =============================================================================
@@ -47,7 +51,8 @@ PLANTILLA = 'p8_plantilla_pruebas'
 DIARIOS, MENSUALES = 14, 6
 CARPETA_GLOBALES = '_globales'
 CARPETA_RESTAURACIONES = '_restauraciones'
-PATRON = re.compile(r'^(?P<base>.+)-(?P<fecha>\d{8}-\d{6})\.(?P<ext>dump|sql)$')
+CARPETA_MEDIA = '_media'
+PATRON = re.compile(r'^(?P<base>.+)-(?P<fecha>\d{8}-\d{6})\.(?P<ext>dump|sql|zip)$')
 # Mismo formato de texto en las dos sesiones que comparan huellas.
 AJUSTES_HUELLA = ("SET TimeZone = 'UTC'", "SET DateStyle = 'ISO, YMD'", "SET IntervalStyle = 'postgres'",
                   "SET extra_float_digits = 3", "SET bytea_output = 'hex'")
@@ -82,6 +87,7 @@ def configuracion(entorno=None) -> dict:
         'carpeta': Path(entorno.get('RESPALDO_PG_DIR') or r'C:\p8_datos\respaldos\postgres'),
         'externo': (externo or '').strip(),
         'registro': Path(entorno.get('RESPALDO_PG_REGISTRO') or PROYECTO / 'logs_produccion' / 'respaldo_postgres.log'),
+        'media': Path(entorno.get('RESPALDO_MEDIA_DIR') or PROYECTO / 'media'),
     }
 
 
@@ -222,6 +228,10 @@ def _sin_clave(exc) -> str:
     return ' '.join(str(exc).split())[:300]
 
 
+class BaseSinTablas(Exception):
+    """La base existe pero todavía no tiene tablas (p. ej. p8_produccion antes del corte)."""
+
+
 def respaldar_base(conf: dict, base: str, sello: str, avisar) -> Path:
     import psycopg
     carpeta = conf['carpeta'] / base
@@ -236,6 +246,8 @@ def respaldar_base(conf: dict, base: str, sello: str, avisar) -> Path:
                 cur.execute('SELECT pg_export_snapshot(), version()')
                 instantanea, version = cur.fetchone()
                 tablas = huella(cur)
+                if not tablas:
+                    raise BaseSinTablas(base)
             r = subprocess.run([_programa(conf, 'pg_dump'), '--format=custom', '--no-password',
                                 f'--snapshot={instantanea}', '-h', conf['host'], '-p', str(conf['puerto']),
                                 '-U', ROL_RESPALDO, '-d', base, '-f', str(tmp)],
@@ -280,6 +292,39 @@ def respaldar_globales(conf: dict, base_conexion: str, sello: str, avisar) -> Pa
     return final
 
 
+def respaldar_media(conf: dict, sello: str, avisar):
+    """media/ comprimida. None (con aviso) si la carpeta no existe."""
+    import zipfile
+    origen = conf['media']
+    if not origen.is_dir():
+        avisar(f'  media: no existe {origen}, se omite')
+        return None
+    carpeta = conf['carpeta'] / CARPETA_MEDIA
+    carpeta.mkdir(parents=True, exist_ok=True)
+    final = carpeta / f'media-{sello}.zip'
+    tmp = final.with_name(final.name + '.tmp')
+    archivos = 0
+    try:
+        with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as z:
+            for ruta in sorted(origen.rglob('*')):
+                if ruta.is_file():
+                    z.write(ruta, ruta.relative_to(origen).as_posix())
+                    archivos += 1
+        with zipfile.ZipFile(tmp) as z:
+            if z.testzip() is not None or len(z.namelist()) != archivos:
+                raise RuntimeError('el zip de media no pasa la revisión')
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
+    os.replace(tmp, final)
+    manifiesto = {'carpeta': str(origen), 'fecha': sello, 'archivo': final.name, 'archivos': archivos,
+                  'bytes': final.stat().st_size, 'sha256': sha256(final)}
+    final.with_suffix('.json').write_text(json.dumps(manifiesto, ensure_ascii=False, indent=1), encoding='utf-8')
+    avisar(f'  media: {final.name} ({archivos} archivos, {final.stat().st_size:,} bytes, '
+           f'SHA-256 {manifiesto["sha256"][:16]}…)')
+    return final
+
+
 def copiar_externo(conf: dict, nuevos: list, avisar) -> bool:
     if not conf['externo']:
         avisar('AVISO: RESPALDO_DESTINO_EXTERNO está vacía: los respaldos quedan solo en este equipo (D9).')
@@ -292,7 +337,7 @@ def copiar_externo(conf: dict, nuevos: list, avisar) -> bool:
             for archivo in (ruta, ruta.with_suffix('.json')):
                 if archivo.exists():
                     shutil.copy2(archivo, carpeta / archivo.name)
-            if ruta.suffix == '.dump' and sha256(carpeta / ruta.name) != sha256(ruta):
+            if ruta.suffix in ('.dump', '.zip') and sha256(carpeta / ruta.name) != sha256(ruta):
                 raise RuntimeError(f'la copia de {ruta.name} no coincide')
             aplicar_retencion(carpeta, ruta.suffix.lstrip('.'), avisar)
         avisar(f'Copia externa: {len(nuevos)} archivos en {destino}')
@@ -321,6 +366,9 @@ def respaldar(conf: dict) -> int:
             continue
         try:
             nuevos.append(respaldar_base(conf, base, sello, avisar))
+        except BaseSinTablas:
+            avisar(f'  {base}: existe pero no tiene tablas todavía, se omite')
+            continue
         except Exception as exc:  # noqa: BLE001
             errores += 1
             avisar(f'ERROR en {base}: {_sin_clave(exc)}')
@@ -331,6 +379,14 @@ def respaldar(conf: dict) -> int:
         errores += 1
         avisar(f'ERROR en roles y permisos: {_sin_clave(exc)}')
     aplicar_retencion(conf['carpeta'] / CARPETA_GLOBALES, 'sql', avisar)
+    try:
+        media = respaldar_media(conf, sello, avisar)
+        if media:
+            nuevos.append(media)
+    except Exception as exc:  # noqa: BLE001
+        errores += 1
+        avisar(f'ERROR en media: {_sin_clave(exc)}')
+    aplicar_retencion(conf['carpeta'] / CARPETA_MEDIA, 'zip', avisar)
     if not copiar_externo(conf, nuevos, avisar):
         errores += 1
     avisar(f'Resultado: {"OK" if not errores else f"{errores} ERRORES"} '
@@ -355,13 +411,32 @@ def ultimo_respaldo(conf: dict, base: str):
     return dumps[-1] if dumps else None
 
 
+def borrar_base_temporal(conf: dict, usuario: str, clave: str, intentos: int = 20, espera: float = 3.0) -> None:
+    """DROP DATABASE ... WITH (FORCE) de la base temporal. Justo después de una
+    restauración grande, el autovacuum de PostgreSQL suele estar trabajando en
+    ella y el rol de pruebas no puede detenerlo (PostgreSQL 18 lo reserva a
+    pg_signal_autovacuum_worker): se reintenta hasta que el autovacuum termine."""
+    import time
+    import psycopg
+    for intento in range(intentos):
+        try:
+            with _conectar(conf, 'postgres', usuario, clave) as c:
+                c.autocommit = True
+                c.execute(f'DROP DATABASE IF EXISTS {BASE_RESTAURACION} WITH (FORCE)')
+            return
+        except psycopg.errors.InsufficientPrivilege:
+            if intento == intentos - 1:
+                raise
+            time.sleep(espera)
+
+
 def restaurar_uno(conf: dict, dump: Path, usuario: str, clave: str, avisar) -> dict:
     manifiesto = json.loads(dump.with_suffix('.json').read_text(encoding='utf-8'))
     if sha256(dump) != manifiesto['sha256']:
         raise RuntimeError(f'{dump.name}: el SHA-256 no coincide con su .json')
+    borrar_base_temporal(conf, usuario, clave)
     with _conectar(conf, 'postgres', usuario, clave) as c:
         c.autocommit = True
-        c.execute(f'DROP DATABASE IF EXISTS {BASE_RESTAURACION} WITH (FORCE)')
         c.execute(f'CREATE DATABASE {BASE_RESTAURACION} TEMPLATE {PLANTILLA}')
     try:
         r = subprocess.run([_programa(conf, 'pg_restore'), '--no-owner', '--no-acl', '--exit-on-error',
@@ -374,15 +449,30 @@ def restaurar_uno(conf: dict, dump: Path, usuario: str, clave: str, avisar) -> d
         with _conectar(conf, BASE_RESTAURACION, usuario, clave) as c, c.cursor() as cur:
             obtenida = huella(cur)
     finally:
-        with _conectar(conf, 'postgres', usuario, clave) as c:
-            c.autocommit = True
-            c.execute(f'DROP DATABASE IF EXISTS {BASE_RESTAURACION} WITH (FORCE)')
+        borrar_base_temporal(conf, usuario, clave)
     problemas = comparar_huellas(manifiesto['tablas'], obtenida)
     filas = sum(t['filas'] for t in obtenida.values())
     avisar(f"  {manifiesto['base']}: {dump.name} -> {len(obtenida)} tablas, {filas:,} filas: "
            + ('idéntico a la huella del respaldo' if not problemas else 'DIFERENCIAS: ' + '; '.join(problemas)))
     return {'base': manifiesto['base'], 'archivo': dump.name, 'tablas': len(obtenida), 'filas': filas,
             'problemas': problemas}
+
+
+def revisar_media(conf: dict):
+    """El último zip de media: SHA-256 igual al de su .json y sin errores al leerlo (testzip)."""
+    import zipfile
+    carpeta = conf['carpeta'] / CARPETA_MEDIA
+    zips = sorted((p for p in carpeta.glob('media-*.zip') if fecha_de(p.name)), key=lambda p: fecha_de(p.name))
+    if not zips:
+        return None
+    ultimo = zips[-1]
+    manifiesto = json.loads(ultimo.with_suffix('.json').read_text(encoding='utf-8'))
+    if sha256(ultimo) != manifiesto['sha256']:
+        raise RuntimeError(f'{ultimo.name}: el SHA-256 no coincide con su .json')
+    with zipfile.ZipFile(ultimo) as z:
+        if z.testzip() is not None or len(z.namelist()) != manifiesto['archivos']:
+            raise RuntimeError(f'{ultimo.name}: el zip no pasa la revisión')
+    return {'base': 'media', 'archivo': ultimo.name, 'archivos': manifiesto['archivos'], 'problemas': []}
 
 
 def restaurar(conf: dict, base=None) -> int:
@@ -405,6 +495,16 @@ def restaurar(conf: dict, base=None) -> int:
             errores += 1
             avisar(f'ERROR al restaurar {dump.name}: {_sin_clave(exc)}')
             resultados.append({'base': b, 'archivo': dump.name, 'error': _sin_clave(exc)})
+    if not base:
+        try:
+            media = revisar_media(conf)
+            if media:
+                resultados.append(media)
+                avisar(f'  media: {media["archivo"]} íntegro ({media["archivos"]} archivos, SHA-256 igual al .json)')
+        except Exception as exc:  # noqa: BLE001
+            errores += 1
+            avisar(f'ERROR en el respaldo de media: {_sin_clave(exc)}')
+            resultados.append({'base': 'media', 'error': _sin_clave(exc)})
     carpeta = conf['carpeta'] / CARPETA_RESTAURACIONES
     carpeta.mkdir(parents=True, exist_ok=True)
     ruta = carpeta / f'restauracion-{datetime.now():%Y%m%d-%H%M%S}.json'

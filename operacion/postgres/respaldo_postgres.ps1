@@ -10,8 +10,10 @@
   RESPALDO_DESTINO_EXTERNO.
   Registro: logs_produccion\respaldo_postgres.log
   Prueba de restauracion (a mano):  ... -Restaurar   (base temporal p8_restauracion_prueba)
+    ... -Restaurar -Base p8_produccion          solo esa base
+    ... -Restaurar -Desde E:\p8_respaldos        desde la copia externa (Fase 3)
 #>
-param([switch]$Restaurar)
+param([switch]$Restaurar, [string]$Base = '', [string]$Desde = '')
 $Proyecto = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Python = Join-Path $Proyecto 'venv\Scripts\python.exe'
 $Ayudante = Join-Path $PSScriptRoot 'respaldo_pg.py'
@@ -20,5 +22,14 @@ $env:PYTHONIOENCODING = 'utf-8'
 Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
 # El mensaje de error de un programa no debe cortar el script antes de devolver su codigo.
 $ErrorActionPreference = 'Continue'
-if ($Restaurar) { & $Python $Ayudante restaurar } else { & $Python $Ayudante respaldar }
+if ($Desde) {
+    if (-not $Restaurar) { throw '-Desde solo se usa con -Restaurar.' }
+    if (-not (Test-Path $Desde)) { throw "No existe la carpeta $Desde" }
+    $env:RESPALDO_PG_DIR = $Desde
+}
+if ($Restaurar) {
+    $opciones = @()
+    if ($Base) { $opciones = @('--base', $Base) }
+    & $Python $Ayudante restaurar @opciones
+} else { & $Python $Ayudante respaldar }
 exit $LASTEXITCODE

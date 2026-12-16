@@ -3,6 +3,13 @@
   ----------------------------------------------------------------------
   Arranca PRODUCCION (Waitress + tunel de Cloudflare). Puerto e hilos por
   parametro. La URL publica queda en logs_produccion/url_publica.txt.
+  N53 (Fase 3): la base la decide DB_MOTOR en .env.produccion (_entorno.ps1).
+    sqlite   (o sin la linea): como siempre, migrate --noinput sobre db.sqlite3.
+    postgres: solo p8_produccion; pide la clave de DB_USUARIO (p8_app_prod)
+             si .env.produccion no trae DB_CLAVE; corre migrate --check y, si
+             hay pendientes, NO arranca (D8: migrar_esquema.ps1 -Base p8_produccion).
+             La clave vive solo en este proceso y en Waitress; se borra al salir.
+  Guia de corte y vuelta atras: docs/migracion_postgres.md (seccion 17).
 #>
 # Arranca produccion: Waitress + tunel rapido de Cloudflare. Ctrl+C detiene ambos.
 # Uso: powershell -ExecutionPolicy Bypass -File operacion\start_produccion.ps1
@@ -30,9 +37,25 @@ try {
     Write-Warning 'Ollama no responde. El arbol de botones funciona; el asesor remitira a WhatsApp.'
 }
 
-Write-Host '== Migraciones'
-& $Python manage.py migrate --noinput
-if ($LASTEXITCODE -ne 0) { throw 'Fallo migrate.' }
+if ($env:DB_MOTOR -eq 'postgres') {
+    # N53 (D8): el rol de la aplicacion (p8_app_prod) no cambia el esquema. Solo
+    # se revisa; si faltan migraciones no arranca: se aplican a mano con
+    # operacion\postgres\migrar_esquema.ps1 -Base p8_produccion (rol dueno).
+    if ($env:DB_NOMBRE -ne 'p8_produccion') { throw "DB_NOMBRE='$($env:DB_NOMBRE)': produccion solo arranca con p8_produccion." }
+    Write-Host "== Base: PostgreSQL $($env:DB_NOMBRE) en $($env:DB_HOST):$($env:DB_PUERTO) (rol $($env:DB_USUARIO))"
+    if (-not $env:DB_CLAVE) { $env:DB_CLAVE = Leer-Clave "Clave de $($env:DB_USUARIO)" }
+    if (-not $env:DB_CLAVE) { throw 'La clave esta vacia.' }
+    & $Python manage.py migrate --check --noinput
+    if ($LASTEXITCODE -ne 0) {
+        Remove-Item Env:DB_CLAVE -ErrorAction SilentlyContinue
+        throw 'Hay migraciones pendientes o no hubo conexion (ver arriba). Aplicarlas con operacion\postgres\migrar_esquema.ps1 -Base p8_produccion y volver a arrancar.'
+    }
+    Write-Host 'OK: esquema al dia.'
+} else {
+    Write-Host '== Migraciones (SQLite)'
+    & $Python manage.py migrate --noinput
+    if ($LASTEXITCODE -ne 0) { throw 'Fallo migrate.' }
+}
 
 Write-Host '== Archivos estaticos'
 & $Python manage.py collectstatic --noinput
@@ -95,5 +118,6 @@ try {
 finally {
     Detener $Tunel
     Detener $Servidor
+    Remove-Item Env:DB_CLAVE -ErrorAction SilentlyContinue
     Write-Host 'Produccion detenida.'
 }

@@ -315,3 +315,38 @@ Se hace **después** del respaldo del paso 1, para poder volver atrás.
   (con el sistema detenido, y quitando los `db.sqlite3-wal`/`-shm` que
   queden) y el `media-*.zip` si hizo falta.
 - [ ] Volver al código anterior y arrancar.
+
+## 8. Corte de producción a PostgreSQL (N53)
+
+> Guía completa, con tiempos y vuelta atrás: `docs/migracion_postgres.md`,
+> sección 17. La ejecuta el dueño. Después del corte, `start_produccion.ps1`
+> **ya no migra**: con `DB_MOTOR=postgres` solo revisa (`migrate --check`) y no
+> arranca si faltan migraciones; se aplican con
+> `operacion\postgres\migrar_esquema.ps1 -Base p8_produccion`. Los pasos 1, 2, 5
+> y 7 de arriba (respaldo con `respaldar_bd`, `showmigrations`, restaurar el
+> `.sqlite3`) valen mientras producción siga en SQLite.
+
+Antes (producción puede seguir funcionando):
+
+- [ ] **Obligatorio:** `RESPALDO_DESTINO_EXTERNO` en `.env.produccion`, probada con
+  la tarea «p8 Respaldo PostgreSQL» (`Copia externa: … Resultado: OK`) y con
+  `operacion\postgres\respaldo_postgres.ps1 -Restaurar -Desde <carpeta externa>`.
+- [ ] Ensayo aprobado (`cargar_produccion.ps1 -Base p8_produccion_ensayo` y `humo_ensayo.ps1`).
+- [ ] `p8_produccion` creada y vacía; clave de `p8_app_prod` a mano.
+- [ ] PDF de `media/`: reponer los 8 de producción que faltan (COT-2026-0002 a 0009, en
+  `C:\p8_datos\respaldos\media-20261030-201601.zip`) y decidir sobre los de prueba
+  (`docs/migracion_postgres.md`, 18.4).
+
+Ventana (unos 30 minutos):
+
+- [ ] C1. Detener producción; puerto 8765 libre y `db.sqlite3-wal` en 0 bytes.
+- [ ] C2. `operacion\respaldo_diario.ps1` (respaldo SQLite + media) y anotar el SHA-256 de `db.sqlite3`.
+- [ ] C3. `operacion\postgres\cargar_produccion.ps1 -Base p8_produccion` → `OK: p8_produccion cargada y verificada`.
+- [ ] C4. Agregar a `.env.produccion` las líneas `DB_*` de la sección 17.2.
+- [ ] C5. `operacion\start_produccion.ps1` → `== Base: PostgreSQL p8_produccion` y `OK: esquema al dia.`
+- [ ] C6. Prueba de humo sin crear cotizaciones (portal, chat, panel, PDF existente, CSV).
+- [ ] C7. Tarea de respaldo a mano (aparece `p8_produccion`) y `respaldo_postgres.ps1 -Restaurar -Base p8_produccion` → OK.
+- [ ] C8. Decidir dentro de la ventana.
+
+Vuelta atrás: Ctrl+C, `DB_MOTOR=sqlite` en `.env.produccion` y arrancar (detalle y
+límites en la sección 17.4).

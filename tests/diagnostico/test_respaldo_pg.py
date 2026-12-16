@@ -3,7 +3,7 @@
 # -----------------------------------------------------------------------------
 # operacion\postgres\respaldo_pg.py sin servidor: retención (14 diarios + 6
 # mensuales), aviso con RESPALDO_DESTINO_EXTERNO vacía, copia externa
-# verificada, comparación de huellas, línea de pgpass.conf (escapes) y, en
+# verificada, comparación de huellas, zip de media/ (Fase 3), línea de pgpass.conf (escapes) y, en
 # Windows, permisos reales de un pgpass.conf temporal (solo el usuario, sin
 # herencia). La prueba de respaldo y restauración con el servidor se hace con
 # la tarea programada (docs/migracion_postgres.md).
@@ -100,6 +100,98 @@ class ConfiguracionTests(SimpleTestCase):
             self.assertTrue(rp.copiar_externo({'externo': str(externo)}, [dump], avisos.append))
             self.assertEqual((externo / 'p8_piloto' / dump.name).read_bytes(), b'datos')
             self.assertTrue((externo / 'p8_piloto' / 'p8_piloto-20261215-020000.json').exists())
+
+
+class MediaTests(SimpleTestCase):
+    """Fase 3: media/ (PDF de cotizaciones) entra al respaldo diario."""
+
+    def test_zip_verificado_con_manifiesto_y_copia_externa(self):
+        import json
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            media = Path(tmp) / 'media'
+            (media / 'cotizaciones' / '2026').mkdir(parents=True)
+            (media / 'cotizaciones' / '2026' / 'COT-2026-0001.pdf').write_bytes(b'%PDF-1.4 prueba')
+            (media / 'projects').mkdir()
+            (media / 'projects' / 'foto ñandú.jpg').write_bytes(b'jpg')
+            conf = {'media': media, 'carpeta': Path(tmp) / 'respaldos', 'externo': str(Path(tmp) / 'externo')}
+            avisos = []
+            final = rp.respaldar_media(conf, '20261216-023000', avisos.append)
+            self.assertEqual(final.name, 'media-20261216-023000.zip')
+            self.assertEqual(final.parent.name, rp.CARPETA_MEDIA)
+            with zipfile.ZipFile(final) as z:
+                self.assertEqual(sorted(z.namelist()),
+                                 ['cotizaciones/2026/COT-2026-0001.pdf', 'projects/foto ñandú.jpg'])
+            manifiesto = json.loads(final.with_suffix('.json').read_text(encoding='utf-8'))
+            self.assertEqual((manifiesto['archivos'], manifiesto['sha256']), (2, rp.sha256(final)))
+            self.assertFalse(list(final.parent.glob('*.tmp')))
+            self.assertIn('2 archivos', avisos[0])
+            self.assertTrue(rp.copiar_externo(conf, [final], avisos.append))
+            self.assertEqual(rp.sha256(Path(tmp) / 'externo' / rp.CARPETA_MEDIA / final.name), rp.sha256(final))
+            self.assertIsNotNone(rp.fecha_de(final.name))  # entra en la retención 14 + 6
+            self.assertEqual(rp.revisar_media(conf)['archivos'], 2)  # prueba de restauración
+            final.write_bytes(final.read_bytes()[:-10])  # dañado: ya no coincide con su .json
+            with self.assertRaises(RuntimeError):
+                rp.revisar_media(conf)
+
+    def test_sin_carpeta_media_avisa_y_sigue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            avisos = []
+            conf = {'media': Path(tmp) / 'no_existe', 'carpeta': Path(tmp) / 'respaldos'}
+            self.assertIsNone(rp.respaldar_media(conf, '20261216-023000', avisos.append))
+            self.assertIn('se omite', avisos[0])
+
+
+class BorrarTemporalTests(SimpleTestCase):
+    """El DROP de la base temporal se reintenta si el autovacuum la está usando."""
+
+    def test_reintenta_y_luego_borra(self):
+        import contextlib
+        from unittest import mock
+
+        import psycopg
+        llamadas = []
+
+        @contextlib.contextmanager
+        def conectar(*_a, **_k):
+            con = mock.MagicMock()
+            def ejecutar(sql):
+                llamadas.append(sql)
+                if len(llamadas) < 3:
+                    raise psycopg.errors.InsufficientPrivilege('autovacuum')
+            con.execute.side_effect = ejecutar
+            yield con
+
+        with mock.patch.object(rp, '_conectar', conectar):
+            rp.borrar_base_temporal({}, 'p8_pruebas', 'x', intentos=5, espera=0)
+            self.assertEqual(len(llamadas), 3)
+            self.assertIn('WITH (FORCE)', llamadas[-1])
+            llamadas.clear()
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                rp.borrar_base_temporal({}, 'p8_pruebas', 'x', intentos=2, espera=0)
+
+
+class BaseSinTablasTests(SimpleTestCase):
+    """p8_produccion existe vacía hasta el corte: se omite con aviso, sin error."""
+
+    def test_base_vacia_no_es_error(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            conf = {'carpeta': Path(tmp), 'registro': Path(tmp) / 'r.log', 'externo': ''}
+            def respaldar_base(_conf, base, _sello, _avisar):
+                if base == 'p8_produccion':
+                    raise rp.BaseSinTablas(base)
+                return Path(tmp) / base / f'{base}-20261216-023000.dump'
+            with mock.patch.object(rp, 'bases_existentes', return_value=['p8_produccion', 'p8_desarrollo']), \
+                    mock.patch.object(rp, 'respaldar_base', side_effect=respaldar_base), \
+                    mock.patch.object(rp, 'respaldar_globales', return_value=Path(tmp) / 'g.sql'), \
+                    mock.patch.object(rp, 'respaldar_media', return_value=None), \
+                    mock.patch.object(rp, 'archivo_pgpass', return_value=Path(__file__)), \
+                    redirect_stdout(io.StringIO()):
+                self.assertEqual(rp.respaldar(conf), 0)
+            registro = conf['registro'].read_text(encoding='utf-8')
+            self.assertIn('p8_produccion: existe pero no tiene tablas todavía, se omite', registro)
+            self.assertIn('Resultado: OK (1 bases respaldadas)', registro)
 
 
 class HuellaTests(SimpleTestCase):

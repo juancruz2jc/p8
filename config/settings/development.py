@@ -32,6 +32,16 @@ else:
         raise SystemExit(f'\n[p8] {_PROBLEMA_BD}\n')
     DATABASES['default']['NAME'] = _NOMBRE_BD
 
+# N53 (Fase 3): las pruebas automáticas escriben PDF de cotizaciones; antes
+# caían en media/, la carpeta real de producción (y de su respaldo diario).
+# Ahora van a una carpeta temporal que se borra al terminar.
+if _EN_PRUEBAS:
+    import atexit
+    import shutil
+    import tempfile
+    MEDIA_ROOT = Path(tempfile.mkdtemp(prefix='p8_media_pruebas_'))
+    atexit.register(shutil.rmtree, MEDIA_ROOT, True)
+
 # Menú de prueba del protocolo de opciones/botones (Paso 2) — ver base.py.
 CHATBOT_TEST_MENU_ENABLED = True
 
