@@ -1,0 +1,52 @@
+## 1. HTTP sin túnel
+GET / sin X-Forwarded-Proto -> 301 https://127.0.0.1:8010/
+## 2. Encabezados
+/ 200 {'Strict-Transport-Security': 'max-age=3600', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()', 'Cross-Origin-Opener-Policy': 'same-origin', 'Content-Security-Policy': 'AUSENTE', 'Server': 'WSGIServer/0.2 CPython/3.12.2'}
+/proyectos/ 200 {'Strict-Transport-Security': 'max-age=3600', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()', 'Cross-Origin-Opener-Policy': 'same-origin', 'Content-Security-Policy': 'AUSENTE', 'Server': 'WSGIServer/0.2 CPython/3.12.2'}
+/chatbot/ 200 {'Strict-Transport-Security': 'max-age=3600', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()', 'Cross-Origin-Opener-Policy': 'same-origin', 'Content-Security-Policy': 'AUSENTE', 'Server': 'WSGIServer/0.2 CPython/3.12.2'}
+/admin-p8/login/ 200 {'Strict-Transport-Security': 'max-age=3600', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()', 'Cross-Origin-Opener-Policy': 'same-origin', 'Content-Security-Policy': 'AUSENTE', 'Server': 'WSGIServer/0.2 CPython/3.12.2'}
+/no-existe-xyz/ 404 {'Strict-Transport-Security': 'max-age=3600', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()', 'Cross-Origin-Opener-Policy': 'same-origin', 'Content-Security-Policy': 'AUSENTE', 'Server': 'WSGIServer/0.2 CPython/3.12.2'}
+404 con traza o 'Traceback': False
+Host ajeno -> 400
+## 3. Cookies
+login GET: ('csrftoken', {'Secure': True, 'HttpOnly': False, 'SameSite': 'Lax', 'Max-Age': '31449600'})
+sesion nueva -> 200 []
+login asesor -> 302 /admin-p8/
+login POST: ('csrftoken', {'Secure': True, 'HttpOnly': False, 'SameSite': 'Lax', 'Max-Age': '31449600'})
+login POST: ('sessionid', {'Secure': True, 'HttpOnly': True, 'SameSite': 'Lax', 'Max-Age': '1800'})
+## 4. Vistas protegidas sin sesión
+anónimo /admin-p8/ -> 302 /admin-p8/login/?next=/admin-p8/
+anónimo /admin-p8/conversaciones/ -> 302 /admin-p8/login/?next=/admin-p8/conversaciones/
+anónimo /admin-p8/catalogo/ -> 302 /admin-p8/login/?next=/admin-p8/catalogo/
+anónimo /admin-p8/parametros-costo/ -> 302 /admin-p8/login/?next=/admin-p8/parametros-costo/
+anónimo /admin-p8/agenda/ -> 302 /admin-p8/login/?next=/admin-p8/agenda/
+anónimo /admin/ -> 302 /admin/login/?next=/admin/
+anónimo /api/schema/ -> 403 
+anónimo /api/docs/swagger/ -> 403 
+## 5. Rol sin permiso
+login experto -> 302
+asesor /admin-p8/conversaciones/ -> 200 
+asesor /admin-p8/catalogo/ -> 403 
+asesor /admin-p8/parametros-costo/ -> 403 
+experto /admin-p8/catalogo/ -> 200 
+experto /admin-p8/conversaciones/ -> 403 
+experto /admin-p8/agenda/ -> 403 
+asesor /admin/ -> 302 /admin/login/?next=/admin/
+asesor /api/schema/ -> 403 
+## 6. Endpoint del chat
+text/plain -> 415 {"error":"Tipo de contenido no permitido"}
+form-urlencoded -> 415 {"error":"Tipo de contenido no permitido"}
+JSON de 20015 bytes -> 413 {"error":"Petición demasiado grande"}
+mensaje de 601 caracteres -> 400 {"error":"Tu mensaje es muy largo (máximo 600 caracteres). Escríbelo más corto o en varias partes.","reply":"Tu mensaje 
+mensaje con <script> -> 200 eco crudo: False
+JSON inválido -> 400 {"error":"JSON inválido"} | traza: False
+## 7. CSRF
+login sin token -> 403
+encuesta sin token -> 403
+## 8. Bloqueo por intentos fallidos
+intento fallido 1 -> 200
+intento fallido 2 -> 200
+intento fallido 3 -> 200
+intento fallido 4 -> 200
+intento fallido 5 -> 200
+clave correcta tras 5 fallos -> 200  | mensaje de bloqueo: False

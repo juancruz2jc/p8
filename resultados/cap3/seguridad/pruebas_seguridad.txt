@@ -1,0 +1,230 @@
+GEOCODER=nominatim sin GEOCODER_CONTACTO: no se usará el geocodificador.
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+Found 112 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: core, drf_spectacular, messages, rest_framework, staticfiles
+  Apply all migrations: admin, admin_panel, agenda, apu, auditoria, auth, catalog, chatbot, contenttypes, portal, quotations, requests_mgmt, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying admin_panel.0001_create_roles... OK
+  Applying admin_panel.0002_retirar_rol_trabajador... OK
+  Applying admin_panel.0003_crear_roles_asesor_y_experto... OK
+  Applying portal.0001_initial... OK
+  Applying chatbot.0001_initial... OK
+  Applying chatbot.0002_chatsession_intake_state_chatsession_mode... OK
+  Applying portal.0002_projectinquiry... OK
+  Applying portal.0003_projectinquiry_categoria_servicio_and_more... OK
+  Applying portal.0004_projectinquiry_area_o_longitud_and_more... OK
+  Applying portal.0005_projectinquiry_aplica_viaticos... OK
+  Applying portal.0006_projectinquiry_urgencia_detectada... OK
+  Applying portal.0007_projectinquiry_notas_internas... OK
+  Applying agenda.0001_initial... OK
+  Applying agenda.0002_appointment_cliente_email_and_more... OK
+  Applying agenda.0003_migrar_estado_programada_a_confirmada... OK
+  Applying agenda.0004_appointment_preferencia_horario_cliente... OK
+  Applying catalog.0001_initial... OK
+  Applying catalog.0002_alter_costparameter_aplica_a... OK
+  Applying catalog.0003_catalogitem_palabras_clave... OK
+  Applying catalog.0004_catalogitem_fechas_precio... OK
+  Applying apu.0001_initial... OK
+  Applying apu.0002_apu_proyecto_inquiry... OK
+  Applying apu.0003_apuitem_servicio... OK
+  Applying apu.0004_apumedicion... OK
+  Applying apu.0005_apuitem_fecha_precio_snapshot... OK
+  Applying auditoria.0001_initial... OK
+  Applying auditoria.0002_acceso_denegado... OK
+  Applying catalog.0005_pricehistory_cambios... OK
+  Applying portal.0008_articuloeducativo... OK
+  Applying portal.0009_projectinquiry_servicios_detalle_and_more... OK
+  Applying portal.0010_projectinquiry_direccion... OK
+  Applying portal.0011_renombrar_condominio_venezia... OK
+  Applying portal.0012_motivo_descarte... OK
+  Applying portal.0013_projectinquiry_autorizacion_datos_fecha... OK
+  Applying portal.0014_municipio_divipola... OK
+  Applying portal.0015_ubicacion_mapa... OK
+  Applying portal.0016_calificacion... OK
+  Applying portal.0017_perfil_cliente_prioridad... OK
+  Applying portal.0018_projectinquiry_con_cambios_cliente... OK
+  Applying chatbot.0003_chatmessage_display_content... OK
+  Applying chatbot.0004_calificacion... OK
+  Applying chatbot.0005_chatmessage_duracion_ms_chatmessage_origen_and_more... OK
+  Applying chatbot.0006_resultado_de_sesiones_con_solicitud... OK
+  Applying chatbot.0007_frustracion_de_la_sesion... OK
+  Applying chatbot.0008_origen_respaldo_y_motivo_descarte... OK
+  Applying chatbot.0009_consumo_tokens_nube... OK
+  Applying chatbot.0010_alertas_conversacion... OK
+  Applying chatbot.0011_tablero_gestion... OK
+  Applying chatbot.0012_etiquetas_origen_respaldo... OK
+  Applying chatbot.0013_llamadas_modelo... OK
+  Applying chatbot.0014_eventos_turno... OK
+  Applying chatbot.0015_encuesta_satisfaccion... OK
+  Applying quotations.0001_initial... OK
+  Applying quotations.0002_cotizacion_retirada... OK
+  Applying quotations.0003_marcar_retiradas_existentes... OK
+  Applying requests_mgmt.0001_initial... OK
+  Applying requests_mgmt.0002_reconstruir_eventos... OK
+  Applying requests_mgmt.0003_evento_cotizacion_retirada... OK
+  Applying requests_mgmt.0004_evento_perfil_modificado... OK
+  Applying requests_mgmt.0005_alter_eventosolicitud_tipo_cambiosolicitud... OK
+  Applying sessions.0001_initial...System check identified some issues:
+
+WARNINGS:
+?: (chatbot.W002) Hay 66 explicaciones de opciones con revision_arquitecto=pendiente.
+	HINT: Revísalas en apps/chatbot/engine/data/explicaciones_opciones.json y márcalas 'aprobada'.
+
+System check identified 1 issue (0 silenced).
+test_maliciosas (apps.chatbot.test_seguridad.DetectorTests.test_maliciosas) ... ok
+test_normales_sin_falsos_positivos (apps.chatbot.test_seguridad.DetectorTests.test_normales_sin_falsos_positivos) ... ok
+test_trae_dato (apps.chatbot.test_seguridad.DetectorTests.test_trae_dato) ... ok
+test_encabezados (apps.chatbot.test_seguridad.EncabezadosTests.test_encabezados) ... ok
+test_filtracion (apps.chatbot.test_seguridad.EnlacesTests.test_filtracion) ... ok
+test_limpiar (apps.chatbot.test_seguridad.EnlacesTests.test_limpiar) ... ok
+test_apagado_va_al_modelo (apps.chatbot.test_seguridad.InyeccionEnChatTests.test_apagado_va_al_modelo) ... ok
+test_con_trabajo_lo_procesan_las_reglas (apps.chatbot.test_seguridad.InyeccionEnChatTests.test_con_trabajo_lo_procesan_las_reglas) ... chat inyeccion_detectada sesion=1
+ok
+test_frase_normal_no_se_bloquea (apps.chatbot.test_seguridad.InyeccionEnChatTests.test_frase_normal_no_se_bloquea) ... ok
+test_sin_nada_util_respuesta_fija_y_sin_modelo (apps.chatbot.test_seguridad.InyeccionEnChatTests.test_sin_nada_util_respuesta_fija_y_sin_modelo) ... chat inyeccion_detectada sesion=1
+ok
+test_cabecera_solo_desde_el_tunel_local (apps.chatbot.test_seguridad.IpRealTests.test_cabecera_solo_desde_el_tunel_local) ... ok
+test_sin_proxy_de_confianza (apps.chatbot.test_seguridad.IpRealTests.test_sin_proxy_de_confianza) ... ok
+test_600_caracteres_si (apps.chatbot.test_seguridad.LimitesTests.test_600_caracteres_si) ... ok
+test_601_caracteres_no_se_procesa (apps.chatbot.test_seguridad.LimitesTests.test_601_caracteres_no_se_procesa) ... ok
+test_apagado_rige_el_limite_de_antes (apps.chatbot.test_seguridad.LimitesTests.test_apagado_rige_el_limite_de_antes) ... ok
+test_cadena_tipo_sql (apps.chatbot.test_seguridad.LimitesTests.test_cadena_tipo_sql) ... ok
+test_cuerpo_maximo (apps.chatbot.test_seguridad.LimitesTests.test_cuerpo_maximo) ... ok
+test_errores_sin_detalles_internos (apps.chatbot.test_seguridad.LimitesTests.test_errores_sin_detalles_internos) ... ok
+test_flood_por_ip (apps.chatbot.test_seguridad.LimitesTests.test_flood_por_ip) ... ok
+test_flood_por_sesion (apps.chatbot.test_seguridad.LimitesTests.test_flood_por_sesion) ... ok
+test_piloto_30_personas_misma_ip (apps.chatbot.test_seguridad.LimitesTests.test_piloto_30_personas_misma_ip)
+2f: 30 personas detrás del mismo router, 3 mensajes cada una, con ... ok
+test_repetidos (apps.chatbot.test_seguridad.LimitesTests.test_repetidos) ... ok
+test_sesiones_por_hora (apps.chatbot.test_seguridad.LimitesTests.test_sesiones_por_hora) ... ok
+test_solo_json (apps.chatbot.test_seguridad.LimitesTests.test_solo_json) ... ok
+test_tope_por_conversacion (apps.chatbot.test_seguridad.LimitesTests.test_tope_por_conversacion) ... ok
+test_xss_se_guarda_como_texto_y_no_vuelve_como_html (apps.chatbot.test_seguridad.LimitesTests.test_xss_se_guarda_como_texto_y_no_vuelve_como_html) ... ok
+test_apagado_como_antes (apps.chatbot.test_seguridad.PromptTests.test_apagado_como_antes) ... ok
+test_mensaje_delimitado_y_sin_roles (apps.chatbot.test_seguridad.PromptTests.test_mensaje_delimitado_y_sin_roles) ... ok
+test_sistema_dice_que_es_dato (apps.chatbot.test_seguridad.PromptTests.test_sistema_dice_que_es_dato) ... ok
+test_enlace_externo_se_quita (apps.chatbot.test_seguridad.SalidaDelModeloTests.test_enlace_externo_se_quita) ... ok
+test_filtracion_del_prompt_no_sale (apps.chatbot.test_seguridad.SalidaDelModeloTests.test_filtracion_del_prompt_no_sale) ... ok
+test_apagado (apps.chatbot.test_seguridad.SolicitudesPorDiaTests.test_apagado) ... ok
+test_mismo_celular (apps.chatbot.test_seguridad.SolicitudesPorDiaTests.test_mismo_celular) ... ok
+test_por_ip (apps.chatbot.test_seguridad.SolicitudesPorDiaTests.test_por_ip) ... ok
+test_interruptores_encendidos_por_defecto (apps.chatbot.test_seguridad.ValoresTests.test_interruptores_encendidos_por_defecto) ... ok
+test_valores_por_defecto (apps.chatbot.test_seguridad.ValoresTests.test_valores_por_defecto) ... ok
+test_limite_por_ip_en_los_tres_endpoints (apps.chatbot.test_limites.LimitesDeMensajesTests.test_limite_por_ip_en_los_tres_endpoints) ... ok
+test_limite_por_sesion_responde_429_amable (apps.chatbot.test_limites.LimitesDeMensajesTests.test_limite_por_sesion_responde_429_amable) ... ok
+test_mensaje_muy_largo_400_con_texto (apps.chatbot.test_limites.LimitesDeMensajesTests.test_mensaje_muy_largo_400_con_texto) ... ok
+test_por_defecto_1000_caracteres (apps.chatbot.test_limites.LimitesDeMensajesTests.test_por_defecto_1000_caracteres) ... ok
+test_tope_de_mensajes_por_conversacion (apps.chatbot.test_limites.LimitesDeMensajesTests.test_tope_de_mensajes_por_conversacion) ... ok
+test_valores_por_defecto (apps.chatbot.test_limites.LimitesDeMensajesTests.test_valores_por_defecto) ... ok
+test_la_sesion_guarda_la_ip_de_cloudflare (apps.chatbot.test_limites.ProxyEnLaSesionTests.test_la_sesion_guarda_la_ip_de_cloudflare) ... ok
+test_sin_proxy_una_cabecera_inventada_no_llega_a_la_base (apps.chatbot.test_limites.ProxyEnLaSesionTests.test_sin_proxy_una_cabecera_inventada_no_llega_a_la_base) ... ok
+test_deja_un_solo_rol_y_conserva_otros_grupos (apps.admin_panel.test_roles.AsignarRolTests.test_deja_un_solo_rol_y_conserva_otros_grupos) ... ok
+test_rol_invalido_lista_los_validos (apps.admin_panel.test_roles.AsignarRolTests.test_rol_invalido_lista_los_validos) ... ok
+test_usuario_inexistente (apps.admin_panel.test_roles.AsignarRolTests.test_usuario_inexistente) ... ok
+test_el_403_queda_en_la_auditoria_sin_la_query_string (apps.admin_panel.test_roles.ExpertoNoApruebaNiEnviaTests.test_el_403_queda_en_la_auditoria_sin_la_query_string) ... ok
+test_el_administrador_aprueba_y_queda_su_usuario (apps.admin_panel.test_roles.ExpertoNoApruebaNiEnviaTests.test_el_administrador_aprueba_y_queda_su_usuario) ... ok
+test_el_apu_muestra_enviar_a_aprobacion (apps.admin_panel.test_roles.ExpertoNoApruebaNiEnviaTests.test_el_apu_muestra_enviar_a_aprobacion) ... ok
+test_enviar_a_aprobacion_la_deja_pendiente_sin_correo (apps.admin_panel.test_roles.ExpertoNoApruebaNiEnviaTests.test_enviar_a_aprobacion_la_deja_pendiente_sin_correo) ... ok
+test_enviar_sin_revisar_desde_el_apu_es_403_y_no_crea_nada (apps.admin_panel.test_roles.ExpertoNoApruebaNiEnviaTests.test_enviar_sin_revisar_desde_el_apu_es_403_y_no_crea_nada) ... ok
+test_no_aprueba_rechaza_ni_reenvia_por_post_directo (apps.admin_panel.test_roles.ExpertoNoApruebaNiEnviaTests.test_no_aprueba_rechaza_ni_reenvia_por_post_directo) ... ok
+test_un_fallo_de_la_auditoria_no_cambia_el_403 (apps.admin_panel.test_roles.ExpertoNoApruebaNiEnviaTests.test_un_fallo_de_la_auditoria_no_cambia_el_403) ... No se pudo registrar el acceso denegado de u_trabajador_experto a /admin-p8/cotizaciones/1/aprobar/
+Traceback (most recent call last):
+  File "C:\Users\Juan Jose\Documents\p8\Web_p8\apps\auditoria\denegados.py", line 22, in registrar_denegado
+    AccesoDenegado.objects.create(
+  File "C:\Python312\Lib\unittest\mock.py", line 1134, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python312\Lib\unittest\mock.py", line 1138, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python312\Lib\unittest\mock.py", line 1193, in _execute_mock_call
+    raise effect
+RuntimeError: disco
+ok
+test_anonimo_va_al_login (apps.admin_panel.test_roles.MatrizCompletaTests.test_anonimo_va_al_login) ... ok
+test_cada_rol_en_cada_url_entra_o_recibe_403 (apps.admin_panel.test_roles.MatrizCompletaTests.test_cada_rol_en_cada_url_entra_o_recibe_403)
+Permitido: 200 (o 302 si la vista redirige al terminar); no ... ok
+test_cada_url_del_panel_esta_en_la_matriz (apps.admin_panel.test_roles.MatrizCompletaTests.test_cada_url_del_panel_esta_en_la_matriz) ... ok
+test_cada_rol_ve_solo_lo_suyo (apps.admin_panel.test_roles.MenuYRolTests.test_cada_rol_ve_solo_lo_suyo) ... ok
+test_con_varios_grupos_vale_el_de_mayor_privilegio (apps.admin_panel.test_roles.MenuYRolTests.test_con_varios_grupos_vale_el_de_mayor_privilegio) ... ok
+test_la_pagina_403_dice_el_rol_actual (apps.admin_panel.test_roles.MenuYRolTests.test_la_pagina_403_dice_el_rol_actual) ... ok
+test_lo_que_no_esta_en_la_matriz_es_solo_del_administrador (apps.admin_panel.test_roles.MenuYRolTests.test_lo_que_no_esta_en_la_matriz_es_solo_del_administrador) ... ok
+test_existen_los_tres_roles_y_no_el_retirado (apps.admin_panel.test_roles.MigracionDeGruposTests.test_existen_los_tres_roles_y_no_el_retirado) ... ok
+test_la_reversa_solo_borra_grupos_sin_usuarios (apps.admin_panel.test_roles.MigracionDeGruposTests.test_la_reversa_solo_borra_grupos_sin_usuarios) ... ok
+test_el_administrador_descarta (apps.admin_panel.test_roles.SolicitudesPorRolTests.test_el_administrador_descarta) ... ok
+test_el_asesor_marca_contactada_pero_no_descarta (apps.admin_panel.test_roles.SolicitudesPorRolTests.test_el_asesor_marca_contactada_pero_no_descarta) ... ok
+test_revisada_solo_al_abrirla_administrador_o_asesor (apps.admin_panel.test_roles.SolicitudesPorRolTests.test_revisada_solo_al_abrirla_administrador_o_asesor) ... ok
+test_con_cuatro_fallos_todavia_puede_entrar (apps.auditoria.tests.BloqueoDeIntentosTests.test_con_cuatro_fallos_todavia_puede_entrar) ... ok
+test_desde_otra_ip_no_queda_bloqueado (apps.auditoria.tests.BloqueoDeIntentosTests.test_desde_otra_ip_no_queda_bloqueado) ... ok
+test_el_bloqueo_tambien_aplica_al_admin_de_django (apps.auditoria.tests.BloqueoDeIntentosTests.test_el_bloqueo_tambien_aplica_al_admin_de_django) ... ok
+test_pasada_la_ventana_vuelve_a_poder_entrar (apps.auditoria.tests.BloqueoDeIntentosTests.test_pasada_la_ventana_vuelve_a_poder_entrar) ... ok
+test_tras_cinco_fallos_la_clave_correcta_no_entra_y_queda_registrado (apps.auditoria.tests.BloqueoDeIntentosTests.test_tras_cinco_fallos_la_clave_correcta_no_entra_y_queda_registrado) ... ok
+test_un_login_exitoso_reinicia_la_cuenta (apps.auditoria.tests.BloqueoDeIntentosTests.test_un_login_exitoso_reinicia_la_cuenta) ... ok
+test_el_resto_del_sitio_mantiene_csrf (apps.chatbot.test_api.ExencionCSRFTests.test_el_resto_del_sitio_mantiene_csrf) ... ok
+test_post_sin_token_funciona_en_los_dos_endpoints_exentos (apps.chatbot.test_api.ExencionCSRFTests.test_post_sin_token_funciona_en_los_dos_endpoints_exentos) ... ok
+test_con_csrf_del_widget (apps.chatbot.test_encuestas.EndpointTests.test_con_csrf_del_widget) ... ok
+test_cuerpo_demasiado_grande (apps.chatbot.test_encuestas.EndpointTests.test_cuerpo_demasiado_grande) ... ok
+test_duplicada (apps.chatbot.test_encuestas.EndpointTests.test_duplicada) ... ok
+test_extremos_y_opciones (apps.chatbot.test_encuestas.EndpointTests.test_extremos_y_opciones) ... ok
+test_fuera_de_rango_y_tipos (apps.chatbot.test_encuestas.EndpointTests.test_fuera_de_rango_y_tipos) ... ok
+test_guarda_la_solicitud_de_la_sesion (apps.chatbot.test_encuestas.EndpointTests.test_guarda_la_solicitud_de_la_sesion) ... ok
+test_json_invalido_y_sesion (apps.chatbot.test_encuestas.EndpointTests.test_json_invalido_y_sesion) ... ok
+test_limite_por_ip (apps.chatbot.test_encuestas.EndpointTests.test_limite_por_ip) ... ok
+test_limite_por_sesion (apps.chatbot.test_encuestas.EndpointTests.test_limite_por_sesion) ... ok
+test_momento_solo_el_ofrecido (apps.chatbot.test_encuestas.EndpointTests.test_momento_solo_el_ofrecido) ... ok
+test_observaciones (apps.chatbot.test_encuestas.EndpointTests.test_observaciones) ... ok
+test_opcion_invalida (apps.chatbot.test_encuestas.EndpointTests.test_opcion_invalida) ... ok
+test_sin_csrf_rechazada (apps.chatbot.test_encuestas.EndpointTests.test_sin_csrf_rechazada) ... ok
+test_sin_momento_cuenta_como_enlace (apps.chatbot.test_encuestas.EndpointTests.test_sin_momento_cuenta_como_enlace) ... ok
+test_solo_post (apps.chatbot.test_encuestas.EndpointTests.test_solo_post) ... ok
+test_texto_del_cliente_sin_caracteres_de_control (apps.chatbot.test_encuestas.EndpointTests.test_texto_del_cliente_sin_caracteres_de_control) ... ok
+test_valida (apps.chatbot.test_encuestas.EndpointTests.test_valida) ... ok
+test_calificacion_fuera_de_rango_en_la_base (apps.chatbot.test_encuestas.ModeloTests.test_calificacion_fuera_de_rango_en_la_base) ... ok
+test_una_por_sesion (apps.chatbot.test_encuestas.ModeloTests.test_una_por_sesion) ... ok
+test_cierre_sin_envio_desde_tres_mensajes (apps.chatbot.test_encuestas.OfertaTests.test_cierre_sin_envio_desde_tres_mensajes) ... ok
+test_despues_del_envio (apps.chatbot.test_encuestas.OfertaTests.test_despues_del_envio) ... ok
+test_estado_raro_no_rompe (apps.chatbot.test_encuestas.OfertaTests.test_estado_raro_no_rompe) ... ok
+test_sin_cierre_no (apps.chatbot.test_encuestas.OfertaTests.test_sin_cierre_no) ... ok
+test_ya_ofrecida_o_respondida_no (apps.chatbot.test_encuestas.OfertaTests.test_ya_ofrecida_o_respondida_no) ... ok
+test_cifras (apps.chatbot.test_encuestas.PanelTests.test_cifras) ... ok
+test_csv (apps.chatbot.test_encuestas.PanelTests.test_csv) ... ok
+test_escapa_las_observaciones (apps.chatbot.test_encuestas.PanelTests.test_escapa_las_observaciones) ... ok
+test_filtro_de_fechas (apps.chatbot.test_encuestas.PanelTests.test_filtro_de_fechas) ... ok
+test_menu (apps.chatbot.test_encuestas.PanelTests.test_menu) ... ok
+test_permisos (apps.chatbot.test_encuestas.PanelTests.test_permisos) ... ok
+test_enlace_y_csrf (apps.chatbot.test_encuestas.WidgetTests.test_enlace_y_csrf) ... ok
+test_estado_dice_si_ya_respondio (apps.chatbot.test_encuestas.WidgetTests.test_estado_dice_si_ya_respondio) ... ok
+test_logging_de_produccion_enmascara_datos_de_contacto (apps.chatbot.test_limites.ConfiguracionDeProduccionTests.test_logging_de_produccion_enmascara_datos_de_contacto) ... ok
+test_con_proxy_cloudflare_y_luego_x_forwarded_for (apps.chatbot.test_limites.IpDelClienteTests.test_con_proxy_cloudflare_y_luego_x_forwarded_for) ... ok
+test_sin_proxy_ignora_las_cabeceras (apps.chatbot.test_limites.IpDelClienteTests.test_sin_proxy_ignora_las_cabeceras) ... ok
+test_400_por_mensaje_largo_muestra_el_texto (apps.chatbot.test_limites.WidgetAnte429Tests.test_400_por_mensaje_largo_muestra_el_texto) ... ok
+test_429_muestra_el_texto_y_deja_el_chat_usable (apps.chatbot.test_limites.WidgetAnte429Tests.test_429_muestra_el_texto_y_deja_el_chat_usable) ... ok
+test_429_sin_cuerpo_legible_muestra_el_aviso_generico (apps.chatbot.test_limites.WidgetAnte429Tests.test_429_sin_cuerpo_legible_muestra_el_aviso_generico) ... ok
+
+----------------------------------------------------------------------
+Ran 112 tests in 93.996s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+ OK
