@@ -41,6 +41,9 @@ from rest_framework.permissions import AllowAny
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from apps.core.url_publica import url_absoluta
+
 from . import alertas, encuestas, limites
 from .tablero import dato_del_turno
 from .models import ChatSession, ChatMessage
@@ -448,7 +451,7 @@ class ChatMessageView(_ChatAPIView):
         try:
             alertas.registrar_turno(
                 session, mensaje_cliente, message, previas, queja_traza,
-                enlace=lambda alerta: request.build_absolute_uri(
+                enlace=lambda alerta: url_absoluta(request,
                     reverse('admin_panel:alerta_detalle', args=[alerta.pk])))
         except Exception:
             # Las alertas nunca tumban la respuesta al cliente.
@@ -512,7 +515,7 @@ class ChatMessageView(_ChatAPIView):
             # El correo lleva al detalle de la SOLICITUD (no a la cita): ahí
             # el admin ve todo lo que contó el cliente y sigue el flujo
             # completo (agendar → APU → cotización) desde un solo lugar.
-            link_panel = request.build_absolute_uri(reverse('admin_panel:solicitud_detalle', args=[inquiry.pk]))
+            link_panel = url_absoluta(request, reverse('admin_panel:solicitud_detalle', args=[inquiry.pk]))
             enviar_notificacion_cita_nueva(appointment, link_panel)
         except Exception as exc:
             logger.error('No se pudo notificar la cita nueva #%s por correo: %s', appointment.pk, exc, exc_info=True)

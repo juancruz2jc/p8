@@ -1,0 +1,29 @@
+# --- Modelo de lenguaje (N54: igual que el piloto evaluado el 10 y 11 de diciembre) ---
+# Bloque para .env.produccion: reemplaza el bloque "--- Modelo de lenguaje ---".
+# Las claves de Groq y de Gemini NO van aqui: las pide start_produccion.ps1 en
+# cada arranque y solo viven en la memoria del proceso.
+# Vuelta atras (modelo local como antes): quitar este bloque y dejar LLM_PROVEEDOR=local.
+LLM_PROVEEDOR=nube
+LLM_MODO=conductor
+LLM_NUBE_URL_BASE=https://api.groq.com/openai/v1
+LLM_NUBE_MODELOS=openai/gpt-oss-20b,qwen/qwen3.8-27b,openai/gpt-oss-120b
+LLM_NUBE_MODELO=openai/gpt-oss-20b
+LLM_NUBE_AJUSTES_POR_MODELO={"qwen/qwen3.8-27b":{"esfuerzo":"none","ocultar":"reasoning_format"}}
+LLM_NUBE_TPM_MAX=6500
+LLM_NUBE_TPD_MAX=180000
+LLM_NUBE_RPM_MAX=25
+LLM_NUBE_RPD_MAX=950
+LLM_RESPALDO_LOCAL=0
+# Modelo local (solo si LLM_RESPALDO_LOCAL=1 o en la vuelta atras); 30m como el
+# piloto: sin la linea manda la variable de Windows (OLLAMA_KEEP_ALIVE=2h).
+OLLAMA_KEEP_ALIVE=30m
+LLM_NUBE2_MODELOS=gemini-3.5-flash-lite
+LLM_NUBE2_URL_BASE=https://generativelanguage.googleapis.com/v1beta/openai/
+LLM_NUBE2_ESFUERZO=low
+LLM_NUBE2_JSON_MODO=prompt
+CONDUCTOR_ESTIMADO_ACTIVO=True
+CONDUCTOR_ESTIMADO_TOTAL_ACTIVO=True
+SEGURIDAD_FILTRO_INYECCION=1
+SEGURIDAD_LIMITES=1
+SEGURIDAD_ENLACES=1
+SEGURIDAD_ENCABEZADOS=1

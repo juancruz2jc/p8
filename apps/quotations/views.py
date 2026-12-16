@@ -23,6 +23,7 @@ from django.views import View
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.generic import FormView, ListView, TemplateView
 
+from apps.core.url_publica import url_absoluta
 from apps.admin_panel.listados import BuscarOrdenarMixin
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin, exigir
 from apps.apu.calculo import calcular_totales
@@ -147,7 +148,7 @@ class QuotationDetailView(PanelViewMixin, TemplateView):
         whatsapp_url = None
         telefono = formatear_telefono_whatsapp(quotation.apu.cliente_telefono)
         if telefono and quotation.estado in (Quotation.Estado.APROBADA, Quotation.Estado.ENVIADA):
-            url_publica = self.request.build_absolute_uri(
+            url_publica = url_absoluta(self.request,
                 reverse('quotation_public_download', args=[quotation.public_token])
             )
             mensaje = (

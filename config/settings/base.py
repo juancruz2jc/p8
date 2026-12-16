@@ -32,6 +32,11 @@ CSRF_TRUSTED_ORIGINS = [
     o for o in os.getenv('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o
 ]
 
+# N55: base de los enlaces absolutos que salen del sitio (correos, CSV,
+# WhatsApp, og:image): apps/core/url_publica.py. Vacía = host de la petición.
+# En producción la valida settings/production.py (https://, sin ruta).
+URL_PUBLICA = os.getenv('URL_PUBLICA', '').strip().rstrip('/')
+
 # El túnel (cloudflared) termina TLS y reenvía por HTTP en local; sin esto
 # Django cree que la request es HTTP y rechaza el Origin https:// del túnel.
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
@@ -95,6 +100,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'apps.portal.context_processors.site_context',
                 'apps.chatbot.context_processors.chatbot_context',
+                'apps.core.url_publica.url_sitio',  # N55: {{ url_sitio }}
             ],
         },
     },

@@ -18,6 +18,7 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, ListView, UpdateView
 
+from apps.core.url_publica import url_absoluta
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
 from apps.agenda.avisos import TIPOS_AVISO, enviar_aviso_correo, mensaje_aviso, url_whatsapp
 from apps.agenda.disponibilidad import cita_que_choca, etiqueta_dia, etiqueta_rango_horas
@@ -267,7 +268,7 @@ class AppointmentConfirmView(RoleRequiredMixin, View):
                          detalle=f'Visita: {timezone.localtime(cita.fecha_hora):%d/%m/%Y %H:%M}')
         marcar_solicitud_contactada(cita, usuario=request.user, detalle='Al confirmar la visita')
 
-        link_panel = request.build_absolute_uri(reverse('admin_panel:cita_editar', args=[cita.pk]))
+        link_panel = url_absoluta(request, reverse('admin_panel:cita_editar', args=[cita.pk]))
         try:
             enviar_notificaciones_cita_confirmada(cita, link_panel)
         except Exception as exc:

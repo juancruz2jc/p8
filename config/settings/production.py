@@ -21,13 +21,22 @@ if not SECRET_KEY:
 
 ES_PRODUCCION = True
 
-# Túnel rápido de Cloudflare: la URL cambia en cada reinicio, así que se aceptan
-# todos los subdominios. El comodín "*" de un .env de desarrollo no se hereda.
-ALLOWED_HOSTS = [
-    *(host.strip() for host in ALLOWED_HOSTS if host.strip() and host.strip() != '*'),
-    '127.0.0.1', 'localhost', '.trycloudflare.com',
-]
-CSRF_TRUSTED_ORIGINS = [*CSRF_TRUSTED_ORIGINS, 'https://*.trycloudflare.com']
+# N55: hosts y orígenes del dominio propio (DOMINIO_PUBLICO en .env.produccion,
+# túnel con nombre como servicio de Windows). El túnel rápido
+# (*.trycloudflare.com) solo con PERMITIR_TRYCLOUDFLARE=1: apagado por defecto;
+# start_produccion.ps1 lo enciende en su proceso con TUNEL_MODO=rapido.
+# Detalle en config/settings/dominio.py. El comodín "*" de un .env de
+# desarrollo no se hereda.
+from .dominio import bandera, dominio_publico, hosts_y_origenes, url_publica
+
+DOMINIO_PUBLICO = dominio_publico(os.getenv('DOMINIO_PUBLICO', ''))
+PERMITIR_TRYCLOUDFLARE = bandera('PERMITIR_TRYCLOUDFLARE', False)
+ALLOWED_HOSTS, _origenes_publicos = hosts_y_origenes(ALLOWED_HOSTS, DOMINIO_PUBLICO, PERMITIR_TRYCLOUDFLARE)
+CSRF_TRUSTED_ORIGINS = [*CSRF_TRUSTED_ORIGINS, *_origenes_publicos]
+# Base de los enlaces absolutos (correos, CSV, WhatsApp): apps/core/url_publica.py.
+URL_PUBLICA = url_publica(os.getenv('URL_PUBLICA', ''))
+# www.<dominio> -> https://<dominio> (301), antes que todo lo demás.
+MIDDLEWARE = ['apps.core.middleware_dominio.RedirigirWwwMiddleware', *MIDDLEWARE]
 
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
@@ -36,16 +45,23 @@ X_FRAME_OPTIONS = 'DENY'
 # HTTPS: Cloudflare termina TLS y cloudflared reenvía por HTTP a Waitress con
 # X-Forwarded-Proto. Waitress debe confiar en ese encabezado (ver
 # operacion/start_produccion.ps1); si lo elimina, SECURE_SSL_REDIRECT entra en
-# bucle. HSTS corto y sin includeSubDomains ni preload: trycloudflare.com no es
-# un dominio propio.
+# bucle. Con el túnel con nombre la petición llega igual (cloudflared local
+# reenvía X-Forwarded-Proto y el Host original), así que no hace falta
+# USE_X_FORWARDED_HOST. HSTS: DJANGO_SECURE_HSTS_SECONDS en .env.produccion
+# (3600 por defecto); sin includeSubDomains ni preload (decisión del dueño;
+# el TLD .dev ya obliga HTTPS en los navegadores).
 SECURE_SSL_REDIRECT = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = int(os.getenv('DJANGO_SECURE_HSTS_SECONDS', 3600))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
+USE_X_FORWARDED_HOST = False
 
 # El sitio se publica detrás de Cloudflare: la IP del cliente del chat sale de
-# Cf-Connecting-Ip (límites por IP y ChatSession.client_ip).
+# Cf-Connecting-Ip (límites por IP y ChatSession.client_ip). Vale igual con el
+# túnel con nombre: cloudflared corre en esta máquina (127.0.0.1).
 CHATBOT_CONFIAR_PROXY = True
 
 # Registro de errores en consola (start_produccion.ps1 la guarda en un archivo).

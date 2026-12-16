@@ -29,6 +29,7 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import ListView
 
+from apps.core.url_publica import url_absoluta
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
 
 from . import encuestas, limites
@@ -128,6 +129,6 @@ class EncuestaCSVView(RoleRequiredMixin, View):
         sufijo = '_'.join(v.isoformat() for v in (f['desde'], f['hasta']) if v) or 'todas'
         respuesta = HttpResponse(content_type='text/csv; charset=utf-8')
         respuesta['Content-Disposition'] = f'attachment; filename="encuestas_{sufijo}.csv"'
-        encuestas.escribir_csv(respuesta, qs, lambda sesion_id: request.build_absolute_uri(
+        encuestas.escribir_csv(respuesta, qs, lambda sesion_id: url_absoluta(request,
             reverse('admin_panel:conversacion_detalle', args=[sesion_id])))
         return respuesta

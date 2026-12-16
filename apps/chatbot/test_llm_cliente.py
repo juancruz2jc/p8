@@ -355,7 +355,7 @@ class TestTextosLegalesConLaNube(TestCase):
                 self.assertIs(router._manager.procesa_en_nube(), esperado)
 
     def test_politica_de_privacidad(self):
-        frase_nube = "servicio externo de inteligencia artificial ubicado fuera de Colombia"
+        frase_nube = "servicios externos de procesamiento ubicados fuera de Colombia: Groq"
         frase_local = "Las conversaciones con el asistente no se envían a servicios externos"
         with override_settings(LLM_PROVEEDOR="nube"):
             r = self.client.get("/politica-privacidad/")

@@ -32,6 +32,7 @@ from django.utils.http import urlencode
 from django.views import View
 from django.views.generic import TemplateView
 
+from apps.core.url_publica import url_absoluta
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
 
 from . import sugerencias as sg
@@ -138,7 +139,7 @@ class QuejasCSVView(RoleRequiredMixin, View):
         for f in filas:
             escritor.writerow([f['fecha'].astimezone().strftime('%Y-%m-%d %H:%M'), f['tipo_etiqueta'], f['nivel'],
                                f['extracto'], f['estado'],
-                               request.build_absolute_uri(reverse('admin_panel:conversacion_detalle',
+                               url_absoluta(request, reverse('admin_panel:conversacion_detalle',
                                                                   args=[f['sesion_id']]))])
         return respuesta
 

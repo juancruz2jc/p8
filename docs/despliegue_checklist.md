@@ -350,3 +350,110 @@ Ventana (unos 30 minutos):
 
 Vuelta atrás: Ctrl+C, `DB_MOTOR=sqlite` en `.env.produccion` y arrancar (detalle y
 límites en la sección 17.4).
+
+## 9. Configuración del chatbot en producción (N54)
+
+Producción responde como el piloto evaluado el 10 y 11 de diciembre: modo conductor con Groq
+(y Gemini si se agrega), estimados encendidos y las medidas `SEGURIDAD_*` de N52. Conserva lo
+suyo: `config.settings.production`, correo SMTP real, `p8_produccion` con `p8_app_prod`,
+puerto 8765 y túnel.
+
+- **Dónde está:** el bloque «Modelo de lenguaje» de `.env.produccion`. La plantilla, sin claves,
+  es `operacion/env_produccion_chatbot.txt`: reemplaza el bloque anterior completo.
+- **Claves:** nunca en `.env.produccion` ni en el repositorio. `start_produccion.ps1` pide la de
+  Groq (obligatoria: sin ella no arranca) y pregunta por la de Gemini (`s/N`; si no, el banner
+  dice «Gemini: APAGADO»). Solo viven en la memoria del proceso y se borran al salir.
+- **Comandos auxiliares** (`migrate`, `collectstatic`, respaldos, `migrar_esquema.ps1`): corren
+  sin modelo; `_entorno.ps1` deja `LLM_PROVEEDOR=ninguno` hasta que `start_produccion.ps1` tiene
+  las claves.
+- **Revisar antes de arrancar:** `operacion\start_produccion.ps1 -Seco` muestra motor y base,
+  proveedor y modelos, topes, Gemini, estimados, `SEGURIDAD_*`, correo y puertos, sin pedir
+  claves ni arrancar nada. `python manage.py config_chatbot` da la lista completa.
+- **Verificación con llamada:** `start_produccion.ps1 -VerificarNube` hace una llamada corta por
+  modelo de Groq antes de abrir el túnel (consume cupo). Si ninguno responde, lo dice en rojo y
+  pregunta si arrancar de todos modos (por defecto no).
+- **Distinto a propósito respecto del piloto:** correo, base, puerto, `SEGURIDAD_SOLICITUDES_IP_DIA`
+  (producción 5, piloto 40), `SEGURIDAD_SOLICITUDES_CONTACTO_DIA` (3 en los dos) y la precarga del
+  índice al arrancar (`CHATBOT_PRECARGAR`: producción sí, piloto no; no cambia las respuestas).
+- **Prueba:** `python manage.py test tests.diagnostico.test_config_chatbot` compara la configuración
+  efectiva de producción (plantilla y, si ya usa la nube, el `.env.produccion` real) con la del
+  piloto. Si cambias una variable `LLM_*`, `CONDUCTOR_*` o `SEGURIDAD_*` en `start_piloto.ps1`,
+  cámbiala también en la plantilla y en `.env.produccion`.
+- **Vuelta atrás:** dejar `LLM_PROVEEDOR=local` en `.env.produccion` (o quitar el bloque) y
+  reiniciar: vuelve el modelo local con Ollama, como antes de N54.
+
+**Producción y piloto no deben correr a la vez con las mismas claves de Groq.** Cada base lleva
+su propio contador diario (`ConsumoNubeDia`), así que ninguna ve lo que gasta la otra y juntas
+pueden pasar el límite diario del proveedor; entonces el chat de las dos responde solo con
+Gemini o con las reglas. Los banners de `start_produccion.ps1` y `start_piloto.ps1` lo avisan en
+rojo si el otro puerto (8766 u 8765) está escuchando.
+
+- [ ] Reemplazar el bloque «Modelo de lenguaje» de `.env.produccion` por `operacion/env_produccion_chatbot.txt`.
+- [ ] `operacion\start_produccion.ps1 -Seco` → `modo conductor, proveedor nube` y los valores esperados.
+- [ ] `python manage.py test tests.diagnostico.test_config_chatbot` → la prueba del `.env.produccion` real ya no se omite y pasa.
+- [ ] Piloto detenido (8766 libre).
+- [ ] Reiniciar producción: clave de Groq y, si se quiere, la de Gemini.
+- [ ] Prueba en la URL pública: una pregunta de precio sin medidas (debe dar el rango) y la política de privacidad (sección 6: servicio externo fuera de Colombia).
+
+## 10. Dominio y túnel con nombre (N55)
+
+Producción se publica en **https://p8construcciones.dev** (dominio comprado en Cloudflare) por un **túnel con nombre** de Cloudflare que corre como **servicio de Windows `cloudflared`**. Publica `p8construcciones.dev` y `www.p8construcciones.dev` hacia `http://127.0.0.1:8765`. El túnel rápido (`*.trycloudflare.com`) ya no se usa en producción; el piloto (8766) sigue con él.
+
+**Cómo se creó** (resumen; los nombres del menú de Cloudflare pueden cambiar):
+1. Panel de Cloudflare → Zero Trust → Networks → Tunnels → *Create a tunnel* (tipo Cloudflared), con un nombre (anótalo aquí: `________`).
+2. Conector para Windows: en una terminal **de administrador**, `cloudflared.exe service install <TOKEN>`. El token **solo** se pega en esa orden: nunca en `.env.produccion`, en el repositorio, en un chat ni en un registro.
+3. *Public hostnames*: `p8construcciones.dev` → `HTTP` `127.0.0.1:8765`, y `www.p8construcciones.dev` → lo mismo. Cloudflare crea los registros DNS.
+
+**Qué hace Django** (`config/settings/dominio.py`, `production.py`):
+- `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` salen de `DOMINIO_PUBLICO`: el dominio y `www.`, con `https://`. Los locales (`127.0.0.1`, `localhost`) siguen.
+- `*.trycloudflare.com` solo con `PERMITIR_TRYCLOUDFLARE=1` (apagado por defecto). `start_produccion.ps1` lo enciende **solo dentro de su proceso** cuando `TUNEL_MODO=rapido`.
+- `www.p8construcciones.dev/...` → `https://p8construcciones.dev/...` con **301**, conservando la ruta y la consulta (`apps/core/middleware_dominio.py`).
+- HTTPS igual que antes: Cloudflare termina TLS y `cloudflared` local reenvía por HTTP con `X-Forwarded-Proto` y el `Host` original (no hace falta `USE_X_FORWARDED_HOST`). Las cookies de sesión y CSRF siguen siendo `Secure`.
+- **IP real:** `cloudflared` corre en esta máquina, así que la petición llega desde `127.0.0.1` con `Cf-Connecting-Ip`, como con el túnel rápido. Los límites por IP siguen viendo la IP del cliente.
+- **Enlaces absolutos** (correos de cita nueva y confirmada, alertas, CSV del panel, WhatsApp de la cotización, `og:image`): `URL_PUBLICA` (`apps/core/url_publica.py`). Los enlaces del chat (botón de proyectos, política de privacidad) son relativos a propósito.
+- **HSTS:** `DJANGO_SECURE_HSTS_SECONDS` (propuesta: 86400 las primeras dos semanas, luego 31536000). Sin `includeSubDomains` ni `preload` salvo decisión del dueño. El TLD `.dev` ya obliga HTTPS en los navegadores.
+
+**`.env.produccion`:**
+```
+DOMINIO_PUBLICO=p8construcciones.dev
+URL_PUBLICA=https://p8construcciones.dev
+TUNEL_MODO=servicio
+# PERMITIR_TRYCLOUDFLARE=1   (solo en emergencias)
+```
+
+**`start_produccion.ps1` con `TUNEL_MODO=servicio`:**
+- No lanza el túnel rápido.
+- Comprueba que el servicio `cloudflared` está en ejecución. Si no lo está, no arranca y explica cómo iniciarlo; el script **nunca** inicia ni detiene el servicio.
+- Tras Waitress, prueba que `https://p8construcciones.dev/` responde 200 (hasta 45 s) y lo muestra en el banner, con el panel `https://p8construcciones.dev/admin-p8/`.
+- **Ctrl+C** detiene solo Waitress.
+- `-Seco` muestra el estado del servicio sin llamar al dominio.
+
+**Ver el estado del servicio:**
+- `Get-Service cloudflared` (o `sc.exe query cloudflared`): debe decir `Running`.
+- Panel de Cloudflare → Tunnels: el túnel debe estar *Healthy*.
+- Registros: Visor de eventos → Registros de Windows → Aplicación, origen `cloudflared`.
+
+**Si el token se filtra** (rotarlo):
+1. En el panel de Cloudflare → Tunnels → el túnel: renueva el token (*Refresh/Rotate token*). Si la opción no aparece, crea un túnel nuevo con los mismos *public hostnames* y borra el viejo.
+2. En una terminal de administrador: `cloudflared.exe service uninstall`, luego `cloudflared.exe service install <TOKEN_NUEVO>`.
+3. `Get-Service cloudflared` → `Running`, y abre `https://p8construcciones.dev/`. El token viejo deja de servir.
+
+**Si el servicio se cae:**
+1. En una terminal de administrador: `Start-Service cloudflared`.
+2. Si no arranca, revisa el Visor de eventos y el estado en el panel de Cloudflare (conexión a Internet, token revocado).
+3. Mientras tanto, sal del paso con el túnel rápido (abajo).
+4. Opcional, decisión del dueño: que Windows lo reinicie solo con `sc.exe failure cloudflared reset= 86400 actions= restart/60000`.
+
+**Vuelta atrás a `TUNEL_MODO=rapido`:**
+1. Pon `TUNEL_MODO=rapido` en `.env.produccion` (o borra la línea) y reinicia producción.
+2. Vuelve el túnel rápido: URL `*.trycloudflare.com` nueva en cada arranque, en `logs_produccion\url_publica.txt`. Los enlaces de los correos usan esa URL.
+3. Si el servicio sigue corriendo, el dominio también sigue funcionando. Para quitarlo: `Stop-Service cloudflared` (administrador).
+
+**Checklist:**
+- [ ] `Get-Service cloudflared` → `Running`; túnel *Healthy* en Cloudflare.
+- [ ] Líneas de dominio y túnel en `.env.produccion`.
+- [ ] `operacion\start_produccion.ps1 -Seco` → `Tunel: servicio de Windows 'cloudflared' ... Running`, URL pública y panel con el dominio.
+- [ ] Reiniciar producción → banner `Comprobacion: https://p8construcciones.dev/ -> 200 OK`.
+- [ ] `https://www.p8construcciones.dev/proyectos/` lleva a `https://p8construcciones.dev/proyectos/`.
+- [ ] Iniciar sesión en `https://p8construcciones.dev/admin-p8/` (CSRF) y confirmar una visita de prueba: el enlace del correo empieza por `https://p8construcciones.dev/`.
+- [ ] Una conversación en el chat: en el panel, la IP de la sesión es la del cliente, no `127.0.0.1`.

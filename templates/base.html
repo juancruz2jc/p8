@@ -25,7 +25,7 @@ de WhatsApp. TODAS las páginas del portal la heredan.
   <meta property="og:site_name" content="p8 Construcción & Remodelación">
   <meta property="og:title" content="{% block og_title %}p8 Construcción & Remodelación{% endblock %}">
   <meta property="og:description" content="{% block og_description %}Servicios profesionales de construcción y remodelación en Popayán y Colombia.{% endblock %}">
-  <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo/logo-p8.jpeg' %}{% endblock %}">
+  <meta property="og:image" content="{% block og_image %}{{ url_sitio }}{% static 'images/logo/logo-p8.jpeg' %}{% endblock %}">
 
   <title>{% block title %}p8 Construcción & Remodelación{% endblock %}</title>
 

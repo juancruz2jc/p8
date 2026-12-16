@@ -125,8 +125,12 @@ class ConfiguracionProduccionTests(TestCase):
         import os
         import subprocess
         import sys
-        env = {**os.environ, 'DJANGO_SETTINGS_MODULE': 'config.settings.production',
-               'DJANGO_ALLOWED_HOSTS': 'testserver', 'PYTHONIOENCODING': 'utf-8', **entorno}
+        env = {**{k: v for k, v in os.environ.items()
+                  if k not in ('DOMINIO_PUBLICO', 'URL_PUBLICA', 'PERMITIR_TRYCLOUDFLARE')},
+               'DJANGO_SETTINGS_MODULE': 'config.settings.production',
+               'DJANGO_ALLOWED_HOSTS': 'testserver', 'PYTHONIOENCODING': 'utf-8',
+               # N55: el guion prueba el túnel rápido (*.trycloudflare.com).
+               'PERMITIR_TRYCLOUDFLARE': '1', **entorno}
         return subprocess.run([sys.executable, '-c', SCRIPT_PRODUCCION], cwd=settings.BASE_DIR, env=env,
                               capture_output=True, text=True, encoding='utf-8', timeout=180)
 

@@ -33,6 +33,11 @@
   limpiar con preparar_piloto.py limpiar-pg (pregunta, por defecto no) y,
   si faltan migraciones, NO arranca: se aplican con
   operacion\postgres\migrar_esquema.ps1 -Base p8_piloto (rol propietario).
+  N54: el banner avisa si produccion (8765) esta corriendo: comparten las
+  claves de Groq y cada base lleva su propio contador diario. La misma
+  configuracion del chat, para produccion: operacion/env_produccion_chatbot.txt
+  (si cambias una variable LLM_*, CONDUCTOR_* o SEGURIDAD_* aqui, cambiala
+  alli; tests/diagnostico/test_config_chatbot.py lo revisa).
   Logs: logs_piloto/ (sin claves). Datos y limpieza: docs/despliegue_checklist.md
   ("Piloto por tunel").
 #>
@@ -270,6 +275,11 @@ try {
         }
         Write-Host  '  Contrasenas:     si las de los administradores de la base del piloto no son fuertes, cambialas' -ForegroundColor Yellow
         Write-Host  '                   antes de compartir la URL: manage.py changepassword (docs/despliegue_checklist.md, 3c).'
+        if (Test-PuertoEscuchando 8765) {
+            # N54: mismas claves de Groq, contadores diarios separados por base.
+            Write-Host  '  AVISO:           PRODUCCION esta corriendo (8765). Si usa la nube con las mismas claves de Groq,' -ForegroundColor Red
+            Write-Host  '                   cada base cuenta su propio consumo: juntos pueden pasar el limite diario.' -ForegroundColor Red
+        }
         Write-Host  '  Apagar:          Ctrl+C en esta ventana (detiene Waitress y el tunel).' -ForegroundColor Yellow
         Write-Host  '                   Si se cierra la ventana con la X quedan corriendo: ver docs/despliegue_checklist.md (3c).'
         Write-Host '==============================================================' -ForegroundColor Cyan

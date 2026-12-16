@@ -67,7 +67,7 @@ class ChatbotConfig(AppConfig):
         es_servidor = comando in ('runserver', 'runserver_plus') or 'gunicorn' in os.path.basename(sys.argv[0] or '')
         if es_servidor:
             logger.warning(linea_arranque())
-        if not settings.DEBUG and comando not in ('check', 'diagnostico_nube', 'help', ''):
+        if not settings.DEBUG and comando not in ('check', 'diagnostico_nube', 'config_chatbot', 'help', ''):
             from django.core.exceptions import ImproperlyConfigured
             from .checks import errores_nube
             errores = errores_nube()

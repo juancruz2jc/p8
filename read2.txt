@@ -2618,6 +2618,42 @@ CONTENIDO
       media/ (16-dic): repuestos los 8 PDF reales de COT-2026-0002 a 0009
       desde media-20261030-201601.zip; los 2 539 PDF de prueba sin referencia
       se movieron a ..\respaldos\media_huerfanos_20261216.zip (sección 18.6).
+  5.81 N54 (16-dic-2026): el chat de producción igual al del piloto.
+      Detalle: docs/despliegue_checklist.md, sección 9.
+      - Bloque «Modelo de lenguaje» de .env.produccion = plantilla
+        operacion/env_produccion_chatbot.txt (conductor, Groq + Gemini,
+        estimados, SEGURIDAD_*). Sin claves en ningún archivo.
+      - start_produccion.ps1 con LLM_PROVEEDOR=nube: pide la clave de Groq
+        (sin ella no arranca) y pregunta por Gemini; Ollama solo con
+        LLM_RESPALDO_LOCAL=1. Con local, como antes. -Seco: banner sin claves
+        ni arranque. -VerificarNube: una llamada corta por modelo (opcional).
+      - _entorno.ps1: descarta las LLM_*/CONDUCTOR_*/SEGURIDAD_* de la
+        terminal y deja LLM_PROVEEDOR=ninguno en los comandos auxiliares.
+      - python manage.py config_chatbot: configuración efectiva sin claves.
+      - Producción y piloto NO a la vez con las mismas claves de Groq (cada
+        base cuenta su consumo): los dos banners lo avisan.
+      Pruebas: tests.diagnostico.test_config_chatbot (producción = piloto
+      salvo lo distinto a propósito; -Seco sin claves; política de privacidad).
+      Política de privacidad (sección 6): con la nube nombra a Groq y a la API
+      de Gemini de Google; «Última actualización: 16 de diciembre de 2026».
+  5.82 N55 (16-dic-2026): dominio propio https://p8construcciones.dev.
+      Detalle: docs/despliegue_checklist.md, sección 10.
+      - Túnel con nombre de Cloudflare como servicio de Windows «cloudflared»
+        (p8construcciones.dev y www -> http://127.0.0.1:8765). El token y la
+        configuración del servicio NO están en el repositorio.
+      - .env.produccion: DOMINIO_PUBLICO, URL_PUBLICA, TUNEL_MODO=servicio|rapido
+        (sin la línea: rapido) y, solo en emergencias, PERMITIR_TRYCLOUDFLARE=1.
+      - config/settings/dominio.py arma ALLOWED_HOSTS y CSRF_TRUSTED_ORIGINS;
+        *.trycloudflare.com apagado por defecto en producción.
+      - apps/core/middleware_dominio.py: www -> dominio con 301 (ruta y consulta).
+      - apps/core/url_publica.py: url_absoluta(request, ruta) para todo enlace
+        que sale del sitio (correos de cita, alertas, CSV, WhatsApp de la
+        cotización, og:image). No uses request.build_absolute_uri para eso.
+      - start_produccion.ps1 con TUNEL_MODO=servicio: no lanza el túnel rápido,
+        exige el servicio en ejecución (nunca lo inicia ni lo detiene), prueba
+        que el dominio responde 200 y Ctrl+C solo detiene Waitress.
+      - El piloto (settings/piloto.py) sigue con el túnel rápido y sin dominio.
+      Pruebas: tests.diagnostico.test_dominio.
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q
