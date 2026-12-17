@@ -12,6 +12,7 @@
 # - Nueva opción de un choices (estado, perfil, categoría...): agrégala en la
 #   clase TextChoices + makemigrations (Django guarda los choices).
 # - Nunca borres un campo con datos sin respaldo (python manage.py respaldar_bd).
+# - N56: ProjectInquiry.origen (real/piloto/demo) e id_origen; ver apps/core/origen.py.
 # =============================================================================
 from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
@@ -19,6 +20,8 @@ from django.db import models
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.text import slugify
+
+from apps.core.origen import campo_id_origen, campo_origen
 
 from .articulos import render_markdown
 
@@ -227,6 +230,11 @@ class ProjectInquiry(models.Model):
     )
     fecha_creacion = models.DateTimeField(auto_now_add=True)
     fecha_actualizacion = models.DateTimeField(auto_now=True)
+
+    # N56: real / piloto (importado de las pruebas con usuarios) / demo; ver
+    # apps/core/origen.py (guardas: sin correos, cupos ni límites).
+    origen = campo_origen()
+    id_origen = campo_id_origen()
 
     class Meta:
         ordering = ['-fecha_creacion']

@@ -6,6 +6,7 @@
 # Cambiar días u horas: aquí, y actualiza el texto del chatbot en
 # conversation_manager (CAMPOS_CONTACTO "horario_visita" y MENSAJE_HORARIO_*).
 # Probar: python manage.py test apps.agenda
+# N56: las citas de piloto o demo (propias o por su solicitud) no ocupan cupo.
 # =============================================================================
 """Disponibilidad de la agenda de visitas técnicas.
 
@@ -27,9 +28,11 @@ a menos de esa distancia.
 from datetime import date, datetime, time, timedelta
 from typing import Optional
 
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.agenda.models import Appointment
+from apps.core.origen import SIMULADOS
 
 LUNES = 0  # datetime.weekday()
 HORAS_INICIO_FRANJA = (8, 10, 12, 14, 16)
@@ -71,7 +74,10 @@ def es_inicio_de_franja(momento: datetime) -> bool:
 
 
 def _citas_activas_entre(desde: datetime, hasta: datetime):
-    return Appointment.objects.exclude(estado=Appointment.Estado.CANCELADA).filter(
+    # N56: las citas de piloto o demo (propias o por su solicitud) no ocupan cupo.
+    return Appointment.objects.exclude(estado=Appointment.Estado.CANCELADA).exclude(
+        Q(origen__in=SIMULADOS) | Q(proyecto_inquiry__origen__in=SIMULADOS)
+    ).filter(
         fecha_hora__gt=desde - DURACION_VISITA, fecha_hora__lt=hasta + DURACION_VISITA,
     )
 

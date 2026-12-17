@@ -23,6 +23,7 @@
 #   genérico; más de SEGURIDAD_ESTADO_FALLIDOS_MIN (20) fallos por minuto por
 #   IP = 429 (estado_fallidos_superado / registrar_estado_fallido).
 # Probar: python manage.py test apps.chatbot.test_limites apps.chatbot.test_seguridad
+# N56: las solicitudes de piloto o demo no cuentan en solicitud_permitida.
 # =============================================================================
 import ipaddress
 import time
@@ -142,7 +143,9 @@ def solicitud_permitida(telefono: str, correo: str, ip: str) -> bool:
 
     from apps.portal.models import ProjectInquiry
     desde = timezone.now() - timedelta(days=1)
-    hoy = ProjectInquiry.objects.filter(fecha_creacion__gte=desde)
+    from apps.core.origen import Origen
+    # N56: las solicitudes de piloto o demo no cuentan en el límite.
+    hoy = ProjectInquiry.objects.filter(fecha_creacion__gte=desde, origen=Origen.REAL)
     contacto = Q()
     if telefono:
         contacto |= Q(cliente_telefono=telefono)

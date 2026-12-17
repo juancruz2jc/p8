@@ -2,6 +2,7 @@
 # GUÍA DE MANTENIMIENTO — apps/requests_mgmt/avisos.py
 # -----------------------------------------------------------------------------
 # Textos y envío del aviso de DESCARTE al cliente (correo o WhatsApp).
+# N56: piloto o demo: sin correo (EnvioBloqueado) ni enlace de WhatsApp.
 # =============================================================================
 """Aviso al cliente cuando el equipo descarta su solicitud, por WhatsApp o
 por correo.
@@ -15,6 +16,7 @@ from urllib.parse import quote
 from django.conf import settings
 from django.core.mail import EmailMessage
 
+from apps.core.origen import bloquear_si_simulado, es_simulado
 from apps.quotations.telefono import formatear_telefono_whatsapp
 
 AVISO_WHATSAPP = 'whatsapp'
@@ -37,6 +39,8 @@ def mensaje_descarte(solicitud) -> str:
 
 def url_whatsapp_descarte(solicitud) -> str | None:
     """Enlace wa.me con el mensaje ya escrito; None si no hay un celular válido."""
+    if es_simulado(solicitud):  # N56: piloto/demo no arma WhatsApp
+        return None
     telefono = formatear_telefono_whatsapp(solicitud.cliente_telefono)
     if not telefono:
         return None
@@ -45,6 +49,7 @@ def url_whatsapp_descarte(solicitud) -> str | None:
 
 def enviar_descarte_correo(solicitud) -> None:
     """Lanza la excepción del backend de correo si falla (la vista la muestra)."""
+    bloquear_si_simulado(solicitud, 'descarte')  # N56
     asunto = 'Sobre tu solicitud — p8 Construcción & Remodelación'
     cuerpo = f'{mensaje_descarte(solicitud)}\n\nSaludos cordiales,\n{_FIRMA}\nPopayán, Cauca, Colombia'
     EmailMessage(asunto, cuerpo, to=[solicitud.cliente_email],

@@ -12,6 +12,7 @@ from django import forms
 
 from apps.catalog.forms import StyledModelForm
 from apps.portal.models import ProjectInquiry
+from apps.core.origen import es_simulado
 from apps.quotations.telefono import formatear_telefono_whatsapp
 
 from .avisos import AVISO_CORREO, AVISO_WHATSAPP
@@ -69,7 +70,9 @@ class SolicitudGestionForm(StyledModelForm):
         if not (cleaned.get('motivo_descarte') or '').strip():
             self.add_error('motivo_descarte', 'Escribe por qué se descarta la solicitud.')
         aviso = cleaned.get('avisar_por')
-        if aviso == AVISO_WHATSAPP and not formatear_telefono_whatsapp(self.instance.cliente_telefono):
+        if aviso in (AVISO_WHATSAPP, AVISO_CORREO) and es_simulado(self.instance):  # N56
+            self.add_error('avisar_por', 'Es una solicitud de piloto o demo: no se le escribe al cliente.')
+        elif aviso == AVISO_WHATSAPP and not formatear_telefono_whatsapp(self.instance.cliente_telefono):
             self.add_error('avisar_por', 'El cliente no dejó un celular válido para WhatsApp.')
         elif aviso == AVISO_CORREO and not self.instance.cliente_email:
             self.add_error('avisar_por', 'El cliente no dejó correo.')

@@ -56,7 +56,11 @@ filtros con `query_filtros`.
     <label for="conv-hasta" class="block text-xs font-600 text-gray-700 mb-1">Hasta</label>
     <input id="conv-hasta" type="date" name="hasta" value="{{ filtros.hasta }}" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
   </div>
-  <div class="flex gap-2 lg:col-span-2">
+  <div>
+    <label for="conv-origen" class="block text-xs font-600 text-gray-700 mb-1">Origen</label>
+    {% include "components/_origen_filtro.html" with id_campo="conv-origen" valor=filtros.origen opciones=opciones_origen clases="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white" %}
+  </div>
+  <div class="flex gap-2 lg:col-span-1">
     <button type="submit" class="btn-secondary justify-center"><i data-lucide="search" class="w-4 h-4" aria-hidden="true"></i> Filtrar</button>
     <a href="{% url 'admin_panel:conversaciones' %}" class="text-sm text-primary font-600 hover:underline self-center">Quitar filtros</a>
   </div>
@@ -81,6 +85,7 @@ filtros con `query_filtros`.
       <tr class="border-b border-gray-50 last:border-0 align-top">
         <td class="px-3 xl:px-4 py-3 whitespace-nowrap">
           <a href="{% url 'admin_panel:conversacion_detalle' c.pk %}" class="font-600 text-dark hover:text-primary hover:underline">{{ c.created_at|date:"d/m/Y H:i" }}</a>
+          {% if c.origen != 'real' %}<span class="block mt-0.5">{% include "components/_origen_etiqueta.html" with origen=c.origen %}</span>{% endif %}
         </td>
         <td class="px-3 xl:px-4 py-3 text-gray-600 whitespace-nowrap">{{ c.updated_at|date:"d/m/Y H:i" }}</td>
         <td class="px-3 xl:px-4 py-3 whitespace-nowrap">

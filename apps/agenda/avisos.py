@@ -2,6 +2,7 @@
 # GUÍA DE MANTENIMIENTO — apps/agenda/avisos.py
 # -----------------------------------------------------------------------------
 # Textos del aviso de visita al cliente (confirmación / reprogramación).
+# N56: piloto o demo: sin correo (EnvioBloqueado) ni enlace de WhatsApp.
 # =============================================================================
 """Avisos al cliente sobre su visita técnica, por WhatsApp o por correo.
 
@@ -19,6 +20,7 @@ from django.conf import settings
 from django.core.mail import EmailMessage
 
 from apps.agenda.disponibilidad import etiqueta_dia, etiqueta_rango_horas
+from apps.core.origen import bloquear_si_simulado, es_simulado
 from apps.quotations.telefono import formatear_telefono_whatsapp
 
 TIPOS_AVISO = ('confirmada', 'reprogramada')
@@ -47,6 +49,8 @@ def mensaje_aviso(cita, tipo: str) -> str:
 def url_whatsapp(cita, tipo: str) -> str | None:
     """Enlace wa.me con el mensaje ya escrito; None si no hay un celular
     válido o la cita no tiene horario."""
+    if es_simulado(cita):  # N56: piloto/demo no arma WhatsApp
+        return None
     telefono = formatear_telefono_whatsapp(cita.cliente_telefono)
     if not telefono or not cita.fecha_hora:
         return None
@@ -55,6 +59,7 @@ def url_whatsapp(cita, tipo: str) -> str | None:
 
 def enviar_aviso_correo(cita, tipo: str) -> None:
     """Lanza la excepción del backend de correo si falla (la vista la muestra)."""
+    bloquear_si_simulado(cita, 'aviso_cita')  # N56
     asunto = ('Cambio de horario de tu visita técnica' if tipo == 'reprogramada'
               else 'Confirmamos tu visita técnica') + ' — p8 Construcción & Remodelación'
     cuerpo = f'{mensaje_aviso(cita, tipo)}\n\nSaludos cordiales,\n{_FIRMA}\nPopayán, Cauca, Colombia'

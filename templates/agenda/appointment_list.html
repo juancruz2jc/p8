@@ -39,7 +39,7 @@ apps/agenda/views.py y su botón aquí.
 <!-- Filtro por estado, con el conteo de cada uno -->
 <nav aria-label="Filtrar por estado" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
   {% for clave, etiqueta in filtros_estado %}
-  <a href="?estado={{ clave }}{% if q %}&q={{ q|urlencode }}{% endif %}&orden={{ orden }}"
+  <a href="?estado={{ clave }}{% if q %}&q={{ q|urlencode }}{% endif %}&orden={{ orden }}{% if origen_filtro %}&origen={{ origen_filtro }}{% endif %}"
      class="panel-card px-4 py-3 block transition {% if clave == estado_filtro %}ring-2 ring-primary{% else %}hover:border-primary/40{% endif %}"
      {% if clave == estado_filtro %}aria-current="page"{% endif %}>
     <span class="block text-xs font-700 uppercase tracking-wide {% if clave == 'por_confirmar' %}text-amber-800{% elif clave == 'confirmadas' %}text-green-700{% else %}text-gray-600{% endif %}">{{ etiqueta }}</span>
@@ -65,6 +65,7 @@ apps/agenda/views.py y su botón aquí.
           class="border border-gray-200 rounded-lg px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-primary transition">
     {% for clave, etiqueta in ordenes %}<option value="{{ clave }}" {% if clave == orden %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
   </select>
+  {% include "components/_origen_filtro.html" with id_campo="agenda-origen" valor=origen_filtro opciones=opciones_origen %}
   <button type="submit" class="btn-secondary justify-center"><i data-lucide="search" class="w-4 h-4" aria-hidden="true"></i> Buscar</button>
 </form>
 
@@ -97,7 +98,7 @@ apps/agenda/views.py y su botón aquí.
       </div>
       <!-- Cliente y proyecto -->
       <div class="flex-1 min-w-0">
-        <p class="font-700 text-dark truncate">{{ cita.cliente_nombre|default:"Cliente sin nombre" }}</p>
+        <p class="font-700 text-dark truncate">{{ cita.cliente_nombre|default:"Cliente sin nombre" }}{% if cita.origen != 'real' %} {% include "components/_origen_etiqueta.html" with origen=cita.origen %}{% endif %}</p>
         <p class="text-sm text-gray-700 truncate">{{ cita.titulo }}</p>
         <p class="text-xs text-gray-600 truncate flex items-center gap-1 mt-0.5">
           <i data-lucide="map-pin" class="w-3 h-3 flex-shrink-0" aria-hidden="true"></i> {{ cita.ubicacion|default:"Sin dirección" }}

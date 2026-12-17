@@ -76,7 +76,9 @@ def postgres(entorno: Mapping[str, str]) -> dict:
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': nombre,
         'USER': usuario,
-        'PASSWORD': entorno.get('DB_CLAVE') or '',
+        # N56: DB_USAR_PGPASS=1 -> sin clave aquí, la toma libpq de pgpass.conf
+        # (lecturas con p8_respaldo); así no se cuela la DB_CLAVE del .env.
+        'PASSWORD': '' if (entorno.get('DB_USAR_PGPASS') or '').strip() == '1' else (entorno.get('DB_CLAVE') or ''),
         'HOST': (entorno.get('DB_HOST') or '127.0.0.1').strip(),
         'PORT': (entorno.get('DB_PUERTO') or '5432').strip(),
         'CONN_MAX_AGE': _entero(entorno, 'DB_CONN_MAX_AGE', 60),

@@ -18,6 +18,7 @@ apps/agenda/forms.py + {% include "admin_panel/_campo.html" %} aquí.
     <span class="section-tag">Agenda</span>
     <h1 class="font-heading font-800 text-2xl text-dark mt-2 break-words">
       {% if object %}{{ object.titulo }}{% else %}Nueva cita manual{% endif %}
+      {% if object and object.origen != 'real' %}{% include "components/_origen_etiqueta.html" with origen=object.origen %}{% endif %}
     </h1>
     {% if object %}<p class="text-gray-600 text-sm mt-1">{{ object.cliente_nombre|default:"Cliente sin nombre" }}</p>{% endif %}
   </div>

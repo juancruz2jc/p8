@@ -10,6 +10,7 @@
 # - "Abandonada" se calcula al leer (ChatSession.con_resultado_actual).
 # - "Otras interacciones de este cliente": apps/chatbot/clientes.py.
 # Probar: python manage.py test apps.chatbot.test_conversaciones
+# - N56: filtro ?origen= y etiqueta «Piloto»/«Demo» (apps/core/origen.py).
 # =============================================================================
 from datetime import date
 
@@ -19,6 +20,7 @@ from django.shortcuts import get_object_or_404
 from django.views.generic import ListView, TemplateView
 
 from apps.admin_panel.mixins import PanelViewMixin
+from apps.core import origen as origen_mod
 
 from .clientes import contacto_de_sesion, interacciones_del_cliente
 from .conversaciones import etiqueta_ultimo_paso, transcripcion
@@ -56,11 +58,12 @@ class ConversacionListView(PanelViewMixin, ListView):
             'desde': _fecha(g.get('desde', '')),
             'hasta': _fecha(g.get('hasta', '')),
             'q': g.get('q', '').strip()[:100],
+            'origen': origen_mod.leer_filtro(self.request),  # N56
         }
 
     def get_queryset(self):
         f = self.filtros()
-        qs = ChatSession.con_resultado_actual()
+        qs = origen_mod.filtrar(ChatSession.con_resultado_actual(), f['origen'])
         if f['resultado']:
             qs = qs.filter(resultado_actual=f['resultado'])
         if f['nivel'] == SIN_NIVEL:
@@ -93,6 +96,7 @@ class ConversacionListView(PanelViewMixin, ListView):
         ctx['filtros'] = {**f, 'desde': f['desde'].isoformat() if f['desde'] else '',
                           'hasta': f['hasta'].isoformat() if f['hasta'] else ''}
         ctx['opciones_resultado'] = ChatSession.Resultado.choices
+        ctx['opciones_origen'] = origen_mod.OPCIONES_FILTRO
         ctx['opciones_nivel'] = [(n, n) for n in NIVELES] + [(SIN_NIVEL, 'Sin nivel')]
         pasos = (ChatSession.objects.exclude(ultimo_paso='')
                  .values_list('ultimo_paso', flat=True).distinct().order_by('ultimo_paso'))

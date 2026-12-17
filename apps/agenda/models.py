@@ -4,10 +4,13 @@
 # Modelo Appointment (visita técnica). Estados: propuesta/confirmada/
 # cancelada. Campo nuevo -> makemigrations agenda -> migrate, y agrégalo a
 # apps/agenda/forms.py si se edita desde el panel.
+# N56: origen (real/piloto/demo) e id_origen; ver apps/core/origen.py.
 # =============================================================================
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+
+from apps.core.origen import campo_id_origen, campo_origen
 
 
 class Appointment(models.Model):
@@ -66,6 +69,11 @@ class Appointment(models.Model):
     # Fase 2f (futura, no implementada): id del evento correspondiente en
     # Google Calendar una vez que exista esa integración. Sin uso todavía.
     google_event_id = models.CharField(max_length=255, blank=True, null=True)
+
+    # N56: real / piloto (importado de las pruebas con usuarios) / demo; ver
+    # apps/core/origen.py (guardas: sin correos, cupos ni límites).
+    origen = campo_origen()
+    id_origen = campo_id_origen()
 
     class Meta:
         ordering = ['fecha_hora']

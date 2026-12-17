@@ -2,8 +2,11 @@
 # GUÍA DE MANTENIMIENTO — apps/quotations/email.py
 # -----------------------------------------------------------------------------
 # Correo al cliente con la cotización adjunta. Texto del correo: aquí.
+# N56: piloto o demo: no se envía (EnvioBloqueado; la vista guarda el error).
 # =============================================================================
 from django.core.mail import EmailMessage
+
+from apps.core.origen import bloquear_si_simulado
 
 
 def enviar_correo_cotizacion(quotation) -> None:
@@ -12,6 +15,7 @@ def enviar_correo_cotizacion(quotation) -> None:
     `fail_silently=False` a propósito: la vista que llama a esto necesita
     que la excepción suba para poder guardar `ultimo_error_envio` y dejar
     la cotización en `aprobada` en vez de `enviada` (Fase 2d, Paso 4)."""
+    bloquear_si_simulado(quotation, 'correo_cotizacion')  # N56: piloto/demo no escribe
     apu = quotation.apu
     asunto = f"Cotización {quotation.numero_cotizacion} — p8 Construcción & Remodelación"
     cuerpo = (

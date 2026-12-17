@@ -33,6 +33,7 @@ from apps.quotations.email import enviar_correo_cotizacion
 from apps.quotations.forms import QuotationEmailForm, QuotationRejectForm
 from apps.quotations.models import Quotation
 from apps.quotations.services import crear_o_regenerar_cotizacion
+from apps.core.origen import es_simulado
 from apps.quotations.telefono import formatear_telefono_whatsapp
 from apps.requests_mgmt.eventos import registrar_evento
 from apps.requests_mgmt.flujo import flujo_de_solicitud
@@ -147,7 +148,8 @@ class QuotationDetailView(PanelViewMixin, TemplateView):
 
         whatsapp_url = None
         telefono = formatear_telefono_whatsapp(quotation.apu.cliente_telefono)
-        if telefono and quotation.estado in (Quotation.Estado.APROBADA, Quotation.Estado.ENVIADA):
+        if telefono and quotation.estado in (Quotation.Estado.APROBADA, Quotation.Estado.ENVIADA) \
+                and not es_simulado(quotation):  # N56: piloto/demo sin WhatsApp
             url_publica = url_absoluta(self.request,
                 reverse('quotation_public_download', args=[quotation.public_token])
             )

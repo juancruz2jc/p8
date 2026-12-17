@@ -23,6 +23,7 @@
 #   ChatSession.encuesta_ofrecida (el momento en que el chat ya la ofreció,
 #   para no ofrecerla dos veces). Lógica en apps/chatbot/encuestas.py; panel
 #   en /admin-p8/encuestas/.
+# - N56: ChatSession.origen (real/piloto/demo) e id_origen; ver apps/core/origen.py.
 # =============================================================================
 import uuid
 from datetime import timedelta
@@ -32,6 +33,8 @@ from django.core.exceptions import PermissionDenied
 from django.db import models
 from django.db.models import Case, Exists, OuterRef, Q, Value, When
 from django.utils import timezone
+
+from apps.core.origen import campo_id_origen, campo_origen
 
 
 class ChatSession(models.Model):
@@ -79,6 +82,11 @@ class ChatSession(models.Model):
     # (despues_de_envio / cierre_sin_envio); vacío si todavía no la ofreció.
     # Sirve para ofrecerla una sola vez por sesión (apps/chatbot/encuestas.py).
     encuesta_ofrecida = models.CharField(max_length=20, blank=True, default='')
+
+    # N56: real / piloto (importado de las pruebas con usuarios) / demo; ver
+    # apps/core/origen.py (guardas: sin correos, cupos ni límites).
+    origen = campo_origen()
+    id_origen = campo_id_origen()
 
     class Meta:
         ordering = ['-created_at']

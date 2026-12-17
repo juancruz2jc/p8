@@ -2682,6 +2682,22 @@ CONTENIDO
       static/vendor/leaflet@1.9.4/ (js, css, imágenes, .map), verificado igual que
       las otras tres; lo usan base.html (chat) y los dos mapas del panel. Los
       mosaicos siguen de tile.openstreetmap.org.
+  5.85 N56 (16-dic-2026): evidencia del piloto en producción.
+      - origen (real / piloto / demo, con índice) e id_origen en ChatSession,
+        ProjectInquiry y Appointment (migraciones chatbot 0016, portal 0019,
+        agenda 0005). Reglas en apps/core/origen.py.
+      - Guardas: lo que no es real no envía correos (cotización, avisos de
+        cita, descarte, avisos internos, alertas), no arma WhatsApp, no ocupa
+        cupos de agenda, no cuenta en los límites de abuso ni genera alertas
+        de abandono. Panel: filtro «Origen» y etiqueta «Piloto»/«Demo».
+      - Comando evidencia_piloto (apps/core/evidencia_piloto.py, script
+        operacion\postgres\evidencia_piloto.ps1): borra solo los ids
+        aprobados, marca los demo e importa la ventana del piloto con claves
+        nuevas; verifica todo dentro de la transacción. Paso a paso:
+        docs/despliegue_checklist.md, sección 11.
+      - DB_USAR_PGPASS=1 (motor_bd): conexión sin clave, la toma de pgpass
+        (lecturas con p8_respaldo), para que no se cuele la DB_CLAVE de .env.
+      - Pruebas: python manage.py test tests.diagnostico.test_evidencia_piloto --parallel 1
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q

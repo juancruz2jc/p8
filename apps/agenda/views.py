@@ -6,6 +6,7 @@
 # AppointmentListView.get_queryset + botón en templates/agenda/appointment_list.html.
 # - Historial de la solicitud: confirmar la visita registra "cita_confirmada"
 #   y pasar a contactada registra "contactada" (requests_mgmt/eventos.py).
+# N56: filtro ?origen=, etiqueta; piloto/demo sin avisos al cliente.
 # =============================================================================
 from itertools import groupby
 from urllib.parse import urlencode
@@ -21,6 +22,8 @@ from django.views.generic import CreateView, ListView, UpdateView
 from apps.core.url_publica import url_absoluta
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
 from apps.agenda.avisos import TIPOS_AVISO, enviar_aviso_correo, mensaje_aviso, url_whatsapp
+from apps.core import origen as origen_mod
+from apps.core.origen import es_simulado
 from apps.agenda.disponibilidad import cita_que_choca, etiqueta_dia, etiqueta_rango_horas
 from apps.agenda.email import enviar_notificaciones_cita_confirmada
 from apps.agenda.forms import AppointmentForm
@@ -71,7 +74,8 @@ class AppointmentListView(PanelViewMixin, ListView):
         return valor if valor in opciones else defecto
 
     def get_queryset(self):
-        qs = Appointment.objects.select_related('proyecto_inquiry')
+        qs = origen_mod.filtrar(Appointment.objects.select_related('proyecto_inquiry'),
+                                origen_mod.leer_filtro(self.request))  # N56
         ahora = timezone.now()
         if self.request.GET.get('ver') == 'pasadas':
             qs = qs.filter(Q(fecha_hora__lt=ahora) | Q(estado=Appointment.Estado.CANCELADA))
@@ -122,6 +126,8 @@ class AppointmentListView(PanelViewMixin, ListView):
             'ordenes': [(clave, etiqueta) for clave, (etiqueta, _) in ORDENES.items()],
             'estado_filtro': self._param('estado', FILTROS_ESTADO, 'todas'),
             'filtros_estado': FILTROS_ESTADO.items(),
+            'origen_filtro': origen_mod.leer_filtro(self.request),
+            'opciones_origen': origen_mod.OPCIONES_FILTRO,
         })
         if not viendo_pasadas:
             activas = Appointment.objects.exclude(estado=Appointment.Estado.CANCELADA).filter(
@@ -153,8 +159,9 @@ class _CitaFormMixin:
         # Avisar al cliente: solo de un horario ya confirmado (si aún está
         # por confirmar, el siguiente paso es confirmar, no avisar) y de una
         # visita que todavía no se hizo.
+        # N56: a los registros de piloto o demo no se les avisa.
         if (cita and cita.fecha_hora and cita.estado == Appointment.Estado.CONFIRMADA
-                and not ctx['visita_realizada']):
+                and not ctx['visita_realizada'] and not es_simulado(cita)):
             tipo = self.request.GET.get('aviso')
             ctx['aviso_destacado'] = tipo in TIPOS_AVISO
             tipo = tipo if tipo in TIPOS_AVISO else 'confirmada'
@@ -287,6 +294,9 @@ class AppointmentAvisoWhatsAppView(RoleRequiredMixin, View):
         cita = get_object_or_404(Appointment, pk=pk)
         tipo = request.GET.get('tipo')
         tipo = tipo if tipo in TIPOS_AVISO else 'confirmada'
+        if es_simulado(cita):  # N56
+            messages.error(request, 'Es una cita de piloto o demo: no se le escribe al cliente.')
+            return redirect('admin_panel:cita_editar', pk=cita.pk)
         url = url_whatsapp(cita, tipo)
         if not url:
             messages.error(request, 'La cita no tiene un celular válido o no tiene horario.')

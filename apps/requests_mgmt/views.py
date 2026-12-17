@@ -21,6 +21,7 @@
 #   deja el origen en "manual", recalcula la prioridad
 #   (requests_mgmt/prioridad.py) y registra "perfil_modificado".
 # Probar: python manage.py test apps.requests_mgmt
+# - N56: filtro ?origen=, etiqueta y sin WhatsApp al cliente en piloto/demo.
 # =============================================================================
 from urllib.parse import quote
 
@@ -35,6 +36,7 @@ from django.views.generic import DetailView, ListView
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin, exigir
 from apps.admin_panel.roles import puede
 from apps.agenda.services import crear_cita_desde_solicitud
+from apps.core import origen as origen_mod
 from apps.portal.models import ProjectInquiry
 from apps.quotations.telefono import formatear_telefono_whatsapp
 from apps.requests_mgmt.flujo import (
@@ -82,7 +84,7 @@ class SolicitudListView(PanelViewMixin, ListView):
         return estado if estado in dict(FILTROS_ESTADO) else por_defecto
 
     def get_queryset(self):
-        qs = _solicitudes_con_relaciones()
+        qs = origen_mod.filtrar(_solicitudes_con_relaciones(), origen_mod.leer_filtro(self.request))  # N56
         estado = self.get_estado_filtro()
         if estado != 'todas':
             qs = qs.filter(estado=estado)
@@ -174,6 +176,8 @@ class SolicitudListView(PanelViewMixin, ListView):
         ctx['prioridad_filtro'] = self.get_prioridad_filtro()
         ctx['perfiles_cliente'] = ProjectInquiry.PerfilCliente.choices
         ctx['prioridades'] = ProjectInquiry.PrioridadEstrategica.choices
+        ctx['origen_filtro'] = origen_mod.leer_filtro(self.request)
+        ctx['opciones_origen'] = origen_mod.OPCIONES_FILTRO
         return ctx
 
 
@@ -215,7 +219,10 @@ class SolicitudDetailView(PanelViewMixin, DetailView):
             ctx['perfil_form'] = SolicitudPerfilForm(initial={'perfil_cliente': solicitud.perfil_cliente})
 
         telefono = formatear_telefono_whatsapp(solicitud.cliente_telefono)
-        if telefono:
+        if origen_mod.es_simulado(solicitud):
+            # N56: piloto/demo sin WhatsApp (None tapa el del contexto global, que es el de la empresa).
+            ctx['whatsapp_url'] = None
+        elif telefono:
             nombre = (solicitud.cliente_nombre or '').split(' ')[0]
             mensaje = (
                 f"Hola {nombre}, te escribimos de p8 Construcción & Remodelación "

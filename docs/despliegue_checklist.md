@@ -457,3 +457,68 @@ TUNEL_MODO=servicio
 - [ ] `https://www.p8construcciones.dev/proyectos/` lleva a `https://p8construcciones.dev/proyectos/`.
 - [ ] Iniciar sesión en `https://p8construcciones.dev/admin-p8/` (CSRF) y confirmar una visita de prueba: el enlace del correo empieza por `https://p8construcciones.dev/`.
 - [ ] Una conversación en el chat: en el panel, la IP de la sesión es la del cliente, no `127.0.0.1`.
+
+## 11. Evidencia del piloto (N56)
+
+Deja en el panel de producción las conversaciones de las pruebas con usuarios
+(10–12 dic, ventana del capítulo 3: **49 conversaciones, 1 308 mensajes,
+27 solicitudes, 22 encuestas**) con la etiqueta «Piloto», y quita los datos de
+prueba internos. Lo aprobado está en `..\respaldos\n56\limpiar_ids_produccion.json`
+(solo ids): se borran 450 conversaciones, 109 solicitudes con sus 109 citas,
+los APU 34, 36 y 37 y las cotizaciones 22, 24 y 25; pasan a «Demo» 14 solicitudes
+(440–446, 553, 556–561) con sus 14 citas y 11 conversaciones; la conversación
+2065 queda real. Lo creado después del 16-dic no está en la lista y no se toca.
+Auditoría de accesos, `django_admin_log` y `django_session` no se tocan.
+Lo corre el dueño. Comando: `manage.py evidencia_piloto` (guía en
+`apps/core/evidencia_piloto.py`); script: `operacion\postgres\evidencia_piloto.ps1`.
+
+Roles: el archivo `p8_pruebas_usuarios_2026_12` se lee siempre con `p8_respaldo`
+(pgpass, conexión aparte de solo lectura); en producción escribe `p8_app_prod`
+(clave tecleada con Read-Host); el esquema lo cambia `p8_propietario`.
+`p8_respaldo` nunca escribe.
+
+Antes (producción puede seguir funcionando):
+
+- [ ] Ensayo aprobado sobre `p8_produccion_ensayo` (mismos pasos 3 a 5 con
+  `-Base p8_produccion_ensayo` y `limpiar_ids_ensayo.json`).
+- [ ] Código de N56 en producción (sin arrancar todavía con él).
+
+Ventana (unos 20 minutos):
+
+- [ ] E1. **Detener** producción: Ctrl+C en la ventana de `operacion\start_produccion.ps1`;
+  el puerto 8765 queda libre (el script de `-Modo aplicar` no sigue si está ocupado).
+- [ ] E2. **Respaldo:** `operacion\postgres\respaldo_postgres.ps1` → `p8_produccion` con
+  `Resultado: OK` (anotar el nombre del `.dump`).
+- [ ] E3. **Esquema:** `operacion\postgres\migrar_esquema.ps1 -Base p8_produccion` (clave de
+  `p8_propietario`). Plan esperado: `agenda 0005_origen_n56`, `chatbot 0016_origen_n56`,
+  `portal 0019_origen_n56` → `OK: p8_produccion tiene todas las migraciones.`
+- [ ] E4. **Simular:** `operacion\postgres\evidencia_piloto.ps1 -Base p8_produccion -Modo simular`
+  (sin clave). Debe decir `Ventana 2026-12-10 a 2026-12-12 … conversaciones 49, mensajes 1308,
+  solicitudes 27, encuestas 22`, los conteos de arriba en «Se borran» y «Pasan a demo»,
+  `PDF … 3 (faltan en media/: 0)`, y terminar en `Simulación completa: no se escribió nada.`
+  Si para (ventana que no cuadra, ids que no existen, una fila fuera de la lista que
+  apunta a algo que se borra), **no seguir**: no cambió nada.
+- [ ] E5. **Aplicar:** `operacion\postgres\evidencia_piloto.ps1 -Base p8_produccion -Modo aplicar`
+  (clave de `p8_app_prod`). Termina en `Listo: limpieza e importación confirmadas.` con las
+  verificaciones `OK` (conteos, SHA-256 de los mensajes, llaves foráneas, huella de lo que
+  no está en la lista). Ante cualquier diferencia hace rollback y no cambia nada.
+  Deja en `..\respaldos\n56\`: `eliminados_p8_produccion_*.json` (con datos: no sale de
+  la carpeta), `correspondencia_*.json` (ids del archivo → ids nuevos) y `resumen_*.json`;
+  y en `..\respaldos\media_pruebas_*.zip` los PDF de las cotizaciones borradas.
+- [ ] E6. **Arrancar:** `operacion\start_produccion.ps1` → `OK: esquema al dia.` (el panel se
+  necesita en marcha para revisar).
+- [ ] E7. **Revisión en el panel**, enseguida (si algo no está bien: detener y vuelta atrás): Conversaciones → Origen «Piloto» = 49 con la etiqueta; Solicitudes
+  (estado «Todas») → «Piloto» = 27 y «Demo» = 14; Agenda → «Pasadas y canceladas» con las
+  citas «Piloto» canceladas y «Prueba piloto» en las notas; una conversación del piloto
+  sin autorización de datos sigue con el celular y el correo ocultos; una solicitud
+  «Piloto» no muestra el botón de WhatsApp.
+
+Vuelta atrás: detener y restaurar el `.dump` del paso E2 con
+`operacion\postgres\respaldo_postgres.ps1 -Restaurar -Base p8_produccion`; los PDF
+vuelven desde `media_pruebas_*.zip` a `media\` con la misma ruta.
+
+Qué cambia en el sistema (N56): `origen` (real, piloto, demo) e `id_origen` en
+conversación, solicitud y cita; filtro «Origen» y etiqueta en los listados y fichas del
+panel. Lo que no es real no envía correos ni arma enlaces de WhatsApp, no ocupa cupos
+de agenda, no cuenta en los límites de abuso y no genera alertas nuevas
+(`apps/core/origen.py`).

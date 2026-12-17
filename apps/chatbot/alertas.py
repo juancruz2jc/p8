@@ -27,6 +27,7 @@
 #   correo de la agenda (EmailMessage a NOTIFICACIONES_ADMIN_EMAIL),
 #   best-effort.
 # Probar: python manage.py test apps.chatbot.test_alertas
+# N56: piloto o demo no avisan al administrador ni generan alertas de abandono.
 # =============================================================================
 """Alertas de conversación: quejas, reclamos, abandono y pedidos de persona."""
 
@@ -40,6 +41,8 @@ from django.core.mail import EmailMessage
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.utils import timezone
+
+from apps.core.origen import Origen, omitir_si_simulado
 
 from .engine import contacto_persona, meta_intencion, quejas
 from .engine.rules import conversation_manager as cmod
@@ -304,6 +307,7 @@ def sincronizar_abandonos(limite: int = 500) -> int:
     corte = timezone.now() - timedelta(minutes=minutos)
     candidatas = (ChatSession.con_resultado_actual()
                   .filter(resultado_actual=ChatSession.Resultado.ABANDONADA, updated_at__lt=corte)
+                  .filter(origen=Origen.REAL)  # N56: piloto/demo no generan alertas nuevas
                   .exclude(alertas__tipo=Tipo.ABANDONO_SIN_SOLICITUD)
                   .annotate(mensajes_cliente=Count("messages", filter=Q(messages__role="user")))
                   .filter(mensajes_cliente__gte=MENSAJES_MIN_ABANDONO)
@@ -323,6 +327,8 @@ def sincronizar_abandonos(limite: int = 500) -> int:
 # ---------------------------------------------------------------------------
 def notificar_admin(alerta: AlertaConversacion, enlace=None, contacto: str = "") -> bool:
     """`enlace(alerta)` arma el enlace absoluto al detalle en el panel."""
+    if omitir_si_simulado(alerta, "alerta"):  # N56: piloto/demo no avisa
+        return False
     destino = getattr(settings, "NOTIFICACIONES_ADMIN_EMAIL", "")
     try:
         link_panel = enlace(alerta) if callable(enlace) else (enlace or "")

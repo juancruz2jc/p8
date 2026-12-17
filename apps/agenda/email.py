@@ -3,10 +3,13 @@
 # -----------------------------------------------------------------------------
 # Correos de la agenda (cita nueva / confirmada) al equipo. Destinatario:
 # NOTIFICACIONES_ADMIN_EMAIL en .env.
+# N56: piloto o demo: los avisos internos se omiten.
 # =============================================================================
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.utils import timezone
+
+from apps.core.origen import omitir_si_simulado
 
 # Mismo patrón que apps/quotations/email.py: función plana con EmailMessage
 # + .send(fail_silently=False) — no se reinventa una capa de envío nueva.
@@ -37,6 +40,8 @@ def enviar_notificacion_cita_nueva(appointment, link_panel: str) -> None:
     apps/chatbot/views.py). Avisa que hay una solicitud por revisar; si el
     cliente eligió una franja de lunes en el chatbot, la incluye para que
     el equipo la confirme (o asigne otra) desde el panel."""
+    if omitir_si_simulado(appointment, 'cita_nueva'):  # N56
+        return
     asunto = f"Nueva solicitud de cotización — {appointment.cliente_nombre or 'sin nombre'}"
     if appointment.fecha_hora:
         horario = (
@@ -66,6 +71,8 @@ def enviar_notificaciones_cita_confirmada(appointment, link_panel: str) -> None:
     apps/agenda/avisos.py)."""
     # localtime: `fecha_hora` llega de la BD en UTC (USE_TZ=True); sin
     # convertir, el correo mostraba la hora 5 horas corrida.
+    if omitir_si_simulado(appointment, 'cita_confirmada'):  # N56
+        return
     cuando = f"{timezone.localtime(appointment.fecha_hora):%d/%m/%Y a las %H:%M}"
 
     asunto_admin = f"Cita confirmada — {appointment.cliente_nombre or 'sin nombre'} ({cuando})"
