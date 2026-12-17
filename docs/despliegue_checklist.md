@@ -565,15 +565,12 @@ y la deja solo en la memoria del proceso (y de Waitress). Si `.env.produccion` t
   - Si falla: muestra el motivo (contraseña, red, TLS) y pregunta si seguir con el correo en
     archivo. Con «s» arranca con `Correo: EN ARCHIVO`, en rojo, y el motivo; con «N» no
     arranca.
-- [ ] Prueba real, una vez, en una ventana de PowerShell **nueva** desde `Web_p8`. El
-  comando corre aparte, necesita las dos claves en su propio proceso y deja el intento en
-  auditoría:
+- [ ] Prueba real, una vez, en otra ventana de PowerShell desde `Web_p8` (producción
+  puede seguir corriendo: el script no usa puertos ni toca `db.sqlite3`). Pide con
+  `Read-Host -AsSecureString` la clave de `p8_app_prod` (el intento queda en auditoría) y
+  la contraseña de aplicación:
   ```powershell
-  . .\operacion\_entorno.ps1
-  $env:DB_CLAVE = Leer-Clave 'Clave de p8_app_prod'
-  $env:CORREO_CLAVE_APP = (Leer-Clave 'Contrasena de aplicacion de Gmail') -replace '\s', ''
-  python manage.py probar_correo <su-correo>
-  Remove-Item Env:CORREO_CLAVE_APP, Env:DB_CLAVE
+  powershell -ExecutionPolicy Bypass -File operacion\probar_correo.ps1 -Destino <su-correo>
   ```
   Debe decir `OK: correo de prueba enviado por SMTP a ...` y el correo debe llegar (revisar
   también la carpeta de spam).

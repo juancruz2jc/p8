@@ -14,9 +14,32 @@
 # EMAIL_HOST_PASSWORD de cualquier .env se IGNORA aquí a propósito.
 # Probar: python manage.py test apps.core.test_correo
 # =============================================================================
+import re
 from pathlib import Path
 
 REMITENTE_NOMBRE = 'p8 Construcción & Remodelación'
+
+
+def remitente(valor: str, cuenta: str) -> str:
+    """«Nombre <correo>» a partir de lo que traiga DEFAULT_FROM_EMAIL. Acepta
+    comillas alrededor y el correo sin < > («p8 ... cuenta@gmail.com»); sin
+    valor: «p8 Construcción & Remodelación <cuenta>». El nombre puede llevar
+    tildes y «&»: Django lo codifica; el correo, no."""
+    valor = (valor or '').strip().strip('"\'').strip()
+    if not valor:
+        return f'{REMITENTE_NOMBRE} <{cuenta}>' if cuenta else 'webmaster@localhost'
+    con_llaves = re.match(r'^(.*?)<\s*([^<>\s]+@[^<>\s]+)\s*>\s*$', valor)
+    if con_llaves:
+        # Sin parseaddr: no entiende un nombre con tildes y «&» sin comillas.
+        nombre = con_llaves.group(1).strip().strip('"\'').strip()
+        direccion = con_llaves.group(2)
+    else:
+        encontrado = re.search(r'(\S+@\S+)\s*$', valor)
+        if not encontrado:
+            return f'{REMITENTE_NOMBRE} <{cuenta}>' if cuenta else 'webmaster@localhost'
+        direccion = encontrado.group(1).strip('<>"\'')
+        nombre = valor[:encontrado.start()].strip().strip('"\'').strip()
+    return f'{nombre} <{direccion}>' if nombre else direccion
 
 
 def correo_activo(entorno) -> bool:
@@ -35,8 +58,7 @@ def ajustes_correo(entorno, base_dir: Path) -> dict:
             **comunes,
             'EMAIL_BACKEND': 'django.core.mail.backends.filebased.EmailBackend',
             'EMAIL_FILE_PATH': Path(base_dir) / 'logs_produccion' / 'correos',
-            'DEFAULT_FROM_EMAIL': (entorno.get('DEFAULT_FROM_EMAIL') or '').strip()
-            or (f'{REMITENTE_NOMBRE} <{cuenta}>' if cuenta else 'webmaster@localhost'),
+            'DEFAULT_FROM_EMAIL': remitente(entorno.get('DEFAULT_FROM_EMAIL'), cuenta),
         }
     return {
         **comunes,
@@ -48,5 +70,5 @@ def ajustes_correo(entorno, base_dir: Path) -> dict:
         'EMAIL_TIMEOUT': 15,
         'EMAIL_HOST_USER': cuenta,
         'EMAIL_HOST_PASSWORD': entorno.get('CORREO_CLAVE_APP') or '',
-        'DEFAULT_FROM_EMAIL': (entorno.get('DEFAULT_FROM_EMAIL') or '').strip() or f'{REMITENTE_NOMBRE} <{cuenta}>',
+        'DEFAULT_FROM_EMAIL': remitente(entorno.get('DEFAULT_FROM_EMAIL'), cuenta),
     }

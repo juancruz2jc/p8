@@ -36,7 +36,7 @@ from apps.core import correo
 from apps.core.origen import Origen
 from apps.portal.models import ProjectInquiry
 from apps.quotations.models import Quotation
-from config.settings.correo import ajustes_correo
+from config.settings.correo import ajustes_correo, remitente
 
 DOMINIO = 'https://p8construcciones.dev'
 EQUIPO = 'equipo@p8.test'
@@ -361,6 +361,32 @@ class AjustesProduccionTests(TestCase):
         self.assertEqual(a['CORREO_RESPONDER_A'], 'atencion@p8.test')
         sin_clave = ajustes_correo({'CORREO_ACTIVO': '1', 'EMAIL_HOST_PASSWORD': 'la-del-archivo'}, Path('/p8'))
         self.assertEqual(sin_clave['EMAIL_HOST_PASSWORD'], '')
+
+
+class RemitenteTests(TestCase):
+    """DEFAULT_FROM_EMAIL tal como lo escriben a mano en .env.produccion."""
+
+    def test_formatos_aceptados(self):
+        esperado = 'p8 Construcción & Remodelación <p8.cuenta@gmail.com>'
+        for valor in ('p8 Construcción & Remodelación <p8.cuenta@gmail.com>',
+                      '"p8 Construcción & Remodelación p8.cuenta@gmail.com"',
+                      'p8 Construcción & Remodelación p8.cuenta@gmail.com',
+                      '"p8 Construcción & Remodelación" <p8.cuenta@gmail.com>',
+                      "'p8 Construcción & Remodelación <p8.cuenta@gmail.com>'"):
+            self.assertEqual(remitente(valor, 'otra@gmail.com'), esperado, valor)
+        self.assertEqual(remitente('', 'p8.cuenta@gmail.com'), esperado)
+        self.assertEqual(remitente('p8.cuenta@gmail.com', ''), 'p8.cuenta@gmail.com')
+
+    def test_el_remitente_con_tildes_se_puede_enviar(self):
+        valor = ajustes_correo({'CORREO_ACTIVO': '1', 'EMAIL_HOST_USER': 'p8.cuenta@gmail.com',
+                                'DEFAULT_FROM_EMAIL': '"p8 Construcción & Remodelación p8.cuenta@gmail.com"'},
+                               Path('/p8'))['DEFAULT_FROM_EMAIL']
+        with override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+                               DEFAULT_FROM_EMAIL=valor):
+            r = correo.enviar('prueba', None, para='destino@p8.test')
+            self.assertEqual(r.estado, 'enviado', r.motivo)
+            mensaje = mail.outbox[0].message()
+        self.assertIn('<p8.cuenta@gmail.com>', mensaje['From'])
 
 
 @override_settings(**AJUSTES)
