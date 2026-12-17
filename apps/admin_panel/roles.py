@@ -10,6 +10,7 @@
 # - Asignar el rol a un usuario: python manage.py asignar_rol <usuario> <rol>
 #   (o en /admin/ -> Usuarios -> Grupos, dejando un solo rol del panel).
 # - Renombrar un grupo exige una migración de datos.
+# N57B: correo_reenviar (Administrador y Asesor).
 # =============================================================================
 """
 Roles del panel administrativo. Desde la v2.4 del SRS hay tres roles (por
@@ -153,6 +154,8 @@ PERMISOS = {
     'cotizacion_aprobar': SOLO_ADMIN,
     'cotizacion_rechazar': SOLO_ADMIN,
     'cotizacion_reenviar': SOLO_ADMIN,
+    # N57B: reenviar un correo fallido (avisos de cita, descarte, alertas)
+    'correo_reenviar': ADMIN_Y_ASESOR,
 }
 
 

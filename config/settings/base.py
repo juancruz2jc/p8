@@ -441,8 +441,11 @@ CONTACTO_PERSONA_TIEMPO = os.getenv('CONTACTO_PERSONA_TIEMPO', '')
 # por aquí no puede pasarlo con alguien y ofrece que lo contacten.
 CONTACTO_EN_VIVO = os.getenv('CONTACTO_EN_VIVO', 'False').strip().lower() in ('1', 'true', 'si', 'sí')
 
-# Email (preparado para uso futuro)
+# Email. Desarrollo: consola (imprime, no envía). Producción: CORREO_ACTIVO
+# (config/settings/correo.py, N57B). Todo envío pasa por apps/core/correo.py.
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+CORREO_ACTIVO = False
+CORREO_RESPONDER_A = os.getenv('CORREO_RESPONDER_A', '')
 EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
 EMAIL_USE_TLS = True

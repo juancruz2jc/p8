@@ -281,7 +281,7 @@ class SolicitudGestionView(RoleRequiredMixin, View):
                                           AVISO_WHATSAPP: 'Se le avisó por WhatsApp'}.get(aviso, 'Sin aviso al cliente'))
         if aviso == AVISO_CORREO:
             try:
-                enviar_descarte_correo(solicitud)
+                enviar_descarte_correo(solicitud, usuario=request.user)
             except Exception as exc:
                 messages.warning(request, f'La solicitud quedó descartada, pero no se pudo enviar el correo: {exc}')
             else:

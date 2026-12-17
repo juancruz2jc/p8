@@ -23,9 +23,9 @@
 #                        min sin actividad (CHATBOT_ABANDONO_MINUTOS).
 # - Historial: EventoAlerta (inmutable). registrar_evento_alerta() nunca
 #   rompe a quien lo llama (savepoint), como requests_mgmt/eventos.py.
-# - Aviso al administrador: notificar_admin() con el mismo mecanismo de
-#   correo de la agenda (EmailMessage a NOTIFICACIONES_ADMIN_EMAIL),
-#   best-effort.
+# - Aviso al administrador: notificar_admin() a NOTIFICACIONES_ADMIN_EMAIL,
+#   best-effort. N57B: el correo se arma en mensaje_alerta y lo envía
+#   apps/core/correo.py (guardas, auditoría, enlace con URL_PUBLICA).
 # Probar: python manage.py test apps.chatbot.test_alertas
 # N56: piloto o demo no avisan al administrador ni generan alertas de abandono.
 # =============================================================================
@@ -37,12 +37,13 @@ from datetime import timedelta
 from typing import Optional
 
 from django.conf import settings
-from django.core.mail import EmailMessage
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from apps.core.origen import Origen, omitir_si_simulado
+from apps.core import correo
+from apps.core.origen import Origen
+from apps.core.url_publica import url_externa
 
 from .engine import contacto_persona, meta_intencion, quejas
 from .engine.rules import conversation_manager as cmod
@@ -325,28 +326,38 @@ def sincronizar_abandonos(limite: int = 500) -> int:
 # ---------------------------------------------------------------------------
 # Aviso al administrador (mismo mecanismo de correo de la agenda)
 # ---------------------------------------------------------------------------
-def notificar_admin(alerta: AlertaConversacion, enlace=None, contacto: str = "") -> bool:
-    """`enlace(alerta)` arma el enlace absoluto al detalle en el panel."""
-    if omitir_si_simulado(alerta, "alerta"):  # N56: piloto/demo no avisa
-        return False
-    destino = getattr(settings, "NOTIFICACIONES_ADMIN_EMAIL", "")
-    try:
-        link_panel = enlace(alerta) if callable(enlace) else (enlace or "")
-    except Exception:
-        link_panel = ""
-    if not destino:
-        return False
+def mensaje_alerta(alerta: AlertaConversacion, **_parametros) -> correo.Mensaje:
+    """El contacto que dejó el cliente (flujo 6C) sale del último evento
+    CONTACTO de la alerta: así un reenvío lo incluye sin guardarlo aparte."""
+    from django.urls import reverse
+    link_panel = url_externa(reverse("admin_panel:alerta_detalle", args=[alerta.pk]))
+    contacto = (alerta.eventos.filter(tipo=EventoAlerta.Tipo.CONTACTO)
+                .order_by("-id").values_list("detalle", flat=True).first() or "")
     asunto = f"Alerta de conversación: {alerta.get_tipo_display()} (nivel {alerta.get_nivel_display().lower()})"
     cuerpo = (f"Una conversación del chat de p8 necesita atención.\n\n"
               f"Tipo: {alerta.get_tipo_display()}\n"
               f"Nivel: {alerta.get_nivel_display()}\n"
               f"Motivo: {alerta.motivo or '-'}\n"
               + (f"{contacto}\n" if contacto else "")
-              + (f"\nVer en el panel: {link_panel}\n" if link_panel else ""))
-    try:
-        EmailMessage(asunto, cuerpo, to=[destino]).send(fail_silently=False)
-    except Exception:
-        logger.exception("alertas no se pudo enviar el aviso de la alerta %s", alerta.pk)
-        return False
-    registrar_evento_alerta(alerta, EventoAlerta.Tipo.NOTIFICADA, detalle="Correo enviado al administrador")
-    return True
+              + f"\nVer en el panel: {link_panel}\n")
+    return correo.Mensaje(para=correo.destino_equipo(), asunto=asunto, texto=cuerpo,
+                          boton=("Ver la alerta en el panel", link_panel))
+
+
+def notificar_admin(alerta: AlertaConversacion, enlace=None, contacto: str = "") -> bool:
+    """Best-effort; nunca lanza. `enlace` y `contacto` se conservan por
+    compatibilidad: el enlace sale de URL_PUBLICA y el contacto del evento
+    CONTACTO (mensaje_alerta). True si el correo salió (o espera el commit)."""
+    def _despues(resultado):
+        if resultado.enviado:
+            registrar_evento_alerta(alerta, EventoAlerta.Tipo.NOTIFICADA, detalle="Correo enviado al administrador")
+
+    base = ""
+    try:  # el host del enlace del panel, por si no hay URL_PUBLICA (túnel rápido)
+        from urllib.parse import urlsplit
+        partes = urlsplit(enlace(alerta) if callable(enlace) else (enlace or ""))
+        base = f"{partes.scheme}://{partes.netloc}" if partes.scheme and partes.netloc else ""
+    except Exception:  # noqa: BLE001
+        base = ""
+    envio = correo.enviar_tras_commit("alerta", alerta, despues=_despues, base=base)
+    return envio.resultado is None or envio.resultado.enviado

@@ -5,6 +5,7 @@
 # OpenAPI restringido). Lo usa operacion/start_produccion.ps1 con
 # .env.produccion. Si agregas un ajuste de seguridad, pruébalo con
 # python manage.py check --deploy --settings=config.settings.production
+# N57B: correo con CORREO_ACTIVO (config/settings/correo.py).
 # =============================================================================
 from .base import *
 import os
@@ -99,7 +100,10 @@ SPECTACULAR_SETTINGS = {
     'SERVE_AUTHENTICATION': ['rest_framework.authentication.SessionAuthentication'],
 }
 
-# base.py deja EMAIL_BACKEND en consola (imprime, no envía) — en producción
-# sí se manda de verdad. EMAIL_HOST/USER/PASSWORD ya vienen de base.py via
-# variables de entorno.
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# N57B: correo según CORREO_ACTIVO en .env.produccion (config/settings/correo.py).
+# 1: Gmail SMTP con la contraseña de aplicación que pide start_produccion.ps1
+# (solo en memoria); 0 o sin la línea: archivo en logs_produccion/correos.
+# EMAIL_HOST_PASSWORD de un .env se ignora: la contraseña no vive en archivos.
+from .correo import ajustes_correo
+
+globals().update(ajustes_correo(os.environ, BASE_DIR))

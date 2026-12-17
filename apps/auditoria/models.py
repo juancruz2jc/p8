@@ -3,6 +3,7 @@
 # -----------------------------------------------------------------------------
 # Registros INMUTABLES (no se editan ni borran): inicios de sesión
 # (RegistroAcceso) y accesos denegados del panel (AccesoDenegado).
+# N57B: intentos de envío de correo (EnvioCorreo), sin el contenido.
 # =============================================================================
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
@@ -100,3 +101,48 @@ class AccesoDenegado(models.Model):
 
     def delete(self, *args, **kwargs):
         raise PermissionDenied('El registro de accesos denegados no se puede eliminar.')
+
+class EnvioCorreo(models.Model):
+    """N57B: un intento de envío de correo (enviado, fallido u omitido). Lo
+    crea solo apps/core/correo.py. Sin asunto ni cuerpo: solo el tipo, el
+    registro al que se refiere, el destino enmascarado y el motivo de la
+    falla u omisión. Inmutable como los demás registros de auditoría; el
+    botón «Reenviar» del panel crea un registro nuevo."""
+
+    class Estado(models.TextChoices):
+        ENVIADO = 'enviado', 'Enviado'
+        FALLIDO = 'fallido', 'Falló'
+        OMITIDO = 'omitido', 'Omitido'
+
+    tipo = models.CharField(max_length=40, verbose_name='Tipo de correo', db_index=True)
+    objeto_tipo = models.CharField(max_length=20, blank=True, default='', verbose_name='Registro')
+    objeto_id = models.BigIntegerField(null=True, blank=True, verbose_name='Id del registro')
+    parametros = models.JSONField(default=dict, blank=True, verbose_name='Parámetros para reenviar')
+    destino = models.CharField(max_length=120, blank=True, default='', verbose_name='Destino (enmascarado)')
+    estado = models.CharField(max_length=10, choices=Estado.choices, verbose_name='Resultado', db_index=True)
+    motivo = models.CharField(max_length=300, blank=True, default='', verbose_name='Motivo')
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+', verbose_name='Lo pidió',
+    )
+    reenvio = models.BooleanField(default=False, verbose_name='Reenvío')
+    fecha = models.DateTimeField(auto_now_add=True, verbose_name='Fecha y hora', db_index=True)
+
+    objects = AccesoInmutableQuerySet.as_manager()
+
+    class Meta:
+        ordering = ['-fecha', '-id']
+        indexes = [models.Index(fields=['objeto_tipo', 'objeto_id'], name='envio_correo_objeto')]
+        verbose_name = 'Envío de correo'
+        verbose_name_plural = 'Envíos de correo'
+
+    def __str__(self):
+        return f'{self.tipo} · {self.get_estado_display()} · {self.objeto_tipo} {self.objeto_id or ""} · {self.fecha:%Y-%m-%d %H:%M}'
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise PermissionDenied('El registro de envíos de correo no se puede modificar.')
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionDenied('El registro de envíos de correo no se puede eliminar.')

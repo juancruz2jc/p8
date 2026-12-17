@@ -121,8 +121,12 @@ class ProduccionIgualPilotoTests(SimpleTestCase):
         self.assertTrue(all(c[f'SEGURIDAD_{n}'] for n in config_efectiva.INTERRUPTORES_SEGURIDAD))
         self.assertEqual(c['nube_faltantes'], [])
         # Distinto a propósito: correo y topes de solicitudes.
-        self.assertIn('smtp', produccion['correo']['backend'])
+        # N57B: producción usa SMTP solo con CORREO_ACTIVO=1 (si no, archivo);
+        # el piloto, siempre archivo.
+        esperado = 'smtp' if produccion['correo']['activo'] else 'filebased'
+        self.assertIn(esperado, produccion['correo']['backend'])
         self.assertIn('filebased', piloto['correo']['backend'])
+        self.assertFalse(piloto['correo']['activo'])
         self.assertEqual(c['SEGURIDAD_SOLICITUDES_IP_DIA'], 5)
         self.assertEqual(piloto['chatbot']['SEGURIDAD_SOLICITUDES_IP_DIA'], 40)
         return produccion, piloto
@@ -152,7 +156,8 @@ class ProduccionIgualPilotoTests(SimpleTestCase):
 
 @unittest.skipUnless(os.name == 'nt' and shutil.which('powershell'), 'PowerShell de Windows')
 class StartProduccionSecoTests(SimpleTestCase):
-    MARCAS = ('MARCA-CLAVE-GROQ-NO-DEBE-SALIR', 'MARCA-CLAVE-GEMINI-NO-DEBE-SALIR', 'MARCA-CLAVE-BD-NO-DEBE-SALIR')
+    MARCAS = ('MARCA-CLAVE-GROQ-NO-DEBE-SALIR', 'MARCA-CLAVE-GEMINI-NO-DEBE-SALIR', 'MARCA-CLAVE-BD-NO-DEBE-SALIR',
+              'MARCA-CLAVE-CORREO-NO-DEBE-SALIR')
 
     def test_sintaxis(self):
         for ruta in (PRODUCCION_PS1, PILOTO_PS1, PROYECTO / 'operacion' / '_entorno.ps1'):
@@ -173,7 +178,7 @@ class StartProduccionSecoTests(SimpleTestCase):
                 'DB_MOTOR=postgres\nDB_NOMBRE=p8_produccion\nDB_USUARIO=p8_app_prod\n'
                 'DB_HOST=127.0.0.1\nDB_PUERTO=5432\n' + lineas_chat, encoding='utf-8')
             env = dict(os.environ, LLM_NUBE_CLAVE=self.MARCAS[0], LLM_NUBE2_CLAVE=self.MARCAS[1],
-                       DB_CLAVE=self.MARCAS[2], LLM_MODO='reglas')
+                       DB_CLAVE=self.MARCAS[2], CORREO_CLAVE_APP=self.MARCAS[3], LLM_MODO='reglas')
             r = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(PRODUCCION_PS1),
                                 '-Seco', '-EnvPrueba', str(archivo)],
                                cwd=PROYECTO, env=env, capture_output=True, text=True, timeout=300,
@@ -197,8 +202,17 @@ class StartProduccionSecoTests(SimpleTestCase):
         self.assertIn('Gemini:          se preguntaria al arrancar (gemini-3.5-flash-lite)', salida)
         self.assertIn('Estimados:       rango si, total si', salida)
         self.assertIn('inyeccion si, limites si, enlaces si, encabezados si', salida)
-        self.assertIn('SMTP real (smtp.example.com); avisos a av***@example.com', salida)
+        # N57B: sin CORREO_ACTIVO=1 el correo va a archivo, aunque haya clave en el .env.
+        self.assertIn('Correo:          en archivo (logs_produccion\\correos): no sale correo real', salida)
+        self.assertIn('.env.produccion trae EMAIL_HOST_PASSWORD: se ignoro', salida)
         self.assertIn('No se revisa: el chat usa la nube', salida)
+
+    def test_seco_con_correo_activo(self):
+        # N57B: CORREO_ACTIVO=1 anuncia Gmail con la cuenta; la clave heredada
+        # de la terminal (CORREO_CLAVE_APP) no se usa ni se muestra.
+        salida = self.seco('LLM_PROVEEDOR=local\nCORREO_ACTIVO=1\n')
+        self.assertIn('Correo:          Gmail (avisos@example.com): al arrancar se pide la contrasena', salida)
+        self.assertNotIn('Gmail activo', salida)
 
     def test_seco_sin_nube_como_antes(self):
         salida = self.seco('LLM_PROVEEDOR=local\n')

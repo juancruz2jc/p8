@@ -3,6 +3,8 @@
 # -----------------------------------------------------------------------------
 # Textos del aviso de visita al cliente (confirmación / reprogramación).
 # N56: piloto o demo: sin correo (EnvioBloqueado) ni enlace de WhatsApp.
+# N57B: el correo se arma en mensaje_correo_aviso y lo envía apps/core/correo.py
+# (guardas, auditoría, texto + HTML). enviar_aviso_correo lanza si no salió.
 # =============================================================================
 """Avisos al cliente sobre su visita técnica, por WhatsApp o por correo.
 
@@ -16,16 +18,13 @@ Tipos:
 """
 from urllib.parse import quote
 
-from django.conf import settings
-from django.core.mail import EmailMessage
-
 from apps.agenda.disponibilidad import etiqueta_dia, etiqueta_rango_horas
-from apps.core.origen import bloquear_si_simulado, es_simulado
+from apps.core import correo
+from apps.core.origen import es_simulado
 from apps.quotations.telefono import formatear_telefono_whatsapp
 
 TIPOS_AVISO = ('confirmada', 'reprogramada')
 
-_FIRMA = 'Equipo p8 Construcción & Remodelación'
 
 
 def _cuando(cita) -> str:
@@ -57,11 +56,15 @@ def url_whatsapp(cita, tipo: str) -> str | None:
     return f'https://wa.me/{telefono}?text={quote(mensaje_aviso(cita, tipo))}'
 
 
-def enviar_aviso_correo(cita, tipo: str) -> None:
-    """Lanza la excepción del backend de correo si falla (la vista la muestra)."""
-    bloquear_si_simulado(cita, 'aviso_cita')  # N56
-    asunto = ('Cambio de horario de tu visita técnica' if tipo == 'reprogramada'
+def mensaje_correo_aviso(cita, aviso: str = 'confirmada', **_parametros) -> correo.Mensaje:
+    asunto = ('Cambio de horario de tu visita técnica' if aviso == 'reprogramada'
               else 'Confirmamos tu visita técnica') + ' — p8 Construcción & Remodelación'
-    cuerpo = f'{mensaje_aviso(cita, tipo)}\n\nSaludos cordiales,\n{_FIRMA}\nPopayán, Cauca, Colombia'
-    EmailMessage(asunto, cuerpo, to=[cita.cliente_email],
-                 reply_to=[settings.NOTIFICACIONES_ADMIN_EMAIL]).send(fail_silently=False)
+    cuerpo = f'{mensaje_aviso(cita, aviso)}\n\nSaludos cordiales,\n{correo.FIRMA}'
+    return correo.Mensaje(para=cita.cliente_email, asunto=asunto, texto=cuerpo)
+
+
+def enviar_aviso_correo(cita, tipo: str, usuario=None) -> None:
+    """Lanza EnvioBloqueado (piloto o demo) o CorreoNoEnviado con el motivo
+    si el correo no salió; la vista lo muestra. Queda en auditoría."""
+    envio = correo.enviar_tras_commit('aviso_cita', cita, parametros={'aviso': tipo}, usuario=usuario)
+    correo.exigir(envio.resultado)

@@ -73,6 +73,10 @@ class _Datos(TestCase):
             cliente_email='ana@correo.com', cliente_telefono='+573109876543',
             fecha_hora=timezone.now() + timezone.timedelta(days=10),
         )
+        # N57B: un correo fallido para «Reenviar».
+        from apps.auditoria.models import EnvioCorreo
+        cls.envio_correo = EnvioCorreo.objects.create(tipo='cita_confirmada', objeto_tipo='cita',
+                                                      objeto_id=cls.cita.pk, estado='fallido', motivo='prueba')
         cls.categoria = CategoriaItem.objects.create(nombre='Pinturas')
         cls.item = CatalogItem.objects.create(nombre='Vinilo', unidad_medida='m2', tipo='material',
                                               categoria=cls.categoria, precio_base=Decimal('10000'))
@@ -143,6 +147,7 @@ def _kwargs(c: _Datos) -> dict:
         'cotizacion_pdf': {'pk': c.cotizacion.pk}, 'cotizacion_volver_editar': {'pk': c.cotizacion.pk},
         'cita_editar': {'pk': c.cita.pk}, 'cita_cancelar': {'pk': c.cita.pk}, 'cita_confirmar': {'pk': c.cita.pk},
         'cita_avisar_whatsapp': {'pk': c.cita.pk}, 'cita_avisar_correo': {'pk': c.cita.pk},
+        'correo_reenviar': {'pk': c.envio_correo.pk},
     }
 
 

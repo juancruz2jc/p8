@@ -7,6 +7,10 @@
 # - Historial de la solicitud: confirmar la visita registra "cita_confirmada"
 #   y pasar a contactada registra "contactada" (requests_mgmt/eventos.py).
 # N56: filtro ?origen=, etiqueta; piloto/demo sin avisos al cliente.
+# N57B: al confirmar sale también el correo al cliente con fecha y hora
+# (solo en el paso a confirmada); «Avisar por correo» queda como reenvío.
+# N57B: correos por apps/core/correo.py (nunca lanzan al equipo; avisos al
+# cliente lanzan si no salieron); fallos con «Reenviar» en la ficha.
 # =============================================================================
 from itertools import groupby
 from urllib.parse import urlencode
@@ -19,11 +23,12 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, ListView, UpdateView
 
-from apps.core.url_publica import url_absoluta
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin
 from apps.agenda.avisos import TIPOS_AVISO, enviar_aviso_correo, mensaje_aviso, url_whatsapp
 from apps.core import origen as origen_mod
 from apps.core.origen import es_simulado
+from apps.core.correo import enviar_tras_commit
+from apps.core.url_publica import base_de_peticion
 from apps.agenda.disponibilidad import cita_que_choca, etiqueta_dia, etiqueta_rango_horas
 from apps.agenda.email import enviar_notificaciones_cita_confirmada
 from apps.agenda.forms import AppointmentForm
@@ -269,18 +274,35 @@ class AppointmentConfirmView(RoleRequiredMixin, View):
             )
             return redirect('admin_panel:cita_editar', pk=cita.pk)
 
+        # N57B: el correo al cliente sale solo en el paso a confirmada; volver
+        # a pulsar «Confirmar» o reprogramar no lo repite («Avisar por correo»).
+        ya_confirmada = cita.estado == Appointment.Estado.CONFIRMADA
         cita.estado = Appointment.Estado.CONFIRMADA
         cita.save(update_fields=['estado'])
         registrar_evento(cita.proyecto_inquiry, EventoSolicitud.Tipo.CITA_CONFIRMADA, usuario=request.user,
                          detalle=f'Visita: {timezone.localtime(cita.fecha_hora):%d/%m/%Y %H:%M}')
         marcar_solicitud_contactada(cita, usuario=request.user, detalle='Al confirmar la visita')
 
-        link_panel = url_absoluta(request, reverse('admin_panel:cita_editar', args=[cita.pk]))
-        try:
-            enviar_notificaciones_cita_confirmada(cita, link_panel)
-        except Exception as exc:
-            messages.warning(request, f'La visita quedó confirmada, pero no se pudo avisar al equipo por correo: {exc}')
-        else:
+        # N57B: nunca lanza; si falló queda en auditoría y la ficha muestra
+        # «Correo no enviado» con el botón Reenviar.
+        resultado = enviar_notificaciones_cita_confirmada(cita, usuario=request.user,
+                                                          base=base_de_peticion(request)).resultado
+        if resultado is not None and resultado.estado == 'fallido':
+            messages.warning(request, 'La visita quedó confirmada, pero no se pudo avisar al equipo por correo: '
+                                      f'{resultado.motivo}')
+        cliente = None
+        if not ya_confirmada:
+            # Mismas guardas que cualquier correo (piloto/demo, sin correo,
+            # sin autorización de datos): apps/core/correo.py.
+            cliente = enviar_tras_commit('aviso_cita', cita, parametros={'aviso': 'confirmada'},
+                                         usuario=request.user, base=base_de_peticion(request)).resultado
+        if cliente is not None and cliente.enviado:
+            messages.success(request, f'Visita confirmada. Se le envió la fecha y hora por correo a '
+                                      f'{cita.cliente_email}. Si quieres, avísale también por WhatsApp.')
+        elif cliente is not None and cliente.estado == 'fallido':
+            messages.warning(request, f'Visita confirmada, pero el correo al cliente no salió: {cliente.motivo}. '
+                                      'Reenvíalo o avísale por WhatsApp.')
+        elif resultado is None or resultado.estado != 'fallido':
             messages.success(request, 'Visita confirmada. Ahora avísale al cliente por WhatsApp o por correo.')
         return redirect(reverse('admin_panel:cita_editar', args=[cita.pk]) + '?aviso=confirmada')
 
@@ -316,7 +338,7 @@ class AppointmentAvisoCorreoView(RoleRequiredMixin, View):
             messages.error(request, 'La cita no tiene correo del cliente o no tiene horario.')
             return redirect('admin_panel:cita_editar', pk=cita.pk)
         try:
-            enviar_aviso_correo(cita, tipo)
+            enviar_aviso_correo(cita, tipo, usuario=request.user)
         except Exception as exc:
             messages.error(request, f'No se pudo enviar el correo: {exc}')
         else:

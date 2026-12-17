@@ -9,17 +9,15 @@
 #
 # GUARDAS: lo que no es real (piloto o demo) nunca envía correo ni arma
 # enlaces de WhatsApp, no ocupa cupos de agenda y no cuenta en los límites de
-# abuso. Cada punto de envío pregunta con es_simulado(); los conteos usan
+# abuso. Cada punto de envío pregunta con es_simulado() (N57B: los correos,
+# todos en apps/core/correo.py, que los omite y lo anota); los conteos usan
 # SOLO_REALES. Origen nuevo -> agréguelo aquí, en SIMULADOS si no es real, y
 # makemigrations chatbot portal agenda.
 # Probar: python manage.py test tests.diagnostico.test_evidencia_piloto
 # =============================================================================
-import logging
 
 from django.db import models
 from django.db.models import Q
-
-logger = logging.getLogger(__name__)
 
 
 class Origen(models.TextChoices):
@@ -67,21 +65,6 @@ def origen_de(obj) -> str:
 
 def es_simulado(obj) -> bool:
     return origen_de(obj) in SIMULADOS
-
-
-def bloquear_si_simulado(obj, que: str) -> None:
-    """Para los envíos que la vista debe ver fallar (lanza EnvioBloqueado)."""
-    if es_simulado(obj):
-        logger.info('envio_bloqueado origen=%s que=%s pk=%s', origen_de(obj), que, getattr(obj, 'pk', None))
-        raise EnvioBloqueado(f'Registro de {Origen(origen_de(obj)).label.lower()}: no se envían correos ni WhatsApp.')
-
-
-def omitir_si_simulado(obj, que: str) -> bool:
-    """Para los avisos internos que se omiten en silencio. True = omitir."""
-    if es_simulado(obj):
-        logger.info('envio_omitido origen=%s que=%s pk=%s', origen_de(obj), que, getattr(obj, 'pk', None))
-        return True
-    return False
 
 
 SOLO_REALES = Q(origen=Origen.REAL)

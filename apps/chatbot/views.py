@@ -24,6 +24,7 @@
 #   la sesión ya respondió la encuesta ('encuesta_respondida'). El envío de
 #   la encuesta está en views_encuesta.py (POST con CSRF).
 # Probar: python manage.py test apps.chatbot
+# N57B: el aviso de solicitud nueva al equipo sale por apps/core/correo.py.
 # =============================================================================
 import json
 import logging
@@ -43,7 +44,7 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.url_publica import url_absoluta
+from apps.core.url_publica import base_de_peticion, url_absoluta
 
 from . import alertas, encuestas, limites
 from .tablero import dato_del_turno
@@ -508,18 +509,14 @@ class ChatMessageView(_ChatAPIView):
 
         La notificación por correo al equipo es best-effort: si el envío
         falla (SMTP mal configurado, etc.) no debe tumbar la respuesta al
-        cliente que sí completó su solicitud — se registra en el log y
+        cliente que sí completó su solicitud — queda en auditoría (N57B) y
         listo, la cita ya quedó creada de todas formas."""
         preferencia = etiqueta_franja(fecha_hora) if fecha_hora else ''
         appointment = crear_cita_desde_solicitud(inquiry, preferencia, fecha_hora)
-        try:
-            # El correo lleva al detalle de la SOLICITUD (no a la cita): ahí
-            # el admin ve todo lo que contó el cliente y sigue el flujo
-            # completo (agendar → APU → cotización) desde un solo lugar.
-            link_panel = url_absoluta(request, reverse('admin_panel:solicitud_detalle', args=[inquiry.pk]))
-            enviar_notificacion_cita_nueva(appointment, link_panel)
-        except Exception as exc:
-            logger.error('No se pudo notificar la cita nueva #%s por correo: %s', appointment.pk, exc, exc_info=True)
+        # N57B: best-effort por diseño (apps/core/correo.py nunca lanza; el
+        # resultado queda en auditoría). El enlace va al detalle de la
+        # SOLICITUD, con URL_PUBLICA (apps/agenda/email.mensaje_cita_nueva).
+        enviar_notificacion_cita_nueva(appointment, base=base_de_peticion(request))
         return appointment
 
     def _get_or_create_session(self, request, session_id: str | None) -> ChatSession | None:

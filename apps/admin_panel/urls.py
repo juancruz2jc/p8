@@ -4,10 +4,12 @@
 # TODAS las rutas del panel (/admin-p8/...). Pantalla nueva: importa la
 # vista y agrega path('<ruta>/', Vista.as_view(), name='<nombre>'); en las
 # plantillas se usa {% url 'admin_panel:<nombre>' %}.
+# N57B: correos/<pk>/reenviar/ (views_correo.py).
 # =============================================================================
 from django.urls import path
 
 from apps.admin_panel import views
+from apps.admin_panel import views_correo
 from apps.apu import views as apu_views
 from apps.agenda import views as agenda_views
 from apps.catalog import views as catalog_views
@@ -103,6 +105,9 @@ urlpatterns = [
     path('cotizaciones/<int:pk>/aprobar/', quotation_views.QuotationApproveView.as_view(), name='cotizacion_aprobar'),
     path('cotizaciones/<int:pk>/rechazar/', quotation_views.QuotationRejectView.as_view(), name='cotizacion_rechazar'),
     path('cotizaciones/<int:pk>/reenviar/', quotation_views.QuotationResendView.as_view(), name='cotizacion_reenviar'),
+
+    # N57B: reenviar un correo que falló (avisos al equipo y al cliente)
+    path('correos/<int:pk>/reenviar/', views_correo.CorreoReenviarView.as_view(), name='correo_reenviar'),
     path('cotizaciones/<int:pk>/pdf/', quotation_views.QuotationPdfView.as_view(), name='cotizacion_pdf'),
     path('cotizaciones/<int:pk>/volver-a-editar/', quotation_views.QuotationVolverEditarView.as_view(), name='cotizacion_volver_editar'),
 

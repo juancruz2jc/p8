@@ -171,8 +171,9 @@ class AppointmentConfirmTests(TestCase):
                              fetch_redirect_response=False)
         self.cita_bot.refresh_from_db()
         self.assertEqual(self.cita_bot.estado, Appointment.Estado.CONFIRMADA)
-        # Solo el correo interno: al cliente se le avisa con los botones.
-        self.assertEqual([m.to for m in mail.outbox], [['equipo@p8.test']])
+        # N57B: el aviso interno y, al confirmar, la fecha y hora al cliente.
+        self.assertEqual([m.to for m in mail.outbox], [['equipo@p8.test'], ['ana@correo.com']])
+        self.assertIn('Confirmamos tu visita técnica', mail.outbox[1].subject)
         self.inquiry.refresh_from_db()
         self.assertEqual(self.inquiry.estado, 'contactado')
 
@@ -427,7 +428,7 @@ class AvisosAlClienteTests(TestCase):
     def test_los_botones_solo_aparecen_con_la_visita_confirmada(self):
         r = self.client.get(f'/admin-p8/agenda/{self.cita.pk}/editar/')
         self.assertContains(r, 'Avisar por WhatsApp')
-        self.assertContains(r, 'Avisar por correo')
+        self.assertContains(r, 'Reenviar por correo')  # N57B: el correo ya salió al confirmar
         self.cita.estado = Appointment.Estado.PROPUESTA
         self.cita.save(update_fields=['estado'])
         r = self.client.get(f'/admin-p8/agenda/{self.cita.pk}/editar/')

@@ -27,6 +27,7 @@ if DATABASES['default']['ENGINE'] != 'django.db.backends.postgresql' or \
 EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
 EMAIL_HOST_USER = ''
 EMAIL_HOST_PASSWORD = ''
+CORREO_ACTIVO = False  # N57B: nunca Gmail aunque .env.produccion lo active
 
 MEDIA_ROOT = Path(os.getenv('P8_MEDIA_ENSAYO') or
                   BASE_DIR.parent / 'respaldos' / 'migracion_postgres' / 'media_ensayo')  # noqa: F405

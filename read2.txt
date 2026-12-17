@@ -2698,6 +2698,25 @@ CONTENIDO
       - DB_USAR_PGPASS=1 (motor_bd): conexión sin clave, la toma de pgpass
         (lecturas con p8_respaldo), para que no se cuele la DB_CLAVE de .env.
       - Pruebas: python manage.py test tests.diagnostico.test_evidencia_piloto --parallel 1
+  5.86 N57B (16-dic-2026): correos reales desde producción (Gmail SMTP).
+      - Única salida: apps/core/correo.py. Cada correo se arma en su app
+        (mensaje_*: agenda/email.py, agenda/avisos.py, requests_mgmt/avisos.py,
+        quotations/email.py, chatbot/alertas.py) y sale con enviar_tras_commit:
+        texto + HTML (templates/correo/mensaje.html), enlaces con URL_PUBLICA,
+        tras el commit, nunca lanza.
+      - Guardas: piloto/demo, sin destino, al cliente sin autorización de
+        datos (registros hechos a mano sin conversación: sí se avisa).
+      - Auditoría: apps.auditoria.EnvioCorreo (migración auditoria 0003):
+        tipo, registro, destino enmascarado, enviado/falló+motivo/omitido;
+        sin contenido, inmutable. Panel: «Correo no enviado» + «Reenviar»
+        ({% correo_estado %}, URL admin_panel:correo_reenviar).
+      - Producción: CORREO_ACTIVO (config/settings/correo.py). 1 = Gmail con
+        la contraseña de aplicación que pide start_produccion.ps1 (solo en
+        memoria: CORREO_CLAVE_APP) y login de prueba sin enviar; 0 = archivo
+        en logs_produccion\correos. EMAIL_HOST_PASSWORD del .env se ignora.
+      - Comando: python manage.py probar_correo <destino> | --solo-login
+      - Guía: docs/despliegue_checklist.md, sección 12.
+      - Pruebas: python manage.py test apps.core.test_correo --parallel 1
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q

@@ -1,0 +1,25 @@
+{% comment %}
+GUÍA DE MANTENIMIENTO — templates/correo/mensaje.html (N57B)
+Versión HTML de todos los correos (apps/core/correo.py, html_de). El cuerpo
+es el mismo texto de la versión en texto plano, escapado. Estilos en línea:
+los clientes de correo ignoran <style> externos. Sin imágenes remotas.
+{% endcomment %}<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ asunto }}</title></head>
+<body style="margin:0;padding:0;background:#F4F4F5;font-family:Arial,Helvetica,sans-serif;color:#1A1A1A;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F4F5;padding:24px 0;">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFFFF;border-radius:8px;overflow:hidden;">
+<tr><td style="background:#1A1A1A;padding:18px 24px;color:#FFFFFF;font-size:18px;font-weight:bold;">
+p8 <span style="color:#F06000;">Construcción &amp; Remodelación</span></td></tr>
+<tr><td style="padding:24px;font-size:15px;line-height:1.55;">
+{{ cuerpo }}
+{% if boton %}<p style="margin:24px 0 8px;"><a href="{{ boton.1 }}" style="display:inline-block;background:#D42200;color:#FFFFFF;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:6px;">{{ boton.0 }}</a></p>{% endif %}
+</td></tr>
+<tr><td style="padding:14px 24px;background:#F8F9FA;color:#6C757D;font-size:12px;">
+p8 Construcción &amp; Remodelación · Popayán, Cauca, Colombia</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

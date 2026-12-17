@@ -16,7 +16,7 @@ Bloque "Historial": lista `eventos` (EventoSolicitud) que arma
 SolicitudDetailView; los tipos y sus textos están en
 apps/requests_mgmt/models.py.
 {% endcomment %}
-{% load static solicitudes roles_panel %}
+{% load static solicitudes roles_panel correo_estado %}
 
 {% block title %}Solicitud #{{ solicitud.pk }} — Panel p8{% endblock %}
 
@@ -34,6 +34,9 @@ apps/requests_mgmt/models.py.
 <a href="{% url 'admin_panel:solicitudes' %}" class="inline-flex items-center gap-1.5 text-gray-600 text-sm hover:text-primary transition mb-4">
   <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i> Volver a Solicitudes
 </a>
+
+{# N57B: «Correo no enviado» + Reenviar (aviso al equipo, descarte, citas) #}
+{% correo_estado solicitud solicitud.citas.all %}
 
 <!-- ═══ Encabezado ═══ -->
 <div class="mb-6 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">

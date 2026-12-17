@@ -28,3 +28,4 @@ EMAIL_FILE_PATH = BASE_DIR / 'logs_piloto' / 'correos'  # noqa: F405
 # Sin credenciales SMTP: aunque algo pidiera otro backend, no hay con qué enviar.
 EMAIL_HOST_USER = ''
 EMAIL_HOST_PASSWORD = ''
+CORREO_ACTIVO = False  # N57B: nunca Gmail aunque .env.produccion lo active

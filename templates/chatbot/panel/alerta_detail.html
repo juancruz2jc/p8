@@ -9,7 +9,7 @@ mensajes que son queja van marcados). Formulario de gestión: POST a
 admin_panel:alerta_gestion (estado y/o nota). Datos en
 apps/chatbot/views_alertas.py (AlertaDetailView).
 {% endcomment %}
-{% load solicitudes %}
+{% load solicitudes correo_estado %}
 
 {% block title %}Alerta #{{ alerta.pk }} — Panel p8{% endblock %}
 
@@ -17,6 +17,9 @@ apps/chatbot/views_alertas.py (AlertaDetailView).
 <a href="{% url 'admin_panel:alertas' %}" class="inline-flex items-center gap-1.5 text-gray-600 text-sm hover:text-primary transition mb-4">
   <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i> Volver a Alertas
 </a>
+
+{# N57B: «Correo no enviado» + Reenviar #}
+{% correo_estado alerta %}
 
 <div class="mb-6">
   <span class="section-tag">Alerta de conversación</span>

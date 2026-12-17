@@ -3,6 +3,8 @@
 # -----------------------------------------------------------------------------
 # Textos y envío del aviso de DESCARTE al cliente (correo o WhatsApp).
 # N56: piloto o demo: sin correo (EnvioBloqueado) ni enlace de WhatsApp.
+# N57B: el correo se arma en mensaje_correo_descarte y lo envía
+# apps/core/correo.py. enviar_descarte_correo lanza si no salió.
 # =============================================================================
 """Aviso al cliente cuando el equipo descarta su solicitud, por WhatsApp o
 por correo.
@@ -13,16 +15,13 @@ escribe solo al cliente, y un mismo texto sirve para los dos canales.
 """
 from urllib.parse import quote
 
-from django.conf import settings
-from django.core.mail import EmailMessage
-
-from apps.core.origen import bloquear_si_simulado, es_simulado
+from apps.core import correo
+from apps.core.origen import es_simulado
 from apps.quotations.telefono import formatear_telefono_whatsapp
 
 AVISO_WHATSAPP = 'whatsapp'
 AVISO_CORREO = 'correo'
 
-_FIRMA = 'Equipo p8 Construcción & Remodelación'
 
 
 def mensaje_descarte(solicitud) -> str:
@@ -47,10 +46,16 @@ def url_whatsapp_descarte(solicitud) -> str | None:
     return f'https://wa.me/{telefono}?text={quote(mensaje_descarte(solicitud))}'
 
 
-def enviar_descarte_correo(solicitud) -> None:
-    """Lanza la excepción del backend de correo si falla (la vista la muestra)."""
-    bloquear_si_simulado(solicitud, 'descarte')  # N56
-    asunto = 'Sobre tu solicitud — p8 Construcción & Remodelación'
-    cuerpo = f'{mensaje_descarte(solicitud)}\n\nSaludos cordiales,\n{_FIRMA}\nPopayán, Cauca, Colombia'
-    EmailMessage(asunto, cuerpo, to=[solicitud.cliente_email],
-                 reply_to=[settings.NOTIFICACIONES_ADMIN_EMAIL]).send(fail_silently=False)
+def mensaje_correo_descarte(solicitud, **_parametros) -> correo.Mensaje:
+    return correo.Mensaje(
+        para=solicitud.cliente_email,
+        asunto='Sobre tu solicitud — p8 Construcción & Remodelación',
+        texto=f'{mensaje_descarte(solicitud)}\n\nSaludos cordiales,\n{correo.FIRMA}',
+    )
+
+
+def enviar_descarte_correo(solicitud, usuario=None) -> None:
+    """Lanza EnvioBloqueado (piloto o demo) o CorreoNoEnviado con el motivo
+    si el correo no salió; la vista lo muestra. Queda en auditoría."""
+    envio = correo.enviar_tras_commit('descarte', solicitud, usuario=usuario)
+    correo.exigir(envio.resultado)

@@ -48,7 +48,7 @@ Detalle de una cotización: vista previa del PDF, aprobar/enviar/rechazar.
 
 {% if quotation.ultimo_error_envio %}
 <div class="mb-6 px-4 py-3 rounded-lg text-sm" style="background: rgba(220,38,38,0.08); color: var(--color-error); border: 1px solid rgba(220,38,38,0.2);">
-  <strong>El último intento de envío falló:</strong> {{ quotation.ultimo_error_envio }}
+  <strong>Correo no enviado:</strong> {{ quotation.ultimo_error_envio }} Usa «Reenviar por correo» cuando esté resuelto.
 </div>
 {% endif %}
 

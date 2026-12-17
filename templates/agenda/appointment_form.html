@@ -8,10 +8,14 @@ apps/agenda/forms.py + {% include "admin_panel/_campo.html" %} aquí.
 
 {% block title %}{% if object %}Visita de {{ object.cliente_nombre|default:"cliente" }}{% else %}Nueva cita{% endif %} — Panel p8{% endblock %}
 
+{% load correo_estado %}
 {% block panel_content %}
 <a href="{% url 'admin_panel:agenda' %}" class="inline-flex items-center gap-1.5 text-gray-500 text-sm hover:text-primary transition mb-4">
   <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i> Volver a Agenda
 </a>
+
+{# N57B: «Correo no enviado» + Reenviar #}
+{% if object %}{% correo_estado object %}{% endif %}
 
 <div class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
   <div class="min-w-0">
@@ -219,7 +223,7 @@ apps/agenda/forms.py + {% include "admin_panel/_campo.html" %} aquí.
         <i data-lucide="megaphone" class="w-4 h-4 text-primary" aria-hidden="true"></i>
         {% if aviso.tipo == 'reprogramada' %}Avísale del cambio de horario{% else %}Avísale al cliente{% endif %}
       </h2>
-      <p class="text-xs text-gray-600 mt-1">Este es el mensaje que va a recibir:</p>
+      <p class="text-xs text-gray-600 mt-1">{% if aviso.tipo == 'confirmada' and aviso.correo %}Al confirmar ya le llegó por correo (si autorizó sus datos). Este es el mensaje:{% else %}Este es el mensaje que va a recibir:{% endif %}</p>
       <blockquote class="mt-2 text-sm text-gray-800 bg-gray-50 border-l-4 border-primary/50 rounded-r-lg px-3 py-2">{{ aviso.mensaje }}</blockquote>
       <div class="mt-4 space-y-2">
         {% if aviso.whatsapp %}
@@ -233,7 +237,7 @@ apps/agenda/forms.py + {% include "admin_panel/_campo.html" %} aquí.
           {% csrf_token %}
           <input type="hidden" name="tipo" value="{{ aviso.tipo }}">
           <button type="submit" class="btn-secondary w-full justify-center text-sm">
-            <i data-lucide="mail" class="w-4 h-4" aria-hidden="true"></i> Avisar por correo
+            <i data-lucide="mail" class="w-4 h-4" aria-hidden="true"></i> {% if aviso.tipo == 'confirmada' %}Reenviar por correo{% else %}Avisar por correo{% endif %}
           </button>
         </form>
         {% endif %}

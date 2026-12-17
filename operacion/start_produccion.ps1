@@ -31,6 +31,17 @@
              acepta esos hosts solo en este proceso (PERMITIR_TRYCLOUDFLARE=1)
              y los enlaces de los correos usan el host de la peticion.
   Detalle: docs/despliegue_checklist.md, "Dominio y tunel con nombre".
+  N57B: correo segun CORREO_ACTIVO en .env.produccion (config/settings/correo.py).
+    1: pide la contrasena de aplicacion de Gmail (Read-Host -AsSecureString,
+       solo en la memoria de este proceso y de Waitress: CORREO_CLAVE_APP; se
+       borra al salir), hace un login SMTP de prueba SIN enviar
+       (manage.py probar_correo --solo-login) y el banner dice
+       "Correo: Gmail activo (<cuenta>)". Si el login falla, muestra el motivo
+       y pregunta si seguir con el correo en archivo.
+    0 (o sin la linea): correo en archivo (logs_produccion\correos).
+    EMAIL_HOST_PASSWORD en .env.produccion se ignora y se avisa: la
+    contrasena no va en archivos.
+  Detalle: docs/despliegue_checklist.md, "Correo".
 #>
 # Arranca produccion: Waitress + tunel de Cloudflare (servicio con nombre o tunel
 # rapido, segun TUNEL_MODO). Ctrl+C detiene Waitress (y el tunel rapido, si lo lanzo).
@@ -61,6 +72,14 @@ $Tunel = $null
 $Nube = $ProveedorChatArchivo -eq 'nube'
 $Gemini = $false
 Remove-Item Env:LLM_NUBE_CLAVE, Env:LLM_NUBE2_CLAVE -ErrorAction SilentlyContinue
+# N57B: correo. La contrasena de aplicacion solo la pide este script; una
+# heredada de la terminal o escrita en .env.produccion no se usa.
+Remove-Item Env:CORREO_CLAVE_APP -ErrorAction SilentlyContinue
+$ClaveCorreoEnArchivo = [bool]$env:EMAIL_HOST_PASSWORD
+Remove-Item Env:EMAIL_HOST_PASSWORD -ErrorAction SilentlyContinue
+$env:CORREO_ACTIVO = "$env:CORREO_ACTIVO".Trim()
+$CorreoPedido = $env:CORREO_ACTIVO -eq '1'
+$CorreoFallo = $null
 
 # N55: modo del tunel (ver la guia de arriba).
 $ServicioTunel = 'cloudflared'
@@ -156,10 +175,18 @@ function Mostrar-Banner($cfg, [string]$urlPublica, [string]$estado) {
     Write-Host ("  Seguridad:       inyeccion {0}, limites {1}, enlaces {2}, encabezados {3}" -f (Si-No $c.SEGURIDAD_FILTRO_INYECCION), (Si-No $c.SEGURIDAD_LIMITES), (Si-No $c.SEGURIDAD_ENLACES), (Si-No $c.SEGURIDAD_ENCABEZADOS))
     Write-Host ("                   solicitudes por IP/dia {0}, por contacto/dia {1}; mensaje max {2}, mensajes por conversacion {3}" -f $c.SEGURIDAD_SOLICITUDES_IP_DIA, $c.SEGURIDAD_SOLICITUDES_CONTACTO_DIA, $c.SEGURIDAD_MENSAJE_MAX, $c.SEGURIDAD_MENSAJES_MAX_SESION)
     $m = $cfg.correo
-    if ($m.smtp_real) {
-        Write-Host ("  Correo:          SMTP real ({0}); avisos a {1}" -f $m.host, $m.avisos_a)
+    if ($m.activo -and $m.smtp_real) {
+        Write-Host ("  Correo:          Gmail activo ({0}); avisos al equipo a {1}" -f $m.cuenta, $m.avisos_a) -ForegroundColor Green
+    } elseif ($m.activo -and $Seco) {
+        Write-Host ("  Correo:          Gmail ({0}): al arrancar se pide la contrasena de aplicacion y se prueba el login" -f $m.cuenta)
+    } elseif ($CorreoFallo) {
+        Write-Host  "  Correo:          EN ARCHIVO (logs_produccion\correos): no sale correo real." -ForegroundColor Red
+        Write-Host ("                   Gmail fallo: {0}" -f $CorreoFallo) -ForegroundColor Red
     } else {
-        Write-Host ("  Correo:          {0} (sin credenciales SMTP: no sale correo real)" -f $m.backend) -ForegroundColor Yellow
+        Write-Host  "  Correo:          en archivo (logs_produccion\correos): no sale correo real (CORREO_ACTIVO no es 1)" -ForegroundColor Yellow
+    }
+    if ($ClaveCorreoEnArchivo) {
+        Write-Host  '  AVISO:           .env.produccion trae EMAIL_HOST_PASSWORD: se ignoro. Borre esa linea.' -ForegroundColor Red
     }
     Write-Host ("  URL local:       http://127.0.0.1:{0}/" -f $Puerto)
     if ($TunelModo -eq 'servicio') {
@@ -283,6 +310,27 @@ try {
         }
     }
 
+    if ($CorreoPedido -and -not $Seco) {
+        Write-Host '== Correo: Gmail (la contrasena no se muestra ni se guarda)'
+        if (-not $env:EMAIL_HOST_USER) { throw 'Con CORREO_ACTIVO=1, .env.produccion debe tener EMAIL_HOST_USER (la cuenta de Gmail).' }
+        # Gmail la muestra en grupos de 4 con espacios: se quitan.
+        $env:CORREO_CLAVE_APP = (Leer-Clave "Contrasena de aplicacion de Gmail ($($env:EMAIL_HOST_USER))") -replace '\s', ''
+        $salida = @(& $Python manage.py probar_correo --solo-login 2>&1 | ForEach-Object { "$_" })
+        $okLogin = $LASTEXITCODE -eq 0
+        $linea = ($salida | Where-Object { $_ -match '^(OK|CommandError|ERROR)' } | Select-Object -Last 1)
+        if ($okLogin) {
+            Write-Host $linea -ForegroundColor Green
+        } else {
+            $CorreoFallo = if ($linea) { ($linea -replace '^CommandError:\s*', '') } else { 'sin detalle (ver arriba)' }
+            Write-Host "GMAIL NO ACEPTO EL LOGIN: $CorreoFallo" -ForegroundColor Red
+            if ((Read-Host 'Seguir con el correo en archivo (no sale correo real)? (s/N)') -notmatch '^\s*(s|si)\s*$') {
+                throw 'Arranque cancelado: el login de Gmail fallo.'
+            }
+            $env:CORREO_ACTIVO = '0'
+            Remove-Item Env:CORREO_CLAVE_APP -ErrorAction SilentlyContinue
+        }
+    }
+
     $Config = Leer-ConfigChat
     if (-not $Config) { throw 'No se pudo leer la configuracion del chat (manage.py config_chatbot).' }
 
@@ -376,6 +424,6 @@ try {
 finally {
     Detener $Tunel
     Detener $Servidor
-    Remove-Item Env:DB_CLAVE, Env:LLM_NUBE_CLAVE, Env:LLM_NUBE2_CLAVE -ErrorAction SilentlyContinue
+    Remove-Item Env:DB_CLAVE, Env:LLM_NUBE_CLAVE, Env:LLM_NUBE2_CLAVE, Env:CORREO_CLAVE_APP -ErrorAction SilentlyContinue
     if (-not $Seco) { Write-Host 'Produccion detenida.' }
 }

@@ -1,0 +1,19 @@
+{% comment %}COMPONENTE: estado de correo (N57B) — apps/core/templatetags/correo_estado.py{% endcomment %}
+{% for f in fallidos %}
+<div class="mb-4 flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between" role="alert">
+  <div class="flex items-start gap-2">
+    <i data-lucide="mail-x" class="mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true"></i>
+    <div>
+      <p class="font-semibold">Correo no enviado: {{ f.etiqueta }}</p>
+      <p class="mt-0.5 text-red-700">{{ f.envio.motivo|default:"Sin detalle." }} <span class="text-red-600">({{ f.envio.fecha|date:"d/m/Y H:i" }})</span></p>
+    </div>
+  </div>
+  <form method="post" action="{% url 'admin_panel:correo_reenviar' f.envio.pk %}" class="flex-shrink-0">
+    <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+    <input type="hidden" name="volver" value="{{ volver }}">
+    <button type="submit" class="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700">
+      <i data-lucide="send" class="h-4 w-4" aria-hidden="true"></i> Reenviar
+    </button>
+  </form>
+</div>
+{% endfor %}

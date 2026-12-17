@@ -522,3 +522,86 @@ conversación, solicitud y cita; filtro «Origen» y etiqueta en los listados y 
 panel. Lo que no es real no envía correos ni arma enlaces de WhatsApp, no ocupa cupos
 de agenda, no cuenta en los límites de abuso y no genera alertas nuevas
 (`apps/core/origen.py`).
+
+## 12. Correo (N57B)
+
+El sistema envía correos de verdad con Gmail (SMTP con **contraseña de aplicación**). Lo
+decide una sola línea de `.env.produccion`:
+
+- `CORREO_ACTIVO=1`: Gmail (`smtp.gmail.com:587`, STARTTLS, 15 s de espera).
+- `CORREO_ACTIVO=0` (o sin la línea): los correos se escriben en
+  `logs_produccion\correos\` y no sale nada.
+
+La contraseña de aplicación **nunca** va en `.env.produccion`, en el repositorio, en los
+logs ni en la pantalla. `start_produccion.ps1` la pide con `Read-Host -AsSecureString`
+y la deja solo en la memoria del proceso (y de Waitress). Si `.env.produccion` trae
+`EMAIL_HOST_PASSWORD`, se ignora y el banner avisa que hay que borrar esa línea.
+
+### Antes de activarlo (una vez)
+
+- [ ] La cuenta de Gmail tiene la **verificación en dos pasos** activada.
+- [ ] Generar una contraseña de aplicación: Cuenta de Google → Seguridad → Contraseñas de
+  aplicaciones. Guardarla en el gestor de contraseñas, no en un archivo. Si se pierde o se
+  filtra, se revoca allí mismo y se genera otra.
+- [ ] En `.env.produccion` (bloque «Correo»):
+  ```
+  CORREO_ACTIVO=1
+  EMAIL_HOST_USER=<cuenta>@gmail.com
+  DEFAULT_FROM_EMAIL=p8 Construcción & Remodelación <<cuenta>@gmail.com>
+  CORREO_RESPONDER_A=<correo que responde a los clientes>
+  NOTIFICACIONES_ADMIN_EMAIL=<bandeja del equipo>
+  ```
+  Y **borrar** la línea `EMAIL_HOST_PASSWORD=...`. `EMAIL_HOST` y `EMAIL_PORT` ya no se
+  usan (Gmail es fijo). Gmail solo envía como la propia cuenta o un alias verificado:
+  `DEFAULT_FROM_EMAIL` debe llevar esa dirección.
+
+### Al arrancar
+
+- [ ] `start_produccion.ps1` pide «Contrasena de aplicacion de Gmail (<cuenta>)». Los
+  espacios entre los grupos de 4 se quitan solos.
+- [ ] Hace un **login SMTP de prueba sin enviar nada**
+  (`manage.py probar_correo --solo-login`).
+  - Si entra: el banner dice `Correo: Gmail activo (<cuenta>)`, en verde.
+  - Si falla: muestra el motivo (contraseña, red, TLS) y pregunta si seguir con el correo en
+    archivo. Con «s» arranca con `Correo: EN ARCHIVO`, en rojo, y el motivo; con «N» no
+    arranca.
+- [ ] Prueba real, una vez, en una ventana de PowerShell **nueva** desde `Web_p8`. El
+  comando corre aparte, necesita las dos claves en su propio proceso y deja el intento en
+  auditoría:
+  ```powershell
+  . .\operacion\_entorno.ps1
+  $env:DB_CLAVE = Leer-Clave 'Clave de p8_app_prod'
+  $env:CORREO_CLAVE_APP = (Leer-Clave 'Contrasena de aplicacion de Gmail') -replace '\s', ''
+  python manage.py probar_correo <su-correo>
+  Remove-Item Env:CORREO_CLAVE_APP, Env:DB_CLAVE
+  ```
+  Debe decir `OK: correo de prueba enviado por SMTP a ...` y el correo debe llegar (revisar
+  también la carpeta de spam).
+
+### Qué correos salen
+
+| Correo | Lo dispara | Destino |
+|---|---|---|
+| Solicitud nueva | el chat crea la solicitud | equipo (`NOTIFICACIONES_ADMIN_EMAIL`) |
+| Visita confirmada | «Confirmar» en la agenda | equipo |
+| Alerta de conversación | reclamo o pedido de persona en el chat | equipo |
+| Visita confirmada o reprogramada | botón «Avisar por correo» de la cita | cliente |
+| Solicitud descartada | descartar con «avisar por correo» | cliente |
+| Cotización (PDF + enlace de descarga) | «Aprobar y enviar» o «Reenviar por correo» | cliente |
+
+Todos llevan versión en texto y en HTML, y sus enlaces usan `URL_PUBLICA`
+(`https://p8construcciones.dev`). Nunca salen correos:
+- para registros de piloto o demo;
+- sin correo de destino;
+- al cliente, si la solicitud vino del chat sin autorización de datos.
+
+### Si un correo falla
+
+La acción del panel o del chat **sigue** (la visita queda confirmada, la solicitud
+descartada, la cotización aprobada). El intento queda en auditoría (Admin de Django →
+Auditoría → Envíos de correo), con el tipo, el registro, el destino enmascarado y
+«falló» con el motivo, nunca con el contenido. La ficha de la cita, la solicitud o la
+alerta muestra «Correo no enviado» con el botón **Reenviar**. La cotización conserva su
+propio «Reenviar por correo».
+
+Volver al correo en archivo: `CORREO_ACTIVO=0` y reiniciar producción.

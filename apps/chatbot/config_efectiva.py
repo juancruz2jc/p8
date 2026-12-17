@@ -9,6 +9,7 @@
 # Si agregas un ajuste que cambie cómo responde el chat, agrégalo a AJUSTES.
 # DISTINTAS_A_PROPOSITO: lo que producción y el piloto tienen distinto a
 # propósito (topes de solicitudes y precarga); el resto debe ser igual.
+# N57B: correo() informa también CORREO_ACTIVO y la cuenta (sin la clave).
 # =============================================================================
 """Configuración efectiva del chatbot (sin claves)."""
 
@@ -111,6 +112,10 @@ def correo() -> dict:
         'smtp_real': 'smtp' in backend and bool(getattr(settings, 'EMAIL_HOST_USER', '')
                                                  and getattr(settings, 'EMAIL_HOST_PASSWORD', '')),
         'avisos_a': destino or '(sin definir)',
+        # N57B: interruptor de producción y la cuenta que envía (sin la clave).
+        'activo': bool(getattr(settings, 'CORREO_ACTIVO', False)),
+        'cuenta': getattr(settings, 'EMAIL_HOST_USER', '') or '',
+        'archivo': str(getattr(settings, 'EMAIL_FILE_PATH', '') or ''),
     }
 
 

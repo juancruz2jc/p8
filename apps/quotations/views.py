@@ -10,6 +10,8 @@
 # Roles (apps/admin_panel/roles.py): aprobar, rechazar y enviar (también
 # reenviar) son solo del Administrador; el Trabajador experto genera la
 # cotización y la deja pendiente de aprobación.
+# N57B: el correo de la cotización pasa por apps/core/correo.py (auditoría,
+# enlace público con URL_PUBLICA); un fallo la deja aprobada con el motivo.
 # =============================================================================
 from urllib.parse import quote
 
@@ -23,7 +25,7 @@ from django.views import View
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.generic import FormView, ListView, TemplateView
 
-from apps.core.url_publica import url_absoluta
+from apps.core.url_publica import base_de_peticion, url_absoluta
 from apps.admin_panel.listados import BuscarOrdenarMixin
 from apps.admin_panel.mixins import PanelViewMixin, RoleRequiredMixin, exigir
 from apps.apu.calculo import calcular_totales
@@ -287,7 +289,7 @@ class QuotationRejectView(RoleRequiredMixin, View):
 
 def _intentar_enviar(request, quotation: Quotation, *, mensaje_exito: str) -> None:
     try:
-        enviar_correo_cotizacion(quotation)
+        enviar_correo_cotizacion(quotation, usuario=request.user, base=base_de_peticion(request))
     except Exception as exc:
         quotation.ultimo_error_envio = str(exc)
         quotation.save(update_fields=['ultimo_error_envio'])
