@@ -3,10 +3,10 @@ GUÍA DE MANTENIMIENTO — templates/quotations/_estado_badge.html
 -----------------------------------------------------------------------------
 Etiqueta de color del estado de una cotización.
 {% endcomment %}
-<!-- Badge de estado de una Quotation — extraído de quotation_list.html para
+{% comment %} Badge de estado de una Quotation — extraído de quotation_list.html para
      reutilizarlo también en el dashboard del panel (admin_panel/dashboard.html)
      sin duplicar los colores. Recibe `estado`: pasa quotation.estado_panel
-     (así una retirada no sale como "Rechazada"). -->
+     (así una retirada no sale como "Rechazada"). {% endcomment %}
 {% if estado == 'enviada' %}
 <span class="inline-block text-xs font-600 text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Enviada</span>
 {% elif estado == 'aprobada' %}

@@ -29,36 +29,44 @@ de WhatsApp. TODAS las páginas del portal la heredan.
 
   <title>{% block title %}p8 Construcción & Remodelación{% endblock %}</title>
 
-  <!-- Fuente Manrope autoalojada (precarga) — components/_fonts.html -->
+  {# Fuente Manrope autoalojada (precarga) — components/_fonts.html #}
   {% include "components/_fonts.html" %}
 
   {% block preload %}{% endblock %}
 
-  <!-- Tailwind compilado (npm run build:css; configuración en
+  {% comment %} Tailwind compilado (npm run build:css; configuración en
        tailwind.config.js). Va DESPUÉS de custom.css a propósito: el CDN
        anterior (cdn.tailwindcss.com) insertaba su <style> al final del
        <head>, así que en los empates de especificidad ganaba Tailwind
-       (preflight y utilidades). Invertir el orden cambia el diseño. -->
+       (preflight y utilidades). Invertir el orden cambia el diseño. {% endcomment %}
   <link rel="stylesheet" href="{% static 'css/custom.css' %}">
   <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
 
-  <!-- Lucide Icons (versión fija: antes @latest, que resolvía a 1.69.0) -->
-  <script src="https://unpkg.com/lucide@1.69.0/dist/umd/lucide.min.js" defer></script>
+  {% comment %}
+  N57: Lucide, marked y DOMPurify autoalojados en static/vendor/<lib>@<versión>/
+  (antes unpkg.com). Mismas versiones exactas, byte a byte iguales al paquete
+  de npm; SHA-384 y procedencia en docs/seguridad_revision_externa.md.
+  marked + DOMPurify: Markdown de las respuestas del chat, sanitizado.
+  Para actualizar una: carpeta nueva con la versión, verificar el hash y
+  cambiar la ruta y el integrity aquí.
+  {% endcomment %}
+  <script src="{% static 'vendor/lucide@1.69.0/lucide.min.js' %}"
+          integrity="sha384-6iN78+GkFbQdB1F7IuFcDqTN6chgnZXz63RQyfn/A7h3RSBsbBSdICClgxmW2nAX" defer></script>
+  <script src="{% static 'vendor/marked@12.0.2/marked.min.js' %}"
+          integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" defer></script>
+  <script src="{% static 'vendor/dompurify@3.4.17/purify.min.js' %}"
+          integrity="sha384-P0JNneQf81HOl9VwNXK76cQ9VMD6Nfsnepxb0cCOg8+UzEdzgPHAPV4wVQrvYQSx" defer></script>
 
-  <!-- Markdown rendering + sanitización para las respuestas del chatbot
-       (el motor de IA/RAG devuelve Markdown real: negrita, listas, etc.).
-       Versiones exactas (antes marked@12 y dompurify@3). -->
-  <script src="https://unpkg.com/marked@12.0.2/marked.min.js" defer></script>
-  <script src="https://unpkg.com/dompurify@3.4.17/dist/purify.min.js" defer></script>
-
-  <!-- Leaflet (mapa del paso "ubicación" del chatbot). Versión fija con SRI.
+  {% comment %} Leaflet 1.9.4 (mapa del paso "ubicación" del chatbot), autoalojado en
+       static/vendor/leaflet@1.9.4/ desde N57 Fase 2 con sus imágenes (el CSS las pide
+       con url(images/...)); mismo procedimiento y SHA-384 que las otras tres.
        Los mosaicos de tile.openstreetmap.org se piden con referrerPolicy
        'strict-origin-when-cross-origin' (ver chat.js): el sitio usa
-       'same-origin' y OSM bloquea las peticiones sin Referer. -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+       'same-origin' y OSM bloquea las peticiones sin Referer. {% endcomment %}
+  <link rel="stylesheet" href="{% static 'vendor/leaflet@1.9.4/leaflet.css' %}"
+        integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H">
+  <script src="{% static 'vendor/leaflet@1.9.4/leaflet.js' %}"
+          integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" defer></script>
 
   <!-- Favicon inline (SVG) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23D42200'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='18' font-family='Arial' font-weight='900'>p8</text></svg>">

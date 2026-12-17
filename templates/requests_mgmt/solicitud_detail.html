@@ -16,17 +16,17 @@ Bloque "Historial": lista `eventos` (EventoSolicitud) que arma
 SolicitudDetailView; los tipos y sus textos están en
 apps/requests_mgmt/models.py.
 {% endcomment %}
-{% load solicitudes roles_panel %}
+{% load static solicitudes roles_panel %}
 
 {% block title %}Solicitud #{{ solicitud.pk }} — Panel p8{% endblock %}
 
 {% block extra_head %}
 {% if solicitud.tiene_punto %}
-<!-- Mini mapa del punto que marcó el cliente (mosaicos OSM con Referer). -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+{# Mini mapa del punto que marcó el cliente (mosaicos OSM con Referer). #}
+<link rel="stylesheet" href="{% static 'vendor/leaflet@1.9.4/leaflet.css' %}"
+      integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H">
+<script src="{% static 'vendor/leaflet@1.9.4/leaflet.js' %}"
+        integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"></script>
 {% endif %}
 {% endblock %}
 
@@ -67,7 +67,7 @@ apps/requests_mgmt/models.py.
 </div>
 
 {% if aviso_descarte %}
-<!-- Recién descartada con aviso por WhatsApp: el mensaje queda listo a un clic. -->
+{# Recién descartada con aviso por WhatsApp: el mensaje queda listo a un clic. #}
 <section aria-labelledby="aviso-descarte-titulo" class="panel-card p-5 mb-6 border-l-4" style="border-left-color:#128C4A;">
   <h2 id="aviso-descarte-titulo" class="font-heading font-700 text-dark mb-1">Avisarle al cliente por WhatsApp</h2>
   <p class="text-sm text-gray-600 mb-3">Este es el mensaje que se abrirá en WhatsApp; puedes ajustarlo ahí antes de enviarlo.</p>
@@ -85,8 +85,8 @@ apps/requests_mgmt/models.py.
 <!-- ═══ Flujo de la solicitud ═══ -->
 {% include "requests_mgmt/_flujo.html" %}
 
-<!-- 3 columnas desde xl: entre 1024 y 1279px, con el sidebar del panel,
-     la tabla de servicios no cabía en 2/3 del ancho y quedaba cortada. -->
+{% comment %} 3 columnas desde xl: entre 1024 y 1279px, con el sidebar del panel,
+     la tabla de servicios no cabía en 2/3 del ancho y quedaba cortada. {% endcomment %}
 <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
 
   <!-- ═══ Columna principal ═══ -->
@@ -145,7 +145,7 @@ apps/requests_mgmt/models.py.
       </dl>
     </section>
 
-    <!-- COMPONENTE: prioridad de atención (calificación interna, el cliente no la ve) -->
+    {# COMPONENTE: prioridad de atención (calificación interna, el cliente no la ve) #}
     <section class="bg-white rounded-xl border border-gray-100 p-5 lg:p-6" aria-labelledby="prioridad-titulo">
       <div class="flex flex-wrap items-center gap-2 mb-3">
         <h2 id="prioridad-titulo" class="font-heading font-700 text-dark">Prioridad de atención</h2>
@@ -177,7 +177,7 @@ apps/requests_mgmt/models.py.
     </section>
 
     {% if preguntas_sin_responder %}
-    <!-- COMPONENTE: preguntas sin responder (el chat respondió con el respaldo) -->
+    {# COMPONENTE: preguntas sin responder (el chat respondió con el respaldo) #}
     <section aria-labelledby="sin-responder-titulo" class="panel-card p-5 sm:p-6">
       <h2 id="sin-responder-titulo" class="font-heading font-700 text-lg text-dark">Preguntas del cliente sin responder</h2>
       <p class="text-sm text-gray-600 mt-1">El chat no tenía un dato aprobado y le dijo al cliente que el equipo se lo confirma. Respóndelas al contactarlo.</p>
@@ -193,9 +193,9 @@ apps/requests_mgmt/models.py.
           <h2 id="conversacion-titulo" class="inline font-heading font-700 text-lg text-dark">Conversación con el chatbot</h2>
           <span class="text-sm text-gray-600"> ({{ conversacion|length }} mensajes)</span>
         </summary>
-        <!-- Altura acotada con scroll propio. El texto va pegado a las etiquetas
+        {% comment %} Altura acotada con scroll propio. El texto va pegado a las etiquetas
              a propósito: con whitespace-pre-* la sangría y los saltos del template
-             se pintaban dentro de cada burbuja y la triplicaban de alto. -->
+             se pintaban dentro de cada burbuja y la triplicaban de alto. {% endcomment %}
         <ol class="mt-4 space-y-2 max-h-[min(32rem,60vh)] overflow-y-auto overscroll-contain pr-1">
           {% for m in conversacion %}
           <li class="flex {% if m.role == 'user' %}justify-end{% endif %}">
@@ -211,7 +211,7 @@ apps/requests_mgmt/models.py.
       </details>
     </section>
 
-    <!-- COMPONENTE: cambios del cliente después del envío (N23, CambioSolicitud, solo lectura). -->
+    {# COMPONENTE: cambios del cliente después del envío (N23, CambioSolicitud, solo lectura). #}
     {% if cambios_cliente or solicitud.con_cambios_cliente %}
     <section aria-labelledby="cambios-titulo" class="panel-card p-5 sm:p-6">
       <h2 id="cambios-titulo" class="font-heading font-700 text-lg text-dark mb-1">Cambios del cliente después del envío</h2>
@@ -233,7 +233,7 @@ apps/requests_mgmt/models.py.
     </section>
     {% endif %}
 
-    <!-- COMPONENTE: historial de la solicitud (EventoSolicitud, solo lectura). -->
+    {# COMPONENTE: historial de la solicitud (EventoSolicitud, solo lectura). #}
     <section aria-labelledby="historial-titulo" class="panel-card p-5 sm:p-6">
       <h2 id="historial-titulo" class="font-heading font-700 text-lg text-dark mb-3">Historial</h2>
       {% if eventos %}
@@ -259,8 +259,8 @@ apps/requests_mgmt/models.py.
   <!-- ═══ Columna lateral ═══ -->
   <div class="space-y-6 min-w-0">
 
-    <!-- COMPONENTE: perfil del cliente y prioridad estratégica (no cambian el
-         puntaje ni los precios). Lo corrigen el Administrador y el Asesor. -->
+    {% comment %} COMPONENTE: perfil del cliente y prioridad estratégica (no cambian el
+         puntaje ni los precios). Lo corrigen el Administrador y el Asesor. {% endcomment %}
     <section aria-labelledby="perfil-cliente-titulo" class="panel-card p-5">
       <h2 id="perfil-cliente-titulo" class="font-heading font-700 text-dark mb-3">Perfil del cliente</h2>
       <dl class="space-y-2 text-sm">
@@ -406,8 +406,8 @@ apps/requests_mgmt/models.py.
     <section aria-labelledby="gestion-titulo" class="panel-card p-5">
       <h2 id="gestion-titulo" class="font-heading font-700 text-dark mb-3">Gestión interna</h2>
       {% if solicitud.esta_descartada or not request.user|puede:'solicitud_gestion' %}
-      <!-- Descartar es definitivo: sin formulario, solo lo que quedó guardado.
-           Un rol sin gestión (Trabajador experto) ve lo mismo, en lectura. -->
+      {% comment %} Descartar es definitivo: sin formulario, solo lo que quedó guardado.
+           Un rol sin gestión (Trabajador experto) ve lo mismo, en lectura. {% endcomment %}
       {% if solicitud.esta_descartada %}
       <p class="text-sm text-gray-700 bg-gray-50 rounded-lg px-3 py-2 mb-3 flex items-start gap-2">
         <i data-lucide="lock" class="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true"></i>
@@ -429,14 +429,14 @@ apps/requests_mgmt/models.py.
         {% csrf_token %}
         {% include "admin_panel/_campo.html" with campo=gestion_form.estado %}
 
-        <!-- COMPONENTE: descarte (motivo obligatorio + aviso opcional al cliente).
+        {% comment %} COMPONENTE: descarte (motivo obligatorio + aviso opcional al cliente).
              Visible solo con estado "Descartado"; el JS de abajo lo muestra/oculta
-             al cambiar el select, y el servidor lo deja abierto si hubo errores. -->
+             al cambiar el select, y el servidor lo deja abierto si hubo errores. {% endcomment %}
         <div id="descarte-campos" class="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3"
              {% if gestion_form.estado.value != 'descartado' %}hidden{% endif %}>
           {% with campo=gestion_form.motivo_descarte %}
-          <!-- A mano y no con _campo.html: el campo es opcional en el modelo y
-               ese parcial le pondría "(opcional)", pero al descartar es obligatorio. -->
+          {% comment %} A mano y no con _campo.html: el campo es opcional en el modelo y
+               ese parcial le pondría "(opcional)", pero al descartar es obligatorio. {% endcomment %}
           <div>
             <label for="{{ campo.id_for_label }}" class="block text-xs font-600 text-gray-700 mb-1">{{ campo.label }}</label>
             {{ campo }}

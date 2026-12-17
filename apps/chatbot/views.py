@@ -27,6 +27,7 @@
 # =============================================================================
 import json
 import logging
+import re
 import time
 import uuid
 from django.conf import settings
@@ -34,7 +35,7 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils.dateparse import parse_datetime
 from django.views.generic import TemplateView
-from drf_spectacular.utils import OpenApiExample, OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiExample, OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework.negotiation import BaseContentNegotiation
 from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
@@ -541,6 +542,12 @@ class ChatMessageView(_ChatAPIView):
         )
 
 
+# N57: session_id = UUID v4 (ChatSession.session_id, uuid.uuid4) en su forma
+# canónica de 36 caracteres, que es la que entrega NewSessionView.
+_UUID_CANONICO = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
+_NO_ENCONTRADA = {'error': 'No encontrado.'}
+
+
 class ChatStateView(_ChatAPIView):
     """GET /chatbot/api/estado/?session_id=... — reconstrucción de solo
     lectura para que el widget recupere, al reabrirse, el historial real
@@ -559,8 +566,10 @@ class ChatStateView(_ChatAPIView):
         description=(
             'Devuelve, sin modificar nada, el historial de la conversación y los botones o el menú '
             'de franjas del paso en que quedó, para que el widget la reconstruya al reabrirse. '
-            'Si no se envía `session_id` o la sesión no existe, responde 200 con un estado vacío '
-            '(`session_id` null, `mode` intake, `history` vacío).'
+            'Sin `session_id` responde 200 con un estado vacío (`session_id` null, `mode` intake, '
+            '`history` vacío). Con un `session_id` que no es un UUID canónico o que no existe responde '
+            '404 con el mismo cuerpo genérico en los dos casos; demasiados 404 desde una IP en un '
+            'minuto dan 429.'
         ),
         parameters=[
             OpenApiParameter(
@@ -568,7 +577,8 @@ class ChatStateView(_ChatAPIView):
                 description='UUID de la conversación. Opcional: sin él se devuelve un estado vacío.',
             ),
         ],
-        responses={200: EstadoRespuestaSerializer},
+        responses={200: EstadoRespuestaSerializer, 404: OpenApiResponse(description='No encontrado.'),
+                   429: OpenApiResponse(description='Demasiadas consultas.')},
         examples=[
             OpenApiExample(
                 'Conversación en curso', response_only=True, status_codes=['200'],
@@ -583,8 +593,12 @@ class ChatStateView(_ChatAPIView):
                 },
             ),
             OpenApiExample(
-                'Sesión inexistente', response_only=True, status_codes=['200'],
+                'Sin session_id', response_only=True, status_codes=['200'],
                 value={'session_id': None, 'mode': 'intake', 'history': [], 'options': None, 'selector': None},
+            ),
+            OpenApiExample(
+                'Sesión inválida o inexistente', response_only=True, status_codes=['404'],
+                value=_NO_ENCONTRADA,
             ),
         ],
     )
@@ -596,10 +610,17 @@ class ChatStateView(_ChatAPIView):
         if not session_id:
             return Response({'session_id': None, 'mode': 'intake', 'history': [], 'options': None, 'selector': None})
 
-        try:
-            session = ChatSession.objects.get(session_id=session_id)
-        except (ChatSession.DoesNotExist, ValueError, ValidationError):
-            return Response({'session_id': None, 'mode': 'intake', 'history': [], 'options': None, 'selector': None})
+        # N57: formato inválido e inexistente responden igual (404 genérico,
+        # sin decir cuál de los dos fue); los fallos cuentan por IP.
+        ip = _get_client_ip(request)
+        if limites.estado_fallidos_superado(ip):
+            return _limite_superado(limites.MENSAJE_DEMASIADOS)
+        session = None
+        if _UUID_CANONICO.fullmatch(session_id):
+            session = ChatSession.objects.filter(session_id=session_id).first()
+        if session is None:
+            limites.registrar_estado_fallido(ip)
+            return Response(_NO_ENCONTRADA, status=404)
 
         estado = router.obtener_estado_actual(session)
         return Response({

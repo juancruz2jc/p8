@@ -5,8 +5,8 @@ FRAGMENTO HTMX: una vista del panel lo devuelve para reemplazar solo
 este trozo de la página (hx-target/hx-swap). Si cambias el id del elemento
 raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
 {% endcomment %}
-<!-- A diferencia de _categoria_edit_row.html, esto vive en un <div> fuera de
-     la tabla (#categoria-new-slot) — acá SÍ es válido usar <form>. -->
+{% comment %} A diferencia de _categoria_edit_row.html, esto vive en un <div> fuera de
+     la tabla (#categoria-new-slot) — acá SÍ es válido usar <form>. {% endcomment %}
 <form data-autofocus hx-post="{% url 'admin_panel:categoria_nueva' %}" hx-target="#categoria-new-slot" hx-swap="innerHTML"
       aria-labelledby="categoria-nueva-titulo"
       class="bg-white rounded-xl border border-gray-200 p-4 flex flex-col sm:flex-row gap-3 sm:items-end">

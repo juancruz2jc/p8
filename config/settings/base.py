@@ -37,6 +37,11 @@ CSRF_TRUSTED_ORIGINS = [
 # En producción la valida settings/production.py (https://, sin ruta).
 URL_PUBLICA = os.getenv('URL_PUBLICA', '').strip().rstrip('/')
 
+# N57: /.well-known/security.txt (RFC 9116, apps/portal/views_archivos.py).
+# Contacto (correo) y fecha de expiración AAAA-MM-DD; si falta uno, 404.
+SECURITY_TXT_CONTACTO = os.getenv('SECURITY_TXT_CONTACTO', '').strip()
+SECURITY_TXT_EXPIRA = os.getenv('SECURITY_TXT_EXPIRA', '').strip()
+
 # El túnel (cloudflared) termina TLS y reenvía por HTTP en local; sin esto
 # Django cree que la request es HTTP y rechaza el Origin https:// del túnel.
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
@@ -59,6 +64,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.sitemaps',  # N57: sitemap.xml
     'rest_framework',
     'drf_spectacular',
     'apps.portal',
@@ -160,7 +166,8 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # almacenamiento simple para que runserver y las pruebas no dependan de él.
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
-    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+    # N57: el de WhiteNoise sin reescribir static/vendor/ (apps/core/almacenamiento.py).
+    'staticfiles': {'BACKEND': 'apps.core.almacenamiento.AlmacenamientoEstaticos'},
 }
 
 MEDIA_URL = '/media/'
@@ -392,6 +399,8 @@ SEGURIDAD_MENSAJE_MAX = int(os.getenv('SEGURIDAD_MENSAJE_MAX', 600))
 SEGURIDAD_MENSAJES_MAX_SESION = int(os.getenv('SEGURIDAD_MENSAJES_MAX_SESION', 120))
 SEGURIDAD_IP_SESIONES_HORA = int(os.getenv('SEGURIDAD_IP_SESIONES_HORA', 60))
 SEGURIDAD_REPETIDOS_MIN = int(os.getenv('SEGURIDAD_REPETIDOS_MIN', 5))
+# N57: consultas fallidas de /chatbot/api/estado/ por minuto por IP (luego 429).
+SEGURIDAD_ESTADO_FALLIDOS_MIN = int(os.getenv('SEGURIDAD_ESTADO_FALLIDOS_MIN', 20))
 SEGURIDAD_SOLICITUDES_CONTACTO_DIA = int(os.getenv('SEGURIDAD_SOLICITUDES_CONTACTO_DIA', 3))
 SEGURIDAD_SOLICITUDES_IP_DIA = int(os.getenv('SEGURIDAD_SOLICITUDES_IP_DIA', 5))
 # Cuerpo máximo de una petición JSON del chat (bytes).

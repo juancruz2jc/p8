@@ -5,9 +5,9 @@ Precarga de la fuente Manrope (autoalojada). Cambiar fuente: aquí y en
 static/css/custom.css (--font-primary).
 {% endcomment %}
 {% load static %}
-<!-- Fuente del sitio — única fuente de verdad. Incluido desde
+{% comment %} Fuente del sitio — única fuente de verdad. Incluido desde
      templates/base.html y templates/base_admin.html. Manrope está
      autoalojada (@font-face en static/css/custom.css): aquí solo se precarga
      el archivo variable, que cubre todos los pesos (400 a 800), para que el
-     texto no espere a que llegue custom.css. -->
+     texto no espere a que llegue custom.css. {% endcomment %}
 <link rel="preload" href="{% static 'fonts/manrope-latin-variable.woff2' %}" as="font" type="font/woff2" crossorigin>

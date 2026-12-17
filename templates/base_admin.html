@@ -18,13 +18,13 @@ menú colapsable y menú de usuario). Catálogo: docs/panel_diseno.md.
   <meta name="robots" content="noindex, nofollow">
   <title>{% block title %}Panel p8{% endblock %}</title>
 
-  <!-- Documento propio del panel administrativo — deliberadamente NO extiende
+  {% comment %} Documento propio del panel administrativo — deliberadamente NO extiende
        templates/base.html del portal público (audiencia distinta: no lleva
        navbar/footer/chat_widget/whatsapp_button del sitio público). Reutiliza
        la misma paleta/tipografías vía custom.css + el mismo bloque de
-       tailwind.config que templates/base.html, para no reinventar estilos. -->
+       tailwind.config que templates/base.html, para no reinventar estilos. {% endcomment %}
 
-  <!-- Google Fonts (Manrope) — declaración centralizada en components/_fonts.html -->
+  {# Google Fonts (Manrope) — declaración centralizada en components/_fonts.html #}
   {% include "components/_fonts.html" %}
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -55,22 +55,22 @@ menú colapsable y menú de usuario). Catálogo: docs/panel_diseno.md.
     }
   </script>
 
-  <!-- Sin ?v=: el manifiesto de WhiteNoise pone un hash en el nombre -->
+  {# Sin ?v=: el manifiesto de WhiteNoise pone un hash en el nombre #}
   <link rel="stylesheet" href="{% static 'css/custom.css' %}">
-  <!-- Sistema de diseño del panel (tokens y componentes pd-*). Va después
-       de custom.css: reutiliza sus colores de marca y la fuente. -->
+  {% comment %} Sistema de diseño del panel (tokens y componentes pd-*). Va después
+       de custom.css: reutiliza sus colores de marca y la fuente. {% endcomment %}
   <link rel="stylesheet" href="{% static 'css/panel_design.css' %}">
   <!-- Sin defer: aplica el estado recordado del menú antes de pintar. -->
   <script src="{% static 'js/panel_graficos.js' %}"></script>
-  <!-- Versión fija (antes @latest): unpkg resolvía "latest" con una
-       redirección en cada carga y podía cambiar de versión sin aviso. -->
+  {% comment %} Versión fija (antes @latest): unpkg resolvía "latest" con una
+       redirección en cada carga y podía cambiar de versión sin aviso. {% endcomment %}
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
 
-  <!-- HTMX — primer uso real en el proyecto (Fase 2b, Catálogo/Parámetros de
+  {% comment %} HTMX — primer uso real en el proyecto (Fase 2b, Catálogo/Parámetros de
        Costo: edición inline de filas). Misma versión ya pineada en
        templates/base.html del portal. NO usa `defer` a propósito: los
        fragmentos que llegan por HTMX ejecutan hx-* al insertarse, y algunas
-       páginas del panel disparan interacciones muy pronto tras cargar. -->
+       páginas del panel disparan interacciones muy pronto tras cargar. {% endcomment %}
   <script src="https://unpkg.com/htmx.org@2.0.3/dist/htmx.min.js"></script>
   <script>
     // Django no agrega CSRF a las peticiones HTMX solo. Lee la cookie
@@ -95,8 +95,8 @@ menú colapsable y menú de usuario). Catálogo: docs/panel_diseno.md.
 <body class="panel-shell font-body bg-panel-bg text-gray-800">
   <a href="#panel-main" class="panel-skip-link">Saltar al contenido</a>
   <div id="panel-progress" aria-hidden="true"></div>
-  <!-- Anuncios para lectores de pantalla (guardado / error de una acción
-       HTMX que no recarga la página). -->
+  {% comment %} Anuncios para lectores de pantalla (guardado / error de una acción
+       HTMX que no recarga la página). {% endcomment %}
   <div id="panel-live" class="sr-only" role="status" aria-live="polite"></div>
   <div id="panel-toast" class="hidden fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-sm z-50 px-4 py-3 rounded-lg text-sm shadow-lg bg-red-50 border border-red-200" style="color:var(--color-error);" role="alert"></div>
 

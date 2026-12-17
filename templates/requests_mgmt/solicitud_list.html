@@ -12,16 +12,16 @@ del formulario; se repiten (&perfil=&prioridad=) en pestañas y paginación.
 La etiqueta "Estratégica" sale en la columna Prioridad y el perfil bajo
 el nombre del cliente.
 {% endcomment %}
-{% load solicitudes %}
+{% load static solicitudes %}
 
 {% block title %}Solicitudes — Panel p8{% endblock %}
 
 {% block extra_head %}
-<!-- Mapa emergente de la ubicación (un solo mapa compartido para toda la tabla). -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+{# Mapa emergente de la ubicación (un solo mapa compartido para toda la tabla). #}
+<link rel="stylesheet" href="{% static 'vendor/leaflet@1.9.4/leaflet.css' %}"
+      integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H">
+<script src="{% static 'vendor/leaflet@1.9.4/leaflet.js' %}"
+        integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" defer></script>
 {% endblock %}
 
 {% block panel_content %}
@@ -41,7 +41,7 @@ el nombre del cliente.
 </div>
 {% endif %}
 
-<!-- Visitas por coordinar (N14): solicitudes sin fecha de visita -->
+{# Visitas por coordinar (N14): solicitudes sin fecha de visita #}
 <div class="mb-4 flex flex-wrap items-center gap-3">
   {% if visita_filtro %}
   <p class="text-sm text-dark rounded-xl px-4 py-2" style="background:#FFF7ED; border:1px solid #FED7AA;">
@@ -181,8 +181,8 @@ el nombre del cliente.
 </nav>
 {% endif %}
 
-<!-- COMPONENTE: mapa emergente de la ubicación. Aparece al pasar el cursor o
-     enfocar la ubicación (y con un toque en pantallas táctiles). -->
+{% comment %} COMPONENTE: mapa emergente de la ubicación. Aparece al pasar el cursor o
+     enfocar la ubicación (y con un toque en pantallas táctiles). {% endcomment %}
 <div id="mapa-emergente" role="tooltip" hidden
      class="fixed z-50 w-56 h-40 rounded-lg border border-gray-200 bg-white shadow-lg overflow-hidden"></div>
 <script>

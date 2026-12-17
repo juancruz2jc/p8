@@ -36,8 +36,8 @@ Cada parte se actualiza sola con su plantilla _*.html.
 {% if flujo %}
 {% include "requests_mgmt/_flujo.html" %}
 {% else %}
-<!-- APU creado a mano (sin solicitud del chatbot): misma guía de "qué
-     sigue", solo con los pasos que le aplican (APU → cotización → envío). -->
+{% comment %} APU creado a mano (sin solicitud del chatbot): misma guía de "qué
+     sigue", solo con los pasos que le aplican (APU → cotización → envío). {% endcomment %}
 {% if cotizacion.estado == 'enviada' %}
 <p class="mb-6 text-sm text-green-800 bg-green-50 rounded-lg px-4 py-3 flex items-center gap-2"><i data-lucide="party-popper" class="w-4 h-4" aria-hidden="true"></i> Listo: la cotización {{ cotizacion.numero_cotizacion }} ya se envió al cliente.</p>
 {% else %}
@@ -71,9 +71,9 @@ Cada parte se actualiza sola con su plantilla _*.html.
 </div>
 {% endif %}
 
-<!-- 3 columnas recién desde xl: entre 1024 y 1279px, con el sidebar del
+{% comment %} 3 columnas recién desde xl: entre 1024 y 1279px, con el sidebar del
      panel, la columna de líneas quedaba tan angosta que la tabla se cortaba
-     (scroll horizontal) y los totales no cabían en su tarjeta. -->
+     (scroll horizontal) y los totales no cabían en su tarjeta. {% endcomment %}
 <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
   <div class="xl:col-span-2 min-w-0">
 
@@ -84,8 +84,8 @@ Cada parte se actualiza sola con su plantilla _*.html.
     <!-- Líneas -->
     <section class="mb-8">
       <h2 class="font-heading font-700 text-lg text-dark mb-4">Líneas del presupuesto</h2>
-      <!-- Tabla + "agregar línea" en la misma tarjeta: lo que se agrega
-           aparece como una fila más de la tabla, justo encima del formulario. -->
+      {% comment %} Tabla + "agregar línea" en la misma tarjeta: lo que se agrega
+           aparece como una fila más de la tabla, justo encima del formulario. {% endcomment %}
       <div class="bg-white rounded-2xl border border-gray-100 shadow-sm">
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
@@ -127,7 +127,7 @@ Cada parte se actualiza sola con su plantilla _*.html.
 
   </div>
 
-  <!-- Totales + enviar cotización (fijos al hacer scroll en pantallas anchas) -->
+  {# Totales + enviar cotización (fijos al hacer scroll en pantallas anchas) #}
   <div class="xl:col-span-1">
     <div class="xl:sticky {% if flujo %}xl:top-24{% else %}xl:top-4{% endif %}">
       {% include "apu/_totales.html" %}

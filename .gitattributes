@@ -1,0 +1,3 @@
+# N57: bibliotecas autoalojadas, byte a byte iguales a las publicadas en npm
+# (SHA-384 en docs/seguridad_revision_externa.md). Sin conversion de fin de linea.
+static/vendor/** -text

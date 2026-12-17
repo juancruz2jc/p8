@@ -17,8 +17,8 @@ Página del CATÁLOGO (categorías e ítems con edición en línea HTMX).
 
 <!-- Categorías -->
 <section class="mb-10">
-  <!-- El botón "Agregar" va junto al título (no al final de una lista larga);
-       al tocarlo, el formulario se abre aquí mismo, arriba de la tabla. -->
+  {% comment %} El botón "Agregar" va junto al título (no al final de una lista larga);
+       al tocarlo, el formulario se abre aquí mismo, arriba de la tabla. {% endcomment %}
   <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
     <h2 class="font-heading font-700 text-lg text-dark">Categorías</h2>
     <div id="categoria-new-slot" class="has-[form]:basis-full">
@@ -58,9 +58,9 @@ Página del CATÁLOGO (categorías e ítems con edición en línea HTMX).
     </div>
   </div>
 
-  <!-- Filtra sin recargar (como el buscador del APU): htmx trae la página y
+  {% comment %} Filtra sin recargar (como el buscador del APU): htmx trae la página y
        reemplaza solo #catalogo-items, así no se pierde el lugar. Sin JS, el
-       #catalogo-items del action hace que la recarga vuelva a este bloque. -->
+       #catalogo-items del action hace que la recarga vuelva a este bloque. {% endcomment %}
   <form method="get" action="{% url 'admin_panel:catalogo' %}#catalogo-items" class="flex flex-col sm:flex-row gap-3 mb-4" role="search"
         hx-get="{% url 'admin_panel:catalogo' %}" hx-target="#catalogo-items" hx-select="#catalogo-items" hx-swap="outerHTML"
         hx-push-url="true" hx-trigger="input changed delay:350ms from:#catalogo-q, change from:#catalogo-categoria, submit"

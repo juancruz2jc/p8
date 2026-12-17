@@ -35,7 +35,7 @@ chat y WhatsApp ya vienen incluidos): solo se edita lo de {% block content %}.
 <section class="py-16 bg-gray-50">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-    <!-- COMPONENTE: tarjetas de artículos (mismo estilo .service-card del resto del sitio) -->
+    {# COMPONENTE: tarjetas de artículos (mismo estilo .service-card del resto del sitio) #}
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
       {% for articulo in articulos %}
       <a href="{{ articulo.get_absolute_url }}" class="service-card group flex flex-col fade-up">

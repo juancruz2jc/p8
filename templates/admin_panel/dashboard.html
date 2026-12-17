@@ -52,7 +52,7 @@ Estilos: static/css/panel_design.css (docs/panel_diseno.md).
 </section>
 {% endif %}
 
-<!-- ═══ Flujo de trabajo: los mismos pasos de la ficha de cada solicitud ═══ -->
+{# ═══ Flujo de trabajo: los mismos pasos de la ficha de cada solicitud ═══ #}
 <section aria-labelledby="flujo-dashboard" class="pd-tarjeta pd-seccion">
   <div class="pd-tarjeta-cabecera">
     <div>
@@ -149,7 +149,7 @@ Estilos: static/css/panel_design.css (docs/panel_diseno.md).
 
 <div class="grid gap-4 lg:gap-5 xl:grid-cols-3 pd-seccion">
   {% if request.user|puede:'agenda' %}
-  <!-- ═══ Sesiones del chatbot por nivel (solo conteos, sin datos personales) ═══ -->
+  {# ═══ Sesiones del chatbot por nivel (solo conteos, sin datos personales) ═══ #}
   <section aria-labelledby="niveles-dashboard" class="pd-tarjeta">
     <div class="pd-tarjeta-cabecera"><div><h2 id="niveles-dashboard" class="pd-tarjeta-titulo">Conversaciones del chatbot por nivel</h2><p class="pd-tarjeta-sub">Cuántas sesiones hay en cada nivel de interés, hayan dejado o no una solicitud.</p></div></div>
     {{ grafico_niveles }}

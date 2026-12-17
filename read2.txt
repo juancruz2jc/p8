@@ -2654,6 +2654,34 @@ CONTENIDO
         que el dominio responde 200 y Ctrl+C solo detiene Waitress.
       - El piloto (settings/piloto.py) sigue con el túnel rápido y sin dominio.
       Pruebas: tests.diagnostico.test_dominio.
+  5.83 N57 Fase 1 (16-dic-2026): endurecimiento del sitio público (revisión
+      externa). Detalle: docs/seguridad_revision_externa.md.
+      - Lucide 1.69.0, marked 12.0.2 y DOMPurify 3.4.17 autoalojados en
+        static/vendor/<lib>@<versión>/ (antes unpkg), byte a byte iguales al
+        paquete de npm, con integrity SHA-384 en base.html. .gitattributes:
+        static/vendor sin conversión de fin de línea. Para actualizar una:
+        carpeta nueva, verificar el hash (procedimiento en el doc), cambiar
+        ruta e integrity.
+      - apps/core/almacenamiento.py: el almacenamiento de producción ya no
+        reescribe static/vendor/ (el manifiesto cambiaba la línea del .map y
+        el integrity dejaba de coincidir).
+      - Comentarios <!-- --> con rutas, variables, proveedores o detalles
+        internos pasados a {# #} / {% comment %} (87); quedan solo rótulos.
+        Comentario nuevo con algo interno: usa {# #}, no <!-- -->.
+      - /robots.txt, /sitemap.xml (apps/portal/sitemaps.py, URL_PUBLICA) y
+        /.well-known/security.txt (SECURITY_TXT_CONTACTO y _EXPIRA; sin ellos
+        404). Renovar SECURITY_TXT_EXPIRA antes de que venza.
+      - /chatbot/api/estado/: session_id inválido o inexistente = 404 genérico;
+        más de SEGURIDAD_ESTADO_FALLIDOS_MIN fallos por minuto por IP = 429.
+        chat.js trata el 404 como sesión desconocida (arranca de cero).
+      Pruebas: apps.portal.test_seguridad_n57, apps.chatbot.test_estado_n57,
+      apps.core.test_almacenamiento.
+      Estático nuevo: collectstatic antes de las pruebas con ajustes de producción
+      (test_dominio, ConfiguracionProduccionTests), que leen staticfiles.json.
+  5.84 N57 Fase 2 (16-dic-2026), primer punto: Leaflet 1.9.4 autoalojado en
+      static/vendor/leaflet@1.9.4/ (js, css, imágenes, .map), verificado igual que
+      las otras tres; lo usan base.html (chat) y los dos mapas del panel. Los
+      mosaicos siguen de tile.openstreetmap.org.
   Pruebas del chatbot: python manage.py test apps.chatbot
                        python -m pytest apps/chatbot/test_mejoras_conversacion.py
                        apps/chatbot/test_respuestas_modelo.py -q

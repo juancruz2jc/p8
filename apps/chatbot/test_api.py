@@ -112,10 +112,14 @@ class EstadoYSesionNuevaContratoTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json(), {'session_id': None, 'mode': 'intake', 'history': [], 'options': None, 'selector': None})
 
-    def test_estado_de_sesion_inexistente_devuelve_estado_vacio(self):
-        r = self.client.get(URL_ESTADO, {'session_id': 'no-es-un-uuid'})
-        self.assertEqual(r.status_code, 200)
-        self.assertIsNone(r.json()['session_id'])
+    def test_estado_de_sesion_invalida_o_inexistente_da_404_generico(self):
+        # N57: antes 200 con estado vacío; ahora 404 con el mismo cuerpo en
+        # los dos casos (no dice si el formato era malo o si no existe).
+        for valor in ('no-es-un-uuid', '00000000-0000-4000-8000-000000000000'):
+            with self.subTest(valor=valor):
+                r = self.client.get(URL_ESTADO, {'session_id': valor})
+                self.assertEqual(r.status_code, 404)
+                self.assertEqual(r.json(), {'error': 'No encontrado.'})
 
     def test_estado_de_una_sesion_con_historial_mantiene_sus_claves(self):
         session_id = self.client.post(URL_MENSAJE, data=json.dumps({'message': 'hola'}),

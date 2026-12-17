@@ -23,8 +23,8 @@ Detalle de una cotización: vista previa del PDF, aprobar/enviar/rechazar.
       {% if quotation.apu.proyecto_inquiry_id %}<a href="{% url 'admin_panel:solicitud_detalle' quotation.apu.proyecto_inquiry_id %}" class="text-primary font-600 hover:underline">Ver solicitud #{{ quotation.apu.proyecto_inquiry_id }}</a>{% endif %}
     </p>
   </div>
-  <!-- Descargar va aparte: es para guardar el archivo, no para mandarlo. Los
-       envíos (correo y WhatsApp) están juntos en «Enviar al cliente». -->
+  {% comment %} Descargar va aparte: es para guardar el archivo, no para mandarlo. Los
+       envíos (correo y WhatsApp) están juntos en «Enviar al cliente». {% endcomment %}
   <a href="{% url 'admin_panel:cotizacion_pdf' quotation.pk %}?descargar=1" class="btn-secondary text-sm self-start">
     <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i> Descargar PDF
   </a>
@@ -61,9 +61,9 @@ Detalle de una cotización: vista previa del PDF, aprobar/enviar/rechazar.
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
   <div class="lg:col-span-2 space-y-6 min-w-0">
 
-    <!-- COMPONENTE: visor del PDF. Pendiente de aprobación se abre solo (es
+    {% comment %} COMPONENTE: visor del PDF. Pendiente de aprobación se abre solo (es
          lo que hay que revisar antes de enviar, sin pasar por otro botón);
-         en los demás estados queda plegado para consultarlo. -->
+         en los demás estados queda plegado para consultarlo. {% endcomment %}
     <section id="vista-previa" aria-labelledby="vista-previa-titulo" class="bg-white rounded-2xl border {% if quotation.estado == 'pendiente_aprobacion' %}border-primary/30{% else %}border-gray-100{% endif %} shadow-sm scroll-mt-32">
       <details class="group" {% if quotation.estado == 'pendiente_aprobacion' %}open{% endif %}>
         <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between gap-3 px-5 sm:px-6 py-4">
@@ -122,8 +122,8 @@ Detalle de una cotización: vista previa del PDF, aprobar/enviar/rechazar.
           </form>
         </div>
 
-        <!-- Rechazar con comentario: deja registrado el motivo en la
-             cotización (a diferencia de «Volver a editar el APU»). -->
+        {% comment %} Rechazar con comentario: deja registrado el motivo en la
+             cotización (a diferencia de «Volver a editar el APU»). {% endcomment %}
         {% if request.user|puede:'cotizacion_rechazar' %}
         <details class="mt-5 pt-4 border-t border-gray-100" {% if reject_form.comentario.errors %}open{% endif %}>
           <summary class="cursor-pointer text-xs font-600 text-gray-600 hover:text-primary">Rechazar con un comentario para quien la preparó</summary>
@@ -140,8 +140,8 @@ Detalle de una cotización: vista previa del PDF, aprobar/enviar/rechazar.
         {% endif %}
 
         {% elif quotation.estado == 'aprobada' or quotation.estado == 'enviada' %}
-        <!-- COMPONENTE: enviar al cliente. Correo y WhatsApp juntos: son las
-             dos formas de hacerle llegar la misma cotización. -->
+        {% comment %} COMPONENTE: enviar al cliente. Correo y WhatsApp juntos: son las
+             dos formas de hacerle llegar la misma cotización. {% endcomment %}
         <h2 class="font-heading font-700 text-dark mb-1">Enviar al cliente</h2>
         {% if quotation.estado == 'enviada' %}
         <p class="text-sm flex items-center gap-2 mb-1" style="color:#15803D;"><i data-lucide="check-circle" class="w-4 h-4" aria-hidden="true"></i> Ya se le envió por correo.</p>

@@ -21,6 +21,7 @@ from decimal import Decimal
 
 from django.contrib.auth.models import Group, User
 from django.core.management import CommandError, call_command
+from django.templatetags.static import static
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -106,7 +107,10 @@ class SolicitudesPanelTests(TestCase):
         )
         r = self.client.get(f'/admin-p8/solicitudes/{con_punto.pk}/')
         self.assertContains(r, 'id="mapa-solicitud"')
-        self.assertContains(r, 'leaflet@1.9.4')
+        # N57: Leaflet autoalojado (la ruta la calcula {% static %}, que codifica la @).
+        self.assertContains(r, static('vendor/leaflet@1.9.4/leaflet.js'))
+        self.assertContains(r, static('vendor/leaflet@1.9.4/leaflet.css'))
+        self.assertNotContains(r, 'unpkg.com/leaflet')
         self.assertContains(r, "referrerPolicy: 'strict-origin-when-cross-origin'")
         self.assertContains(r, 'Calle 5, Centro, Popayán, Cauca, Colombia')
         self.assertContains(r, 'casa esquinera de rejas verdes')

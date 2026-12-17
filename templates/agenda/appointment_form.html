@@ -85,7 +85,7 @@ apps/agenda/forms.py + {% include "admin_panel/_campo.html" %} aquí.
         {% endif %}
       </div>
       {% if horario_guardado %}
-      <!-- Confirmación junto al horario (no solo arriba de la página, fuera de vista). -->
+      {# Confirmación junto al horario (no solo arriba de la página, fuera de vista). #}
       <p class="mt-3 text-sm rounded-xl px-4 py-3 flex items-start gap-2 bg-green-50 border border-green-200 text-green-800" role="status">
         <i data-lucide="check-circle" class="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true"></i>
         <span><strong>Cambio guardado.</strong> La visita quedó para el {{ horario_actual.dia|lower }}, {{ horario_actual.horas }}.
@@ -103,13 +103,13 @@ apps/agenda/forms.py + {% include "admin_panel/_campo.html" %} aquí.
       {% endif %}
 
       {% if visita_realizada %}
-      <!-- Visita realizada (ya hay APU): sin selector; el horario viaja tal cual al guardar los datos. -->
+      {# Visita realizada (ya hay APU): sin selector; el horario viaja tal cual al guardar los datos. #}
       <input type="hidden" name="franja" value="{{ form.valor_actual }}">
       {% else %}
-      <!-- COMPONENTE: selector de franjas por lunes (radios con apariencia de botón).
+      {% comment %} COMPONENTE: selector de franjas por lunes (radios con apariencia de botón).
            Plegado cuando la visita ya tiene horario: solo se abre para
            editarlo (o si al guardar hubo un error), en vez de dejar
-           decenas de opciones a la vista que ya no hacen falta. -->
+           decenas de opciones a la vista que ya no hacen falta. {% endcomment %}
       <details class="group mt-5" {% if not object.fecha_hora or form.franja.errors %}open{% endif %}>
         {% if object.fecha_hora %}
         <summary class="list-none [&::-webkit-details-marker]:hidden inline-flex items-center gap-2 cursor-pointer text-sm font-700 px-4 py-2.5 rounded-lg border-[1.5px] border-gray-200 bg-white text-dark hover:border-primary hover:text-primary transition">
@@ -205,7 +205,7 @@ apps/agenda/forms.py + {% include "admin_panel/_campo.html" %} aquí.
     {% endif %}
 
     {% if aviso and plegar_visita %}
-    <!-- Con la visita cerrada el aviso ya se dio: queda a un clic por si hay que repetirlo. -->
+    {# Con la visita cerrada el aviso ya se dio: queda a un clic por si hay que repetirlo. #}
     <details class="panel-card p-5 group/aviso">
       <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between gap-3 text-sm font-700 text-dark">
         <span class="inline-flex items-center gap-2"><i data-lucide="megaphone" class="w-4 h-4 text-primary" aria-hidden="true"></i> Volver a avisarle al cliente</span>

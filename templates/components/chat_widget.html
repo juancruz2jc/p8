@@ -10,9 +10,9 @@ chat.js) y #chat-panel lleva data-csrf (el envío de la encuesta exige CSRF).
 {% endcomment %}
 {% load static %}
 <!-- COMPONENTE: chat_widget -->
-<!-- El catálogo de municipios usa el prefijo estático SIN el manifiesto: un
+{% comment %} El catálogo de municipios usa el prefijo estático SIN el manifiesto: un
      despliegue sin collectstatic no tumba el sitio (solo falla esa carga,
-     que el widget maneja); WhiteNoise también sirve el nombre sin hash. -->
+     que el widget maneja); WhiteNoise también sirve el nombre sin hash. {% endcomment %}
 
 <!-- Chat toggle button -->
 <button id="chat-widget-btn"
@@ -37,8 +37,8 @@ chat.js) y #chat-panel lleva data-csrf (el envío de la encuesta exige CSRF).
      aria-label="Asistente virtual p8"
      aria-hidden="true"
      inert>
-  <!-- Cerrado: aria-hidden + inert (sin foco por teclado). En pantalla
-       completa (celular) chat.js agrega aria-modal="true" y atrapa el foco. -->
+  {% comment %} Cerrado: aria-hidden + inert (sin foco por teclado). En pantalla
+       completa (celular) chat.js agrega aria-modal="true" y atrapa el foco. {% endcomment %}
 
   <!-- Header -->
   <div class="chat-header">
@@ -64,9 +64,9 @@ chat.js) y #chat-panel lleva data-csrf (el envío de la encuesta exige CSRF).
   </div>
 
   {% if chatbot_aviso_nube %}
-  <!-- Aviso de la nube: solo con LLM_PROVEEDOR=nube (ver apps/chatbot/context_processors.py).
+  {% comment %} Aviso de la nube: solo con LLM_PROVEEDOR=nube (ver apps/chatbot/context_processors.py).
        Se cierra con la ×; el cierre se recuerda en esta sesión del navegador
-       y el enlace «Aviso de privacidad» del pie lo vuelve a mostrar. -->
+       y el enlace «Aviso de privacidad» del pie lo vuelve a mostrar. {% endcomment %}
   <div class="chat-aviso-nube" id="chat-aviso-nube" role="note">
     <p>
       {{ chatbot_aviso_nube }}
@@ -81,7 +81,7 @@ chat.js) y #chat-panel lleva data-csrf (el envío de la encuesta exige CSRF).
   <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="Conversación"
        data-welcome-message="{{ chatbot_welcome_message }}"
        data-catalogo-municipios="{% get_static_prefix %}data/divipola_selector.json">
-    <!-- Messages injected by chat.js -->
+    {# Messages injected by chat.js #}
   </div>
 
   <!-- Input area -->

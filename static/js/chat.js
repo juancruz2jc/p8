@@ -691,8 +691,10 @@ async function syncStateFromServer() {
 
   try {
     const resp = await fetch(`${CHAT_STATE_URL}?session_id=${encodeURIComponent(chatState.sessionId)}`);
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const data = await resp.json();
+    // N57: el backend responde 404 a un session_id inválido o inexistente
+    // (antes 200 con session_id null): se trata igual, arrancando de cero.
+    if (!resp.ok && resp.status !== 404) throw new Error(`HTTP ${resp.status}`);
+    const data = resp.status === 404 ? {} : await resp.json();
 
     if (!data.session_id) {
       // El backend no reconoce esta sesión (expiró, se borró, etc.):

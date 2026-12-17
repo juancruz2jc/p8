@@ -19,6 +19,9 @@
 #   y Cf-Connecting-Ip / X-Forwarded-For solo si la petición llega del túnel
 #   local (REMOTE_ADDR de loopback). Cifras SEGURIDAD_* en settings/base.py.
 #   Solicitudes por día: solicitud_permitida().
+# N57: /chatbot/api/estado/ con session_id inválido o inexistente = 404
+#   genérico; más de SEGURIDAD_ESTADO_FALLIDOS_MIN (20) fallos por minuto por
+#   IP = 429 (estado_fallidos_superado / registrar_estado_fallido).
 # Probar: python manage.py test apps.chatbot.test_limites apps.chatbot.test_seguridad
 # =============================================================================
 import ipaddress
@@ -150,6 +153,22 @@ def solicitud_permitida(telefono: str, correo: str, ip: str) -> bool:
     if ip and hoy.filter(creado_por_ip=ip).count() >= getattr(settings, 'SEGURIDAD_SOLICITUDES_IP_DIA', 5):
         return False
     return True
+
+
+def estado_fallidos_superado(ip: str) -> bool:
+    """N57: la IP ya pasó SEGURIDAD_ESTADO_FALLIDOS_MIN consultas fallidas de
+    /chatbot/api/estado/ (session_id inválido o inexistente) en este minuto.
+    Solo mira el contador; lo sube registrar_estado_fallido(). Sin el
+    interruptor de N52, sin tope (como los demás SEGURIDAD_*)."""
+    if not _seguridad():
+        return False
+    llave = f'chat_limite:estado_fallido:{ip or "sin_ip"}:60:{int(time.time() // 60)}'
+    return (cache.get(llave) or 0) >= getattr(settings, 'SEGURIDAD_ESTADO_FALLIDOS_MIN', 20)
+
+
+def registrar_estado_fallido(ip: str) -> None:
+    if _seguridad():
+        _dentro_del_limite(f'estado_fallido:{ip or "sin_ip"}', getattr(settings, 'SEGURIDAD_ESTADO_FALLIDOS_MIN', 20))
 
 
 def permitir_sesion(session_id: str) -> bool:

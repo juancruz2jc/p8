@@ -16,18 +16,18 @@ y menú móvil, mensajes (messages) y {% block panel_content %}.
 {% load static graficos %}
 
 {% block panel_body %}
-{% csrf_token %}<!-- garantiza la cookie csrftoken antes de la primera petición HTMX (ver base_admin.html) -->
+{% csrf_token %}{# garantiza la cookie csrftoken antes de la primera petición HTMX (ver base_admin.html) #}
 <div class="lg:flex lg:min-h-screen">
 
-  <!-- Sidebar — siempre visible en desktop (lg+). Construido para este panel,
+  {% comment %} Sidebar — siempre visible en desktop (lg+). Construido para este panel,
        no comparte markup con templates/components/navbar.html del portal
-       público (solo la paleta/tipografía vía custom.css). -->
+       público (solo la paleta/tipografía vía custom.css). {% endcomment %}
   <aside class="pd-menu hidden lg:flex lg:flex-col lg:flex-shrink-0 bg-panel-sidebar text-white lg:sticky lg:top-0 lg:h-screen" aria-label="Menú del panel">
     <div class="pd-menu-cabeza flex items-center justify-between gap-2 px-4 py-5">
       <a href="{% url 'admin_panel:dashboard' %}" class="flex items-center gap-2.5 font-heading font-800 text-lg text-white min-w-0" title="Inicio del panel">
-        <!-- Mismo archivo que templates/components/navbar.html del sitio
+        {% comment %} Mismo archivo que templates/components/navbar.html del sitio
              público. El chip blanco es necesario porque el PNG no tiene
-             fondo transparente. -->
+             fondo transparente. {% endcomment %}
         <span class="w-9 h-9 rounded-lg bg-white flex items-center justify-center flex-shrink-0 p-1">
           <img src="{% static 'images/logo/logo-p8-cropped.png' %}" alt="p8" class="w-full h-full object-contain">
         </span>
@@ -61,9 +61,9 @@ y menú móvil, mensajes (messages) y {% block panel_content %}.
     </div>
   </aside>
 
-  <!-- Mobile top bar + menú colapsable. Patrón de referencia: el hamburger
+  {% comment %} Mobile top bar + menú colapsable. Patrón de referencia: el hamburger
        de templates/components/navbar.html, reimplementado acá como
-       componente propio del panel (JS separado, no comparte static/js/main.js). -->
+       componente propio del panel (JS separado, no comparte static/js/main.js). {% endcomment %}
   <header class="lg:hidden bg-panel-sidebar text-white sticky top-0 z-30">
     <div class="flex items-center justify-between px-4 h-14">
       <a href="{% url 'admin_panel:dashboard' %}" class="flex items-center gap-2 font-heading font-800 text-white">

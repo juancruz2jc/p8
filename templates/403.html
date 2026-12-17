@@ -32,10 +32,10 @@ Página de "sin permiso": el rol del usuario no tiene esa sección o acción
     </a>
     {% endif %}
     {% endwith %}
-    <!-- Un link directo a login no sirve acá: si el usuario sigue
+    {% comment %} Un link directo a login no sirve acá: si el usuario sigue
          autenticado, PanelLoginView.redirect_authenticated_user lo rebota
          de inmediato al dashboard, que vuelve a dar 403 (loop). Hay que
-         cerrar la sesión primero, vía POST a logout. -->
+         cerrar la sesión primero, vía POST a logout. {% endcomment %}
     <form method="post" action="{% url 'admin_panel:logout' %}">
       {% csrf_token %}
       <button type="submit" class="{% if request.user|rol_panel %}btn-secondary{% else %}btn-primary{% endif %} inline-flex">

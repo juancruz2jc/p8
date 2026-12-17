@@ -6,10 +6,10 @@ este trozo de la página (hx-target/hx-swap). Si cambias el id del elemento
 raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
 {% endcomment %}
 {% load roles_panel %}
-<!-- COMPONENTE: enviar cotización desde el APU (debajo de los totales).
+{% comment %} COMPONENTE: enviar cotización desde el APU (debajo de los totales).
      Un solo paso: marca el APU completo, genera el PDF y lo deja para revisar
      o lo aprueba y se lo envía al cliente — ver
-     apps/apu/views.APUEnviarCotizacionView. -->
+     apps/apu/views.APUEnviarCotizacionView. {% endcomment %}
 {% if cotizacion and cotizacion.estado != 'rechazada' %}
 <div class="mt-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
   <h2 class="font-heading font-700 text-dark mb-1">Cotización</h2>
@@ -34,10 +34,10 @@ raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
     </p>
   </div>
   {% include "admin_panel/_campo.html" with campo=form_envio.cliente_email %}
-  <!-- Revisar primero es lo recomendado: abre la cotización directo en la
+  {% comment %} Revisar primero es lo recomendado: abre la cotización directo en la
        vista previa del PDF, con «Aprobar y enviar» y «Volver a editar el APU»
        al lado. Antes era un enlace pequeño que llevaba a otra pantalla donde
-       había que pulsar «Ver PDF» otra vez. -->
+       había que pulsar «Ver PDF» otra vez. {% endcomment %}
   {% if aprueba %}
   <button type="submit" name="accion" value="revisar" class="btn-primary w-full justify-center text-sm">
     <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i> Revisar el PDF y enviar

@@ -4,14 +4,14 @@ GUÍA DE MANTENIMIENTO — templates/requests_mgmt/_flujo.html
 Barra de los 3 pasos (visita, APU, cotización). Lógica en flujo.py.
 {% endcomment %}
 {% load roles_panel %}
-<!-- COMPONENTE: flujo de la solicitud ("qué sigue")
+{% comment %} COMPONENTE: flujo de la solicitud ("qué sigue")
      Recibe `flujo` = apps.requests_mgmt.flujo.contexto_flujo(...). Se muestra
      en la solicitud, la cita, el APU y la cotización, en dos partes:
      1. Barra de pasos FIJA arriba (sticky): 1 Visita · 2 APU · 3 Envío, en qué
         paso va el cliente, en cuál pantalla estás y a dónde lleva cada paso.
         Así saltar de una pantalla a otra no desorienta.
      2. Recuadro "Siguiente paso": lo único que hay que hacer ahora, con el
-        botón y a dónde te lleva. -->
+        botón y a dónde te lleva. {% endcomment %}
 {% with s=flujo.solicitud actual=flujo.paso_actual total=flujo.pasos|length %}
 <nav aria-label="Pasos de la solicitud #{{ s.pk }}"
      class="sticky top-14 lg:top-0 z-20 -mx-5 sm:-mx-8 lg:-mx-10 mb-6 px-5 sm:px-8 lg:px-10 py-2.5 bg-white/95 backdrop-blur border-y border-gray-200 shadow-sm">

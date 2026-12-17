@@ -5,9 +5,9 @@ FRAGMENTO HTMX: una vista del panel lo devuelve para reemplazar solo
 este trozo de la página (hx-target/hx-swap). Si cambias el id del elemento
 raíz, cambia también los hx-target que lo apuntan (busca el id en templates/).
 {% endcomment %}
-<!-- COMPONENTE: fecha del precio (auditoría de vigencia).
+{% comment %} COMPONENTE: fecha del precio (auditoría de vigencia).
      Uso: include con fecha=... desactualizado=... y, opcional, prefijo="Precio del".
-     En ámbar si el precio tiene más de DIAS_VIGENCIA_PRECIO días (apps/catalog/models.py). -->
+     En ámbar si el precio tiene más de DIAS_VIGENCIA_PRECIO días (apps/catalog/models.py). {% endcomment %}
 {% if fecha %}
 <span class="block text-[11px] font-400 mt-0.5 whitespace-nowrap {% if desactualizado %}text-amber-800{% else %}text-gray-500{% endif %}"
       title="{% if desactualizado %}Precio con más de 3 meses: conviene revisar su vigencia{% else %}Fecha del precio{% endif %}">

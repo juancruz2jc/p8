@@ -19,12 +19,20 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from django.contrib.sitemaps.views import sitemap
+
+from apps.portal.sitemaps import SITEMAPS
+from apps.portal.views_archivos import robots_txt, security_txt
 from apps.quotations.views import QuotationPublicDownloadView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('admin-p8/', include('apps.admin_panel.urls')),
     path('cotizaciones/<uuid:public_token>/descargar/', QuotationPublicDownloadView.as_view(), name='quotation_public_download'),
+    # N57: archivos de la raíz (apps/portal/views_archivos.py, apps/portal/sitemaps.py).
+    path('robots.txt', robots_txt, name='robots_txt'),
+    path('.well-known/security.txt', security_txt, name='security_txt'),
+    path('sitemap.xml', sitemap, {'sitemaps': SITEMAPS}, name='sitemap'),
     path('', include('apps.portal.urls')),
     path('chatbot/', include('apps.chatbot.urls')),
 
